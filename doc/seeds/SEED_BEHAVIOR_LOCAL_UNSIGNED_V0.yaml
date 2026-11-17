@@ -1,0 +1,312 @@
+# Generated from the checklist. Do not edit.
+seed:
+  "identity": "platform::SEED_BEHAVIOR_LOCAL_UNSIGNED_V0"
+  "lane": "platform_behavior"
+  "generated_from": "platform::CHECKLIST_LOCAL_UNSIGNED_V0"
+  "checklist_sha256": "d90d547dd64ce2d8ae3c4bce71516df716e9e54dac42d37e6dc4caac90138323"
+  "items":
+    "C1-1":
+      "question": "Which node roles exist?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PBPL"
+      "decided": true
+      "requires":
+        - "B-1"
+      "answers":
+        "boundary": false
+        "coordinator": false
+        "worker": true
+        "evidence store": true
+        "signer": false
+    "C1-2":
+      "question": "Where does snapshot acceptance happen?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBPL"
+      "decided": true
+      "requires":
+        - "C1-1"
+      "answers":
+        "every node accepts": true
+        "the coordinator accepts": false
+    "C1-3":
+      "question": "How are executions assigned to workers?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBPL"
+      "decided": true
+      "requires":
+        - "C1-1"
+      "answers":
+        "any worker": true
+        "pinned by domain": false
+        "pinned by conflict unit": false
+    "C1-4":
+      "question": "What isolates one execution from another?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBPL"
+      "decided": true
+      "requires": []
+      "answers":
+        "process": false
+        "container": false
+        "Wasm instance per execution": true
+    "C1-5":
+      "question": "Which substrate runs the nodes?"
+      "type": "one"
+      "class": "configuration"
+      "seeds":
+        - "PBPL"
+      "decided": true
+      "requires": []
+      "answers":
+        "none": true
+        "containers": false
+        "orchestrated cluster": false
+    "C1-6":
+      "question": "How many nodes run each role?"
+      "type": "value"
+      "class": "configuration"
+      "seeds":
+        - "PBPL"
+      "decided": true
+      "requires": []
+      "answers":
+        "boundary": 0
+        "coordinator": 0
+        "worker": 1
+    "C2-1":
+      "question": "How are executions scheduled?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBSC"
+      "decided": true
+      "requires":
+        - "C1-1"
+      "answers":
+        "serial, one worker": true
+        "parallel, several workers": false
+    "C2-2":
+      "question": "What is the unit of ordering for governed state?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBSC"
+      "decided": true
+      "requires":
+        - "C2-1"
+      "answers":
+        "whole store": true
+        "conflict unit": false
+    "C2-3":
+      "question": "Are independent steps of one execution run concurrently?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBSC"
+      "decided": true
+      "requires": []
+      "answers":
+        "never": true
+        "where the workflow declares independence": false
+    "C3-1":
+      "question": "Which store classes does the platform offer?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PBST"
+      "decided": true
+      "requires": []
+      "answers":
+        "mutable record": true
+        "append only log": false
+        "registry": true
+    "C3-2":
+      "question": "How many writers may a store have?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBST"
+      "decided": true
+      "requires":
+        - "C2-2"
+      "answers":
+        "one writer": true
+        "one writer per partition": false
+        "one writer per conflict unit": false
+    "C3-3":
+      "question": "How does one execution commit its writes?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBST"
+      "decided": true
+      "requires": []
+      "answers":
+        "step by step": false
+        "one transaction per execution": true
+    "C4-1":
+      "question": "Is every execution recorded as a durable attempt?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBRC"
+      "decided": true
+      "requires":
+        - "B-8"
+      "answers":
+        "yes": false
+        "no": true
+    "C4-2":
+      "question": "What happens to an open attempt on restart?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBRC"
+      "decided": true
+      "requires":
+        - "C4-1"
+      "answers":
+        "resume": false
+        "discard": false
+        "not applicable": true
+    "C5-3":
+      "question": "Does the platform need a capability that no answer implies?"
+      "type": "open"
+      "class": "semantic"
+      "seeds":
+        - "PBCT"
+        - "PBCS"
+      "decided": true
+      "requires": []
+      "answers": []
+    "C6-1":
+      "question": "Which external effects are allowed?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PBEF"
+      "decided": true
+      "requires":
+        - "A-1"
+      "answers":
+        "none": true
+        "observing": false
+        "mutating": false
+    "C6-2":
+      "question": "How is a mutating effect governed?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBEF"
+      "decided": true
+      "requires":
+        - "C6-1"
+      "answers":
+        "not allowed": true
+        "intent, receipt and reconcile": false
+    "C7-1":
+      "question": "Which protocols bind to the boundary?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PBBD"
+      "decided": true
+      "requires":
+        - "A-1"
+      "answers":
+        "HTTP": false
+        "CLI": false
+        "MCP": false
+    "C7-2":
+      "question": "How are actor claims established?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBBD"
+      "decided": true
+      "requires":
+        - "A-1"
+      "answers":
+        "declared by caller": false
+        "verified credential at the adapter": false
+        "not applicable": true
+    "C8-2":
+      "question": "Does each read declare its class?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBRO"
+      "decided": true
+      "requires":
+        - "A-9"
+      "answers":
+        "read or query, declared per operation": true
+    "C9-1":
+      "question": "Where does evidence live?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBEV"
+      "decided": true
+      "requires":
+        - "B-4"
+      "answers":
+        "per node": true
+        "a shared store held by no executing node": false
+    "C9-2":
+      "question": "How is the evidence log protected against alteration?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBEV"
+      "decided": true
+      "requires":
+        - "A-7"
+      "answers":
+        "none": true
+        "hash chain": false
+        "hash chain with signed checkpoints": false
+    "C10-1":
+      "question": "Does each capability carry a deterministic budget?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBBG"
+      "decided": true
+      "requires":
+        - "C1-4"
+      "answers":
+        "no": true
+        "yes, with a routable BUDGET_EXHAUSTED outcome": false
+    "C11-1":
+      "question": "How does a platform move to a new snapshot?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBUP"
+      "decided": true
+      "requires":
+        - "C1-2"
+      "answers":
+        "stop and switch": true
+        "each node accepts and switches on its own": false
+    "C11-2":
+      "question": "How does stored state follow a store schema change?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBUP"
+      "decided": true
+      "requires":
+        - "C3-1"
+      "answers":
+        "no schema change admitted": true
+        "a migration declared in the transformation": false

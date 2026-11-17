@@ -1,0 +1,417 @@
+# Generated from the checklist. Do not edit.
+seed:
+  "identity": "platform::SEED_POLICY_LOCAL_UNSIGNED_V0"
+  "lane": "platform_policy"
+  "generated_from": "platform::CHECKLIST_LOCAL_UNSIGNED_V0"
+  "checklist_sha256": "d90d547dd64ce2d8ae3c4bce71516df716e9e54dac42d37e6dc4caac90138323"
+  "items":
+    "A-1":
+      "question": "Which facilities does the platform use?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "interaction boundary": false
+        "inspection read surface": true
+        "transformation": true
+        "federation": false
+    "A-2":
+      "question": "Which artifact kinds are admissible?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPKV"
+      "decided": false
+      "requires": []
+      "answers":
+        "waits on the full code set of the lane families": null
+    "A-3":
+      "question": "Which outcomes may a contract declare?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "succeeded": true
+        "refused": true
+        "not applicable": true
+        "failed": true
+    "A-4":
+      "question": "Which result classes does the interaction boundary return?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "accepted": false
+        "refused": false
+        "invalid": false
+        "unavailable": false
+    "A-5":
+      "question": "Which projections does a snapshot carry?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "canonical form": true
+        "kind index": true
+        "identity index": true
+        "store index": true
+        "execution plan": false
+        "boundary table": false
+        "read surface": false
+        "closure table": false
+    "A-6":
+      "question": "How are namespaces formed, and is the set closed?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "<namespace>::<IDENTITY>, closed set": true
+        "<namespace>::<IDENTITY>, open set": false
+    "A-7":
+      "question": "What does a checking party accept as the trust root?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PPTR"
+      "decided": true
+      "requires": []
+      "answers":
+        "none: evidence is self-asserted": true
+        "one operator key": false
+        "separate builder and operator keys": false
+        "quorum of keys": false
+        "hardware-backed key": false
+    "A-8":
+      "question": "How long is evidence retained?"
+      "type": "value"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "days": "indefinite"
+    "A-9":
+      "question": "How open is the read surface?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PPRP"
+      "decided": true
+      "requires": []
+      "answers":
+        "operator only": true
+        "named caller classes": false
+        "all callers": false
+    "A-10":
+      "question": "Are reads attributed to their caller?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PPRP"
+      "decided": true
+      "requires": []
+      "answers":
+        "yes": false
+        "no": true
+    "A-11":
+      "question": "How is the read surface reached when no interaction boundary is selected?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PPRP"
+      "decided": true
+      "requires": []
+      "answers":
+        "not applicable": false
+        "declared local port": false
+        "declared inspection binding": false
+        "a local read tool on the same host": true
+    "A-12":
+      "question": "Below what sufficiency does realization refuse?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "every outcome routed": true
+        "every workflow reaches a terminal state": true
+        "every reference closed": true
+        "every side effect names its state": true
+        "every effect ordering declared": true
+    "A-13":
+      "question": "Is each interaction-form element a governed artifact?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "yes": false
+        "no": false
+        "not applicable": true
+    "A-14":
+      "question": "Is each external protocol binding a governed artifact?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "yes": false
+        "no": false
+        "not applicable": true
+    "A-15":
+      "question": "What discharges the genesis claim?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "signed manifest verified by every node": false
+        "independent rebuild reproduces the identity": false
+        "checker re-derives the closure": false
+        "integrity recomputed from constituent bytes at acceptance": true
+        "composition conformance rules pass": true
+    "A-16":
+      "question": "Which conformance claims does the profile support?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "SNAPSHOT_IMMUTABILITY": true
+        "DETERMINISTIC_EXECUTION": true
+        "COMPILED_INVOCATION_RESOLUTION": true
+    "A-17":
+      "question": "Which profile does this profile derive from?"
+      "type": "value"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "profile": "none"
+    "A-18":
+      "question": "Which domains are required, and which excluded?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "required":
+          "platform": true
+          "inspection": true
+          "transformation": false
+          "conformance": false
+        "excluded":
+          "platform": false
+          "inspection": false
+          "transformation": false
+          "conformance": false
+    "A-19":
+      "question": "How are record fields classified?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PPEC"
+      "decided": true
+      "requires": []
+      "answers":
+        "the determination contract's default classification": true
+        "extension": false
+    "A-20":
+      "question": "Which sources may supply a value in each role?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PPAD"
+      "decided": true
+      "requires": []
+      "answers":
+        "the default admissibility table": true
+        "extension": false
+    "A-21":
+      "question": "What happens to a transition that a realization could apply partly?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PPNP"
+      "decided": true
+      "requires": []
+      "answers":
+        "never resumed after partial application": true
+        "resumed under declared resulting state": false
+    "A-22":
+      "question": "Which constitutions and invariants apply?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPCN"
+        - "PPIV"
+      "decided": false
+      "requires": []
+      "answers":
+        "waits on the platform invariant library": null
+    "A-23":
+      "question": "Does the platform need a rule the library does not offer?"
+      "type": "open"
+      "class": "semantic"
+      "seeds":
+        - "PPCN"
+        - "PPIV"
+      "decided": true
+      "requires": []
+      "answers": []
+    "B-1":
+      "question": "Which environment does the profile describe?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PPEP"
+      "decided": true
+      "requires": []
+      "answers":
+        "single node": true
+        "single node, multi-worker": false
+        "multi-node federated": false
+        "edge": false
+    "B-2":
+      "question": "What must be reachable before execution begins?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPEP"
+      "decided": true
+      "requires": []
+      "answers":
+        "the snapshot": true
+        "the evidence store": true
+        "the coordinator": false
+    "B-3":
+      "question": "What happens to work when a worker is lost?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PPEP"
+      "decided": true
+      "requires": []
+      "answers":
+        "refuse the run": true
+        "re-dispatch work not yet begun": false
+    "B-4":
+      "question": "Which placement rules hold?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPEP"
+      "decided": true
+      "requires": []
+      "answers":
+        "signing key held by no executing node": false
+        "only the boundary node reachable from outside": false
+        "evidence store held by no executing node": false
+    "B-5":
+      "question": "Which resource bounds apply?"
+      "type": "value"
+      "class": "semantic"
+      "seeds":
+        - "PPEP"
+      "decided": true
+      "requires": []
+      "answers":
+        "bounds": "none"
+    "B-6":
+      "question": "Which deadlines apply?"
+      "type": "value"
+      "class": "semantic"
+      "seeds":
+        - "PPEP"
+      "decided": true
+      "requires": []
+      "answers":
+        "deadlines": "none"
+    "B-7":
+      "question": "Which isolation mechanisms are required?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPEP"
+      "decided": true
+      "requires": []
+      "answers":
+        "network segmentation": false
+        "encryption at rest": false
+        "isolation between tenants": false
+    "B-8":
+      "question": "Which failure model does the platform survive?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PPEP"
+      "decided": true
+      "requires": []
+      "answers":
+        "crash-stop": true
+        "crash-recovery": false
+        "crash-recovery with partitions": false
+    "B-9":
+      "question": "Which distribution constraints hold?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPEP"
+      "decided": true
+      "requires": []
+      "answers":
+        "replication": false
+        "reachability": false
+        "bounded staleness": false
+        "agreement on current snapshot": false
+    "B-10":
+      "question": "Which environmental facts does the platform declare as governed inputs?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPEP"
+      "decided": true
+      "requires": []
+      "answers":
+        "none": true
+        "region": false
+        "tier": false
+    "B-11":
+      "question": "Which systems does the environment exclude?"
+      "type": "open"
+      "class": "semantic"
+      "seeds":
+        - "PPEP"
+      "decided": true
+      "requires": []
+      "answers": []
