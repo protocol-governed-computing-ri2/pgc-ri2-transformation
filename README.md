@@ -5,16 +5,16 @@ readable artifacts, and transformation turns those definitions into seeds for th
 
 | Path | Holds |
 |---|---|
-| `doc/RI-2_ARCHITECTURE_DISCUSSION.md` | The architecture |
-| `doc/SOTU.md` | The session handoff, newest entry first |
-| `doc/CHECKLIST_*.md` | One checklist per platform. A designer owns and edits it |
-| `doc/seeds/` | The seeds generated from each checklist, one per lane. Nobody edits a seed |
+| `doc/` | About building RI-2: the architecture and the session handoff |
+| `dossiers/<system>/` | What one system requires: its checklist, which a designer owns and edits |
+| `dossiers/<system>/seeds/` | The seeds generated from that checklist, one per lane. Nobody edits a seed |
+| `lanes/<lane>/` | The authored set: lane artifacts a person accepts. They move to their own lane repositories later |
 | `tools/checklist_seeds.py` | Generates a checklist's seeds. It uses only the Python standard library |
 
 Regenerate a checklist's seeds from this repository's root:
 
 ```bash
-python3 tools/checklist_seeds.py doc/CHECKLIST_<NAME>_V0.md doc/seeds
+python3 tools/checklist_seeds.py dossiers/<system>/CHECKLIST_<NAME>_V0.md dossiers/<system>/seeds
 ```
 
 ## Acknowledgement

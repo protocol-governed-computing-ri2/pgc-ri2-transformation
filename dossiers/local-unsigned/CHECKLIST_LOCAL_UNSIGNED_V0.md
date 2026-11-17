@@ -184,7 +184,7 @@ Each item has a heading, one line of facts, and its answers:
 - [x] integrity recomputed from constituent bytes at acceptance
 - [x] composition conformance rules pass
 
-> The externality demonstration is not discharged: the profile's authors also build the platform. The genesis claim fails on that point and records it.
+> Externality is pending a second acceptor. A profile change needs the platform architect and a domain-side party, and today one person holds both roles.
 
 ### A-16 · Which conformance claims does the profile support?
 

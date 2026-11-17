@@ -88,9 +88,14 @@ MACHINE SIDE — mechanized and worker-neutral
    `determine(S, π, C)`. A policy lane produces the closure `C` that judges it. A policy lane
    seals before the behavior it judges.
 5. **Domain policy narrows platform policy.** It never widens it.
-6. **A profile change is its own governed change.** Platform designers own profiles through the
-   platform policy lane. A profile change never travels in the same change as the platform
-   content it judges (NP-7, SN-7). Genesis claims its profile as an input.
+6. **A profile change is its own governed change, accepted jointly.** The platform architect
+   proposes every profile change through the platform policy lane. A domain-side party accepts it
+   too: a domain architect, or the owner before any domain exists. The platform architect never
+   accepts a profile change alone, and a profile change never travels in the same change as the
+   platform content it judges (NP-7, SN-7). The domain side relies on the profile's guarantees, so
+   its acceptance is a condition the platform architect did not author. That is what makes the
+   profile external to the platform that claims it (`6a` §6). Genesis claims its profile as an
+   input.
 7. **Configuration is not a profile change.** Adding a node to a multi-node platform changes where
    execution happens. It does not change what execution means (`6b` §1), so the profile stays the
    same.
@@ -127,9 +132,10 @@ checklist edit regenerates the seeds and becomes up to two governed changes, in 
 change first, sealed, then the behavior change judged against it.
 
 Dossier documents belong to no lane. They are inputs to transformation, not lane artifacts, so they
-carry no lane code. Slice 1 uses `CHECKLIST_LOCAL_UNSIGNED_V0.md`. `CHECKLIST_SIGNED_FEDERATED_V0.md`
-answers the same items for a federated platform. `tools/checklist_seeds.py` generates each
-checklist's two seeds.
+carry no lane code. Each system's dossier has its own folder, `dossiers/<system>/`, holding its
+checklist and the seeds generated from it. The authored set lives apart, in `lanes/<lane>/`, because
+a dossier is what a person asks for and a lane artifact is what a person accepts. Slice 1's dossier
+is `dossiers/local-unsigned/`. `tools/checklist_seeds.py` generates each checklist's two seeds.
 
 ### Order of sealing
 
@@ -456,7 +462,7 @@ boundary. Every name carries the `pgc-ri2-` prefix.
 
 | Repository | Role | Holds |
 |---|---|---|
-| `pgc-ri2-transformation` | Human side and development documents | This architecture, the session handoff, the checklists, their seeds, the seed tool, and the transformation engine |
+| `pgc-ri2-transformation` | Human side and development documents | This architecture and the session handoff (`doc/`), the dossiers (`dossiers/`), the authored set until the lane repositories exist (`lanes/`), the seed tool, and the transformation engine |
 | `pgc-ri2-platform-policy` | Behavior, platform policy lane | Profiles, constitutions, invariants, the classification vocabulary and the admissibility table |
 | `pgc-ri2-platform-behavior` | Behavior, platform behavior lane | Structures, schemas, surface contracts, reserved vocabulary, `PBCT` and `PBCS` declarations |
 | `pgc-ri2-foundation` | Implementation, shared | Canonical form, identity hashing, the determination contract, and the written specifications of those formats |
@@ -483,9 +489,6 @@ together with the conformance domain's lane and capability repositories.
    lives in a content-addressed store is decided before slice 2.
 6. **The independent checker.** The checker is built from the written formats only. Its language
    and its slice are open.
-7. **The genesis claim.** CD-14 requires a genesis claim to demonstrate that the claimed profile was
-   not authored by what claims it. Either an outside owner authors the profile kinds, or slice 1
-   records the claim as failing on that point.
 
 ---
 
@@ -505,7 +508,7 @@ adapted, deferred or dropped, and the disposition column records which.
 | P5 | **Refactoring as transformation.** Rename, promote and split rewrite every reference and declare the supersession | Renames never happen by hand | Open |
 | P6 | **Measured derivable fields.** Envelope fields, runtime bindings and an intent's workflow follow from other content | Evidence for the human/machine split of Part V | Open |
 | P7 | **Prose and formatting move no identity.** A prose edit or a reformat leaves every digest unchanged | A test the canonical form must pass | Open |
-| P23 | **Coherence rules in every checklist.** A checklist carries declared rules over its answers, such as "if C4-1 is yes then B-8 is crash-recovery". The seed tool refuses a checklist that breaks a rule and names each broken rule, and checks that every checklist in a dossier carries the same items, answers and rules | A designer cannot create an incoherent checklist, so every new checklist starts coherent | Open |
+| P23 | **A shared catalog with coherence rules.** A catalog holds the items, the answers to choose from, and coherence rules over the answers, such as "if C4-1 is yes then B-8 is crash-recovery". Each checklist names the catalog version it answers and keeps the full list, so it stays self-contained to read. The seed tool refuses a checklist whose items differ from its catalog, and refuses one that breaks a rule, quoting the rule. A coherence rule that restates a policy invariant cites it rather than copying it. A rule change is a new catalog version | Every new checklist starts coherent, and rules change in one place | Open |
 
 ### 22. Valuable, more work
 
