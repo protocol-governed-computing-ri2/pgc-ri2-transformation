@@ -35,3 +35,5 @@ Newest entry first. Read before starting work; update before stopping.
 4. Declare the answer-to-capability mapping and the gate declarations as kinds, so neither becomes
    code.
 5. Make a `why` field required on every policy answer, so the checklist keeps its reasons.
+6. Parked for the first happy-path run, then needed before any new checklist is written: coherence
+   rules in every checklist and their check in the seed tool (parking lot item P23).

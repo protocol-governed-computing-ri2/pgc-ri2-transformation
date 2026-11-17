@@ -505,6 +505,7 @@ adapted, deferred or dropped, and the disposition column records which.
 | P5 | **Refactoring as transformation.** Rename, promote and split rewrite every reference and declare the supersession | Renames never happen by hand | Open |
 | P6 | **Measured derivable fields.** Envelope fields, runtime bindings and an intent's workflow follow from other content | Evidence for the human/machine split of Part V | Open |
 | P7 | **Prose and formatting move no identity.** A prose edit or a reformat leaves every digest unchanged | A test the canonical form must pass | Open |
+| P23 | **Coherence rules in every checklist.** A checklist carries declared rules over its answers, such as "if C4-1 is yes then B-8 is crash-recovery". The seed tool refuses a checklist that breaks a rule and names each broken rule, and checks that every checklist in a dossier carries the same items, answers and rules | A designer cannot create an incoherent checklist, so every new checklist starts coherent | Open |
 
 ### 22. Valuable, more work
 
