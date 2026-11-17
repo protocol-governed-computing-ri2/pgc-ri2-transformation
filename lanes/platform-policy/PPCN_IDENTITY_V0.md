@@ -46,11 +46,16 @@ obligation is evaluated.
 ## Machine block
 
 ```yaml
-constitution:
+envelope:
   identity: platform::PPCN_IDENTITY_V0
+  version: 0
   kind: PPCN
-  authority: platform_authority
-  accepted_by: [platform_architect]
+  governance:
+    authority: platform_authority
+    governed_by: genesis
+    proposed_by: platform_architect
+    accepted_by: [platform_architect]
+declaration:
   restates: 4c
   applies_to: every_admitted_artifact
   invariants:

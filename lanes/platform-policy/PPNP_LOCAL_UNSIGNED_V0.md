@@ -98,20 +98,23 @@ way.
 | Admissible kinds | `platform::PPKV_V0`, once the kind codes are fixed |
 | Record field classification | `platform::PPEC_V0` |
 | Admissibility of value sources | `platform::PPAD_V0` |
-| Constitutions and invariants | The platform invariant library, once it is fixed |
+| Constitutions and invariants | Derived from the facilities: one constitution per area of the standard the platform needs, each holding one invariant per requirement it enforces |
 
 ## Machine block
 
 ```yaml
-platform_profile:
+envelope:
   identity: platform::PPNP_LOCAL_UNSIGNED_V0
+  version: 0
   kind: PPNP
-  authority: platform_authority
-  derives_from: none
-  acceptance:
+  governance:
+    authority: platform_authority
+    governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect, domain_side_party]
     externality: pending_second_acceptor
+declaration:
+  derives_from: none
   facilities: [inspection_read_surface, transformation]
   domains:
     required: [platform, inspection]
@@ -148,7 +151,7 @@ platform_profile:
     kind_vocabulary: platform::PPKV_V0
     evidence_classification: platform::PPEC_V0
     admissibility: platform::PPAD_V0
-    invariants: null
+    constitutions: derived_from_facilities
   provenance:
     seed: platform::SEED_POLICY_LOCAL_UNSIGNED_V0
     items: [A-1, A-3, A-4, A-5, A-6, A-7, A-8, A-9, A-10, A-11, A-12, A-13, A-14, A-15, A-16, A-17, A-18, A-21]

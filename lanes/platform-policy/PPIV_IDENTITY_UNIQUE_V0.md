@@ -41,11 +41,16 @@ identity. Nothing is sealed.
 ## Machine block
 
 ```yaml
-invariant:
+envelope:
   identity: platform::PPIV_IDENTITY_UNIQUE_V0
+  version: 0
   kind: PPIV
-  authority: platform_authority
-  accepted_by: [platform_architect]
+  governance:
+    authority: platform_authority
+    governed_by: genesis
+    proposed_by: platform_architect
+    accepted_by: [platform_architect]
+declaration:
   constitution: platform::PPCN_IDENTITY_V0
   requirement: ID-4
   obligation_class: structural

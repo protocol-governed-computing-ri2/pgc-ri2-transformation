@@ -42,11 +42,16 @@ artifact that made it. Nothing is sealed.
 ## Machine block
 
 ```yaml
-invariant:
+envelope:
   identity: platform::PPIV_RESOLUTION_EXACT_V0
+  version: 0
   kind: PPIV
-  authority: platform_authority
-  accepted_by: [platform_architect]
+  governance:
+    authority: platform_authority
+    governed_by: genesis
+    proposed_by: platform_architect
+    accepted_by: [platform_architect]
+declaration:
   constitution: platform::PPCN_IDENTITY_V0
   requirement: ID-14
   obligation_class: structural

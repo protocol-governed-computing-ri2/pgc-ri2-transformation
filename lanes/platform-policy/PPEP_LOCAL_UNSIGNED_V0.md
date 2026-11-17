@@ -66,15 +66,18 @@ compare against, and this profile describes only one. (B-12)
 ## Machine block
 
 ```yaml
-environment_profile:
+envelope:
   identity: platform::PPEP_LOCAL_UNSIGNED_V0
+  version: 0
   kind: PPEP
-  authority: platform_authority
-  serves: platform::PPNP_LOCAL_UNSIGNED_V0
-  acceptance:
+  governance:
+    authority: platform_authority
+    governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect, domain_side_party]
     externality: pending_second_acceptor
+declaration:
+  serves: platform::PPNP_LOCAL_UNSIGNED_V0
   environment: single_node
   availability:
     reachable_before_execution: [snapshot, evidence_store]

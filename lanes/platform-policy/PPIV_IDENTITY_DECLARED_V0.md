@@ -2,7 +2,7 @@
 
 identity: `platform::PPIV_IDENTITY_DECLARED_V0`
 
-**Every artifact construction admits declares its identity in its machine block. Construction takes
+**Every artifact construction admits declares its identity in the envelope of its machine block. Construction takes
 the identity from that declaration and from nothing else.** A filename, a folder, a position in a
 list, a naming convention or the way the artifact was found never supplies or changes an identity.
 
@@ -33,18 +33,23 @@ filename. The refusal record names this invariant and the candidate.
 | Case | Input | Expected |
 |---|---|---|
 | **Admitted** | An artifact declaring `platform::PBPL_LOCAL_UNSIGNED_V0`, stored in any folder under any filename | Admitted with that identity. Moving the file to another folder gives the same identity |
-| **Refused** | An artifact whose machine block has no `identity` field, stored as `PBPL_LOCAL_UNSIGNED_V0.md` | Refused, although its filename looks like an identity |
+| **Refused** | An artifact whose envelope has no `identity` field, stored as `PBPL_LOCAL_UNSIGNED_V0.md` | Refused, although its filename looks like an identity |
 | **Mutation** | Construction changed to fall back to the filename | The refused case is admitted. So this invariant is what refuses it |
 | **Attribution** | The refused case's refusal record | Names `platform::PPIV_IDENTITY_DECLARED_V0`, not another invariant |
 
 ## Machine block
 
 ```yaml
-invariant:
+envelope:
   identity: platform::PPIV_IDENTITY_DECLARED_V0
+  version: 0
   kind: PPIV
-  authority: platform_authority
-  accepted_by: [platform_architect]
+  governance:
+    authority: platform_authority
+    governed_by: genesis
+    proposed_by: platform_architect
+    accepted_by: [platform_architect]
+declaration:
   constitution: platform::PPCN_IDENTITY_V0
   requirement: ID-1
   obligation_class: logical

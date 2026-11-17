@@ -47,16 +47,18 @@ They live in `platform::DEPLOYMENT_LOCAL_UNSIGNED_V0`: the bare machine, with on
 ## Machine block
 
 ```yaml
-placement:
+envelope:
   identity: platform::PBPL_LOCAL_UNSIGNED_V0
+  version: 0
   kind: PBPL
-  authority: platform_authority
-  judged_against:
-    - platform::PPNP_LOCAL_UNSIGNED_V0
-    - platform::PPEP_LOCAL_UNSIGNED_V0
-  acceptance:
+  governance:
+    authority: platform_authority
+    governed_by:
+      - platform::PPNP_LOCAL_UNSIGNED_V0
+      - platform::PPEP_LOCAL_UNSIGNED_V0
     proposed_by: platform_architect
     accepted_by: [platform_architect]
+declaration:
   roles: [worker, evidence_store]
   acceptance_location: every_node
   assignment: any_worker
