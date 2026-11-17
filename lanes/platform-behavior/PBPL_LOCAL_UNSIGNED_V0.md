@@ -42,7 +42,7 @@ component imports. One execution cannot see another's memory or state. (C1-4)
 
 The substrate and the number of nodes are deployment configuration (C1-5, C1-6). They change where
 execution happens, never what it means, so they stay out of the snapshot and out of this artifact.
-This platform deploys on the bare machine, with one worker.
+They live in `platform::DEPLOYMENT_LOCAL_UNSIGNED_V0`: the bare machine, with one worker.
 
 ## Machine block
 

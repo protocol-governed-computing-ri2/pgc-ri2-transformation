@@ -14,7 +14,7 @@ Each item has a heading, one line of facts, and its answers:
 
 ```text
 ### A-7 · What does a checking party accept as the trust root?
-`one` · seeds `PPTR` · traces `6a` §7, EV-10
+`one` · seeds `PPNP` · traces `6a` §7, EV-10
 - [x] one operator key
 - [ ] quorum of keys
 ```
@@ -29,7 +29,7 @@ Each item has a heading, one line of facts, and its answers:
 | `[ ]` | Not chosen. It stays on the list, so one edit can choose it |
 | `[?]` | Undecided |
 | seeds | The artifact kind the answer produces. A `PP` code goes to the policy seed, and a `PB` code to the behavior seed |
-| configuration | A deployment setting. It never changes what the platform determines, and it stays out of the snapshot |
+| configuration | A deployment setting. It never changes what the platform determines, and it stays out of the snapshot. It seeds no kind: it goes to the deployment file instead |
 | requires | The items this item depends on |
 | traces | Where the item comes from: a part of the standard, a requirement, or `industry` for production practice that an expert must confirm |
 
@@ -38,7 +38,8 @@ Each item has a heading, one line of facts, and its answers:
 1. Every item stays on the list, answered or not. Every answer stays on the list, chosen or not.
 2. A `one` item has exactly one `[x]`. While it is undecided, it has only `[?]` marks.
 3. The machine refuses to generate seeds when a `one` item has two `[x]`, when an item names a
-   `requires` that does not exist, or when one item seeds kinds of two lanes.
+   `requires` that does not exist, when one item seeds kinds of two lanes, or when a
+   configuration item names a kind.
 4. The same checklist always generates the same seeds.
 5. A change to an item's question or to its list of answers makes a new version of this checklist.
 
@@ -57,7 +58,35 @@ Each item has a heading, one line of facts, and its answers:
 
 `any` · seeds `PPKV` · traces `6a` §7, KV-9
 
-- [?] waits on the full code set of the lane families
+- [x] `PPNP` platform profile
+- [x] `PPEP` environment profile
+- [x] `PPKV` kind vocabulary
+- [x] `PPEC` record field classification
+- [x] `PPAD` admissibility table
+- [x] `PPCN` constitution
+- [x] `PPIV` invariant
+- [x] `PBPL` placement
+- [x] `PBSC` scheduling
+- [x] `PBST` state and storage
+- [x] `PBRC` recovery
+- [x] `PBCT` platform capability transform
+- [x] `PBCS` platform capability side effect
+- [x] `PBEF` external effects
+- [x] `PBBD` interaction binding
+- [x] `PBRO` read operation
+- [x] `PBEV` evidence
+- [x] `PBBG` budget
+- [x] `PBUP` change and versioning
+- [x] `DBAC` actor
+- [x] `DBIN` intent
+- [x] `DBWF` workflow
+- [x] `DBCC` capability contract
+- [x] `DBCT` capability transform
+- [x] `DBEV` event
+- [x] `DBRB` runtime binding
+- [x] `DBTI` transport ingress
+- [x] `DBTE` transport egress
+- [?] domain policy codes, not yet fixed
 
 ### A-3 · Which outcomes may a contract declare?
 
@@ -101,7 +130,7 @@ Each item has a heading, one line of facts, and its answers:
 
 ### A-7 · What does a checking party accept as the trust root?
 
-`one` · seeds `PPTR` · traces `6a` §7, EV-10
+`one` · seeds `PPNP` · traces `6a` §7, EV-10
 
 - [ ] none: evidence is self-asserted
 - [x] one operator key
@@ -121,7 +150,7 @@ Each item has a heading, one line of facts, and its answers:
 
 ### A-9 · How open is the read surface?
 
-`one` · seeds `PPRP` · traces `6a` §7, `5b` §11
+`one` · seeds `PPNP` · traces `6a` §7, `5b` §11
 
 - [ ] operator only
 - [x] named caller classes
@@ -131,14 +160,14 @@ Each item has a heading, one line of facts, and its answers:
 
 ### A-10 · Are reads attributed to their caller?
 
-`one` · seeds `PPRP` · traces `6a` §7
+`one` · seeds `PPNP` · traces `6a` §7
 
 - [x] yes
 - [ ] no
 
 ### A-11 · How is the read surface reached when no interaction boundary is selected?
 
-`one` · seeds `PPRP` · traces `6a` §7, `5b` §2.1
+`one` · seeds `PPNP` · traces `6a` §7, `5b` §2.1
 
 - [x] not applicable
 - [ ] declared local port
@@ -340,6 +369,13 @@ Each item has a heading, one line of facts, and its answers:
 
 - none
 
+### B-12 · Which conformance claims does the environment profile support?
+
+`any` · seeds `PPEP` · traces `6b` §9, NP-8, AI-12, SN-11
+
+- [?] relocation changes no determination
+- [?] equivalence across environments
+
 ## C. Platform behavior
 
 ### C1. Placement and roles
@@ -381,7 +417,7 @@ Each item has a heading, one line of facts, and its answers:
 
 #### C1-5 · Which substrate runs the nodes?
 
-`one` · seeds `PBPL` · configuration · traces `6b` §10
+`one` · configuration · traces `6b` §10
 
 - [ ] none
 - [x] containers
@@ -389,7 +425,7 @@ Each item has a heading, one line of facts, and its answers:
 
 #### C1-6 · How many nodes run each role?
 
-`value` · seeds `PBPL` · configuration · traces Spine rule 7
+`value` · configuration · traces Spine rule 7
 
 - boundary: 1
 - coordinator: 1

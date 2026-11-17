@@ -2,13 +2,15 @@
 
 A person owns the checklist. This tool reads it and writes one seed per platform lane: the policy
 seed holds every item that seeds a `PP` kind, and the behavior seed every item that seeds a `PB`
-kind. A seed is generated, never edited.
+kind. Configuration items seed no kind. They go to a separate deployment file, which stays out of
+the snapshot. Every output is generated, never edited.
 
 The tool refuses, and writes nothing, when:
   - an item heading is malformed or an item id repeats;
   - an item's fact line names an unknown answer type;
   - a `one` item has more than one `[x]`, or mixes `[x]` with `[?]`;
-  - an item seeds kinds of two lanes;
+  - an item seeds kinds of two lanes, or a non-configuration item seeds no kind;
+  - a configuration item names a kind;
   - an item `requires` an item that does not exist.
 
 Usage: checklist_seeds.py <checklist.md> <output-dir>
@@ -23,8 +25,8 @@ import sys
 from pathlib import Path
 
 TYPES = ("one", "any", "value", "open")
-LANES = {"PP": "platform_policy", "PB": "platform_behavior"}
-SEED_PREFIX = {"PP": "SEED_POLICY_", "PB": "SEED_BEHAVIOR_"}
+LANES = {"PP": "platform_policy", "PB": "platform_behavior", "DEPLOY": "deployment"}
+SEED_PREFIX = {"PP": "SEED_POLICY_", "PB": "SEED_BEHAVIOR_", "DEPLOY": "DEPLOYMENT_"}
 
 ITEM_HEADING = re.compile(r"^#{3,4} ([A-Z]\d*-\d+) · (.+)$")
 BOX = re.compile(r"^(\s*)- \[([ x?])\] (.+)$")
@@ -99,8 +101,13 @@ def parse_facts(item: dict) -> dict:
             facts["traces"] = part[len("traces "):]
         else:
             raise Refusal(f"item {item['id']} has an unknown fact {part!r}")
+    if facts["class"] == "configuration":
+        if facts["seeds"]:
+            raise Refusal(f"item {item['id']} is configuration and names {facts['seeds']}; configuration seeds no kind")
+        facts["lane"] = "DEPLOY"
+        return facts
     lanes = {code[:2] for code in facts["seeds"]}
-    if len(lanes) != 1 or not lanes <= LANES.keys():
+    if len(lanes) != 1 or not lanes <= LANES.keys() - {"DEPLOY"}:
         raise Refusal(f"item {item['id']} seeds {facts['seeds']}, which is not exactly one platform lane")
     facts["lane"] = lanes.pop()
     return facts
@@ -238,7 +245,8 @@ def main(argv: list[str]) -> int:
             "checklist_sha256": digest,
             "items": entries,
         }
-        lines = ["# Generated from the checklist. Do not edit.", "seed:"] + emit(document, 1)
+        top = "deployment" if lane == "DEPLOY" else "seed"
+        lines = ["# Generated from the checklist. Do not edit.", f"{top}:"] + emit(document, 1)
         (out_dir / f"{seed_name}.yaml").write_text("\n".join(lines) + "\n", encoding="utf-8")
         undecided = sorted(i for i, e in entries.items() if not e["decided"])
         print(f"{seed_name}: {len(entries)} items, undecided: {', '.join(undecided) or 'none'}")

@@ -1,0 +1,29 @@
+# Generated from the checklist. Do not edit.
+deployment:
+  "identity": "platform::DEPLOYMENT_SIGNED_FEDERATED_V0"
+  "lane": "deployment"
+  "generated_from": "platform::CHECKLIST_SIGNED_FEDERATED_V0"
+  "checklist_sha256": "e34e313d6a45423ab6c17af0331ce4ed5adb5fc707650e4662204be4066b59bf"
+  "items":
+    "C1-5":
+      "question": "Which substrate runs the nodes?"
+      "type": "one"
+      "class": "configuration"
+      "seeds": []
+      "decided": true
+      "requires": []
+      "answers":
+        "none": false
+        "containers": true
+        "orchestrated cluster": false
+    "C1-6":
+      "question": "How many nodes run each role?"
+      "type": "value"
+      "class": "configuration"
+      "seeds": []
+      "decided": true
+      "requires": []
+      "answers":
+        "boundary": 1
+        "coordinator": 1
+        "worker": 2

@@ -15,6 +15,11 @@ Newest entry first. Read before starting work; update before stopping.
   owns one document per platform: a checklist. A machine generates two seeds from it, one per
   platform lane. Nobody edits a seed.
 - Capabilities and read operations are derived from a checklist's answers, not chosen.
+- The platform kind codes are closed: 19 codes. A concept earns its own kind only through a separate
+  owner, a separate change rhythm, or reuse. The trust root and read policy are sections of `PPNP`.
+- Configuration items seed no kind. They go to a separate deployment file, outside the snapshot.
+- The hand-written lane artifacts `PPNP`, `PPEP` and `PBPL` passed the readability review. They are
+  the format the generator must produce.
 - A profile change is accepted jointly: the platform architect and a domain-side party. While one
   person holds both roles, a profile records its externality as pending a second acceptor.
 
@@ -22,21 +27,23 @@ Newest entry first. Read before starting work; update before stopping.
 - All development happens in `pgc-ri2-transformation`. `.github` holds only what applies to every
   repository, and is empty for now.
 - `dossiers/local-unsigned/` is slice 1's dossier: one machine, unsigned, evidence stored locally.
-  Its checklist has 59 items, 2 undecided (A-2, A-22).
-- `dossiers/signed-federated/` answers the same 59 items for a signed federated platform.
+  Its checklist has 60 items, 2 undecided (A-2, A-22).
+- `dossiers/signed-federated/` answers the same 60 items for a signed federated platform.
 - `lanes/` holds the authored set. Today it holds three unaccepted drafts.
 - `tools/checklist_seeds.py` generates each dossier's seeds into its `seeds/` folder. It uses only
-  the Python standard library. It refuses a `one` item with two answers, a `requires` naming a missing item,
+  the Python standard library. Configuration items go to a separate deployment file, which stays
+  out of the snapshot. It refuses a `one` item with two answers, a `requires` naming a missing item,
   and an item that seeds two lanes.
 
 ### Next
-1. Review the three hand-written lane artifacts in `lanes/` for readability: `PPNP`, `PPEP` and
-   `PBPL`. They are unaccepted drafts, and show what the generator must later produce.
-2. Route configuration items (C1-5, C1-6) to deployment configuration instead of `PBPL`, and add an
-   environment-profile claims item to the catalog.
-3. Fix the full kind-code set (A-2) and the platform invariant library (A-22).
-4. Declare the answer-to-capability mapping and the gate declarations as kinds, so neither becomes
+1. Fix the platform invariant library (A-22).
+2. Declare the answer-to-capability mapping and the gate declarations as kinds, so neither becomes
    code.
-5. Make a `why` field required on every policy answer, so the checklist keeps its reasons.
-6. Parked for the first happy-path run, then needed before any new checklist is written: coherence
-   rules in every checklist and their check in the seed tool (parking lot item P23).
+3. Make a `why` field required on every policy answer, so the checklist keeps its reasons. The
+   generator can copy a reason; it cannot invent one.
+4. Hand-write the remaining platform behavior targets, then build the generator for both platform
+   lanes against the accepted format.
+5. Parked for the first happy-path run, then needed before any new checklist is written: a shared
+   catalog artifact, `dossiers/CATALOG_PLATFORM_V0.md`, holding the items, their answers and the
+   coherence rules. Each checklist names the catalog version it answers. The rules live in the
+   catalog, not in the checklists (parking lot item P23).

@@ -15,7 +15,7 @@ consequences in any environment that satisfies this profile.
 | **Proposed by** | The platform architect |
 | **Accepted by** | The platform architect and a domain-side party. Today one person holds both roles, so externality is pending a second acceptor |
 | **Profile it serves** | `platform::PPNP_LOCAL_UNSIGNED_V0` |
-| **Seeded from** | `platform::SEED_POLICY_LOCAL_UNSIGNED_V0`, items B-1 to B-11 |
+| **Seeded from** | `platform::SEED_POLICY_LOCAL_UNSIGNED_V0`, items B-1 to B-12 |
 
 ## The environment
 
@@ -54,6 +54,15 @@ machine changes nothing it determines. (B-10)
 **No system is excluded beyond what the constraints above imply.** A system that needs a second
 machine, a signing key or encrypted storage cannot run here. (B-11)
 
+## What this environment claims
+
+**Relocation changes no determination.** Moving the platform to another machine of this kind, with
+the same snapshot, inputs and initial state, gives the same governed consequences. The platform
+depends on no property of its machine that it has not declared. (B-12)
+
+**Equivalence across environments is not claimed.** That claim needs a second environment to
+compare against, and this profile describes only one. (B-12)
+
 ## Machine block
 
 ```yaml
@@ -78,7 +87,8 @@ environment_profile:
   distribution: []
   governed_environment_inputs: []
   excludes: []
+  claims: [relocation_changes_no_determination]
   provenance:
     seed: platform::SEED_POLICY_LOCAL_UNSIGNED_V0
-    items: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-10, B-11]
+    items: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-10, B-11, B-12]
 ```

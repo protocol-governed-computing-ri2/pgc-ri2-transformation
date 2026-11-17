@@ -389,12 +389,18 @@ coupling under rule 8 of the spine:
 Every kind code has four letters: two for the lane, then two for the kind. The code leads the
 artifact's name, as in `blockchain::DBWF_CREATE_WALLET_V1`.
 
-| Lane | Prefix | Examples |
+| Lane | Prefix | Codes |
 |---|---|---|
-| Platform policy | `PP` | `PPNP`, `PPEP` |
-| Platform behavior | `PB` | `PBCT`, `PBCS` |
-| Domain policy | `DP` | `DPDP` |
-| Domain behavior | `DB` | `DBAC`, `DBWF`, `DBCT` |
+| Platform policy | `PP` | `PPNP` platform profile, including its trust root and read policy · `PPEP` environment profile · `PPKV` kind vocabulary · `PPEC` record field classification · `PPAD` admissibility table · `PPCN` constitution · `PPIV` invariant |
+| Platform behavior | `PB` | `PBPL` placement · `PBSC` scheduling · `PBST` state and storage · `PBRC` recovery · `PBCT` platform capability transform · `PBCS` platform capability side effect · `PBEF` external effects · `PBBD` interaction binding · `PBRO` read operation · `PBEV` evidence · `PBBG` budget · `PBUP` change and versioning |
+| Domain policy | `DP` | Not yet fixed |
+| Domain behavior | `DB` | The nine of §13 |
+
+The platform codes are closed. **A concept earns its own kind only through a separate owner, a
+separate change rhythm, or reuse across artifacts.** The trust root and the read policy fail all
+three: they share the profile's owner and gate, a change to either is a new profile anyway (`6a`
+§9), and each profile has its own. So they are sections of `PPNP`. A concept that later gains its
+own rhythm is split out by a governed refactoring (parking lot item P5).
 
 The product architect sees every lane, so a uniform code that names its lane serves the reader who
 sees the most. Parallel kinds in two lanes, such as `PBCT` and `DBCT`, read as parallel. They are
@@ -478,7 +484,8 @@ together with the conformance domain's lane and capability repositories.
 
 ## Part VIII — Open Decisions
 
-1. **The full code set.** Each lane needs a closed family of codes in the form of Part IV §16.
+1. **The domain policy codes.** The platform codes and the domain behavior codes are fixed. The
+   domain policy lane's codes are fixed with the first domain.
 2. **The predicate language.** Logical obligations need an expression form that a person can read
    in an authored artifact and a machine can evaluate totally.
 3. **Closure at execution.** Execution either names the whole snapshot as its closure, or reads a

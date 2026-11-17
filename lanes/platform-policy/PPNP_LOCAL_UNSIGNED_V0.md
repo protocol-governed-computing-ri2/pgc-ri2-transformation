@@ -14,7 +14,7 @@ the platform. It builds nothing.
 | **Proposed by** | The platform architect |
 | **Accepted by** | The platform architect and a domain-side party. Today one person holds both roles, so externality is pending a second acceptor |
 | **Derives from** | No earlier profile |
-| **Seeded from** | `platform::SEED_POLICY_LOCAL_UNSIGNED_V0`, items A-1, A-3 to A-6, A-8, A-12 to A-18, A-21 |
+| **Seeded from** | `platform::SEED_POLICY_LOCAL_UNSIGNED_V0`, items A-1, A-3 to A-18, A-21 |
 
 ## What the platform uses
 
@@ -67,6 +67,17 @@ Construction never fills, defaults or infers a missing fact. (A-12)
 **A transition is never resumed after partial application.** If a step fails partway, the run is
 refused. The platform never continues from a state nobody declared. (A-21)
 
+## Who may read, and on what trust
+
+**Evidence is self-asserted. A checking party accepts no trust root.** Acceptance recomputes the
+snapshot's integrity from the bytes of every constituent instead. A checking party that needs more
+than self-assertion is not served by this platform. (A-7)
+
+**Only the operator reads the platform, through a local read tool on the same host.** Nobody outside
+the machine can reach the read surface, so there is no caller class to admit. Reads are not
+attributed, because there is only one possible reader. The read tool reads projections, never
+internals. (A-9, A-10, A-11)
+
 ## What the platform claims
 
 **The profile supports three conformance claims:** snapshot immutability, deterministic execution,
@@ -84,8 +95,6 @@ way.
 | Concern | Artifact |
 |---|---|
 | Environment | `platform::PPEP_LOCAL_UNSIGNED_V0` |
-| Trust root | `platform::PPTR_LOCAL_UNSIGNED_V0` |
-| Read policy | `platform::PPRP_LOCAL_UNSIGNED_V0` |
 | Admissible kinds | `platform::PPKV_V0`, once the kind codes are fixed |
 | Record field classification | `platform::PPEC_V0` |
 | Admissibility of value sources | `platform::PPAD_V0` |
@@ -123,6 +132,11 @@ platform_profile:
     - every_side_effect_names_its_state
     - every_effect_ordering_declared
   partial_application: never_resumed
+  trust_root: none
+  read_surface:
+    openness: operator_only
+    reads_attributed: false
+    reach: local_read_tool_on_same_host
   claims: [SNAPSHOT_IMMUTABILITY, DETERMINISTIC_EXECUTION, COMPILED_INVOCATION_RESOLUTION]
   genesis_discharge:
     discharged_by:
@@ -131,13 +145,11 @@ platform_profile:
     pending: [externality]
   refers_to:
     environment_profile: platform::PPEP_LOCAL_UNSIGNED_V0
-    trust_root: platform::PPTR_LOCAL_UNSIGNED_V0
-    read_policy: platform::PPRP_LOCAL_UNSIGNED_V0
     kind_vocabulary: platform::PPKV_V0
     evidence_classification: platform::PPEC_V0
     admissibility: platform::PPAD_V0
     invariants: null
   provenance:
     seed: platform::SEED_POLICY_LOCAL_UNSIGNED_V0
-    items: [A-1, A-3, A-4, A-5, A-6, A-8, A-12, A-13, A-14, A-15, A-16, A-17, A-18, A-21]
+    items: [A-1, A-3, A-4, A-5, A-6, A-7, A-8, A-9, A-10, A-11, A-12, A-13, A-14, A-15, A-16, A-17, A-18, A-21]
 ```

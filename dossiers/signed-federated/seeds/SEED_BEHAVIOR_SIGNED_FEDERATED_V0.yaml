@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_BEHAVIOR_SIGNED_FEDERATED_V0"
   "lane": "platform_behavior"
   "generated_from": "platform::CHECKLIST_SIGNED_FEDERATED_V0"
-  "checklist_sha256": "7ea653ce0996fb2933d1badbb97cffa50dc2a9a8ef6fc0714ff611c7942f5b26"
+  "checklist_sha256": "e34e313d6a45423ab6c17af0331ce4ed5adb5fc707650e4662204be4066b59bf"
   "items":
     "C1-1":
       "question": "Which node roles exist?"
@@ -57,30 +57,6 @@ seed:
         "process": false
         "container": false
         "Wasm instance per execution": true
-    "C1-5":
-      "question": "Which substrate runs the nodes?"
-      "type": "one"
-      "class": "configuration"
-      "seeds":
-        - "PBPL"
-      "decided": true
-      "requires": []
-      "answers":
-        "none": false
-        "containers": true
-        "orchestrated cluster": false
-    "C1-6":
-      "question": "How many nodes run each role?"
-      "type": "value"
-      "class": "configuration"
-      "seeds":
-        - "PBPL"
-      "decided": true
-      "requires": []
-      "answers":
-        "boundary": 1
-        "coordinator": 1
-        "worker": 2
     "C2-1":
       "question": "How are executions scheduled?"
       "type": "one"

@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_POLICY_SIGNED_FEDERATED_V0"
   "lane": "platform_policy"
   "generated_from": "platform::CHECKLIST_SIGNED_FEDERATED_V0"
-  "checklist_sha256": "7ea653ce0996fb2933d1badbb97cffa50dc2a9a8ef6fc0714ff611c7942f5b26"
+  "checklist_sha256": "e34e313d6a45423ab6c17af0331ce4ed5adb5fc707650e4662204be4066b59bf"
   "items":
     "A-1":
       "question": "Which facilities does the platform use?"
@@ -27,7 +27,35 @@ seed:
       "decided": false
       "requires": []
       "answers":
-        "waits on the full code set of the lane families": null
+        "PPNP platform profile": true
+        "PPEP environment profile": true
+        "PPKV kind vocabulary": true
+        "PPEC record field classification": true
+        "PPAD admissibility table": true
+        "PPCN constitution": true
+        "PPIV invariant": true
+        "PBPL placement": true
+        "PBSC scheduling": true
+        "PBST state and storage": true
+        "PBRC recovery": true
+        "PBCT platform capability transform": true
+        "PBCS platform capability side effect": true
+        "PBEF external effects": true
+        "PBBD interaction binding": true
+        "PBRO read operation": true
+        "PBEV evidence": true
+        "PBBG budget": true
+        "PBUP change and versioning": true
+        "DBAC actor": true
+        "DBIN intent": true
+        "DBWF workflow": true
+        "DBCC capability contract": true
+        "DBCT capability transform": true
+        "DBEV event": true
+        "DBRB runtime binding": true
+        "DBTI transport ingress": true
+        "DBTE transport egress": true
+        "domain policy codes, not yet fixed": null
     "A-3":
       "question": "Which outcomes may a contract declare?"
       "type": "any"
@@ -87,7 +115,7 @@ seed:
       "type": "one"
       "class": "semantic"
       "seeds":
-        - "PPTR"
+        - "PPNP"
       "decided": true
       "requires": []
       "answers":
@@ -111,7 +139,7 @@ seed:
       "type": "one"
       "class": "semantic"
       "seeds":
-        - "PPRP"
+        - "PPNP"
       "decided": true
       "requires": []
       "answers":
@@ -123,7 +151,7 @@ seed:
       "type": "one"
       "class": "semantic"
       "seeds":
-        - "PPRP"
+        - "PPNP"
       "decided": true
       "requires": []
       "answers":
@@ -134,7 +162,7 @@ seed:
       "type": "one"
       "class": "semantic"
       "seeds":
-        - "PPRP"
+        - "PPNP"
       "decided": true
       "requires": []
       "answers":
@@ -415,3 +443,14 @@ seed:
       "decided": true
       "requires": []
       "answers": []
+    "B-12":
+      "question": "Which conformance claims does the environment profile support?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPEP"
+      "decided": false
+      "requires": []
+      "answers":
+        "relocation changes no determination": null
+        "equivalence across environments": null
