@@ -278,19 +278,44 @@ Newest entry first. Read it before you start work, and update it before you stop
 - The architecture records a seventh open decision: the domain family leaves out `DBCS`, although
   §14 and §15 give each domain one.
 
-### Next
-1. Teach `tools/implied_set.py` to judge a change: compare what the checklist implies with the
-   latest snapshot plus the change, not with the change alone.
-2. Design the gate for policy change after genesis: who accepts a new constitution, invariant or
-   contract, and how the baseline's closure judges its own successor.
-3. Start `pgc-ri2-conformance`: move the parity cases there, add acceptance cases, and retire
-   `tools/check_lanes.py` once construction carries every check.
-4. When the first side effect exists, turn `touched_store_is_declared` into an invariant.
-5. The federated profile selects four projections with no contract yet: execution plan, boundary
-   table, read surface and closure table.
-6. Review the twenty-one contracts and the capability map for readability.
-7. The 2026-11-16 next items 3 to 5 still stand. Item 2 is settled: the mapping is a dossier-side
-   rule set, and gate declarations are still open.
+### Next — what slice 1 still needs
+
+Architecture §5 and §6 define slice 1: both platform lanes to a sealed genesis, admission and
+refusal of planted defects, and acceptance against the claimed profile. Work against a baseline
+went past slice 1. In order:
+
+1. **Each planted defect names its invariant.** Slice 1 closes when genesis refuses every planted
+   defect and names the right invariant for each (§6). Give every parity case its expected
+   invariant, as the baseline cases already do.
+2. **Acceptance against the claimed profile.** Acceptance checks only that the claimed profile is a
+   platform-profile leaf. It must also check what the profile requires: every selected projection
+   is present, and each `genesis_discharge` item holds.
+3. **Construction and refusal records.** Construction writes a determination record for each
+   proposal, with the proposal's digest as `subject_ref` (§5), and a refusal record for each
+   refused artifact (§6). Records go to `evidence/` at the workspace's top, in the shape `PPEC_V0`
+   classifies.
+4. **Readability review and acceptance by a person.** Slice 1's first acceptance test (§5). The
+   twenty-one contracts, the capability map, the eight category calls, the `store_index` reading
+   and the `PBST` shape wait for review. No artifact is accepted yet.
+5. **Through transformation.** People write both lanes through transformation (§5). Build the
+   generator against the hand-written targets, and declare the gates. This is the largest item and
+   needs design decisions; it may move to slice 2 by decision.
+6. **Close.** One squashed commit of `dev/1` onto `main` in each repository, tagged `slice-1`.
+
+### Later than slice 1
+- Teach `tools/implied_set.py` to judge a change against the latest snapshot plus the change.
+- Design the gate for policy change after genesis.
+- Start `pgc-ri2-conformance`, move the cases there, and retire `tools/check_lanes.py`.
+- Capabilities and their components (the local platform needs none; the federated answers imply
+  two), then execution and evidence of runs in slice 2.
+- Turn `touched_store_is_declared` into an invariant with the first side effect, and test a
+  baseline artifact that names something being superseded once behavior artifacts refer to each
+  other.
+- Contracts for the four federated projections: execution plan, boundary table, read surface and
+  closure table.
+- Close the profile contract's free-word fields (NP-12).
+- The 2026-11-16 items still standing: the `why` field on policy answers, and the shared catalog
+  (P23).
 
 ## SOTU Handoff — 2026-11-16 · the start
 
