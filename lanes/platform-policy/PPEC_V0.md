@@ -7,6 +7,10 @@ field such a record holds and gives each field one class. A **determinative** fi
 the same every time the same decision runs again. An **observational** field may differ between
 runs, and no decision may ever read it. The platform writes no field this artifact leaves out.
 
+The evidence constitution, `platform::PPCN_EVIDENCE_V0`, defines the record's fields and the floor
+this classification must meet. This artifact lists exactly those fields. It keeps every field the
+floor calls determinative as determinative.
+
 | | |
 |---|---|
 | **Kind** | `record_field_classification`, code `PPEC` |

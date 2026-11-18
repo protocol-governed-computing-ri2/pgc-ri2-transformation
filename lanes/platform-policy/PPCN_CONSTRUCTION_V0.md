@@ -51,7 +51,7 @@ re-deriving its output. No candidate shows a property, so nothing is refused und
 | `platform::PPIV_OBLIGATIONS_ORDERED_V0` | GC-3, GC-5 | Property | Each obligation relies only on earlier ones |
 | `platform::PPIV_NO_PARTIAL_OUTPUT_V0` | GC-6, AI-8 | Property | A refused construction leaves nothing behind |
 | `platform::PPIV_REFUSE_NEVER_REPAIR_V0` | GC-7 | Property | Construction refuses and never repairs |
-| `platform::PPIV_NO_ORIGINATED_MEANING_V0` | GC-8, GC-14, MB-13 | Property | Construction adds no meaning and no authority |
+| `platform::PPIV_NO_ORIGINATED_MEANING_V0` | GC-8, GC-14, MB-13, EV-11 | Property | Construction adds no meaning and no authority |
 | `platform::PPIV_REPRODUCIBLE_V0` | GC-9, GC-10 | Property | The same proposal always builds the same snapshot |
 | `platform::PPIV_WHOLE_OVER_WHOLE_V0` | GC-11 | Property | Rules about the whole are checked over the whole |
 

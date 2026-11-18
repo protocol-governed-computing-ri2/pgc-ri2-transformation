@@ -10,7 +10,7 @@ derived element gains no authority, and an attestation makes nothing admissible.
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_CONSTRUCTION_V0` |
-| **Requirement** | GC-8, GC-14, MB-13 |
+| **Requirement** | GC-8, GC-14, MB-13, EV-11 |
 | **Form** | Property |
 | **Proven by** | Observation and re-derivation |
 | **Checked** | Throughout construction |
@@ -48,7 +48,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_CONSTRUCTION_V0
-  requirement: [GC-8, GC-14, MB-13]
+  requirement: [GC-8, GC-14, MB-13, EV-11]
   form: property
   checked: construction.throughout
   discharge:

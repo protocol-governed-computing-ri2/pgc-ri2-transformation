@@ -59,10 +59,10 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 85 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
-  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 85 in its closure and the 1 among its
-  candidates. `tools/check_lanes.py` admits all of them. Every obligation of the seven
-  constitutions has an invariant: 59 invariants cover all 97 obligations. The drafts:
+- `lanes/platform-policy/` holds 96 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
+  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 96 in its closure and the 1 among its
+  candidates. `tools/check_lanes.py` admits all of them. Every obligation of the eight
+  constitutions has an invariant: 69 invariants cover all 116 obligations. The drafts:
   - the profiles `PPNP_LOCAL_UNSIGNED_V0` and `PPEP_LOCAL_UNSIGNED_V0`, and the placement
     `PBPL_LOCAL_UNSIGNED_V0`;
   - the identity constitution with seven invariants covering ID-1 to ID-15, with ID-5, ID-11 and
@@ -86,6 +86,12 @@ Newest entry first. Read it before you start work, and update it before you stop
     the block and in prose. AMENDMENT_KEEPS_SEMANTICS waits for a baseline;
   - the enforcement constitution with nine invariants covering EN-1 to EN-14: one refusal
     (OBLIGATION_COVERED) and eight properties;
+  - the evidence constitution with ten invariants covering EV-1 to EV-19, with EV-3, EV-4 and
+    EV-11 cited by invariants of the enforcement and construction constitutions. It `defines` the
+    determination record, split into determinative and observational fields: the standard's floor.
+    One refusal, EVIDENCE_FIELDS_CLASSIFIED, refuses a `PPEC` that leaves out a field, adds one,
+    or marks a determinative field observational. The checker enforces it. This replaces the
+    `PPEC` contract's semantic constraint `every_record_carries_the_fields_of_3e_3_1`;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
     contract reads it as the list of every snapshot leaf by digest, which acceptance uses to
@@ -121,7 +127,8 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the evidence constitution (`3e`), then the remaining parts the local profile needs.
+1. Write the remaining parts the local profile needs: `1b` semantic model, `1c` architectural
+   invariants, `2a`, `2b`, `2d`, `2e`, `3a`, `3c`, `3d`, `4d`, `5b`, `6a`, `6b`.
    Write no new kind contract until a constitution needs it. The federated profile selects four
    projections that have no contract yet: execution plan, boundary table, read surface and closure
    table.

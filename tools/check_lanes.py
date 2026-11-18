@@ -453,6 +453,33 @@ def main(proposal: Path) -> int:
             f = next(f for f in policy_files if blocks.get(f) is profile_block)
             result[f].append(("selected_projection_has_no_contract", "declaration.projections",
                               f"no admitted projection contract for {', '.join(missing)}"))
+    # The record field classification meets the evidence floor a constitution defines (EV-1, EV-5).
+    floors = [b["declaration"]["defines"]["determination_record"] for b in closure.values()
+              if b["envelope"]["kind"] == "platform_constitution"
+              and "determination_record" in b["declaration"].get("defines", {})]
+    for f in policy_files:
+        b = blocks.get(f)
+        if b is None or b["envelope"].get("identity") not in closure or not floors:
+            continue
+        if b["envelope"]["kind"] == "record_field_classification":
+            floor = floors[0]["fields"]
+            want = {}
+            for cls in ("determinative", "observational"):
+                for name, d in floor[cls]["fields"].items():
+                    want[name] = (cls, d.get("required", False))
+            have = {e["field"]: (e["class"], e["in"]) for e in b["declaration"]["fields"]}
+            misses = []
+            for name, (cls, required) in want.items():
+                if name not in have:
+                    misses.append(f"{name} left out")
+                elif cls == "determinative" and have[name][0] != "determinative":
+                    misses.append(f"{name} must stay determinative")
+                elif required and have[name][1] != "every_record":
+                    misses.append(f"{name} belongs in every record")
+            misses += [f"{name} is not in the record" for name in have if name not in want]
+            if misses:
+                result[f].append(("classification_misses_the_evidence_floor", "declaration.fields", "; ".join(misses)))
+
     # Every obligation an admitted constitution lists needs an admitted invariant that cites it (EN-1).
     cited = {r for b in closure.values() if b["envelope"]["kind"] == "platform_invariant"
              for r in b["declaration"]["requirement"]}

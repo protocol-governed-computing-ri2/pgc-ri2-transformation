@@ -50,7 +50,7 @@ invariant covers them, and conformance proves it by structure, comparison or re-
 | `platform::PPIV_REFUSAL_ESTABLISHES_GROUNDS_V0` | EN-8, EN-14 | Property | A refusal shows what refused what, and why |
 | `platform::PPIV_CAUSE_DISTINGUISHED_V0` | EN-9 | Property | A rule refusal and a closure failure look different |
 | `platform::PPIV_REFUSAL_TOTAL_V0` | EN-10, EN-11 | Property | A refusal is total, final and never a warning |
-| `platform::PPIV_REFUSALS_EVIDENCED_V0` | EN-12, EN-13 | Property | Refusals leave full evidence, and evidence decides nothing |
+| `platform::PPIV_REFUSALS_EVIDENCED_V0` | EN-12, EN-13, EV-3, EV-4 | Property | Refusals leave full evidence, and evidence decides nothing |
 
 ## Machine block
 
