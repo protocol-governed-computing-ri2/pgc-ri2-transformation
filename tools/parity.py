@@ -64,6 +64,15 @@ def edit(path: Path, old: str, new: str) -> None:
     path.write_text(text.replace(old, new) if old.startswith("PPPJ_") else text.replace(old, new, 1))
 
 
+def genesis_only(registry: Path) -> None:
+    """Keep only the files the frozen genesis proposal lists, so the cases start from genesis even
+    after later changes add new versions to the registry."""
+    listed = set(re.findall(r"file: \.\./registry/(\S+),", (REPO / "proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml").read_text()))
+    for f in list(registry.glob("*/*/*.md")):
+        if str(f.relative_to(registry)) not in listed:
+            f.unlink()
+
+
 def locate(registry: Path, short: str) -> Path:
     lane, name = short.split("/", 1)
     found = list((registry / lane).glob(f"*/{name}"))
@@ -90,6 +99,7 @@ def main(binary: str) -> int:
             t = Path(tmp)
             shutil.copytree(REPO / "registry", t / "registry")
             reg = t / "registry"
+            genesis_only(reg)
             (t / "proposals").mkdir()
             for s in steps:
                 if s[0] == "replace":

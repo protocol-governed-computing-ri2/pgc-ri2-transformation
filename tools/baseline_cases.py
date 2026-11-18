@@ -22,6 +22,15 @@ PROFILE = "platform::PPNP_LOCAL_UNSIGNED_V0"
 PBEV = "platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED_V0.md"
 
 
+def genesis_only(registry: Path) -> None:
+    """Keep only the files the frozen genesis proposal lists, so the cases start from genesis even
+    after later changes add new versions to the registry."""
+    listed = set(re.findall(r"file: \.\./registry/(\S+),", (REPO / "proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml").read_text()))
+    for f in list(registry.glob("*/*/*.md")):
+        if str(f.relative_to(registry)) not in listed:
+            f.unlink()
+
+
 def successor(reg: Path, src: str, new_name: str, edits: list[tuple[str, str]], supersede: bool = True) -> Path:
     """Write a new version of `src` beside it: a new identity, version 1, `supersedes` the old."""
     s = reg / src
@@ -83,6 +92,7 @@ def main(binary: str) -> int:
             (t / "proposals").mkdir()
             (t / "snapshots").mkdir()
             reg = t / "registry"
+            genesis_only(reg)
             gen = "proposals/GENESIS.yaml"
             run([sys.executable, "-I", str(draft), "registry", "GENESIS", PROFILE, "platform_architect", gen], t)
             sealed = run([binary, gen, "--seal", "snapshots"], t)

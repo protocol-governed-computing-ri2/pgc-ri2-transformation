@@ -599,9 +599,12 @@ The map selects the read operations the same way, from the facilities (A-1) and 
 
 `one` · seeds `PBEV` · requires A-7 · traces P19
 
-- [x] none
-- [ ] hash chain
+- [ ] none
+- [x] hash chain
 - [ ] hash chain with signed checkpoints
+
+> Each evidence record carries the digest of the one before it, so any edit to the log shows. A hash
+> chain needs no key, so it fits a platform with no trust root (A-7).
 
 ### C10. Budgets
 

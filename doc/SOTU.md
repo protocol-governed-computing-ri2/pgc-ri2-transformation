@@ -246,6 +246,15 @@ Newest entry first. Read it before you start work, and update it before you stop
   `tools/baseline_cases.py` runs 12 cases through construction alone, and all pass. The Python
   checker now refuses baseline proposals and stays the second reader of genesis only. The draft
   tool writes a change proposal with `--baseline <identity> <file>...`.
+- The first real change ran through the dossier end to end. Checklist item C9-2 now answers
+  `hash chain`: each evidence record carries the digest of the one before it, which needs no key.
+  The seeds were regenerated, `PBEV_LOCAL_UNSIGNED_V1` supersedes V0 in the registry, and
+  `proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml` lists that one candidate against baseline
+  `5664ff0a…`. Construction sealed the successor `4154a2fa…`: 222 leaves, V0 kept and marked
+  `superseded_by`, and only V1 in the identity index. It is now the latest snapshot. The genesis
+  proposal is frozen, and both test harnesses start from the files it lists.
+- Acceptance passes over hidden files such as Finder's `.DS_Store`. No leaf path starts with `.`,
+  and nothing reads a file the root does not list (SPECIFICATION.md §3.4).
 - `tools/check_lanes.py` stands in for construction until the Rust construction exists. It reads
   its rules from the artifacts. For each refusal it names the condition, then the invariant whose
   `refuses_when` holds that condition. A condition with no invariant is reported as a gap. In a
@@ -270,9 +279,8 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Make the first real change through the dossier: change a checklist answer, regenerate the seeds,
-   draft the new versions, and seal a successor of `5664ff0a…`. That runs the transformation loop
-   end to end.
+1. Teach `tools/implied_set.py` to judge a change: compare what the checklist implies with the
+   latest snapshot plus the change, not with the change alone.
 2. Design the gate for policy change after genesis: who accepts a new constitution, invariant or
    contract, and how the baseline's closure judges its own successor.
 3. Start `pgc-ri2-conformance`: move the parity cases there, add acceptance cases, and retire
