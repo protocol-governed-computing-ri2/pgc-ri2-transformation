@@ -209,7 +209,8 @@ compile and run it.**
 | Resolution compares identities and never searches or falls back | ID-7, ID-11, ID-14 | Slice 1 |
 | Every projection carries a declared projection contract | PJ-1, PJ-3, PJ-6 | Slice 1 |
 | Each element declares its category and provenance. The vocabulary authority sets up the kind registry | GO-1, GO-2, GO-5, KV-3 | Slice 1 |
-| Construction checks coverage and preservation in both directions | EN-1, TR-11 | Slice 1 |
+| Construction checks coverage in both directions | EN-1 | Slice 1 |
+| Transformation preserves content across phases | TR-11 | Slice 2, with the generator |
 | Construction checks that both sides of a governance relation agree | GS-2 | Slice 1 |
 | An environment profile exists | `6b` | Slice 1 |
 | A structural check verifies the execution tables | EX-5, EX-14 | Slice 2 |
@@ -256,6 +257,11 @@ produce. If a reviewer cannot read it, slice 1 is not done.
 The hardest work sits in steps 1 and 2: the registers and gates of the two platform lanes. We do
 that work first on purpose.
 
+**By decision, the generator moves to slice 2.** In slice 1, people write both platform lanes by
+hand, from the seeds their checklists produce. Those hand-written artifacts become the targets the
+generator must reproduce. The local platform implies no capability, so step 3 has nothing to build
+in slice 1.
+
 ### 6. Validation in slice 1
 
 Slice 1 runs nothing, but two checks still validate it.
@@ -268,6 +274,10 @@ Slice 1 runs nothing, but two checks still validate it.
 Slice 1 closes when genesis refuses every planted defect and names the right invariant for each.
 
 ### 7. Slice 2 — the conformance domain
+
+Slice 2 starts with transformation. It builds the generator and declares the gates, and the
+generator must reproduce slice 1's hand-written platform lanes from their seeds. Then the
+conformance domain passes through transformation like any later content.
 
 The conformance domain is a domain like any business domain, with a different purpose: it exercises
 the platform. It passes through the domain lanes as a governed change against the genesis baseline,

@@ -293,19 +293,24 @@ went past slice 1. In order:
    it runs the composition rules again over the leaves with the snapshot's own policy. It refuses
    a discharge it cannot perform, and reports `externality` as pending. `tools/acceptance_cases.py`
    forges snapshots whose digests all agree and checks each refusal. Both snapshots on disk pass.
-3. **Construction and refusal records.** Construction writes a determination record for each
-   proposal, with the proposal's digest as `subject_ref` (§5), and a refusal record for each
-   refused artifact (§6). Records go to `evidence/` at the workspace's top, in the shape `PPEC_V0`
-   classifies.
-4. **Readability review and acceptance by a person.** Slice 1's first acceptance test (§5). The
-   twenty-one contracts, the capability map, the eight category calls, the `store_index` reading
-   and the `PBST` shape wait for review. No artifact is accepted yet.
-5. **Through transformation.** People write both lanes through transformation (§5). Build the
-   generator against the hand-written targets, and declare the gates. This is the largest item and
-   needs design decisions; it may move to slice 2 by decision.
+3. **Done: construction records.** With `--evidence`, construction writes one determination
+   record per proposal, in the shape `PPCN_EVIDENCE_V0` defines, with the proposal's digest as
+   `subject_ref`. A refusal record marks the violated invariants and names each refused artifact,
+   so one record per proposal covers §6. Every parity case checks its record. `evidence/` holds
+   the records for the genesis and its successor. Records carry no hash chain yet: the chain
+   arrives in slice 2, when the platform runs under the snapshot in force.
+4. **Readability review and acceptance by a person.** Slice 1's first acceptance test (§5).
+   `doc/REVIEW_SLICE_1.md` lists every item with one question and a box to tick. The architect's
+   ticks are the acceptance. No artifact is accepted yet.
+5. **Moved to slice 2 by decision: through transformation.** People wrote both platform lanes by
+   hand. Slice 2 starts by building the generator against them and declaring the gates
+   (Architecture §5 and §7).
 6. **Close.** One squashed commit of `dev/1` onto `main` in each repository, tagged `slice-1`.
 
 ### Later than slice 1
+- Finish the records. A change's record should name its baseline snapshot as `governing_ref`, but
+  `PPCN_EVIDENCE_V0` types that field as an identity, so the fix waits for the policy-change gate.
+  Write an acceptance record too. Record each gap condition. Chain the records in slice 2.
 - Teach `tools/implied_set.py` to judge a change against the latest snapshot plus the change.
 - Design the gate for policy change after genesis.
 - Start `pgc-ri2-conformance`, move the cases there, and retire `tools/check_lanes.py`.

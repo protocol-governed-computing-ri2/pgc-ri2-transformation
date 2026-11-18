@@ -4,12 +4,16 @@ Usage: python3 -I tools/parity.py <path-to-construct-binary>
 
 For the local genesis and each planted defect below, the tool copies `registry/` to a scratch folder,
 plants the defect, drafts the proposal, runs both readers, and compares their reports byte for byte.
-It exits 1 when any report differs, or when a planted defect is not refused on its file under the
-invariant EXPECT names for it (Architecture §6: genesis refuses every planted defect and names the
+Each case also runs construction with `--evidence` and checks its one determination record: the
+record fits the shape `PPCN_EVIDENCE_V0` defines, and a planted defect's record marks the expected
+invariant violated. It exits 1 when any report differs, when a record misses, or when a planted
+defect is not refused on its file under the invariant EXPECT names for it (Architecture §6: genesis refuses every planted defect and names the
 right invariant for each).
 """
 from __future__ import annotations
 
+import importlib.util
+import json
 import re
 import shutil
 import subprocess
@@ -146,9 +150,40 @@ def refile(registry: Path) -> None:
             f.rename(target)
 
 
+def checker():
+    spec = importlib.util.spec_from_file_location("check_lanes", REPO / "tools/check_lanes.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def record_misses(evidence: Path, name: str, lanes) -> list[str]:
+    """What is wrong with the one record construction wrote for this case: its shape against the
+    determination record `PPCN_EVIDENCE_V0` defines, its consequence, and, for a planted defect,
+    the expected invariant marked violated (Architecture §6)."""
+    records = sorted(evidence.glob("*.json"))
+    if len(records) != 1:
+        return [f"{len(records)} records, expected one"]
+    record = json.loads(records[0].read_bytes())
+    floor = lanes.read_block(lanes.blocks_in(REPO / "registry/platform-policy/PLATFORM_CONSTITUTION/PPCN_EVIDENCE_V0.md")[0])
+    found: list = []
+    lanes.fits(record, floor["declaration"]["defines"]["determination_record"], "record", lanes.Run({}, set(), set()), found)
+    misses = [f"misfit {c} {path}: {d}" for c, path, d in found]
+    d = record.get("determinative", {})
+    if not EXPECT.get(name):
+        return misses + ([] if d.get("consequence") == "admitted" else [f"consequence {d.get('consequence')}"])
+    if not str(d.get("consequence", "")).startswith("refused"):
+        misses.append(f"consequence {d.get('consequence')}")
+    ident = f"platform::PPIV_{EXPECT[name][1]}_V0"
+    if not any(r.get("invariant") == ident and r.get("result") == "violated" for r in d.get("results", [])):
+        misses.append(f"no result marks {ident} violated")
+    return misses
+
+
 def main(binary: str) -> int:
     binary = str(Path(binary).resolve())
     failed = 0
+    lanes = checker()
     for name, steps in CASES:
         with tempfile.TemporaryDirectory() as tmp:
             t = Path(tmp)
@@ -177,6 +212,8 @@ def main(binary: str) -> int:
             py = subprocess.run([sys.executable, "-I", str(REPO / "tools/check_lanes.py"), prop], cwd=t, capture_output=True, text=True)
             rs = subprocess.run([binary, prop], cwd=t, capture_output=True, text=True)
             same = py.stdout == rs.stdout and py.returncode == rs.returncode
+            subprocess.run([binary, prop, "--evidence", "evidence"], cwd=t, capture_output=True, text=True)
+            misses = record_misses(t / "evidence", name, lanes)
             caught = py.returncode == 1 or not steps
             if steps:
                 file, invariant = EXPECT[name]
@@ -191,6 +228,9 @@ def main(binary: str) -> int:
             if not caught:
                 failed += 1
                 print(f"          expected {EXPECT[name][0]} refused under {EXPECT[name][1]}")
+            if misses:
+                failed += 1
+                print("          record: " + "; ".join(misses))
     print(f"\n{len(CASES)} cases, {failed} failed")
     return 1 if failed else 0
 
