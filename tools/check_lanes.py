@@ -30,6 +30,10 @@ Each entry lists an identity, its file relative to the proposal, and the sha256 
 bytes. The tool refuses a candidate whose file is missing, whose bytes differ, or whose
 block declares another identity.
 
+It reads genesis proposals only, and refuses a proposal that names a baseline. The Rust
+construction in `pgc-ri2-construction` judges a change against a baseline. This checker stays as the
+second reader of the genesis rules until conformance moves to `pgc-ri2-conformance` (TR-24).
+
 Usage: check_lanes.py <proposal.yaml>
 """
 
@@ -525,6 +529,10 @@ def main(proposal: Path) -> int:
     profile = prop["closure"]["claimed_profile"]
     print(f"proposal {prop['proposal']} · sha256 {digest}")
     print(f"claims {profile} · baseline {prop['baseline']}\n")
+    if prop["baseline"] != "none":
+        print("refused: this checker reads genesis proposals only. The Rust construction judges a")
+        print("proposal against a baseline: construct <proposal> --snapshots <dir>.")
+        return 1
 
     blocks: dict[Path, dict] = {}
     early: dict[Path, list] = {}

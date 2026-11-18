@@ -235,7 +235,17 @@ Newest entry first. Read it before you start work, and update it before you stop
   `artifacts/platform/PLACEMENT/PBPL_LOCAL_UNSIGNED_V0.json`, and projections sit in
   `projections/`. Each artifact's root entry names its kind, so the genesis identity is now
   `5664ff0a…`. Acceptance still trusts only the recomputed digest, and checks each leaf's kind. The
-  draft tool refuses a file filed under the wrong kind. `construct --show <snapshot> <name>` checks one leaf and prints it indented.
+  draft tool refuses a file filed under the wrong kind. `construct --show <snapshot> <name>` checks
+  one leaf and prints it indented.
+- Construction judges a change against a baseline: `--snapshots <dir>` finds the baseline by
+  identity, construction accepts it first, and its admitted policy is the closure. A change lists
+  only what changes; a changed artifact takes a new identity that `supersedes` the old. Construction
+  now enforces AMENDMENT_KEEPS_SEMANTICS and VERSION_FOLLOWS_MEANING, refuses references to a
+  superseded artifact, and refuses policy candidates after genesis. A successor snapshot keeps each
+  superseded artifact as a leaf marked `superseded_by`, outside every projection.
+  `tools/baseline_cases.py` runs 12 cases through construction alone, and all pass. The Python
+  checker now refuses baseline proposals and stays the second reader of genesis only. The draft
+  tool writes a change proposal with `--baseline <identity> <file>...`.
 - `tools/check_lanes.py` stands in for construction until the Rust construction exists. It reads
   its rules from the artifacts. For each refusal it names the condition, then the invariant whose
   `refuses_when` holds that condition. A condition with no invariant is reported as a gap. In a
@@ -260,16 +270,18 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write a second proposal with `baseline: 5664ff0a…`, so construction reads the baseline from
-   `snapshots/` and judges a change against it. That exercises everything genesis cannot (`4d`
-   §11.3): reuse, amendment, supersession and identity collisions with the baseline.
-2. Start `pgc-ri2-conformance`: move the parity cases there, add acceptance cases, and retire
+1. Make the first real change through the dossier: change a checklist answer, regenerate the seeds,
+   draft the new versions, and seal a successor of `5664ff0a…`. That runs the transformation loop
+   end to end.
+2. Design the gate for policy change after genesis: who accepts a new constitution, invariant or
+   contract, and how the baseline's closure judges its own successor.
+3. Start `pgc-ri2-conformance`: move the parity cases there, add acceptance cases, and retire
    `tools/check_lanes.py` once construction carries every check.
-3. When the first side effect exists, turn `touched_store_is_declared` into an invariant.
-4. The federated profile selects four projections with no contract yet: execution plan, boundary
+4. When the first side effect exists, turn `touched_store_is_declared` into an invariant.
+5. The federated profile selects four projections with no contract yet: execution plan, boundary
    table, read surface and closure table.
-5. Review the twenty-one contracts and the capability map for readability.
-6. The 2026-11-16 next items 3 to 5 still stand. Item 2 is settled: the mapping is a dossier-side
+6. Review the twenty-one contracts and the capability map for readability.
+7. The 2026-11-16 next items 3 to 5 still stand. Item 2 is settled: the mapping is a dossier-side
    rule set, and gate declarations are still open.
 
 ## SOTU Handoff — 2026-11-16 · the start

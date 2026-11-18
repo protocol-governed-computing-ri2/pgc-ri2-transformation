@@ -1,0 +1,126 @@
+"""Run the cases that need a baseline through the Rust construction.
+
+Usage: python3 -I tools/baseline_cases.py <path-to-construct-binary>
+
+The tool copies `registry/` to a scratch folder, seals the genesis there, and then judges each
+change below against that snapshot. Each case names what construction must do: admit, or refuse
+under a named invariant or with a named reason. An admitted change is sealed, and its successor
+must pass acceptance. The Python checker reads genesis only, so these cases have one reader.
+It exits 1 when any case ends otherwise.
+"""
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+PROFILE = "platform::PPNP_LOCAL_UNSIGNED_V0"
+PBEV = "platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED_V0.md"
+
+
+def successor(reg: Path, src: str, new_name: str, edits: list[tuple[str, str]], supersede: bool = True) -> Path:
+    """Write a new version of `src` beside it: a new identity, version 1, `supersedes` the old."""
+    s = reg / src
+    old = re.search(r"^  identity: platform::(\S+)$", s.read_text(), re.M).group(1)
+    t = s.read_text().replace(old, new_name).replace("  version: 0\n", "  version: 1\n")
+    if supersede:
+        t = t.replace("    accepted_by: [platform_architect]\n", f"    accepted_by: [platform_architect]\n    supersedes: platform::{old}\n", 1)
+    for a, b in edits:
+        assert a in t, a
+        t = t.replace(a, b)
+    out = s.parent / f"{new_name}.md"
+    out.write_text(t)
+    return out
+
+
+def edit(path: Path, a: str, b: str) -> Path:
+    t = path.read_text()
+    assert a in t, a
+    path.write_text(t.replace(a, b))
+    return path
+
+
+# (name, setup(reg) -> candidate files, expected). expected is "admitted" or a text the report holds.
+CASES = [
+    ("a new version that changes something", lambda reg: [successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")])], "admitted"),
+    ("a baseline artifact listed again", lambda reg: [reg / PBEV], "platform::PPIV_IDENTITY_UNIQUE_V0"),
+    ("a baseline artifact changed in place", lambda reg: [edit(reg / PBEV, "  protection: none", "  protection: hash_chain")], "platform::PPIV_AMENDMENT_KEEPS_SEMANTICS_V0"),
+    ("a new version that changes nothing", lambda reg: [successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [])], "platform::PPIV_VERSION_FOLLOWS_MEANING_V0"),
+    ("a candidate that still names the superseded artifact", lambda reg: [
+        successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")]),
+        successor(reg, "platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED_V0.md", "PBBG_LOCAL_UNSIGNED_V1", [("**No capability carries a budget.**", "**No capability carries a budget**, as `platform::PBEV_LOCAL_UNSIGNED_V0` also records."), ("  budgets: none", "  budgets: deterministic_with_routable_exhaustion")]),
+    ], "platform::PPIV_REFERENTIAL_CLOSURE_V0"),
+    ("a supersession of an identity the baseline lacks", lambda reg: [edit(successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")]), "supersedes: platform::PBEV_LOCAL_UNSIGNED_V0", "supersedes: platform::PBEV_NOPE_V0")], "platform::PPIV_RESOLUTION_EXACT_V0"),
+    ("a policy artifact after genesis", lambda reg: [successor(reg, "platform-policy/PLATFORM_INVARIANT/PPIV_EVENTS_TRIGGER_NOTHING_V0.md", "PPIV_EVENTS_TRIGGER_NOTHING_V1", [("  requirement: [EX-11]", "  requirement: [EX-11, EX-13]")])], "platform::PPIV_PROFILE_EXTERNAL_V0"),
+]
+
+# Cases about the proposal itself: (name, how the proposal or the snapshot store is spoiled, reason).
+SPOILED = [
+    ("a baseline nobody sealed", "baseline", "refused: baseline"),
+    ("a tampered baseline", "tamper", "refused: baseline"),
+    ("a proposal that also lists policy", "policy", "lists no policy"),
+    ("a proposal that claims another profile", "profile", "and its baseline claims"),
+    ("a proposal with no snapshot folder", "no_snapshots", "give --snapshots"),
+]
+
+
+def run(cmd, cwd):
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+
+
+def main(binary: str) -> int:
+    binary = str(Path(binary).resolve())
+    failed = 0
+    draft = REPO / "tools/draft_proposal.py"
+    for name, setup, expected in CASES + [(n, None, e) for n, _, e in SPOILED]:
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            shutil.copytree(REPO / "registry", t / "registry")
+            (t / "proposals").mkdir()
+            (t / "snapshots").mkdir()
+            reg = t / "registry"
+            gen = "proposals/GENESIS.yaml"
+            run([sys.executable, "-I", str(draft), "registry", "GENESIS", PROFILE, "platform_architect", gen], t)
+            sealed = run([binary, gen, "--seal", "snapshots"], t)
+            base = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
+            spoil = dict((n, s) for n, s, _ in SPOILED).get(name)
+            files = setup(reg) if setup else [successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")])]
+            prop = "proposals/CHANGE.yaml"
+            run([sys.executable, "-I", str(draft), "registry", "CHANGE", PROFILE, "platform_architect", prop,
+                 "--baseline", "0" * 64 if spoil == "baseline" else base] + [str(f) for f in files], t)
+            if spoil == "tamper":
+                leaf = next((t / "snapshots" / base / "artifacts/platform/PLACEMENT").glob("*.json"))
+                leaf.write_bytes(leaf.read_bytes() + b" ")
+            if spoil == "policy":
+                edit(t / prop, "  policy:\n", f"  policy:\n    - {{identity: {PROFILE}, file: ../registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED_V0.md, sha256: {'0' * 64}}}\n")
+            if spoil == "profile":
+                edit(t / prop, f"claimed_profile: {PROFILE}", "claimed_profile: platform::PPNP_OTHER_V0")
+            args = [binary, prop] + ([] if spoil == "no_snapshots" else ["--snapshots", "snapshots", "--seal", "snapshots"])
+            out = run(args, t)
+            ok = out.returncode == 0 if expected == "admitted" else (out.returncode == 1 and expected in out.stdout)
+            note = ""
+            if ok and expected == "admitted":
+                new = re.search(r"sealed snapshot (\w+)", out.stdout).group(1)
+                acc = run([binary, "--accept", f"snapshots/{new}"], t)
+                root = (t / "snapshots" / new / "root.json").read_text()
+                ok = acc.returncode == 0 and '"superseded_by":"platform::PBEV_LOCAL_UNSIGNED_V1"' in root \
+                    and "PBEV_LOCAL_UNSIGNED_V0" not in (t / "snapshots" / new / "projections/identity_index.json").read_text()
+                note = f"  successor {new[:8]}…, baseline {base[:8]}…"
+            print(f"{'ok  ' if ok else 'FAIL'} {name}{note}")
+            if not ok:
+                failed += 1
+                print("     expected:", expected)
+                print("     " + "\n     ".join(out.stdout.strip().splitlines()[-6:]))
+    print(f"\n{len(CASES) + len(SPOILED)} cases, {failed} failed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print(__doc__)
+        sys.exit(2)
+    sys.exit(main(sys.argv[1]))

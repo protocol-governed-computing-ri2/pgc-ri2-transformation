@@ -15,7 +15,12 @@ with no readable identity is listed as `undeclared`, and construction refuses it
 
 It uses only the Python standard library.
 
+A proposal against a baseline lists only what changes. With `--baseline`, the tool writes an empty
+closure, because the baseline's admitted policy is the closure, and lists only the files named
+after the identity as candidates.
+
 Usage: draft_proposal.py <registry-dir> <proposal-name> <claimed-profile> <proposed-by> <out.yaml>
+                         [--baseline <snapshot-identity> <file>...]
 """
 
 from __future__ import annotations
@@ -41,13 +46,16 @@ def declared(text: str, line: re.Pattern) -> str:
 POLICY_FOLDERS = ("platform-policy", "domain-policy")
 
 
-def main(registry: Path, name: str, profile: str, proposer: str, out: Path) -> int:
+def main(registry: Path, name: str, profile: str, proposer: str, out: Path, baseline: str = "none", only: list | None = None) -> int:
     policy, candidates = [], []
     stray = sorted(f for f in registry.rglob("*.md") if f.parent.parent.parent != registry)
     if stray:
         print(f"refused: these files sit outside a <lane>/<KIND>/ folder: {', '.join(map(str, stray))}")
         return 1
+    chosen = [Path(x).resolve() for x in only] if only is not None else None
     for f in sorted(registry.glob("*/*/*.md")):
+        if chosen is not None and f.resolve() not in chosen:
+            continue
         data = f.read_bytes()
         text = data.decode()
         kind = declared(text, KIND_LINE)
@@ -56,12 +64,15 @@ def main(registry: Path, name: str, profile: str, proposer: str, out: Path) -> i
             return 1
         rel = os.path.relpath(f.resolve(), out.parent.resolve())
         row = (declared(text, IDENTITY_LINE), rel, hashlib.sha256(data).hexdigest())
-        (policy if f.parent.parent.name in POLICY_FOLDERS else candidates).append(row)
+        (policy if f.parent.parent.name in POLICY_FOLDERS and chosen is None else candidates).append(row)
+    if chosen is not None and len(candidates) != len(chosen):
+        print("refused: each file after --baseline must be a registry file under <lane>/<KIND>/")
+        return 1
     entry = "{{identity: {}, file: {}, sha256: {}}}"
     lines = [
         "# Drafted by tools/draft_proposal.py. The proposer reviews it before construction reads it.",
         f"proposal: {name}",
-        "baseline: none",
+        f"baseline: {baseline}",
         f"proposed_by: {proposer}",
         "closure:",
         f"  claimed_profile: {profile}",
@@ -75,8 +86,10 @@ def main(registry: Path, name: str, profile: str, proposer: str, out: Path) -> i
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 6:
-        print(__doc__)
-        sys.exit(2)
     a = sys.argv
-    sys.exit(main(Path(a[1]), a[2], a[3], a[4], Path(a[5])))
+    if len(a) == 6:
+        sys.exit(main(Path(a[1]), a[2], a[3], a[4], Path(a[5])))
+    if len(a) >= 9 and a[6] == "--baseline":
+        sys.exit(main(Path(a[1]), a[2], a[3], a[4], Path(a[5]), a[7], a[8:]))
+    print(__doc__)
+    sys.exit(2)
