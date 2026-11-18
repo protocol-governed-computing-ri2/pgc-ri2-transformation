@@ -71,10 +71,10 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 154 drafts, and `lanes/platform-behavior/` holds 1. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 154 in its closure and the 1
+- `lanes/platform-policy/` holds 172 drafts, and `lanes/platform-behavior/` holds 1. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 172 in its closure and the 1
   among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the
-  seventeen constitutions has an invariant: 115 invariants (35 refusals) cover all 235 obligations.
+  eighteen constitutions has an invariant: 132 invariants (35 refusals) cover all 263 obligations.
   Parts I and II of the standard are complete.
 - 12 invariants are checked at execution. Two of them are refusals: UNROUTED_OUTCOME_REFUSED and
   RESULT_FITS_CONTRACT. The checker stands in for construction only, so these wait for the
@@ -147,6 +147,11 @@ Newest entry first. Read it before you start work, and update it before you stop
     cited by invariants of other constitutions. One refusal, NON_EFFECTING_STAYS_PURE: a transform
     whose declared calls reach a side effect. It waits for `PBCT` and `PBCS` contracts, which are
     still pending, so construction refuses every capability artifact today;
+  - the governed-transformation constitution with sixteen invariants covering TR-1 to TR-25, with
+    TR-3a, TR-5a and TR-15a. Four invariants of other constitutions also cite TR-1, TR-3a and
+    TR-15a. All sixteen new invariants are properties checked at transformation. They read the
+    checklist as the register-bearing phase and the seeds as its projected phase. No new kind:
+    registers, rules and check kinds are declaration elements (`4d` §5);
   - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
@@ -183,7 +188,7 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the remaining parts the local profile needs: `4d`, `5b`, `6a`, `6b`.
+1. Write the remaining parts the local profile needs: `5b`, `6a`, `6b`.
 2. Propose the shape of the `PBCT` and `PBCS` kind contracts for review: closed inputs, outputs and
    outcomes, effect disposition, determinism, declared calls, and a binding by component digest.
    Write no new kind contract until a constitution needs it. The federated profile selects four

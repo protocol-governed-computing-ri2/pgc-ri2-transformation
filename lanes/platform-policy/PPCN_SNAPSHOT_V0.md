@@ -39,7 +39,7 @@ fails.
 
 | Invariant | Requirement | Form | Rule |
 |---|---|---|---|
-| `platform::PPIV_PROFILE_EXTERNAL_V0` | SN-7, NP-7 | Refusal | A proposal never carries the policy that judges it |
+| `platform::PPIV_PROFILE_EXTERNAL_V0` | SN-7, NP-7, TR-15a | Refusal | A proposal never carries the policy that judges it |
 | `platform::PPIV_ACCEPTANCE_VERIFIES_V0` | SN-8, SN-9, AI-10, RT-3 | Refusal | Acceptance checks the whole snapshot before anything runs |
 | `platform::PPIV_IMMUTABLE_V0` | SN-1, SN-12, RT-4 | Property | A sealed snapshot never changes |
 | `platform::PPIV_IDENTITY_DERIVED_V0` | SN-2, SN-3, ID-15, AI-9 | Property | A snapshot's identity comes from its content |

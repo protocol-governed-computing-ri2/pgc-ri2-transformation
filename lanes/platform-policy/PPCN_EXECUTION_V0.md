@@ -45,7 +45,7 @@ starts a run, and how a request arrived changes nothing.
 | `platform::PPIV_EVENTS_TRIGGER_NOTHING_V0` | EX-11 | Property | An event never starts a run |
 | `platform::PPIV_BOUNDARY_NEUTRAL_V0` | EX-13 | Property | How a request arrived changes nothing |
 | `platform::PPIV_EXECUTION_CLOSURE_V0` | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2, CP-5 | Property | Execution uses only what the snapshot holds. Held by `PPCN_SNAPSHOT_V0` |
-| `platform::PPIV_EVERY_CHANGE_GOVERNED_V0` | SM-1, SM-9, AI-17, EX-8 | Property | Every change is a governed transition. Held by `PPCN_SEMANTIC_MODEL_V0` |
+| `platform::PPIV_EVERY_CHANGE_GOVERNED_V0` | SM-1, SM-9, AI-17, EX-8, TR-1 | Property | Every change is a governed transition. Held by `PPCN_SEMANTIC_MODEL_V0` |
 | `platform::PPIV_EFFECTS_THROUGH_DECLARED_SURFACES_V0` | AI-13, EX-10, RT-7, CP-8 | Property | Effects leave only through declared surfaces. Held by `PPCN_ARCHITECTURAL_INVARIANTS_V0` |
 | `platform::PPIV_EVIDENCE_FIELDS_CLASSIFIED_V0` | EV-1, EV-5, EV-17, EV-18, EV-19, SM-8, EX-15 | Refusal | The record classification meets the evidence floor. Held by `PPCN_EVIDENCE_V0` |
 | `platform::PPIV_REFUSAL_ESTABLISHES_GROUNDS_V0` | EN-8, EN-14, EX-16 | Property | A refusal shows what refused what, and why. Held by `PPCN_ENFORCEMENT_V0` |

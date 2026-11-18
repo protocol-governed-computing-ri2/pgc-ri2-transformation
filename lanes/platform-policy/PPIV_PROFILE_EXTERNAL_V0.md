@@ -11,7 +11,7 @@ closure, accepted through their own gate.
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_SNAPSHOT_V0` |
-| **Requirement** | SN-7, NP-7 |
+| **Requirement** | SN-7, NP-7, TR-15a |
 | **Form** | Refusal |
 | **Proven by** | Observation and structure |
 | **Checked** | At construction, when it admits the candidates |
@@ -51,7 +51,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_SNAPSHOT_V0
-  requirement: [SN-7, NP-7]
+  requirement: [SN-7, NP-7, TR-15a]
   form: refusal
   checked: construction.admission
   refuses_when: proposal_carries_policy_artifact

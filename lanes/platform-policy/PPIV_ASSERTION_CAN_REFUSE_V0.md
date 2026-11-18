@@ -3,14 +3,15 @@
 identity: `platform::PPIV_ASSERTION_CAN_REFUSE_V0`
 
 **Every refusal invariant names at least one case it refuses, and a mutation that lets that case
-through.** An invariant that could refuse nothing is a finding.
+through.** An invariant that could refuse nothing is a finding. The same holds for each rule a
+transformation declares over its registers: it shows a document the rule refuses.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_ENFORCEMENT_V0` |
-| **Requirement** | EN-5 |
+| **Requirement** | EN-5, TR-3a |
 | **Form** | Property |
 | **Proven by** | Observation and structure |
 | **Checked** | At every determination |
@@ -47,7 +48,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_ENFORCEMENT_V0
-  requirement: [EN-5]
+  requirement: [EN-5, TR-3a]
   form: property
   checked: construction.throughout
   discharge:

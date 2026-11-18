@@ -3,14 +3,15 @@
 identity: `platform::PPIV_GENESIS_TWO_CONDITIONS_V0`
 
 **Genesis is admitted only when the proposed baseline meets the governance it declares, and also
-meets the profile it claims. Genesis is exempt from nothing.**
+meets the profile it claims. Genesis is exempt from nothing.** Only the first transformation of a
+system claims genesis. It declares its grounding registers empty rather than omitting them.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_SEMANTIC_MODEL_V0` |
-| **Requirement** | SM-11 |
+| **Requirement** | SM-11, TR-15a |
 | **Form** | Property |
 | **Proven by** | Observation and structure |
 | **Checked** | At construction, over the whole closure |
@@ -48,7 +49,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_SEMANTIC_MODEL_V0
-  requirement: [SM-11]
+  requirement: [SM-11, TR-15a]
   form: property
   checked: construction.composition
   discharge:

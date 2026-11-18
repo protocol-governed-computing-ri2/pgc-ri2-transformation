@@ -45,7 +45,7 @@ invariant covers them, and conformance proves it by structure, comparison or re-
 | `platform::PPIV_OBLIGATION_COVERED_V0` | EN-1 | Refusal | Every obligation in force has an invariant |
 | `platform::PPIV_ASSERTION_NAMES_OBLIGATION_V0` | EN-2 | Property | Every invariant names the obligation it enforces |
 | `platform::PPIV_ASSERTION_BOUNDED_V0` | EN-3, EN-4 | Property | An invariant refuses only what its obligation forbids |
-| `platform::PPIV_ASSERTION_CAN_REFUSE_V0` | EN-5 | Property | Every refusal invariant can actually refuse |
+| `platform::PPIV_ASSERTION_CAN_REFUSE_V0` | EN-5, TR-3a | Property | Every refusal invariant can actually refuse |
 | `platform::PPIV_EVALUATED_WHEREVER_SUPPLIED_V0` | EN-6, EN-7, SM-3 | Property | Every supplied rule runs, before its effect |
 | `platform::PPIV_REFUSAL_ESTABLISHES_GROUNDS_V0` | EN-8, EN-14, EX-16 | Property | A refusal shows what refused what, and why |
 | `platform::PPIV_CAUSE_DISTINGUISHED_V0` | EN-9, CA-12 | Property | A rule refusal and a closure failure look different |
