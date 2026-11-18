@@ -13,6 +13,7 @@ block, so the block must be complete, clear and closed.
 | **Authority** | The platform authority |
 | **Accepted by** | The platform architect |
 | **Restates** | Machine Block (`2c`) |
+| **Obligations** | MB-1 to MB-15, every requirement of `2c` |
 | **Applies to** | Every artifact a snapshot admits, in every lane |
 
 ## What it holds
@@ -98,6 +99,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 2c
+  obligations: [MB-1, MB-2, MB-3, MB-4, MB-5, MB-6, MB-7, MB-8, MB-9, MB-10, MB-11, MB-12, MB-13, MB-14, MB-15]
   applies_to: every_admitted_artifact
   defines:
     machine_block:

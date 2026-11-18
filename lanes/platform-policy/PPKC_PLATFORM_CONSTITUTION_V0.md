@@ -34,7 +34,8 @@ The declaration holds exactly these fields. Construction refuses any other field
 | Field | Required | What it holds |
 |---|---|---|
 | `restates` | Yes | The part of the standard this constitution covers, such as `4c` |
-| `applies_to` | Yes | What its rules apply to: `every_admitted_artifact`, `every_construction` for rules about how construction behaves, `every_snapshot`, or `every_supersession` |
+| `obligations` | Yes | Every requirement of that part, such as `[ID-1, ID-2]`. Each one needs an invariant that cites it (EN-1) |
+| `applies_to` | Yes | What its rules apply to: `every_admitted_artifact`, `every_construction` for rules about how construction behaves, `every_snapshot`, `every_supersession`, or `every_determination` |
 | `defines` | No | Structures its invariants check, written in the field language of `platform::PPKC_KIND_CONTRACT_V0`. Most constitutions leave it out |
 | `invariants` | Yes | The invariants that enforce this constitution, at least one |
 
@@ -42,6 +43,10 @@ The declaration holds exactly these fields. Construction refuses any other field
 constitution uses it to spell out the envelope. An invariant that checks the envelope reads the
 definition there. Construction checks each definition with the same rules it uses for kind
 contracts, so every definition is closed.
+
+**`obligations` makes coverage checkable.** Construction collects the obligations of every
+admitted constitution. It refuses a constitution whose obligation no admitted invariant cites. A
+gap is a finding, never a weaker form of governance (`2f` §4.1).
 
 ## References
 
@@ -84,10 +89,15 @@ declaration:
     restates:
       required: true
       holds: word
+    obligations:
+      required: true
+      holds: list
+      min_items: 1
+      of: standard_requirement_id
     applies_to:
       required: true
       holds: one_of
-      values: [every_admitted_artifact, every_construction, every_snapshot, every_supersession]
+      values: [every_admitted_artifact, every_construction, every_snapshot, every_supersession, every_determination]
     defines:
       required: false
       holds: field_definitions
@@ -103,7 +113,7 @@ declaration:
   semantic_constraints:
     - each_listed_invariant_names_this_constitution
   versions:
-    new_version_when: [restates, applies_to, defines, invariants]
+    new_version_when: [restates, obligations, applies_to, defines, invariants]
     same_version_when: [prose]
   projection: none
 ```

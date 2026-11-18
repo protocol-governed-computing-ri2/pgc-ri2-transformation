@@ -13,6 +13,7 @@ record still keeps it.
 | **Authority** | The platform authority |
 | **Accepted by** | The platform architect |
 | **Restates** | Supersession (`4e`) |
+| **Obligations** | SU-1 to SU-12, every requirement of `4e` |
 | **Applies to** | Every supersession, and every deletion of a superseded artifact |
 
 ## What it holds
@@ -60,6 +61,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 4e
+  obligations: [SU-1, SU-2, SU-3, SU-4, SU-5, SU-6, SU-7, SU-8, SU-9, SU-10, SU-11, SU-12]
   applies_to: every_supersession
   invariants:
     - platform::PPIV_REFERENTIAL_CLOSURE_V0

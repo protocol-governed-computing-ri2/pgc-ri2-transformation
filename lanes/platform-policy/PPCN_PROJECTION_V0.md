@@ -13,6 +13,7 @@ meaning that is already settled. It never adds meaning of its own.
 | **Authority** | The platform authority |
 | **Accepted by** | The platform architect |
 | **Restates** | Projection (`4b`) |
+| **Obligations** | PJ-1 to PJ-12, every requirement of `4b` |
 | **Applies to** | Every construction, and every projection it derives |
 
 ## What it holds
@@ -54,6 +55,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 4b
+  obligations: [PJ-1, PJ-2, PJ-3, PJ-4, PJ-5, PJ-6, PJ-7, PJ-8, PJ-9, PJ-10, PJ-11, PJ-12]
   applies_to: every_construction
   invariants:
     - platform::PPIV_PROJECTION_CONTRACTED_V0

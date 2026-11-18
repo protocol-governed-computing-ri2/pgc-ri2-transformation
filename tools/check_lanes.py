@@ -449,6 +449,18 @@ def main(proposal: Path) -> int:
             f = next(f for f in policy_files if blocks.get(f) is profile_block)
             result[f].append(("selected_projection_has_no_contract", "declaration.projections",
                               f"no admitted projection contract for {', '.join(missing)}"))
+    # Every obligation an admitted constitution lists needs an admitted invariant that cites it (EN-1).
+    cited = {r for b in closure.values() if b["envelope"]["kind"] == "platform_invariant"
+             for r in b["declaration"]["requirement"]}
+    for f in policy_files:
+        b = blocks.get(f)
+        if b is None or b["envelope"].get("identity") not in closure:
+            continue
+        if b["envelope"]["kind"] == "platform_constitution":
+            uncited = [o for o in b["declaration"]["obligations"] if o not in cited]
+            if uncited:
+                result[f].append(("obligation_without_assertion", "declaration.obligations",
+                                  f"no admitted invariant cites {', '.join(uncited)}"))
     refused_policy = report("closure (the policy that judges the proposal)", policy_files, result,
                             invariants_by_condition(closure), gaps)
     if refused_policy or profile not in closure or closure[profile]["envelope"]["kind"] != "platform_profile":

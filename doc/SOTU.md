@@ -38,6 +38,10 @@ Newest entry first. Read it before you start work, and update it before you stop
   it refuses the whole proposal and judges no candidate (SM-4). A candidate of a policy kind is
   refused (SN-7). The first version of the proposal mixed the two, and this corrects it.
 - `checked` also names `sealing`, `acceptance`, `execution` and `transformation`.
+- Each constitution lists its **obligations**: every requirement of the part it restates. The
+  checker refuses a constitution whose obligation no admitted invariant cites (EN-1). A refusal
+  invariant covers an obligation about proposals. A property invariant covers an obligation about
+  the platform's own mechanism, which no proposal can violate. Either form counts as coverage.
 - A successor declares supersession in an optional `supersedes` field of its envelope's
   governance. The envelope stays closed (`2c` §6), and only the successor records the relation.
 - Construction searches each artifact's prose for a superseded identity, only to refuse it
@@ -54,9 +58,11 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 67 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
-  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 67 in its closure and the 1 among its
-  candidates. `tools/check_lanes.py` admits all of them, and every reference resolves. The drafts:
+- `lanes/platform-policy/` holds 77 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
+  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 77 in its closure and the 1 among its
+  candidates. **The checker now refuses genesis, correctly:** no invariant yet cites 11 obligations
+  of `4c` (ID-2, 3, 6 to 13, 15) or 8 of `2c` (MB-3, 6, 7, 10, 12 to 15). The other five
+  constitutions are fully covered. The drafts:
   - the profiles `PPNP_LOCAL_UNSIGNED_V0` and `PPEP_LOCAL_UNSIGNED_V0`, and the placement
     `PBPL_LOCAL_UNSIGNED_V0`;
   - the identity constitution with three invariants (ID-1, ID-4, ID-14);
@@ -76,6 +82,8 @@ Newest entry first. Read it before you start work, and update it before you stop
     DECLARED_ON_SUCCESSOR, UNREACHABLE_BUT_RETAINED, NO_MECHANISM_DELETES, BLAST_RADIUS_DETERMINED,
     NO_RETROACTIVE_CLAIMS). The checker shows REFERENTIAL_CLOSURE refusing a dangling reference, in
     the block and in prose. AMENDMENT_KEEPS_SEMANTICS waits for a baseline;
+  - the enforcement constitution with nine invariants covering EN-1 to EN-14: one refusal
+    (OBLIGATION_COVERED) and eight properties;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
     contract reads it as the list of every snapshot leaf by digest, which acceptance uses to
@@ -111,12 +119,15 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the other genesis constitutions: enforcement and refusal, and evidence.
-   The federated profile selects four projections that have no contract yet: execution plan,
-   boundary table, read surface and closure table. Write no new kind contract until a constitution needs it.
-2. Turn each `semantic_constraints` name into an invariant, so the checker can name it.
-3. Review the ten contracts for readability.
-4. The 2026-11-16 next items 2 to 5 still stand.
+1. Close the 19 coverage gaps in the identity and machine-block constitutions, so genesis passes
+   again.
+2. Write the evidence constitution (`3e`), then the remaining parts the local profile needs.
+   Write no new kind contract until a constitution needs it. The federated profile selects four
+   projections that have no contract yet: execution plan, boundary table, read surface and closure
+   table.
+3. Turn each `semantic_constraints` name into an invariant, so the checker can name it.
+4. Review the ten contracts for readability.
+5. The 2026-11-16 next items 2 to 5 still stand.
 
 ## SOTU Handoff — 2026-11-16 · the start
 

@@ -13,6 +13,7 @@ runs, and execution uses nothing else.
 | **Authority** | The platform authority |
 | **Accepted by** | The platform architect |
 | **Restates** | Snapshot (`3b`) |
+| **Obligations** | SN-1 to SN-14, every requirement of `3b` |
 | **Applies to** | Every snapshot, the genesis snapshot included |
 
 ## What it holds
@@ -61,6 +62,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 3b
+  obligations: [SN-1, SN-2, SN-3, SN-4, SN-5, SN-6, SN-7, SN-8, SN-9, SN-10, SN-11, SN-12, SN-13, SN-14]
   applies_to: every_snapshot
   invariants:
     - platform::PPIV_PROFILE_EXTERNAL_V0

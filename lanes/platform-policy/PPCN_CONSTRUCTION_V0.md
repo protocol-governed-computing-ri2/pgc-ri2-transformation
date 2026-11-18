@@ -13,6 +13,7 @@ authors, repairs or runs anything.
 | **Authority** | The platform authority |
 | **Accepted by** | The platform architect |
 | **Restates** | Governed Construction (`4a`) |
+| **Obligations** | GC-1 to GC-15, every requirement of `4a` |
 | **Applies to** | Every construction, genesis included |
 
 ## What it holds
@@ -68,6 +69,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 4a
+  obligations: [GC-1, GC-2, GC-3, GC-4, GC-5, GC-6, GC-7, GC-8, GC-9, GC-10, GC-11, GC-12, GC-13, GC-14, GC-15]
   applies_to: every_construction
   invariants:
     - platform::PPIV_CANDIDATES_DECLARED_V0
