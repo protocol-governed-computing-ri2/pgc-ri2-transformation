@@ -77,6 +77,7 @@ only places identity in the envelope.
 | `platform::PPIV_ENVELOPE_CLOSED_V0` | MB-5, MB-11 | The envelope holds exactly its listed fields |
 | `platform::PPIV_KIND_DECLARED_V0` | MB-8, MB-9 | The envelope names one listed kind |
 | `platform::PPIV_ELEMENT_OWNED_V0` | MB-4, MB-11 | The kind defines every declaration field |
+| `platform::PPIV_DECLARATION_FITS_V0` | MB-11, AI-5 | Every declaration value fits its kind contract |
 
 ## Machine block
 
@@ -127,4 +128,5 @@ declaration:
     - platform::PPIV_ENVELOPE_CLOSED_V0
     - platform::PPIV_KIND_DECLARED_V0
     - platform::PPIV_ELEMENT_OWNED_V0
+    - platform::PPIV_DECLARATION_FITS_V0
 ```

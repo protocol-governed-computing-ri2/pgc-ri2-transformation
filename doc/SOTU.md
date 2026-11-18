@@ -31,7 +31,7 @@ Newest entry first. Read it before you start work, and update it before you stop
   - the profiles `PPNP_LOCAL_UNSIGNED_V0` and `PPEP_LOCAL_UNSIGNED_V0`, and the placement
     `PBPL_LOCAL_UNSIGNED_V0`;
   - the identity constitution with three invariants (ID-1, ID-4, ID-14);
-  - the machine-block constitution with four invariants (MB-1/2, MB-4, MB-5, MB-8/9);
+  - the machine-block constitution with five invariants (MB-1/2, MB-4, MB-5, MB-8/9, MB-11);
   - the kind vocabulary `PPKV_V0`;
   - seven kind contracts: `PPKC_KIND_CONTRACT_V0` (which checks every contract, itself included),
     and one each for invariants, constitutions, the vocabulary, platform profiles, environment
@@ -39,23 +39,23 @@ Newest entry first. Read it before you start work, and update it before you stop
 - `tools/check_lanes.py` stands in for construction until the Rust construction exists. It reads
   its rules from the artifacts. For each refusal it names the condition, then the invariant whose
   `refuses_when` holds that condition. A condition with no invariant is reported as a gap. In a
-  planted-defect run, it named the right invariant for every defect but one: no invariant yet
-  refuses a declaration value that misfits its contract (`declaration_value_misfits_contract`).
+  planted-defect run, it names the right invariant for every defect.
+- `PPIV_DECLARATION_FITS_V0` closed the one gap that run found: a declaration value that misfits
+  its kind contract. It cites MB-11 and AI-5, because Machine Block §16 gives the condition no
+  number of its own.
 - Both checklists list `PPKC` under A-2. Their seeds are regenerated.
 - The architecture records a seventh open decision: the domain family leaves out `DBCS`, although
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the invariant that refuses `declaration_value_misfits_contract`, so the checker reports no
-   gap.
-2. Write `PPEC_V0` (record field classification) and `PPAD_V0` (admissibility table), with their
+1. Write `PPEC_V0` (record field classification) and `PPAD_V0` (admissibility table), with their
    contracts, so every reference resolves.
-3. Write the construction constitution next, then the other genesis constitutions: snapshot,
+2. Write the construction constitution next, then the other genesis constitutions: snapshot,
    projection, supersession, enforcement and refusal, and evidence. Write no new kind contract
    until a constitution needs it.
-4. Turn each `semantic_constraints` name into an invariant, so the checker can name it.
-5. Review the seven contracts for readability.
-6. The 2026-11-16 next items 2 to 5 still stand.
+3. Turn each `semantic_constraints` name into an invariant, so the checker can name it.
+4. Review the seven contracts for readability.
+5. The 2026-11-16 next items 2 to 5 still stand.
 
 ## SOTU Handoff — 2026-11-16 · the start
 
