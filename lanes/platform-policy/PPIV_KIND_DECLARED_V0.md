@@ -12,7 +12,7 @@ code, the file name, the folder or the shape of the declaration. It refuses an u
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_MACHINE_BLOCK_V0` |
 | **Requirement** | MB-8, MB-9, KV-4, KV-5 |
-| **Obligation class** | Structural: construction checks each block against the kind vocabulary |
+| **Proven by** | Observation and structure |
 | **Checked** | At construction, after it reads the envelope and before it checks the declaration |
 | **Accepted by** | The platform architect |
 
@@ -28,7 +28,7 @@ nothing defines what its fields mean.
 Construction refuses an envelope that names no kind, or a kind the vocabulary does not list. The
 refusal record shows the kind exactly as written.
 
-## Evidence that it can refuse
+## How conformance proves it
 
 | Case | Input | Expected |
 |---|---|---|
@@ -38,6 +38,7 @@ refusal record shows the kind exactly as written.
 | **Refused, code as kind** | A block that declares `kind: PPEP` | Construction refuses it. `PPEP` is a code, and the vocabulary lists only full names |
 | **Mutation** | We change construction to take the kind from the identity's first four letters | Construction now admits the no-kind case. This shows the invariant does the refusing |
 | **Attribution** | Each refused case's refusal record | It names `platform::PPIV_KIND_DECLARED_V0`, and no other invariant |
+| **Structural** | Construction's classification code | It reads the kind only from the envelope's `kind` field. No code turns an identity, file name or folder into a kind |
 
 `platform::PPIV_ENVELOPE_CLOSED_V0` also refuses the no-kind case, because `kind` is a required
 envelope field. This invariant must refuse it too. An envelope can include `kind` with a blank value
@@ -58,15 +59,17 @@ envelope:
 declaration:
   constitution: platform::PPCN_MACHINE_BLOCK_V0
   requirement: [MB-8, MB-9, KV-4, KV-5]
-  obligation_class: structural
   checked: construction.classification
   refuses_when: kind_absent_or_unregistered
-  evidence:
-    admitted: registered_kind_declared
-    refused:
-      - unregistered_kind
-      - kind_absent_identity_prefix_present
-      - code_given_as_kind
-    mutation: take_kind_from_identity_prefix
-    attribution: refusal_record_names_this_invariant
+  discharge:
+    observational:
+      admitted: registered_kind_declared
+      refused:
+        - unregistered_kind
+        - kind_absent_identity_prefix_present
+        - code_given_as_kind
+      mutation: take_kind_from_identity_prefix
+      attribution: refusal_record_names_this_invariant
+    structural:
+      absent: path_from_identity_file_name_or_folder_to_kind
 ```

@@ -13,7 +13,7 @@ leaves out a required field or adds an unlisted one.
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_MACHINE_BLOCK_V0` |
 | **Requirement** | MB-5, MB-11 |
-| **Obligation class** | Logical: construction checks each artifact on its own |
+| **Proven by** | Observation |
 | **Checked** | At construction, when it reads an artifact's block |
 | **Accepted by** | The platform architect |
 
@@ -30,7 +30,7 @@ Construction refuses a block that has a top-level part other than `envelope` and
 envelope that misses a required field or adds an unlisted one. The refusal record names the field.
 Construction never drops the field and carries on.
 
-## Evidence that it can refuse
+## How conformance proves it
 
 | Case | Input | Expected |
 |---|---|---|
@@ -55,14 +55,14 @@ envelope:
 declaration:
   constitution: platform::PPCN_MACHINE_BLOCK_V0
   requirement: [MB-5, MB-11]
-  obligation_class: logical
   checked: construction.reading
   refuses_when: envelope_field_missing_or_unlisted
-  evidence:
-    admitted: envelope_with_exactly_its_fields
-    refused:
-      - unlisted_envelope_field
-      - version_missing_identity_suffix_present
-    mutation: ignore_unknown_envelope_fields
-    attribution: refusal_record_names_this_invariant
+  discharge:
+    observational:
+      admitted: envelope_with_exactly_its_fields
+      refused:
+        - unlisted_envelope_field
+        - version_missing_identity_suffix_present
+      mutation: ignore_unknown_envelope_fields
+      attribution: refusal_record_names_this_invariant
 ```

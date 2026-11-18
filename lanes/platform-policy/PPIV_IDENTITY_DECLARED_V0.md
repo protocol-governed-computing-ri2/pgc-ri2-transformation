@@ -12,7 +12,7 @@ search paths play no part.
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_IDENTITY_V0` |
 | **Requirement** | ID-1 |
-| **Obligation class** | Logical: construction checks each artifact on its own |
+| **Proven by** | Observation and comparison |
 | **Checked** | At construction, when it admits an artifact |
 | **Accepted by** | The platform architect |
 
@@ -28,7 +28,7 @@ files freely.
 Construction refuses an artifact that declares no identity. It never borrows the file name instead.
 The refusal record names this invariant and the artifact.
 
-## Evidence that it can refuse
+## How conformance proves it
 
 | Case | Input | Expected |
 |---|---|---|
@@ -36,6 +36,7 @@ The refusal record names this invariant and the artifact.
 | **Refused** | An artifact with no `identity` in its envelope, saved as `PBPL_LOCAL_UNSIGNED_V0.md` | Construction refuses it, even though the file name looks like an identity |
 | **Mutation** | We change construction to use the file name when the identity is missing | Construction now admits the refused case. This shows the invariant does the refusing |
 | **Attribution** | The refused case's refusal record | It names `platform::PPIV_IDENTITY_DECLARED_V0`, and no other invariant |
+| **Comparative** | The same artifact under another file name, in another folder | Construction gives it the same identity, and the snapshot the same digest |
 
 ## Machine block
 
@@ -52,13 +53,16 @@ envelope:
 declaration:
   constitution: platform::PPCN_IDENTITY_V0
   requirement: [ID-1]
-  obligation_class: logical
   checked: construction.admission
   refuses_when: candidate_declares_no_identity
-  evidence:
-    admitted: declared_identity_in_any_location
-    refused:
-      - no_declared_identity_with_identity_like_filename
-    mutation: fall_back_to_filename
-    attribution: refusal_record_names_this_invariant
+  discharge:
+    observational:
+      admitted: declared_identity_in_any_location
+      refused:
+        - no_declared_identity_with_identity_like_filename
+      mutation: fall_back_to_filename
+      attribution: refusal_record_names_this_invariant
+    comparative:
+      vary: file_name_and_folder
+      unchanged: identity_and_snapshot_digest
 ```

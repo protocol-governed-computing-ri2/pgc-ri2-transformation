@@ -12,7 +12,7 @@ does.
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_MACHINE_BLOCK_V0` |
 | **Requirement** | MB-1, MB-2 |
-| **Obligation class** | Logical: construction checks each artifact on its own |
+| **Proven by** | Observation and comparison |
 | **Checked** | At construction, first, when it reads an artifact |
 | **Accepted by** | The platform architect |
 
@@ -28,7 +28,7 @@ Construction refuses an artifact with no machine block or with more than one. Th
 names this invariant and the artifact. Construction never reads the text outside the block, so that
 text can neither cause a refusal nor prevent one.
 
-## Evidence that it can refuse
+## How conformance proves it
 
 | Case | Input | Expected |
 |---|---|---|
@@ -36,6 +36,7 @@ text can neither cause a refusal nor prevent one.
 | **Refused** | An artifact with two machine blocks that declare different versions | Construction refuses it. It never picks the first block or the last |
 | **Mutation** | We change construction to read the first block and skip the rest | Construction now admits the refused case. This shows the invariant does the refusing |
 | **Attribution** | The refused case's refusal record | It names `platform::PPIV_SINGLE_BLOCK_V0`, and no other invariant |
+| **Comparative** | The same artifact with reworded prose, a new title, another folder and reformatted YAML | The snapshot keeps the same digest |
 
 ## Machine block
 
@@ -52,13 +53,16 @@ envelope:
 declaration:
   constitution: platform::PPCN_MACHINE_BLOCK_V0
   requirement: [MB-1, MB-2]
-  obligation_class: logical
   checked: construction.reading
   refuses_when: candidate_has_no_block_or_more_than_one
-  evidence:
-    admitted: one_block_with_misleading_heading
-    refused:
-      - two_blocks_with_different_versions
-    mutation: read_first_block_only
-    attribution: refusal_record_names_this_invariant
+  discharge:
+    observational:
+      admitted: one_block_with_misleading_heading
+      refused:
+        - two_blocks_with_different_versions
+      mutation: read_first_block_only
+      attribution: refusal_record_names_this_invariant
+    comparative:
+      vary: prose_title_folder_and_formatting
+      unchanged: snapshot_digest
 ```

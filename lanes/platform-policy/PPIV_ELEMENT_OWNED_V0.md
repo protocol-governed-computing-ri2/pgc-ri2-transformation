@@ -12,7 +12,7 @@ stores it unread.
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_MACHINE_BLOCK_V0` |
 | **Requirement** | MB-4, MB-11 |
-| **Obligation class** | Structural: construction checks each declaration against its kind's contract |
+| **Proven by** | Observation |
 | **Checked** | At construction, after it confirms the kind |
 | **Accepted by** | The platform architect |
 
@@ -26,7 +26,7 @@ it keeps every result traceable to a field someone owns.
 
 Construction refuses the artifact and names each undefined field, with the kind.
 
-## Evidence that it can refuse
+## How conformance proves it
 
 | Case | Input | Expected |
 |---|---|---|
@@ -50,13 +50,13 @@ envelope:
 declaration:
   constitution: platform::PPCN_MACHINE_BLOCK_V0
   requirement: [MB-4, MB-11]
-  obligation_class: structural
   checked: construction.declaration
   refuses_when: declaration_field_not_defined_by_kind
-  evidence:
-    admitted: only_contract_fields
-    refused:
-      - undefined_field_added
-    mutation: keep_unknown_fields_as_opaque
-    attribution: refusal_record_names_this_invariant
+  discharge:
+    observational:
+      admitted: only_contract_fields
+      refused:
+        - undefined_field_added
+      mutation: keep_unknown_fields_as_opaque
+      attribution: refusal_record_names_this_invariant
 ```

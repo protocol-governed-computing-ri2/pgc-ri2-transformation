@@ -1,52 +1,92 @@
 # SOTU Handoff — RI-2
 
-Newest entry first. Read before starting work; update before stopping.
+Newest entry first. Read it before you start work, and update it before you stop.
+
+## SOTU Handoff — 2026-11-17 · the genesis rules begin
+
+### Decisions
+- Every machine block has two parts. The `envelope` holds `identity`, `version`, `kind` and
+  `governance`, and nothing else. The `declaration` holds what the kind defines. Each artifact
+  declares its version. The `_V0` at the end of a name is only a naming pattern.
+- A machine block names its kind by its full name, such as `platform_invariant`. The four-letter
+  code starts the identity as a naming pattern, and construction never reads a kind from it (KV-4).
+- `PPKC`, the kind contract, joins the platform codes, which makes 20. A contract changes when its
+  own kind changes, so it earns its own kind. `PPKV` lists the kinds and names each kind's contract.
+- A kind whose contract is still pending admits nothing. Construction refuses its artifacts until
+  someone accepts the contract.
+- Each invariant names how conformance proves it, using the standard's four discharge classes:
+  observational, structural, comparative and derivational (`7a` §7, D4). This replaces "obligation
+  class". A rule that says something *cannot* happen needs structural evidence.
+- `provenance` is a trace field. It points at a seed, and construction never resolves it. Each kind
+  contract declares this.
+- Everything we write follows the plain, active style in the workspace `CLAUDE.md`.
+
+### State
+- `lanes/platform-policy/` holds 13 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
+  yet:
+  - the profiles `PPNP_LOCAL_UNSIGNED_V0` and `PPEP_LOCAL_UNSIGNED_V0`, and the placement
+    `PBPL_LOCAL_UNSIGNED_V0`;
+  - the identity constitution with three invariants (ID-1, ID-4, ID-14);
+  - the machine-block constitution with four invariants (MB-1/2, MB-4, MB-5, MB-8/9);
+  - the kind vocabulary `PPKV_V0`;
+  - the sample contract `PPKC_PLATFORM_INVARIANT_V0`. All seven invariants follow it and use the
+    `discharge` field.
+- Both checklists list `PPKC` under A-2. Their seeds are regenerated.
+- The architecture records a seventh open decision: the domain family leaves out `DBCS`, although
+  §14 and §15 give each domain one.
+
+### Next
+1. Review the sample contract `PPKC_PLATFORM_INVARIANT_V0` for readability.
+2. Write the contracts for the other kinds the drafts use. The contract for `kind_contract` comes
+   first: every contract, including itself, is checked against it.
+3. Write the remaining genesis constitutions: construction, snapshot, projection, supersession,
+   enforcement and refusal, and evidence.
+4. The 2026-11-16 next items 2 to 5 still stand.
 
 ## SOTU Handoff — 2026-11-16 · the start
 
 ### Decisions
-- RI-2 starts with the human side. People define the platform in readable artifacts, and the
-  machine side is built to consume them. Rust is the default language, and WebAssembly components
-  the default form of capability code.
-- The architecture is `doc/RI-2_ARCHITECTURE_DISCUSSION.md`: six principles, the four-lane spine,
+- RI-2 starts with the human side. People define the platform in readable artifacts, and we build
+  the machine side to read them. Rust is the default language, and WebAssembly components are the
+  default form of capability code.
+- `doc/RI-2_ARCHITECTURE_DISCUSSION.md` holds the architecture: six principles, the four-lane spine,
   the determination contract, four-letter kind codes (`PP`, `PB`, `DP`, `DB`), the Merkle snapshot,
-  three slices, six open decisions and a parking lot of 22 ideas.
-- A dossier is the collection of documents that fully defines a system's requirements. A designer
-  owns one document per platform: a checklist. A machine generates two seeds from it, one per
-  platform lane. Nobody edits a seed.
-- Capabilities, read operations, and the platform's constitutions and invariants are derived from a
-  checklist's answers, not chosen. No invariant of the standard is optional (`6a` §4).
-- The platform kind codes are closed: 19 codes. A concept earns its own kind only through a separate
-  owner, a separate change rhythm, or reuse. The trust root and read policy are sections of `PPNP`.
-- Configuration items seed no kind. They go to a separate deployment file, outside the snapshot.
-- The hand-written lane artifacts `PPNP`, `PPEP` and `PBPL` passed the readability review. They are
-  the format the generator must produce.
-- A profile change is accepted jointly: the platform architect and a domain-side party. While one
-  person holds both roles, a profile records its externality as pending a second acceptor.
+  three slices, the open decisions and the parking lot.
+- A dossier is the set of documents that fully defines what a system requires. The designer owns one
+  document per platform: a checklist. A machine writes two seeds from it, one per platform lane.
+  Nobody edits a seed.
+- Nobody chooses capabilities, read operations, or the platform's constitutions and invariants. The
+  machine selects them from a checklist's answers. Every invariant of the standard applies (`6a` §4).
+- The platform kind codes are closed. A concept earns its own kind only through a separate owner, a
+  separate rhythm of change, or reuse. The trust root and read policy are sections of `PPNP`.
+- Configuration items feed no kind. The machine writes them to a separate deployment file, outside
+  the snapshot.
+- The hand-written lane artifacts `PPNP`, `PPEP` and `PBPL` passed the readability review. The
+  generator must produce their format.
+- Two parties accept a profile change: the platform architect and a domain-side party. While one
+  person holds both roles, a profile records that a second person still has to accept it.
 
 ### State
 - All development happens in `pgc-ri2-transformation`. `.github` holds only what applies to every
   repository, and is empty for now.
-- `dossiers/local-unsigned/` is slice 1's dossier: one machine, unsigned, evidence stored locally.
-  Its checklist has 59 items, 1 undecided (A-2, waiting on the domain policy codes).
+- `dossiers/local-unsigned/` is slice 1's dossier: one machine, no signing key, evidence kept on the
+  machine. Its checklist has 59 items. One is undecided: A-2 waits on the domain policy codes.
 - `dossiers/signed-federated/` answers the same 59 items for a signed federated platform.
-- `lanes/` holds the authored set. Today it holds three unaccepted drafts.
-- `tools/checklist_seeds.py` generates each dossier's seeds into its `seeds/` folder. It uses only
-  the Python standard library. Configuration items go to a separate deployment file, which stays
-  out of the snapshot. It refuses a `one` item with two answers, a `requires` naming a missing item,
-  and an item that seeds two lanes.
+- `tools/checklist_seeds.py` writes each dossier's seeds into its `seeds/` folder, using only the
+  Python standard library. It writes configuration items to a separate deployment file, outside the
+  snapshot. It refuses a `one` item with two answers, a `requires` that names a missing item, and an
+  item that feeds two lanes.
 
 ### Next
-1. Author the platform constitutions (`PPCN`) and invariants (`PPIV`), starting with what
-   construction checks at genesis: machine block, kind vocabulary, identity, construction,
-   snapshot, projection, supersession, enforcement and refusal, and evidence.
-2. Declare the answer-to-capability mapping and the gate declarations as kinds, so neither becomes
-   code.
-3. Make a `why` field required on every policy answer, so the checklist keeps its reasons. The
-   generator can copy a reason; it cannot invent one.
+1. Write the platform constitutions (`PPCN`) and invariants (`PPIV`), starting with what
+   construction checks at genesis.
+2. Declare the mapping from answers to capabilities, and the gate declarations, as kinds, so neither
+   becomes code.
+3. Require a `why` field on every policy answer, so the checklist keeps its reasons. A generator can
+   copy a reason, but it cannot invent one.
 4. Hand-write the remaining platform behavior targets, then build the generator for both platform
    lanes against the accepted format.
-5. Parked for the first happy-path run, then needed before any new checklist is written: a shared
-   catalog artifact, `dossiers/CATALOG_PLATFORM_V0.md`, holding the items, their answers and the
-   coherence rules. Each checklist names the catalog version it answers. The rules live in the
-   catalog, not in the checklists (parking lot item P23).
+5. Parked until the first happy-path run, and needed before anyone writes a new checklist: a shared
+   catalog, `dossiers/CATALOG_PLATFORM_V0.md`, holding the items, their answers and the coherence
+   rules. Each checklist names the catalog version it answers. The rules live in the catalog, not
+   in the checklists (parking lot item P23).

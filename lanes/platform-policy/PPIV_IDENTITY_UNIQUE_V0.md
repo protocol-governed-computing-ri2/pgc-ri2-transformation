@@ -12,7 +12,7 @@ matches.
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_IDENTITY_V0` |
 | **Requirement** | ID-4 |
-| **Obligation class** | Structural: construction checks the whole set of artifacts at once |
+| **Proven by** | Observation |
 | **Checked** | At construction, over the whole set, before it resolves any reference |
 | **Accepted by** | The platform architect |
 
@@ -28,7 +28,7 @@ nobody notices.
 Construction refuses the set and names every artifact that carries the repeated identity. It seals
 nothing.
 
-## Evidence that it can refuse
+## How conformance proves it
 
 | Case | Input | Expected |
 |---|---|---|
@@ -53,14 +53,14 @@ envelope:
 declaration:
   constitution: platform::PPCN_IDENTITY_V0
   requirement: [ID-4]
-  obligation_class: structural
   checked: construction.composition
   refuses_when: two_candidates_declare_one_identity
-  evidence:
-    admitted: distinct_identities
-    refused:
-      - same_identity_different_content
-      - same_identity_identical_copy
-    mutation: keep_most_recent_candidate
-    attribution: refusal_record_names_this_invariant
+  discharge:
+    observational:
+      admitted: distinct_identities
+      refused:
+        - same_identity_different_content
+        - same_identity_identical_copy
+      mutation: keep_most_recent_candidate
+      attribution: refusal_record_names_this_invariant
 ```
