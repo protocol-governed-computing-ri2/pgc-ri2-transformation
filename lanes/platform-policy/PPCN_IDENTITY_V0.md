@@ -43,7 +43,7 @@ things can carry it. So construction checks identity first, before any other rul
 | `platform::PPIV_IDENTITY_OVER_MEANING_V0` | ID-3, MB-3 | Identity and digests follow meaning, not form |
 | `platform::PPIV_RELOCATION_INVARIANT_V0` | ID-7, ID-8, ID-9, MB-6 | Moving an artifact changes nothing about it |
 | `platform::PPIV_NO_ORDER_FROM_IDENTITY_V0` | ID-6 | Identities carry no order |
-| `platform::PPIV_NAMESPACE_CARRIES_NOTHING_V0` | ID-12, MB-7 | A namespace names, and grants nothing |
+| `platform::PPIV_NAMESPACE_CARRIES_NOTHING_V0` | ID-12, MB-7, GO-11 | A namespace names, and grants nothing |
 
 ## Machine block
 

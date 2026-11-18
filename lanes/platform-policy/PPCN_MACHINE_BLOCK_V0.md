@@ -86,7 +86,7 @@ only places identity in the envelope.
 | `platform::PPIV_DECLARATION_FITS_V0` | MB-11, AI-5 | Every declaration value fits its kind contract |
 | `platform::PPIV_GOVERNANCE_ASSERTION_KEPT_V0` | MB-10, KV-10 | A kind that must name its governance always does |
 | `platform::PPIV_ELEMENT_DISPOSED_V0` | MB-12 | Every declaration field has a role and a disposition |
-| `platform::PPIV_KIND_WITHOUT_AMENDMENT_V0` | MB-14 | Adding a kind leaves the machine block alone |
+| `platform::PPIV_KIND_WITHOUT_AMENDMENT_V0` | MB-14, GO-12 | Adding a kind leaves the machine block alone |
 | `platform::PPIV_NESTED_ELEMENTS_UNKINDED_V0` | MB-15 | Only artifacts carry a kind |
 
 ## Machine block

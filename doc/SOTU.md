@@ -50,6 +50,11 @@ Newest entry first. Read it before you start work, and update it before you stop
   `PPAU_PLATFORM_V0`, which governs every other platform kind.
 - A constitution states its scope as a set of lanes in `applies_to`, never as everything (CA-7).
   Each invariant's `checked` says when its rule runs.
+- The vocabulary gives each kind one semantic category (definitional, normative, contractual,
+  operational, participatory or evidential) and the provenance values it permits, in
+  `provenance_values`. Every kind today is `authored`. The vocabulary's `categories` holds each
+  category's contract as data: which categories it may refer to, whether it carries authority, and
+  how it stands toward execution. Only normative elements govern.
 - A successor declares supersession in an optional `supersedes` field of its envelope's
   governance. The envelope stays closed (`2c` §6), and only the successor records the relation.
 - Construction searches each artifact's prose for a superseded identity, only to refuse it
@@ -66,10 +71,13 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 122 drafts, and `lanes/platform-behavior/` holds 1. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 122 in its closure and the 1
-  among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the eleven
-  constitutions has an invariant: 89 invariants (30 refusals) cover all 147 obligations.
+- `lanes/platform-policy/` holds 128 drafts, and `lanes/platform-behavior/` holds 1. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 128 in its closure and the 1
+  among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the twelve
+  constitutions has an invariant: 94 invariants (32 refusals) cover all 159 obligations.
+- Eight category assignments are judgment calls for review: `placement`, `platform_evidence` and
+  `change_and_versioning` as operational; `budget` and `authority` as normative;
+  `projection_contract` and `intent` as contractual; `domain_event` as definitional.
 - The checker holds no fixed identity. It finds the vocabulary through the claimed profile's
   `refers_to.kind_vocabulary` (KV-1), and the machine-block definition through the one
   constitution whose `defines` holds `machine_block`. The drafts:
@@ -115,6 +123,9 @@ Newest entry first. Read it before you start work, and update it before you stop
     invariant, environment profile and platform profile, kind contract and registry, and a
     contract's governance assertion and the vocabulary's. It refuses both ends of a disagreement.
     It retires six semantic-constraint names; 11 remain on six contracts;
+  - the ontology constitution with five invariants covering GO-1 to GO-12, with GO-10, GO-11 and
+    GO-12 cited by invariants of three other constitutions. Two refusals the checker enforces from
+    the vocabulary's category contracts: CATEGORY_CONTRACT_KEPT and AUTHORITY_FROM_NORMS_ONLY;
   - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
@@ -152,8 +163,7 @@ Newest entry first. Read it before you start work, and update it before you stop
 
 ### Next
 1. Write the remaining parts the local profile needs: `1b` semantic model, `1c` architectural
-   invariants, `2b`, `3a`, `3c`, `3d`, `4d`, `5b`, `6a`, `6b`. `2b` must also give
-   each kind its semantic category, which `2d` §11 expects the vocabulary to state.
+   invariants, `3a`, `3c`, `3d`, `4d`, `5b`, `6a`, `6b`.
    Write no new kind contract until a constitution needs it. The federated profile selects four
    projections that have no contract yet: execution plan, boundary table, read surface and closure
    table.

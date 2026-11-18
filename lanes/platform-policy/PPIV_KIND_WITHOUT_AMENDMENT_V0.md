@@ -3,14 +3,14 @@
 identity: `platform::PPIV_KIND_WITHOUT_AMENDMENT_V0`
 
 **Adding a kind changes only the kind vocabulary and adds a kind contract. The machine-block
-definition stays the same.**
+definition and the six categories stay the same.** A new kind only names the category it belongs to.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_MACHINE_BLOCK_V0` |
-| **Requirement** | MB-14 |
+| **Requirement** | MB-14, GO-12 |
 | **Form** | Property |
 | **Proven by** | Observation and structure |
 | **Checked** | Throughout construction |
@@ -47,7 +47,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_MACHINE_BLOCK_V0
-  requirement: [MB-14]
+  requirement: [MB-14, GO-12]
   form: property
   checked: construction.throughout
   discharge:

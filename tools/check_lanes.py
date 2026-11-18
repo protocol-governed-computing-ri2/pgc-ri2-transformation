@@ -245,6 +245,17 @@ def condition(kind: str, path: str) -> str:
 
 # ---------- run ----------
 
+def identities_in(value) -> set:
+    """Every string in a value that has the form of an identity."""
+    if isinstance(value, str):
+        return {value} if IDENT.match(value) else set()
+    if isinstance(value, list):
+        return set().union(*(identities_in(v) for v in value)) if value else set()
+    if isinstance(value, dict):
+        return set().union(*(identities_in(v) for v in value.values())) if value else set()
+    return set()
+
+
 def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: bool) -> dict | None:
     """Check every block against the admitted set. Return each file's refusals, or None when the
     machine-block definition or the vocabulary is itself missing from the admitted set."""
@@ -254,6 +265,8 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
     kinds = {e["kind"] for e in vocab["vocabulary"]}
     lane_of = {e["kind"]: e["lane"] for e in vocab["vocabulary"]}
     assertion_of = {e["kind"]: e["governance_assertion"] for e in vocab["vocabulary"]}
+    category_of = {e["kind"]: e["category"] for e in vocab["vocabulary"]}
+    category_rule = {c["category"]: c for c in vocab["categories"]}
     registry = {e["kind"]: e["contract"] for e in vocab["registry"]}
     machine_block = admitted[MACHINE_BLOCK]["declaration"]["defines"]["machine_block"]
     run = Run(admitted, candidates, kinds)
@@ -278,6 +291,21 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
             found.append(("kind", "block.envelope.kind", f"{kind} has no admitted contract ({contract_id})"))
         elif kind in kinds and "declaration" in b:
             contract = admitted[contract_id]["declaration"]
+            # The category contract: references reach only allowed categories, and only normative
+            # elements govern (GO-5, GO-6 to GO-8).
+            own = category_rule.get(category_of.get(kind), {})
+            for ref in sorted(identities_in({k: v for k, v in b["declaration"].items() if k not in contract["trace_fields"]})):
+                target = admitted.get(ref)
+                if target is not None and own and category_of.get(target["envelope"]["kind"]) not in own["may_reference"]:
+                    rs.append(("reference_outside_category_contract", "declaration",
+                               f"{category_of.get(kind)} {kind} refers to {ref}, which is {category_of.get(target['envelope']['kind'])}"))
+            gov = b.get("envelope", {}).get("governance", {}).get("governed_by")
+            for ref in gov if isinstance(gov, list) else []:
+                target = admitted.get(ref)
+                tcat = category_of.get(target["envelope"]["kind"]) if target else None
+                if target is not None and category_rule.get(tcat, {}).get("grants_authority") != "grants_authority":
+                    rs.append(("governed_by_names_an_element_without_authority", "block.envelope.governance.governed_by",
+                               f"{ref} is {tcat}, and only normative elements govern"))
             traced = tuple(f"declaration.{t}" for t in contract["trace_fields"])
             sub: list = []
             fits_mapping(b["declaration"], contract["fields"], "declaration", run, sub)

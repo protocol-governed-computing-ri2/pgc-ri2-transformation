@@ -35,7 +35,8 @@ The declaration holds exactly these fields. Construction refuses any other field
 | `restates` | Yes | The part of the standard it restates: `2d` |
 | `aliases` | Yes | Always `none`. Construction accepts no other name for a kind |
 | `naming_convention` | Yes | Always `identity_starts_with_code` |
-| `vocabulary` | Yes | One entry per kind: its full name, its code, its lane, and whether it must name what governs it |
+| `vocabulary` | Yes | One entry per kind: its full name, its code, its lane, whether it must name what governs it, its semantic category, and the provenance values it permits |
+| `categories` | Yes | The contract of each of the six semantic categories: which categories it may refer to, whether it carries authority, and how it stands toward execution |
 | `registry` | Yes | One entry per kind: the kind and its contract, or `pending` |
 | `pending_contract_admits` | Yes | Always `nothing` |
 | `provenance` | Yes | The seed and checklist items the vocabulary came from. A trace field |
@@ -110,6 +111,18 @@ declaration:
         code: {required: true, holds: word}
         lane: {required: true, holds: one_of, values: [platform_policy, platform_behavior, domain_policy, domain_behavior]}
         governance_assertion: {required: true, holds: one_of, values: [genesis_may_omit, required]}
+        category: {required: true, holds: one_of, values: [definitional, normative, contractual, operational, participatory, evidential]}
+        provenance_values: {required: true, holds: list, min_items: 1, of: one_of, values: [authored, derived, produced]}
+    categories:
+      required: true
+      holds: list
+      min_items: 6
+      of: mapping
+      fields:
+        category: {required: true, holds: one_of, values: [definitional, normative, contractual, operational, participatory, evidential]}
+        may_reference: {required: true, holds: list, of: one_of, values: [definitional, normative, contractual, operational, participatory, evidential]}
+        grants_authority: {required: true, holds: one_of, values: [grants_authority, no_authority]}
+        runs: {required: true, holds: one_of, values: [not_executable, not_independently_executable, executable, through_an_operational_element, produced_by_execution]}
     registry:
       required: true
       holds: list
@@ -137,7 +150,7 @@ declaration:
   references: [registry]
   trace_fields: [provenance]
   versions:
-    new_version_when: [vocabulary, registry]
+    new_version_when: [vocabulary, categories, registry]
     same_version_when: [prose]
   projection: kind_index
 ```

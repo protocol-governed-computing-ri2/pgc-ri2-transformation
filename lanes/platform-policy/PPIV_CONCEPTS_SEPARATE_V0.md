@@ -11,7 +11,7 @@ authority over it. An element's semantic category neither sets nor changes what 
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_CLOSURE_AUTHORITY_V0` |
-| **Requirement** | CA-1, CA-6, GS-9 |
+| **Requirement** | CA-1, CA-6, GS-9, GO-10 |
 | **Form** | Property |
 | **Proven by** | Structure |
 | **Checked** | Throughout construction |
@@ -47,7 +47,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_CLOSURE_AUTHORITY_V0
-  requirement: [CA-1, CA-6, GS-9]
+  requirement: [CA-1, CA-6, GS-9, GO-10]
   form: property
   checked: construction.throughout
   discharge:
