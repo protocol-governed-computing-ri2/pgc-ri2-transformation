@@ -2,13 +2,13 @@
 
 identity: `platform::PPCN_IDENTITY_V0`
 
-This constitution governs how the platform knows what each thing is. Identity answers *what is
-this?* Addressing answers *how is it reached?* The platform keeps the two apart, because a thing that
-is identified by where it sits becomes a different thing when it moves.
+This constitution sets how the platform knows what each thing is. Identity answers *what is this?*
+Addressing answers *where is it?* The platform keeps the two apart. If a thing's location named it,
+moving the thing would turn it into something else.
 
 | | |
 |---|---|
-| **Kind** | `PPCN`, constitution |
+| **Kind** | `platform_constitution`, code `PPCN` |
 | **Lane** | Platform policy |
 | **Authority** | The platform authority |
 | **Accepted by** | The platform architect |
@@ -17,31 +17,28 @@ is identified by where it sits becomes a different thing when it moves.
 
 ## What it holds
 
-**Every identity is declared by the artifact that bears it.** A file's name, its folder, its
-position and the way it was found tell the platform nothing about what it is. Only the identity the
-artifact declares does.
+**Each artifact defines what it is.** The platform ignores file names and folder paths, reading only
+the identity written inside the artifact itself.
 
-**One identity denotes exactly one thing.** If two admitted artifacts bear the same identity, the
-platform cannot tell which one a reference means. It refuses rather than choosing.
+**Each identity names exactly one thing.** When two artifacts carry the same identity, the platform
+refuses both. It never picks one.
 
-**A reference resolves to exactly one thing, or it is refused.** Resolution looks an identity up. It
-never searches, never picks the closest match, and never falls back to a default. A reference that
-does not resolve means something depends on a thing the platform does not hold.
+**Each reference finds exactly one thing, or the platform refuses it.** The platform looks the
+identity up. It never searches, never takes the closest match, and never falls back to a default.
 
 ## Why the platform needs this
 
-Every other rule depends on identity. A rule that governs `DBWF_CREATE_WALLET_V1` is useless if the
-platform can be wrong about which artifact that is. Evidence that names an identity proves nothing if
-two things could bear it. So the platform checks identity first, at construction, before any other
-obligation is evaluated.
+Every other rule depends on identity. A rule about `DBWF_CREATE_WALLET_V1` means nothing if the
+platform can mistake which artifact that is. Evidence that names an identity proves nothing if two
+things can carry it. So construction checks identity first, before any other rule.
 
 ## Its invariants
 
 | Invariant | Requirement | Rule |
 |---|---|---|
-| `platform::PPIV_IDENTITY_DECLARED_V0` | ID-1 | Every admitted artifact declares its identity, and nothing derives it |
-| `platform::PPIV_IDENTITY_UNIQUE_V0` | ID-4 | Two admitted artifacts never bear one identity |
-| `platform::PPIV_RESOLUTION_EXACT_V0` | ID-14 | Resolution never searches, selects or falls back |
+| `platform::PPIV_IDENTITY_DECLARED_V0` | ID-1 | Each artifact declares its own identity |
+| `platform::PPIV_IDENTITY_UNIQUE_V0` | ID-4 | Each identity belongs to one artifact |
+| `platform::PPIV_RESOLUTION_EXACT_V0` | ID-14 | Each reference matches one identity exactly |
 
 ## Machine block
 
@@ -49,7 +46,7 @@ obligation is evaluated.
 envelope:
   identity: platform::PPCN_IDENTITY_V0
   version: 0
-  kind: PPCN
+  kind: platform_constitution
   governance:
     authority: platform_authority
     governed_by: genesis

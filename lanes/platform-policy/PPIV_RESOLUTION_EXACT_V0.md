@@ -1,43 +1,42 @@
-# PPIV_RESOLUTION_EXACT_V0 — Resolution is exact
+# PPIV_RESOLUTION_EXACT_V0 — Each reference matches one identity exactly
 
 identity: `platform::PPIV_RESOLUTION_EXACT_V0`
 
-**Construction resolves every reference by looking its identity up in the index of admitted
-artifacts, exactly as written. A reference with no exact match is refused.** Resolution never
-searches folders, never ignores case or spelling differences, never picks the closest match, and
-never falls back to a default.
+**Construction looks up each reference, exactly as written, in the index of admitted artifacts. It
+refuses any reference without an exact match.** It never searches folders, ignores case, takes the
+closest match, or falls back to a default.
 
 | | |
 |---|---|
-| **Kind** | `PPIV`, invariant |
+| **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_IDENTITY_V0` |
 | **Requirement** | ID-14 |
-| **Obligation class** | Structural: every reference checked against a finite index |
-| **Checked** | At construction, when references are resolved, before any other obligation is evaluated |
+| **Obligation class** | Structural: construction checks every reference against one index |
+| **Checked** | At construction, when it resolves references, before it checks any other rule |
 | **Accepted by** | The platform architect |
 
 ## Why
 
-Choosing among candidates is a decision, and resolution has no authority to make one. If a
-misspelled reference quietly resolved to a similar name, the platform would run something nobody
-referenced. An unresolved reference means an artifact depends on a thing the platform does not hold.
-Admitting it would create a dependency that no rule governs.
+Choosing among candidates is a decision, and lookup has no authority to decide. If a misspelled
+reference quietly matched a similar name, the platform would run something nobody asked for. An
+unmatched reference means an artifact depends on something the platform does not hold, and no rule
+governs that dependency.
 
 ## How it refuses
 
-Construction refuses the composition and names each reference that did not resolve, with the
-artifact that made it. Nothing is sealed.
+Construction refuses the set and names each unmatched reference, with the artifact that made it. It
+seals nothing.
 
 ## Evidence that it can refuse
 
 | Case | Input | Expected |
 |---|---|---|
-| **Admitted** | `PBPL_LOCAL_UNSIGNED_V0` refers to `platform::PPEP_LOCAL_UNSIGNED_V0`, which is admitted | Resolves to that artifact |
-| **Refused, absent** | A reference to `platform::PPEP_LOCAL_UNSIGNED_V1`, where only `V0` is admitted | Refused. It never falls back to `V0` |
-| **Refused, case** | A reference to `platform::ppep_local_unsigned_V0` | Refused. Resolution never normalizes case |
-| **Mutation** | Resolution changed to ignore case and take the nearest version | Both refused cases are admitted. So this invariant is what refuses them |
-| **Attribution** | Each refused case's refusal record | Names `platform::PPIV_RESOLUTION_EXACT_V0`, not another invariant |
+| **Admitted** | `PBPL_LOCAL_UNSIGNED_V0` refers to `platform::PPEP_LOCAL_UNSIGNED_V0`, which construction has admitted | The reference finds that artifact |
+| **Refused, absent** | A reference to `platform::PPEP_LOCAL_UNSIGNED_V1`, when only `V0` exists | Construction refuses it. It never falls back to `V0` |
+| **Refused, case** | A reference to `platform::ppep_local_unsigned_V0` | Construction refuses it. It never adjusts case |
+| **Mutation** | We change lookup to ignore case and take the nearest version | Construction now admits both refused cases. This shows the invariant does the refusing |
+| **Attribution** | Each refused case's refusal record | It names `platform::PPIV_RESOLUTION_EXACT_V0`, and no other invariant |
 
 ## Machine block
 
@@ -45,7 +44,7 @@ artifact that made it. Nothing is sealed.
 envelope:
   identity: platform::PPIV_RESOLUTION_EXACT_V0
   version: 0
-  kind: PPIV
+  kind: platform_invariant
   governance:
     authority: platform_authority
     governed_by: genesis
@@ -53,7 +52,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_IDENTITY_V0
-  requirement: ID-14
+  requirement: [ID-14]
   obligation_class: structural
   checked: construction.resolution
   refuses_when: reference_has_no_exact_match_in_index

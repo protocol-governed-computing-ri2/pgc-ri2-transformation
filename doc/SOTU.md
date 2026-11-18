@@ -14,7 +14,8 @@ Newest entry first. Read before starting work; update before stopping.
 - A dossier is the collection of documents that fully defines a system's requirements. A designer
   owns one document per platform: a checklist. A machine generates two seeds from it, one per
   platform lane. Nobody edits a seed.
-- Capabilities and read operations are derived from a checklist's answers, not chosen.
+- Capabilities, read operations, and the platform's constitutions and invariants are derived from a
+  checklist's answers, not chosen. No invariant of the standard is optional (`6a` §4).
 - The platform kind codes are closed: 19 codes. A concept earns its own kind only through a separate
   owner, a separate change rhythm, or reuse. The trust root and read policy are sections of `PPNP`.
 - Configuration items seed no kind. They go to a separate deployment file, outside the snapshot.
@@ -27,8 +28,8 @@ Newest entry first. Read before starting work; update before stopping.
 - All development happens in `pgc-ri2-transformation`. `.github` holds only what applies to every
   repository, and is empty for now.
 - `dossiers/local-unsigned/` is slice 1's dossier: one machine, unsigned, evidence stored locally.
-  Its checklist has 60 items, 2 undecided (A-2, A-22).
-- `dossiers/signed-federated/` answers the same 60 items for a signed federated platform.
+  Its checklist has 59 items, 1 undecided (A-2, waiting on the domain policy codes).
+- `dossiers/signed-federated/` answers the same 59 items for a signed federated platform.
 - `lanes/` holds the authored set. Today it holds three unaccepted drafts.
 - `tools/checklist_seeds.py` generates each dossier's seeds into its `seeds/` folder. It uses only
   the Python standard library. Configuration items go to a separate deployment file, which stays
@@ -36,7 +37,9 @@ Newest entry first. Read before starting work; update before stopping.
   and an item that seeds two lanes.
 
 ### Next
-1. Fix the platform invariant library (A-22).
+1. Author the platform constitutions (`PPCN`) and invariants (`PPIV`), starting with what
+   construction checks at genesis: machine block, kind vocabulary, identity, construction,
+   snapshot, projection, supersession, enforcement and refusal, and evidence.
 2. Declare the answer-to-capability mapping and the gate declarations as kinds, so neither becomes
    code.
 3. Make a `why` field required on every policy answer, so the checklist keeps its reasons. The

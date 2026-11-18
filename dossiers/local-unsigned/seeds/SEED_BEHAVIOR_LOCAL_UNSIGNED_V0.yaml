@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_BEHAVIOR_LOCAL_UNSIGNED_V0"
   "lane": "platform_behavior"
   "generated_from": "platform::CHECKLIST_LOCAL_UNSIGNED_V0"
-  "checklist_sha256": "03f2b46f859e5c49cc9f7e66329f9073e2f017ce3c30d222ad45fb45817ee292"
+  "checklist_sha256": "74abece1905360e5c54a0e9191fdcd2678eea39f17f860a7a0c716988b2144b9"
   "items":
     "C1-1":
       "question": "Which node roles exist?"
@@ -21,7 +21,7 @@ seed:
         "evidence store": true
         "signer": false
     "C1-2":
-      "question": "Where does snapshot acceptance happen?"
+      "question": "Which nodes accept a snapshot?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -33,7 +33,7 @@ seed:
         "every node accepts": true
         "the coordinator accepts": false
     "C1-3":
-      "question": "How are executions assigned to workers?"
+      "question": "Which worker runs each execution?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -58,7 +58,7 @@ seed:
         "container": false
         "Wasm instance per execution": true
     "C2-1":
-      "question": "How are executions scheduled?"
+      "question": "How does the platform schedule executions?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -70,7 +70,7 @@ seed:
         "serial, one worker": true
         "parallel, several workers": false
     "C2-2":
-      "question": "What is the unit of ordering for governed state?"
+      "question": "In what unit does the platform order writes to governed state?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -82,7 +82,7 @@ seed:
         "whole store": true
         "conflict unit": false
     "C2-3":
-      "question": "Are independent steps of one execution run concurrently?"
+      "question": "Does the platform run independent steps of one execution at the same time?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -129,7 +129,7 @@ seed:
         "step by step": false
         "one transaction per execution": true
     "C4-1":
-      "question": "Is every execution recorded as a durable attempt?"
+      "question": "Does the platform record each execution as a durable attempt?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -141,7 +141,7 @@ seed:
         "yes": false
         "no": true
     "C4-2":
-      "question": "What happens to an open attempt on restart?"
+      "question": "What does the platform do with an open attempt when it restarts?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -164,7 +164,7 @@ seed:
       "requires": []
       "answers": []
     "C6-1":
-      "question": "Which external effects are allowed?"
+      "question": "Which external effects does the platform allow?"
       "type": "any"
       "class": "semantic"
       "seeds":
@@ -177,7 +177,7 @@ seed:
         "observing": false
         "mutating": false
     "C6-2":
-      "question": "How is a mutating effect governed?"
+      "question": "How does the platform govern an effect that changes the outside world?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -189,7 +189,7 @@ seed:
         "not allowed": true
         "intent, receipt and reconcile": false
     "C7-1":
-      "question": "Which protocols bind to the boundary?"
+      "question": "Which protocols connect to the boundary?"
       "type": "any"
       "class": "semantic"
       "seeds":
@@ -202,7 +202,7 @@ seed:
         "CLI": false
         "MCP": false
     "C7-2":
-      "question": "How are actor claims established?"
+      "question": "How does the platform establish who an actor is?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -236,9 +236,9 @@ seed:
         - "B-4"
       "answers":
         "per node": true
-        "a shared store held by no executing node": false
+        "a shared store that no executing node holds": false
     "C9-2":
-      "question": "How is the evidence log protected against alteration?"
+      "question": "What protects the evidence log from changes?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -275,7 +275,7 @@ seed:
         "stop and switch": true
         "each node accepts and switches on its own": false
     "C11-2":
-      "question": "How does stored state follow a store schema change?"
+      "question": "What happens to stored state when a store's schema changes?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -284,5 +284,5 @@ seed:
       "requires":
         - "C3-1"
       "answers":
-        "no schema change admitted": true
-        "a migration declared in the transformation": false
+        "no schema changes allowed": true
+        "the transformation declares a migration": false

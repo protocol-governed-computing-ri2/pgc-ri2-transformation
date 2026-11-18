@@ -1,42 +1,42 @@
-# PPIV_IDENTITY_UNIQUE_V0 — One identity, one thing
+# PPIV_IDENTITY_UNIQUE_V0 — Each identity belongs to one artifact
 
 identity: `platform::PPIV_IDENTITY_UNIQUE_V0`
 
-**Construction never admits two artifacts that bear the same identity.** Where two candidates
-declare one identity, construction refuses the composition. It never picks one by recency, by
-position, or because their content happens to match.
+**Construction admits each identity once. When two artifacts declare the same identity, construction
+refuses the whole set.** It never keeps the newer one, the first one, or the one whose content
+matches.
 
 | | |
 |---|---|
-| **Kind** | `PPIV`, invariant |
+| **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_IDENTITY_V0` |
 | **Requirement** | ID-4 |
-| **Obligation class** | Structural: a finite check over the whole candidate set |
-| **Checked** | At construction, over the whole composition, before any reference is resolved |
+| **Obligation class** | Structural: construction checks the whole set of artifacts at once |
+| **Checked** | At construction, over the whole set, before it resolves any reference |
 | **Accepted by** | The platform architect |
 
 ## Why
 
-A reference names an identity. If two artifacts bear it, the reference means either one, and nothing
-can show which. Choosing the newer or the first one found would let the order of files decide what
-the platform does. A copy is no exception: two identical copies are still two admitted things, and
-the next edit to one of them makes them differ without anyone noticing.
+A reference names an identity. If two artifacts carry it, the reference could mean either one, and
+nothing shows which. Keeping the newer or the first one would let file order decide what the
+platform does. Identical copies count too: the next edit to one copy makes the two differ, and
+nobody notices.
 
 ## How it refuses
 
-Construction refuses the composition and names every candidate that declares the duplicated
-identity. Nothing is sealed.
+Construction refuses the set and names every artifact that carries the repeated identity. It seals
+nothing.
 
 ## Evidence that it can refuse
 
 | Case | Input | Expected |
 |---|---|---|
-| **Admitted** | Two artifacts declaring `platform::PPNP_LOCAL_UNSIGNED_V0` and `platform::PPEP_LOCAL_UNSIGNED_V0` | Both admitted |
-| **Refused** | Two artifacts both declaring `platform::PPNP_LOCAL_UNSIGNED_V0`, with different evidence retention | Refused. The record names both candidates |
-| **Refused, identical copy** | The same artifact stored twice, byte for byte | Refused. A copy is still a second admitted thing |
-| **Mutation** | Construction changed to keep the most recently modified candidate | Both refused cases are admitted. So this invariant is what refuses them |
-| **Attribution** | Each refused case's refusal record | Names `platform::PPIV_IDENTITY_UNIQUE_V0`, not another invariant |
+| **Admitted** | Two artifacts that declare `platform::PPNP_LOCAL_UNSIGNED_V0` and `platform::PPEP_LOCAL_UNSIGNED_V0` | Construction admits both |
+| **Refused** | Two artifacts that both declare `platform::PPNP_LOCAL_UNSIGNED_V0`, with different evidence retention | Construction refuses the set. The record names both artifacts |
+| **Refused, identical copy** | The same artifact saved twice, byte for byte | Construction refuses the set. A copy is still a second artifact |
+| **Mutation** | We change construction to keep the most recently modified artifact | Construction now admits both refused cases. This shows the invariant does the refusing |
+| **Attribution** | Each refused case's refusal record | It names `platform::PPIV_IDENTITY_UNIQUE_V0`, and no other invariant |
 
 ## Machine block
 
@@ -44,7 +44,7 @@ identity. Nothing is sealed.
 envelope:
   identity: platform::PPIV_IDENTITY_UNIQUE_V0
   version: 0
-  kind: PPIV
+  kind: platform_invariant
   governance:
     authority: platform_authority
     governed_by: genesis
@@ -52,7 +52,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_IDENTITY_V0
-  requirement: ID-4
+  requirement: [ID-4]
   obligation_class: structural
   checked: construction.composition
   refuses_when: two_candidates_declare_one_identity

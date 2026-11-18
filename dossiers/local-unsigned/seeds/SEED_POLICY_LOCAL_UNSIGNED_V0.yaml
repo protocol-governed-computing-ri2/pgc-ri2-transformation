@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_POLICY_LOCAL_UNSIGNED_V0"
   "lane": "platform_policy"
   "generated_from": "platform::CHECKLIST_LOCAL_UNSIGNED_V0"
-  "checklist_sha256": "03f2b46f859e5c49cc9f7e66329f9073e2f017ce3c30d222ad45fb45817ee292"
+  "checklist_sha256": "74abece1905360e5c54a0e9191fdcd2678eea39f17f860a7a0c716988b2144b9"
   "items":
     "A-1":
       "question": "Which facilities does the platform use?"
@@ -19,7 +19,7 @@ seed:
         "transformation": true
         "federation": false
     "A-2":
-      "question": "Which artifact kinds are admissible?"
+      "question": "Which artifact kinds does the platform admit?"
       "type": "any"
       "class": "semantic"
       "seeds":
@@ -30,6 +30,7 @@ seed:
         "PPNP platform profile": true
         "PPEP environment profile": true
         "PPKV kind vocabulary": true
+        "PPKC kind contract": true
         "PPEC record field classification": true
         "PPAD admissibility table": true
         "PPCN constitution": true
@@ -100,7 +101,7 @@ seed:
         "read surface": false
         "closure table": false
     "A-6":
-      "question": "How are namespaces formed, and is the set closed?"
+      "question": "What form do names take, and does the profile list every namespace?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -111,7 +112,7 @@ seed:
         "<namespace>::<IDENTITY>, closed set": true
         "<namespace>::<IDENTITY>, open set": false
     "A-7":
-      "question": "What does a checking party accept as the trust root?"
+      "question": "What does a checker trust when it verifies the platform's evidence?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -119,13 +120,13 @@ seed:
       "decided": true
       "requires": []
       "answers":
-        "none: evidence is self-asserted": true
+        "none: the platform vouches for its own evidence": true
         "one operator key": false
         "separate builder and operator keys": false
         "quorum of keys": false
         "hardware-backed key": false
     "A-8":
-      "question": "How long is evidence retained?"
+      "question": "How long does the platform keep evidence?"
       "type": "value"
       "class": "semantic"
       "seeds":
@@ -135,7 +136,7 @@ seed:
       "answers":
         "days": "indefinite"
     "A-9":
-      "question": "How open is the read surface?"
+      "question": "Who may read the platform?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -147,7 +148,7 @@ seed:
         "named caller classes": false
         "all callers": false
     "A-10":
-      "question": "Are reads attributed to their caller?"
+      "question": "Does the platform record who made each read?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -158,7 +159,7 @@ seed:
         "yes": false
         "no": true
     "A-11":
-      "question": "How is the read surface reached when no interaction boundary is selected?"
+      "question": "Without an interaction boundary, how does a reader reach the platform?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -171,7 +172,7 @@ seed:
         "declared inspection binding": false
         "a local read tool on the same host": true
     "A-12":
-      "question": "Below what sufficiency does realization refuse?"
+      "question": "Which conditions must hold before construction builds the platform?"
       "type": "any"
       "class": "semantic"
       "seeds":
@@ -185,7 +186,7 @@ seed:
         "every side effect names its state": true
         "every effect ordering declared": true
     "A-13":
-      "question": "Is each interaction-form element a governed artifact?"
+      "question": "Does the platform govern each interaction form as an artifact?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -197,7 +198,7 @@ seed:
         "no": false
         "not applicable": true
     "A-14":
-      "question": "Is each external protocol binding a governed artifact?"
+      "question": "Does the platform govern each protocol binding as an artifact?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -209,7 +210,7 @@ seed:
         "no": false
         "not applicable": true
     "A-15":
-      "question": "What discharges the genesis claim?"
+      "question": "What proves the genesis claim?"
       "type": "any"
       "class": "semantic"
       "seeds":
@@ -217,13 +218,13 @@ seed:
       "decided": true
       "requires": []
       "answers":
-        "signed manifest verified by every node": false
+        "every node verifies a signed manifest": false
         "independent rebuild reproduces the identity": false
         "checker re-derives the closure": false
-        "integrity recomputed from constituent bytes at acceptance": true
+        "acceptance recomputes integrity from every artifact's bytes": true
         "composition conformance rules pass": true
     "A-16":
-      "question": "Which conformance claims does the profile support?"
+      "question": "Which conformance claims does the profile make?"
       "type": "any"
       "class": "semantic"
       "seeds":
@@ -245,7 +246,7 @@ seed:
       "answers":
         "profile": "none"
     "A-18":
-      "question": "Which domains are required, and which excluded?"
+      "question": "Which domains does the platform require, and which does it rule out?"
       "type": "any"
       "class": "semantic"
       "seeds":
@@ -264,7 +265,7 @@ seed:
           "transformation": false
           "conformance": false
     "A-19":
-      "question": "How are record fields classified?"
+      "question": "How does the platform classify record fields?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -286,7 +287,7 @@ seed:
         "the default admissibility table": true
         "extension": false
     "A-21":
-      "question": "What happens to a transition that a realization could apply partly?"
+      "question": "What does the platform do when a change fails partway?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -294,21 +295,10 @@ seed:
       "decided": true
       "requires": []
       "answers":
-        "never resumed after partial application": true
-        "resumed under declared resulting state": false
-    "A-22":
-      "question": "Which constitutions and invariants apply?"
-      "type": "any"
-      "class": "semantic"
-      "seeds":
-        - "PPCN"
-        - "PPIV"
-      "decided": false
-      "requires": []
-      "answers":
-        "waits on the platform invariant library": null
+        "refuse the run, never resume": true
+        "resume from a declared state": false
     "A-23":
-      "question": "Does the platform need a rule the library does not offer?"
+      "question": "Does the platform need a rule beyond the standard?"
       "type": "open"
       "class": "semantic"
       "seeds":
@@ -331,7 +321,7 @@ seed:
         "multi-node federated": false
         "edge": false
     "B-2":
-      "question": "What must be reachable before execution begins?"
+      "question": "What must the platform reach before it starts a run?"
       "type": "any"
       "class": "semantic"
       "seeds":
@@ -343,7 +333,7 @@ seed:
         "the evidence store": true
         "the coordinator": false
     "B-3":
-      "question": "What happens to work when a worker is lost?"
+      "question": "What does the platform do when it loses a worker?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -354,7 +344,7 @@ seed:
         "refuse the run": true
         "re-dispatch work not yet begun": false
     "B-4":
-      "question": "Which placement rules hold?"
+      "question": "Which placement rules apply?"
       "type": "any"
       "class": "semantic"
       "seeds":
@@ -362,11 +352,11 @@ seed:
       "decided": true
       "requires": []
       "answers":
-        "signing key held by no executing node": false
-        "only the boundary node reachable from outside": false
-        "evidence store held by no executing node": false
+        "no executing node holds the signing key": false
+        "only the boundary node is reachable from outside": false
+        "no executing node holds the evidence store": false
     "B-5":
-      "question": "Which resource bounds apply?"
+      "question": "Which resource limits apply?"
       "type": "value"
       "class": "semantic"
       "seeds":
@@ -386,7 +376,7 @@ seed:
       "answers":
         "deadlines": "none"
     "B-7":
-      "question": "Which isolation mechanisms are required?"
+      "question": "Which kinds of isolation does the environment require?"
       "type": "any"
       "class": "semantic"
       "seeds":
@@ -398,7 +388,7 @@ seed:
         "encryption at rest": false
         "isolation between tenants": false
     "B-8":
-      "question": "Which failure model does the platform survive?"
+      "question": "Which failures must the platform survive?"
       "type": "one"
       "class": "semantic"
       "seeds":
@@ -410,7 +400,7 @@ seed:
         "crash-recovery": false
         "crash-recovery with partitions": false
     "B-9":
-      "question": "Which distribution constraints hold?"
+      "question": "Which distribution rules apply?"
       "type": "any"
       "class": "semantic"
       "seeds":
@@ -423,7 +413,7 @@ seed:
         "bounded staleness": false
         "agreement on current snapshot": false
     "B-10":
-      "question": "Which environmental facts does the platform declare as governed inputs?"
+      "question": "Which facts about the environment may affect a result?"
       "type": "any"
       "class": "semantic"
       "seeds":
@@ -435,7 +425,7 @@ seed:
         "region": false
         "tier": false
     "B-11":
-      "question": "Which systems does the environment exclude?"
+      "question": "Which systems does the environment rule out?"
       "type": "open"
       "class": "semantic"
       "seeds":
@@ -444,7 +434,7 @@ seed:
       "requires": []
       "answers": []
     "B-12":
-      "question": "Which conformance claims does the environment profile support?"
+      "question": "Which conformance claims does the environment profile make?"
       "type": "any"
       "class": "semantic"
       "seeds":

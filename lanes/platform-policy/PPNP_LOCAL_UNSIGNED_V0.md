@@ -2,103 +2,100 @@
 
 identity: `platform::PPNP_LOCAL_UNSIGNED_V0`
 
-This profile states what every platform that claims it must satisfy. A platform constituted under it
-runs on one machine, carries no signing key, and keeps its evidence locally. The profile constrains
-the platform. It builds nothing.
+This profile sets what a platform must do to claim it. The platform runs on one machine, holds no
+signing key, and keeps its evidence on that machine. The profile sets rules. It builds nothing.
 
 | | |
 |---|---|
-| **Kind** | `PPNP`, platform profile |
+| **Kind** | `platform_profile`, code `PPNP` |
 | **Lane** | Platform policy |
 | **Authority** | The platform authority |
 | **Proposed by** | The platform architect |
-| **Accepted by** | The platform architect and a domain-side party. Today one person holds both roles, so externality is pending a second acceptor |
+| **Accepted by** | The platform architect and a domain-side party. One person holds both roles today, so a second person still has to accept it |
 | **Derives from** | No earlier profile |
 | **Seeded from** | `platform::SEED_POLICY_LOCAL_UNSIGNED_V0`, items A-1, A-3 to A-18, A-21 |
 
-## What the platform uses
+## What the platform offers
 
-**The platform offers an inspection read surface and supports transformation. It offers no
-interaction boundary and takes part in no federation.** The first platform must show that it can be
-built, sealed, accepted and inspected. Nothing outside the machine sends it requests yet, so an
-interaction boundary would add a surface with nothing to serve. (A-1)
+**The platform offers inspection and transformation. It has no interaction boundary and joins no
+federation.** The first platform has one job: to show that we can build it, seal it, accept it and
+inspect it. Nothing outside the machine sends it requests yet, so an interaction boundary would
+serve no one. (A-1)
 
-**Two domains are required: platform and inspection. None is excluded.** A platform must be able to
-answer questions about itself, so inspection is required from the start. Transformation is supported
-but not required. The conformance domain arrives later, as a governed change. (A-18)
+**The platform requires two domains: platform and inspection.** A platform must answer questions
+about itself, so it needs inspection from the start. It supports transformation without requiring
+it. The conformance domain arrives later, as a governed change. (A-18)
 
 ## What a contract may say
 
-**A contract may declare four outcomes: succeeded, refused, not applicable and failed.** Four
-outcomes separate the cases a caller must treat differently: it worked, a rule said no, the request
-did not apply, and something broke. (A-3)
+**A contract may declare four outcomes: succeeded, refused, not applicable and failed.** Each one
+tells the caller something different: it worked, a rule said no, the request did not apply, or
+something broke. (A-3)
 
 **The platform returns no result classes,** because it has no interaction boundary. For the same
-reason, neither interaction forms nor protocol bindings arise as governed artifacts. (A-4, A-13,
-A-14)
+reason, it governs no interaction forms and no protocol bindings. (A-4, A-13, A-14)
 
 ## What a snapshot carries
 
-**A snapshot carries four projections: canonical form, kind index, identity index and store index.**
-These are the projections inspection needs to answer what the snapshot contains, what each identity
-is, and which stores exist. (A-5)
+**Each snapshot carries four projections: canonical form, kind index, identity index and store
+index.** Inspection uses them to answer what the snapshot holds, what each identity is, and which
+stores exist. (A-5)
 
-**Every name has the form `<namespace>::<IDENTITY>`, and the set of namespaces is closed.** A
-reference to a namespace the profile does not list is refused, never guessed. (A-6)
+**Every name takes the form `<namespace>::<IDENTITY>`, and the profile lists every namespace.**
+Construction refuses a reference to an unlisted namespace. It never guesses one. (A-6)
 
-**Evidence is kept indefinitely.** It is written into the sealed snapshot and into per-run traces,
-and nothing removes either. A single local machine has no retention pressure that would justify
-deleting what a checker may need later. (A-8)
+**The platform keeps evidence forever.** It writes evidence into the sealed snapshot and into each
+run's trace, and it deletes neither. One machine has no storage pressure, and a checker may need the
+evidence later. (A-8)
 
 ## When construction refuses
 
-**Construction refuses a design unless every fact it needs is fixed by a declaration.** Five
-conditions must hold, and construction refuses where any one fails. It names the missing fact and
-the item that should have fixed it:
+**Construction requires a declaration for every fact it needs.** It checks five conditions and
+refuses if any one fails. The refusal names the missing fact and the checklist item that should have
+supplied it.
 
-1. Every outcome a contract declares is routed.
-2. Every workflow reaches a terminal state on every outcome.
-3. Every reference resolves inside a declared namespace.
+1. Every outcome a contract declares has a route.
+2. Every workflow reaches an end state on every outcome.
+3. Every reference resolves inside a listed namespace.
 4. Every side effect names the state it touches.
-5. Wherever the order of two effects matters, a declaration states it.
+5. A declaration orders every pair of effects whose order matters.
 
-Construction never fills, defaults or infers a missing fact. (A-12)
+Construction fills no gap: no defaults, no guesses. (A-12)
 
-**A transition is never resumed after partial application.** If a step fails partway, the run is
-refused. The platform never continues from a state nobody declared. (A-21)
+**The platform refuses a run that fails partway.** It never resumes from a state nobody declared.
+(A-21)
 
 ## Who may read, and on what trust
 
-**Evidence is self-asserted. A checking party accepts no trust root.** Acceptance recomputes the
-snapshot's integrity from the bytes of every constituent instead. A checking party that needs more
-than self-assertion is not served by this platform. (A-7)
+**The platform vouches for its own evidence. It offers no trust root.** Instead, a checker recomputes
+the snapshot's integrity from the bytes of every artifact in it. A checker that needs a third party's
+signature must use a different platform. (A-7)
 
-**Only the operator reads the platform, through a local read tool on the same host.** Nobody outside
-the machine can reach the read surface, so there is no caller class to admit. Reads are not
-attributed, because there is only one possible reader. The read tool reads projections, never
-internals. (A-9, A-10, A-11)
+**Only the operator reads the platform, with a read tool on the same machine.** Nobody outside the
+machine reaches it, so the platform admits no other callers. It records no reader names, because
+only one reader exists. The read tool reads projections only. (A-9, A-10, A-11)
 
 ## What the platform claims
 
-**The profile supports three conformance claims:** snapshot immutability, deterministic execution,
-and compiled invocation resolution. (A-16)
+**The platform makes three conformance claims:** snapshots never change, execution is deterministic,
+and construction resolves every invocation before execution. (A-16)
 
-**The genesis claim is discharged in two parts and pending in one.** Acceptance recomputes the
-snapshot's integrity from the bytes of every constituent, and the composition conformance rules pass
-over the whole. Externality is pending: it needs a second acceptor for profile changes. (A-15)
+**The platform meets two of the three parts of the genesis claim.** A checker recomputes the
+snapshot's integrity from the bytes of every artifact, and the composition rules pass over the
+whole. The third part, a second person accepting profile changes, is still pending. (A-15)
 
 ## What this profile refers to
 
-These platform policy artifacts complete the profile. Each is its own artifact, accepted the same
-way.
+These platform policy artifacts complete the profile. Each one is a separate artifact, accepted the
+same way.
 
 | Concern | Artifact |
 |---|---|
 | Environment | `platform::PPEP_LOCAL_UNSIGNED_V0` |
-| Admissible kinds | `platform::PPKV_V0`, once the kind codes are fixed |
+| Admissible kinds | `platform::PPKV_V0` |
 | Record field classification | `platform::PPEC_V0` |
-| Admissibility of value sources | `platform::PPAD_V0` |
-| Constitutions and invariants | Derived from the facilities: one constitution per area of the standard the platform needs, each holding one invariant per requirement it enforces |
+| Where values may come from | `platform::PPAD_V0` |
+| Constitutions and invariants | The facilities above select them: one constitution for each part of the standard the platform needs, and one invariant for each rule it enforces |
 
 ## Machine block
 
@@ -106,7 +103,7 @@ way.
 envelope:
   identity: platform::PPNP_LOCAL_UNSIGNED_V0
   version: 0
-  kind: PPNP
+  kind: platform_profile
   governance:
     authority: platform_authority
     governed_by: genesis

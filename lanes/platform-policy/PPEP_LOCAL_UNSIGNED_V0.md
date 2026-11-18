@@ -2,66 +2,64 @@
 
 identity: `platform::PPEP_LOCAL_UNSIGNED_V0`
 
-This profile states the environment a platform may run in, and the constraints that environment
-places on execution. It constrains where and how execution proceeds. It never changes what
-execution determines: the same snapshot, inputs and initial state give the same governed
-consequences in any environment that satisfies this profile.
+This profile sets where the platform may run and what limits that place puts on execution. The
+environment decides where and how execution runs. It never changes the results: the same snapshot,
+inputs and starting state give the same results in any environment that meets this profile.
 
 | | |
 |---|---|
-| **Kind** | `PPEP`, environment profile |
+| **Kind** | `environment_profile`, code `PPEP` |
 | **Lane** | Platform policy |
 | **Authority** | The platform authority |
 | **Proposed by** | The platform architect |
-| **Accepted by** | The platform architect and a domain-side party. Today one person holds both roles, so externality is pending a second acceptor |
+| **Accepted by** | The platform architect and a domain-side party. One person holds both roles today, so a second person still has to accept it |
 | **Profile it serves** | `platform::PPNP_LOCAL_UNSIGNED_V0` |
 | **Seeded from** | `platform::SEED_POLICY_LOCAL_UNSIGNED_V0`, items B-1 to B-12 |
 
 ## The environment
 
-**One machine runs the whole platform.** The machine has no signing key, and it stores its evidence
-locally. A platform can tell it is in this environment when its snapshot, its evidence store and its
-single worker are all on the host it runs on. (B-1)
+**One machine runs the whole platform.** The machine holds no signing key and stores its own
+evidence. The platform knows it is in this environment when its snapshot, its evidence store and its
+one worker all sit on the machine it runs on. (B-1)
 
 ## What must be reachable
 
-**Execution begins only when the snapshot and the evidence store are both reachable.** If either is
-missing, the platform refuses to begin. An unreachable dependency stops execution. It never changes
-a result. (B-2)
+**The platform starts a run only when it can reach both the snapshot and the evidence store.** If it
+cannot reach either one, it refuses to start. A missing dependency stops the run. It never changes a
+result. (B-2)
 
-**If the worker is lost, the run is refused.** One machine has no second worker to take the work, so
-the platform never resumes a run elsewhere. (B-3)
+**The platform refuses the run if it loses its worker.** One machine has no second worker, so the
+platform never moves a run elsewhere. (B-3)
 
-## Constraints on execution
+## Limits on execution
 
-| Constraint | This environment requires |
+| Limit | This environment |
 |---|---|
-| **Placement** | No placement rule applies. No signing key exists, and nothing is reachable from outside the machine (B-4) |
-| **Resource** | No bound (B-5) |
+| **Placement** | No placement rule. The machine holds no signing key, and nothing outside it can reach it (B-4) |
+| **Resources** | No limit (B-5) |
 | **Timing** | No deadline (B-6) |
-| **Isolation** | No network segmentation, encryption at rest or tenant isolation. The machine is the boundary (B-7) |
-| **Failure** | Crash-stop. When the machine fails, execution stops. No attempt survives the crash to be resumed (B-8) |
-| **Distribution** | None. A single machine has no replicas to agree (B-9) |
+| **Isolation** | No network segments, no encryption at rest, no tenant separation. The machine is the boundary (B-7) |
+| **Failure** | Crash-stop. When the machine fails, execution stops, and no run carries on afterwards (B-8) |
+| **Distribution** | None. One machine has no copies to keep in step (B-9) |
 
-## Governed inputs from the environment
+## What the environment may influence
 
-**The platform declares no environmental fact as a governed input.** No region, tier or other
-property of the machine may influence a governed consequence. Moving the platform to another
-machine changes nothing it determines. (B-10)
+**No fact about the machine affects a result.** The platform takes no region, tier or other machine
+property as an input. Moving the platform to another machine changes nothing it decides. (B-10)
 
-## What this environment excludes
+## What this environment rules out
 
-**No system is excluded beyond what the constraints above imply.** A system that needs a second
-machine, a signing key or encrypted storage cannot run here. (B-11)
+**This environment rules out only what the limits above imply.** A system that needs a second
+machine, a signing key or encrypted storage must run somewhere else. (B-11)
 
 ## What this environment claims
 
-**Relocation changes no determination.** Moving the platform to another machine of this kind, with
-the same snapshot, inputs and initial state, gives the same governed consequences. The platform
-depends on no property of its machine that it has not declared. (B-12)
+**Moving the platform changes no result.** On another machine of this kind, the same snapshot,
+inputs and starting state give the same results. The platform relies only on machine properties it
+declares. (B-12)
 
-**Equivalence across environments is not claimed.** That claim needs a second environment to
-compare against, and this profile describes only one. (B-12)
+**This profile makes no claim across different environments.** That claim needs a second environment
+to compare against, and this profile describes one. (B-12)
 
 ## Machine block
 
@@ -69,7 +67,7 @@ compare against, and this profile describes only one. (B-12)
 envelope:
   identity: platform::PPEP_LOCAL_UNSIGNED_V0
   version: 0
-  kind: PPEP
+  kind: environment_profile
   governance:
     authority: platform_authority
     governed_by: genesis

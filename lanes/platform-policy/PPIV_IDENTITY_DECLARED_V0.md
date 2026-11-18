@@ -1,41 +1,41 @@
-# PPIV_IDENTITY_DECLARED_V0 — Every identity is declared
+# PPIV_IDENTITY_DECLARED_V0 — Each artifact declares its own identity
 
 identity: `platform::PPIV_IDENTITY_DECLARED_V0`
 
-**Every artifact construction admits declares its identity in the envelope of its machine block. Construction takes
-the identity from that declaration and from nothing else.** A filename, a folder, a position in a
-list, a naming convention or the way the artifact was found never supplies or changes an identity.
+**Each artifact writes its identity in the envelope of its machine block. Construction reads the
+identity from there and nowhere else.** File names, folders, list positions, naming patterns and
+search paths play no part.
 
 | | |
 |---|---|
-| **Kind** | `PPIV`, invariant |
+| **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_IDENTITY_V0` |
 | **Requirement** | ID-1 |
-| **Obligation class** | Logical: a check on each candidate |
-| **Checked** | At construction, when a candidate is admitted |
+| **Obligation class** | Logical: construction checks each artifact on its own |
+| **Checked** | At construction, when it admits an artifact |
 | **Accepted by** | The platform architect |
 
 ## Why
 
-A thing does not become a different thing by being moved. If construction read identity from a
-path, renaming a folder would change what every artifact in it is, and every rule and record that
-named them would silently point at nothing. Taking identity only from the declaration means moving,
-copying or reorganizing files changes nothing the platform determines.
+Moving a thing does not change what it is. If construction read identity from a path, renaming a
+folder would change every artifact in it, and every rule and record that named them would point at
+nothing. Because construction reads only the written identity, people can move, copy and reorganize
+files freely.
 
 ## How it refuses
 
-Construction refuses a candidate that declares no identity. It never fills the gap from the
-filename. The refusal record names this invariant and the candidate.
+Construction refuses an artifact that declares no identity. It never borrows the file name instead.
+The refusal record names this invariant and the artifact.
 
 ## Evidence that it can refuse
 
 | Case | Input | Expected |
 |---|---|---|
-| **Admitted** | An artifact declaring `platform::PBPL_LOCAL_UNSIGNED_V0`, stored in any folder under any filename | Admitted with that identity. Moving the file to another folder gives the same identity |
-| **Refused** | An artifact whose envelope has no `identity` field, stored as `PBPL_LOCAL_UNSIGNED_V0.md` | Refused, although its filename looks like an identity |
-| **Mutation** | Construction changed to fall back to the filename | The refused case is admitted. So this invariant is what refuses it |
-| **Attribution** | The refused case's refusal record | Names `platform::PPIV_IDENTITY_DECLARED_V0`, not another invariant |
+| **Admitted** | An artifact that declares `platform::PBPL_LOCAL_UNSIGNED_V0`, in any folder, under any file name | Construction admits it with that identity. Moving the file keeps the same identity |
+| **Refused** | An artifact with no `identity` in its envelope, saved as `PBPL_LOCAL_UNSIGNED_V0.md` | Construction refuses it, even though the file name looks like an identity |
+| **Mutation** | We change construction to use the file name when the identity is missing | Construction now admits the refused case. This shows the invariant does the refusing |
+| **Attribution** | The refused case's refusal record | It names `platform::PPIV_IDENTITY_DECLARED_V0`, and no other invariant |
 
 ## Machine block
 
@@ -43,7 +43,7 @@ filename. The refusal record names this invariant and the candidate.
 envelope:
   identity: platform::PPIV_IDENTITY_DECLARED_V0
   version: 0
-  kind: PPIV
+  kind: platform_invariant
   governance:
     authority: platform_authority
     governed_by: genesis
@@ -51,13 +51,14 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_IDENTITY_V0
-  requirement: ID-1
+  requirement: [ID-1]
   obligation_class: logical
   checked: construction.admission
   refuses_when: candidate_declares_no_identity
   evidence:
     admitted: declared_identity_in_any_location
-    refused: no_declared_identity_with_identity_like_filename
+    refused:
+      - no_declared_identity_with_identity_like_filename
     mutation: fall_back_to_filename
     attribution: refusal_record_names_this_invariant
 ```
