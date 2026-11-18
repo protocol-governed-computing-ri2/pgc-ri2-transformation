@@ -68,7 +68,10 @@ that holds across every obligation names `construction.throughout`.
 12. `construction.verification`: it checks what it carried against what it decided.
 13. `construction.attestation`: an identified party asserts something about the verified result.
 
-Three later activities also check rules. A rule about the snapshot names one of them:
+Four other activities also check rules. A rule about the snapshot, or about changing it, names one
+of them:
+
+- `transformation`: a governed change to the authored set, such as a deletion (`4d`);
 
 - `sealing`: the act that makes the snapshot immutable and derives its identity (`3b` §3);
 - `acceptance`: the check an execution agent makes before it takes a snapshot as input (`3b` §7);
@@ -184,6 +187,7 @@ declaration:
         - sealing
         - acceptance
         - execution
+        - transformation
     refuses_when:
       required: false
       holds: word

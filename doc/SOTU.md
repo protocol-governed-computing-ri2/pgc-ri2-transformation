@@ -37,7 +37,13 @@ Newest entry first. Read it before you start work, and update it before you stop
   behavior being judged: the `π`. Construction establishes the closure first. If any part fails,
   it refuses the whole proposal and judges no candidate (SM-4). A candidate of a policy kind is
   refused (SN-7). The first version of the proposal mixed the two, and this corrects it.
-- `checked` also names `sealing`, `acceptance` and `execution`, for rules about the snapshot.
+- `checked` also names `sealing`, `acceptance`, `execution` and `transformation`.
+- A successor declares supersession in an optional `supersedes` field of its envelope's
+  governance. The envelope stays closed (`2c` §6), and only the successor records the relation.
+- Construction searches each artifact's prose for a superseded identity, only to refuse it
+  (`4e` §4). Prose still decides nothing. An artifact that names a real identity in its prose must
+  be re-pointed when that identity is retired, so examples inside rule artifacts use placeholder
+  names such as `PPIV_X_V0`.
 - `PPPJ`, the projection contract, is a platform policy kind. Each contract states one
   projection's source, what it carries and leaves out, its derivation, and when the derivation
   refuses. The profile only selects projections. Construction refuses a profile that selects a
@@ -48,8 +54,8 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 58 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
-  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 58 in its closure and the 1 among its
+- `lanes/platform-policy/` holds 67 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
+  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 67 in its closure and the 1 among its
   candidates. `tools/check_lanes.py` admits all of them, and every reference resolves. The drafts:
   - the profiles `PPNP_LOCAL_UNSIGNED_V0` and `PPEP_LOCAL_UNSIGNED_V0`, and the placement
     `PBPL_LOCAL_UNSIGNED_V0`;
@@ -65,6 +71,11 @@ Newest entry first. Read it before you start work, and update it before you stop
   - the projection constitution with seven invariants covering PJ-1 to PJ-12: three refusals
     (PROJECTION_CONTRACTED, PROJECTION_DETERMINED, NOTHING_OMITTED) and four properties
     (DERIVATION_PURE, FAITHFUL, SOURCE_GOVERNS, PROVENANCE_CARRIED);
+  - the supersession constitution with eight invariants covering SU-1 to SU-12: two refusals
+    (REFERENTIAL_CLOSURE, AMENDMENT_KEEPS_SEMANTICS) and six properties (NOT_REDIRECTION,
+    DECLARED_ON_SUCCESSOR, UNREACHABLE_BUT_RETAINED, NO_MECHANISM_DELETES, BLAST_RADIUS_DETERMINED,
+    NO_RETROACTIVE_CLAIMS). The checker shows REFERENTIAL_CLOSURE refusing a dangling reference, in
+    the block and in prose. AMENDMENT_KEEPS_SEMANTICS waits for a baseline;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
     contract reads it as the list of every snapshot leaf by digest, which acceptance uses to
@@ -100,7 +111,7 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the other genesis constitutions: supersession, enforcement and refusal, and evidence.
+1. Write the other genesis constitutions: enforcement and refusal, and evidence.
    The federated profile selects four projections that have no contract yet: execution plan,
    boundary table, read surface and closure table. Write no new kind contract until a constitution needs it.
 2. Turn each `semantic_constraints` name into an invariant, so the checker can name it.

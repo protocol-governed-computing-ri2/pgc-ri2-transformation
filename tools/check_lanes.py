@@ -371,6 +371,30 @@ def settle(files: list, blocks: dict, early: dict, base_index: dict, policy_allo
     return admitted, {f: early[f] + late.get(f, []) for f in files}
 
 
+def referential_closure(files: list, blocks: dict, early: dict) -> None:
+    """Where X supersedes Y, nothing in the composition names Y except X's `supersedes` field, in
+    the machine block or in the prose (SU-5, SU-6). The check reads prose only to refuse."""
+    successor_of: dict[str, Path] = {}
+    owner: dict[str, Path] = {}
+    for f in files:
+        env = blocks.get(f, {}).get("envelope", {})
+        if env.get("identity"):
+            owner[env["identity"]] = f
+        pred = env.get("governance", {}).get("supersedes")
+        if isinstance(pred, str):
+            successor_of[pred] = f
+    for pred, succ in successor_of.items():
+        name = re.compile(rf"\b{re.escape(pred.split('::')[-1])}\b")
+        for f in files:
+            if f == owner.get(pred) or not f.is_file():
+                continue
+            count = len(name.findall(f.read_text()))
+            allowed = 1 if f == succ else 0
+            if count > allowed:
+                early[f].append(("reference_to_superseded_identity", "file",
+                                 f"names {pred}, which {succ.name} supersedes"))
+
+
 def report(title: str, files: list, refusals: dict, refused_by: dict, gaps: set) -> int:
     print(title)
     for f in files:
@@ -406,6 +430,7 @@ def main(proposal: Path) -> int:
     policy_files = load(prop["closure"]["policy"], proposal.parent, blocks, early)
     candidate_files = load(prop["candidates"], proposal.parent, blocks, early)
     gaps: set[str] = set()
+    referential_closure(policy_files + candidate_files, blocks, early)
 
     # The closure judges the proposal, so construction establishes it first (SM-4). If any part of
     # the closure is refused, construction refuses the whole proposal and judges no candidate.

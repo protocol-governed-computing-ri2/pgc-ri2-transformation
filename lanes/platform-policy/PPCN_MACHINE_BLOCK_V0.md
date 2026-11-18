@@ -52,12 +52,17 @@ envelope:
     proposed_by: <role>
     accepted_by: [<role>, ...]
     externality: <state>                  # only where an acceptance records one
+    supersedes: <identity>                # only on a successor; names its predecessor
 declaration:
   <fields the kind defines>
 ```
 
 Only the kinds that form the platform at genesis may write `governed_by: genesis`. At genesis, no
 earlier snapshot exists to govern them. Every other artifact names what governs it.
+
+**A successor names its predecessor in `supersedes`.** Supersession is a governed relation, so it
+sits in the governance part of the envelope, next to `governed_by`. Only the successor records it.
+The supersession constitution, `platform::PPCN_SUPERSESSION_V0`, holds its rules.
 
 ## Why the platform needs this
 
@@ -120,6 +125,7 @@ declaration:
                 proposed_by: {required: true, holds: word}
                 accepted_by: {required: true, holds: list, of: word, min_items: 1}
                 externality: {required: false, holds: word}
+                supersedes: {required: false, holds: reference, to_kind: any}
         declaration:
           required: true
           holds: kind_declaration

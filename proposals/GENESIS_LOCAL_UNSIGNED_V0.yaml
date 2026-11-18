@@ -8,16 +8,20 @@ closure:
     - {identity: platform::PPAD_V0, file: ../lanes/platform-policy/PPAD_V0.md, sha256: e98f0815ce89fa979d0a571001cac341410522d25a69db49dd0cdda39ab73865}
     - {identity: platform::PPCN_CONSTRUCTION_V0, file: ../lanes/platform-policy/PPCN_CONSTRUCTION_V0.md, sha256: 5d904fad336e324b5a76c939a4a0a5a024787dc465caa62377d53bd0fe8d19df}
     - {identity: platform::PPCN_IDENTITY_V0, file: ../lanes/platform-policy/PPCN_IDENTITY_V0.md, sha256: a53e4b1b1c1781316b8f5cca55e5afaca8056af6669d987023561472260705c3}
-    - {identity: platform::PPCN_MACHINE_BLOCK_V0, file: ../lanes/platform-policy/PPCN_MACHINE_BLOCK_V0.md, sha256: 6c54bed6d3e431f32a0ca9719530cf446f161400656fea37d8378d465094af89}
+    - {identity: platform::PPCN_MACHINE_BLOCK_V0, file: ../lanes/platform-policy/PPCN_MACHINE_BLOCK_V0.md, sha256: 78d00f35387fb4c74f4a37d2458dfb0d59e2e2a29d7f0ab114afb12d5e70ccd6}
     - {identity: platform::PPCN_PROJECTION_V0, file: ../lanes/platform-policy/PPCN_PROJECTION_V0.md, sha256: 1fb6f5371b85244d6daf4cb6477fb30d479de458d69807553d9877b5f564b7f1}
     - {identity: platform::PPCN_SNAPSHOT_V0, file: ../lanes/platform-policy/PPCN_SNAPSHOT_V0.md, sha256: e87d7436509191d1fb742e4fd81fc20fcacea5d7f8957cd1a9170cf5fd2d2eaa}
+    - {identity: platform::PPCN_SUPERSESSION_V0, file: ../lanes/platform-policy/PPCN_SUPERSESSION_V0.md, sha256: 8ffff1773eccfe03ae2ccb08e40e99da37f49adc54270b71a1fab0654f24f72f}
     - {identity: platform::PPEC_V0, file: ../lanes/platform-policy/PPEC_V0.md, sha256: 9d4ecc97d5cc37cc6a002cca4a4d91eae4ee1cd38e4b0b9e228d5daca8592fae}
     - {identity: platform::PPEP_LOCAL_UNSIGNED_V0, file: ../lanes/platform-policy/PPEP_LOCAL_UNSIGNED_V0.md, sha256: b35a82fc17e1cfe53a721f472841a37bb36fc9dbd5efdf52acd0137a33cf213f}
     - {identity: platform::PPIV_ACCEPTANCE_VERIFIES_V0, file: ../lanes/platform-policy/PPIV_ACCEPTANCE_VERIFIES_V0.md, sha256: 8e9d1bada50c13c76b62ddbe7ae374640a166b4d5a111fe2bdc05e21bbfd7439}
+    - {identity: platform::PPIV_AMENDMENT_KEEPS_SEMANTICS_V0, file: ../lanes/platform-policy/PPIV_AMENDMENT_KEEPS_SEMANTICS_V0.md, sha256: 349c55f562f1e4ba95cdb1f7fb3fd18cf4aa427adb827ab714e9020c6d32d934}
+    - {identity: platform::PPIV_BLAST_RADIUS_DETERMINED_V0, file: ../lanes/platform-policy/PPIV_BLAST_RADIUS_DETERMINED_V0.md, sha256: cab3e92c92067cc516eba087b92736bf37bdc0820345e2428d747873f8155476}
     - {identity: platform::PPIV_CANDIDATES_DECLARED_V0, file: ../lanes/platform-policy/PPIV_CANDIDATES_DECLARED_V0.md, sha256: 3a11cb2b4e36da4e87c042052742be6115f44d42598982efe046d11aee97cc80}
     - {identity: platform::PPIV_CARRIED_MATCHES_DETERMINED_V0, file: ../lanes/platform-policy/PPIV_CARRIED_MATCHES_DETERMINED_V0.md, sha256: efd1bd33328b173c32dffcdee54f99bdc80fafb550dea2ccb62b194bdd0c246d}
     - {identity: platform::PPIV_COPIES_AGREE_V0, file: ../lanes/platform-policy/PPIV_COPIES_AGREE_V0.md, sha256: f80b2be98dcfaefebe9187c0089528f907bdfafe17e1e4f7826f7c20c8c8a118}
     - {identity: platform::PPIV_DECLARATION_FITS_V0, file: ../lanes/platform-policy/PPIV_DECLARATION_FITS_V0.md, sha256: b069777c295683cd191d1c7bcaafc6261468180c63fcc4acced5584693059c54}
+    - {identity: platform::PPIV_DECLARED_ON_SUCCESSOR_V0, file: ../lanes/platform-policy/PPIV_DECLARED_ON_SUCCESSOR_V0.md, sha256: e7dc4690f4d53ad0278ae4bc2782b85a1ffb1f45cd41194dece1032a73575c35}
     - {identity: platform::PPIV_DERIVATION_PURE_V0, file: ../lanes/platform-policy/PPIV_DERIVATION_PURE_V0.md, sha256: b6082b59534fb99d159d6a0c0b47c7b7a55e24571c76328d1721dca08792a157}
     - {identity: platform::PPIV_ELEMENT_OWNED_V0, file: ../lanes/platform-policy/PPIV_ELEMENT_OWNED_V0.md, sha256: 6f4b7340ffacbd1736e14df589d5038406a268f31054505095d2dc20fbdad85f}
     - {identity: platform::PPIV_ENVELOPE_CLOSED_V0, file: ../lanes/platform-policy/PPIV_ENVELOPE_CLOSED_V0.md, sha256: 8c7556198948310dc74e972ae9023851678b1299e398278b09b61e8459347c10}
@@ -29,10 +33,13 @@ closure:
     - {identity: platform::PPIV_IMMUTABLE_V0, file: ../lanes/platform-policy/PPIV_IMMUTABLE_V0.md, sha256: 3eb3ed0fa3bcfa62cbf3074d4a0f29f7b2601e9b39cc9a8bb4cd54067b983b9e}
     - {identity: platform::PPIV_KIND_DECLARED_V0, file: ../lanes/platform-policy/PPIV_KIND_DECLARED_V0.md, sha256: b811fcfabb3712115ccc0e021f4831db3b28924cc4627707e3cd30540328a8b0}
     - {identity: platform::PPIV_NOTHING_OMITTED_V0, file: ../lanes/platform-policy/PPIV_NOTHING_OMITTED_V0.md, sha256: 4031e25c9bf985befe5f01f6ed973e7fcad065c9a127943fb3a7de2cae0bcc7f}
+    - {identity: platform::PPIV_NOT_REDIRECTION_V0, file: ../lanes/platform-policy/PPIV_NOT_REDIRECTION_V0.md, sha256: 68e668f37da8a66d017396f5c31b1974e3a0bce1ca870d2218549fb13f4fff87}
     - {identity: platform::PPIV_NO_EXECUTION_V0, file: ../lanes/platform-policy/PPIV_NO_EXECUTION_V0.md, sha256: b132703f44748c90f1fc3941ba6f12e8ee8a3d82ebb8aaf7af34fa2f627d5e9f}
     - {identity: platform::PPIV_NO_GENESIS_EXEMPTION_V0, file: ../lanes/platform-policy/PPIV_NO_GENESIS_EXEMPTION_V0.md, sha256: 51f9a149abb5335ba223701468e99ee68baa1e1947533281f405494fd69a6a36}
+    - {identity: platform::PPIV_NO_MECHANISM_DELETES_V0, file: ../lanes/platform-policy/PPIV_NO_MECHANISM_DELETES_V0.md, sha256: 85fabe24ca45ef048ba00a74aa11cf9311f1026350486975512cc7851840b090}
     - {identity: platform::PPIV_NO_ORIGINATED_MEANING_V0, file: ../lanes/platform-policy/PPIV_NO_ORIGINATED_MEANING_V0.md, sha256: 06a377933c503c5327141d52fd16bcc08e12548d814cb696eb33a20efbdae596}
     - {identity: platform::PPIV_NO_PARTIAL_OUTPUT_V0, file: ../lanes/platform-policy/PPIV_NO_PARTIAL_OUTPUT_V0.md, sha256: 5de43bc903c27b91d8580c849340fd989bc7d5fadff380eb39bc357ab49f5c95}
+    - {identity: platform::PPIV_NO_RETROACTIVE_CLAIMS_V0, file: ../lanes/platform-policy/PPIV_NO_RETROACTIVE_CLAIMS_V0.md, sha256: fc14b59dc575313824b03155292cbf67ae7f0f827e1c14502df1d9ff01c2e88c}
     - {identity: platform::PPIV_OBLIGATIONS_ORDERED_V0, file: ../lanes/platform-policy/PPIV_OBLIGATIONS_ORDERED_V0.md, sha256: 7dd80a38f1009abf8cfefaeae7a10f84a041b459ed9f79a2b3f6ffec4a6672f4}
     - {identity: platform::PPIV_OUTCOME_ANSWERED_V0, file: ../lanes/platform-policy/PPIV_OUTCOME_ANSWERED_V0.md, sha256: 0721b3ec5e58feeb7d5f62ac2a1bb7965da6e4f390148faa829055ebfc7ad259}
     - {identity: platform::PPIV_PORTABLE_V0, file: ../lanes/platform-policy/PPIV_PORTABLE_V0.md, sha256: 77552fa437e3b9886062e5c5ef904a2d1f7fa49c34af773b228b65b53cdffcd1}
@@ -40,20 +47,22 @@ closure:
     - {identity: platform::PPIV_PROJECTION_CONTRACTED_V0, file: ../lanes/platform-policy/PPIV_PROJECTION_CONTRACTED_V0.md, sha256: 229448bae067fa3f784bf9a3f355d7225c6f6b0177464a265fb34a551a17b87f}
     - {identity: platform::PPIV_PROJECTION_DETERMINED_V0, file: ../lanes/platform-policy/PPIV_PROJECTION_DETERMINED_V0.md, sha256: 0ab3cefd620c71b1f6555050d47cafc7c5caea2ff20da63b8a23afe79879c28a}
     - {identity: platform::PPIV_PROVENANCE_CARRIED_V0, file: ../lanes/platform-policy/PPIV_PROVENANCE_CARRIED_V0.md, sha256: 62538379c25014ff68724730db6aed2a63a71ae63c464bc00c464e2294b9d25f}
+    - {identity: platform::PPIV_REFERENTIAL_CLOSURE_V0, file: ../lanes/platform-policy/PPIV_REFERENTIAL_CLOSURE_V0.md, sha256: 25054eee98d2a1b4560e941b2b95372f412ae8e6473544902e79decc38d58755}
     - {identity: platform::PPIV_REFUSE_NEVER_REPAIR_V0, file: ../lanes/platform-policy/PPIV_REFUSE_NEVER_REPAIR_V0.md, sha256: 1bec417d3c205415e777d3c042878c03601c5f04afe5ffd79166b70718cb54a4}
     - {identity: platform::PPIV_REPRODUCIBLE_V0, file: ../lanes/platform-policy/PPIV_REPRODUCIBLE_V0.md, sha256: 5b537897f7f7770f74e0dceae24d9232352078cdd20a18a3b4847eadd959149b}
     - {identity: platform::PPIV_RESOLUTION_EXACT_V0, file: ../lanes/platform-policy/PPIV_RESOLUTION_EXACT_V0.md, sha256: e64553294ffe5ab1394673ff9b69d99bbfea52f4116b153397cbbc793875110d}
     - {identity: platform::PPIV_SELF_DESCRIBED_V0, file: ../lanes/platform-policy/PPIV_SELF_DESCRIBED_V0.md, sha256: 9bd8a0142cdfb3c36f0b7336c73815c8cb710bd707680b6aa955fff13bbadaec}
     - {identity: platform::PPIV_SINGLE_BLOCK_V0, file: ../lanes/platform-policy/PPIV_SINGLE_BLOCK_V0.md, sha256: 03c32fcd42cc3dd79fecf0c0278261cdd41144a1883da415225d73d094383288}
     - {identity: platform::PPIV_SOURCE_GOVERNS_V0, file: ../lanes/platform-policy/PPIV_SOURCE_GOVERNS_V0.md, sha256: 406dc382aed92d93e4d0d8ae5919be05043f3a93c3fededc44cb5ab00a575915}
+    - {identity: platform::PPIV_UNREACHABLE_BUT_RETAINED_V0, file: ../lanes/platform-policy/PPIV_UNREACHABLE_BUT_RETAINED_V0.md, sha256: f1293749f54922c7067bd84a1d427c3afaf5a3be52113a7b66903b469a1ef5a2}
     - {identity: platform::PPIV_WHOLE_OVER_WHOLE_V0, file: ../lanes/platform-policy/PPIV_WHOLE_OVER_WHOLE_V0.md, sha256: 83d7be2472dbf1bedaab8dfe951bf19f5c77381fec5b97afa41fdc2e5c21b86a}
     - {identity: platform::PPKC_ADMISSIBILITY_TABLE_V0, file: ../lanes/platform-policy/PPKC_ADMISSIBILITY_TABLE_V0.md, sha256: b585157ecea05e6ad5af4d6e565bac7182eff6f81aa38636396e08ff6c98b337}
     - {identity: platform::PPKC_ENVIRONMENT_PROFILE_V0, file: ../lanes/platform-policy/PPKC_ENVIRONMENT_PROFILE_V0.md, sha256: 363d9e16de3dd44674712fb7ed941f919b84343d150c65efab8d33d1a44b9471}
     - {identity: platform::PPKC_KIND_CONTRACT_V0, file: ../lanes/platform-policy/PPKC_KIND_CONTRACT_V0.md, sha256: 48cb32241549e1991fb84518682f31b2af4f5c99f96ae9c76932a283249bf2e0}
     - {identity: platform::PPKC_KIND_VOCABULARY_V0, file: ../lanes/platform-policy/PPKC_KIND_VOCABULARY_V0.md, sha256: fb66d20ee3cef75b6e931a818b69866bef2a9f1ca69c3cd0e5e78cd537c816db}
     - {identity: platform::PPKC_PLACEMENT_V0, file: ../lanes/platform-policy/PPKC_PLACEMENT_V0.md, sha256: dc3ee90a4b99461a31f2d72f08eb01c8b55135be37a4906c9585f30647403865}
-    - {identity: platform::PPKC_PLATFORM_CONSTITUTION_V0, file: ../lanes/platform-policy/PPKC_PLATFORM_CONSTITUTION_V0.md, sha256: 2050486dccd6a3283bbbc7d826057f0766256bd075ac72a731cb19f2dad673fe}
-    - {identity: platform::PPKC_PLATFORM_INVARIANT_V0, file: ../lanes/platform-policy/PPKC_PLATFORM_INVARIANT_V0.md, sha256: b5a5872bfa72d9a8caf71666fa7192dcd8826c3535014507d05b448c4291b64c}
+    - {identity: platform::PPKC_PLATFORM_CONSTITUTION_V0, file: ../lanes/platform-policy/PPKC_PLATFORM_CONSTITUTION_V0.md, sha256: 1365d44af634846ce26a77eb3307e002f0ab19f44829913c3bcd4ea6ea8c325b}
+    - {identity: platform::PPKC_PLATFORM_INVARIANT_V0, file: ../lanes/platform-policy/PPKC_PLATFORM_INVARIANT_V0.md, sha256: b0988eb8c9b836eb31e655d640b80dda033b6af86496269f150753c2306c365e}
     - {identity: platform::PPKC_PLATFORM_PROFILE_V0, file: ../lanes/platform-policy/PPKC_PLATFORM_PROFILE_V0.md, sha256: cae2c501be1debfec5ae3fd35ea9393b804fb75d455be58eb68573f47b91668a}
     - {identity: platform::PPKC_PROJECTION_CONTRACT_V0, file: ../lanes/platform-policy/PPKC_PROJECTION_CONTRACT_V0.md, sha256: a6d9ca670e3d13d6f75509b47f661506f904b30cb6e12e3c3a99f6c8dfc5b26c}
     - {identity: platform::PPKC_RECORD_FIELD_CLASSIFICATION_V0, file: ../lanes/platform-policy/PPKC_RECORD_FIELD_CLASSIFICATION_V0.md, sha256: 7dcb00c19b6d2099b3f0af03969991636a93b844d6cdc56e53533d919fd7c769}
