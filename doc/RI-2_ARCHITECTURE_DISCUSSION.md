@@ -158,7 +158,15 @@ Every node in the tree carries two things:
 
 Construction refuses two parts with one name (ID-4). Acceptance recomputes every digest from the
 bytes and trusts no recorded value. People inspect the tree by name, and a checker verifies it by
-digest.
+digest. `pgc-ri2-snapshot-format/SPECIFICATION.md` fixes the bytes: canonical JSON (RFC 8785) for
+every leaf and the root, SHA-256 for every digest, and a folder named by the snapshot's identity.
+
+**The produced set lives outside every repository.** Construction writes each snapshot to
+`snapshots/<identity>/` at the workspace's top, and evidence will go to `evidence/` beside it. Git
+keeps the recipe, the lanes and the proposal, and never the output. Sealing the same proposal again
+gives the same identity, so a proposal names its baseline by identity and anyone can rebuild it.
+One snapshot covers the whole platform composition: every lane and every domain composed into it.
+Each governed change seals a successor, which names its predecessor as its baseline.
 
 ### Implementation and naming
 
@@ -502,7 +510,7 @@ Every name starts with `pgc-ri2-`.
 | `pgc-ri2-transformation` | Human side and development documents | This architecture and the session handoff (`doc/`), the dossiers (`dossiers/`), the authored set until the lane repositories exist (`lanes/`), the seed tool, and the transformation engine |
 | `pgc-ri2-platform-policy` | Behavior, platform policy lane | Profiles, constitutions, invariants, the kind vocabulary and contracts, the record field classification and the admissibility table |
 | `pgc-ri2-platform-behavior` | Behavior, platform behavior lane | Structures, schemas, surface contracts, reserved vocabulary, `PBCT` and `PBCS` declarations |
-| `pgc-ri2-foundation` | Implementation, shared | Canonical form, identity hashing, the determination contract, and the written specifications of those formats |
+| `pgc-ri2-snapshot-format` | Implementation, shared | How artifacts become a snapshot and how anyone checks one: the canonical form, the digest, the layout and acceptance, with `SPECIFICATION.md` fixing each byte for byte. It holds no snapshot. The determination record's format arrives with execution, in the repository that writes evidence |
 | `pgc-ri2-construction` | Implementation, machine side | Admission, resolution, rule checking, sealing and acceptance |
 | `pgc-ri2-platform-capabilities` | Implementation | The source of the WebAssembly components behind `PBCT` and `PBCS` |
 | `pgc-ri2-conformance` | Conformance | The planted bad content and the acceptance checks |

@@ -218,6 +218,21 @@ Newest entry first. Read it before you start work, and update it before you stop
   `tools/check_lanes.py` rule for rule, reads the same YAML subset with its own reader, and depends
   only on `sha2`. `tools/parity.py` plants 30 defects and runs both readers on each, plus the clean
   genesis. All 31 reports match byte for byte (TR-24).
+- `pgc-ri2-snapshot-format` holds how artifacts become a snapshot and how anyone checks one: the
+  value model, the canonical form (canonical JSON, RFC 8785, refusing any word with two readings),
+  the SHA-256 digest, the layout and acceptance. Its `SPECIFICATION.md` fixes each byte for byte.
+  The root's digest is the snapshot's identity. The repository holds no snapshot.
+- Snapshots live in `snapshots/` at the workspace's top, outside every repository. Nobody commits
+  them: git keeps the lanes and the proposal, and anyone can reseal to the same identity. A proposal
+  names its baseline by identity.
+- `construct <proposal> --seal ../snapshots` seals the local genesis as snapshot `e584add3…`: 218 artifact
+  leaves, the identity index, the kind index and the store index. Sealing again, or after a prose
+  edit, gives the same identity. `construct --accept <dir>` recomputes every digest and refuses a
+  tampered leaf, an extra file and an edited root.
+- Each leaf's file is named after its leaf's name: `artifacts/platform/PBPL_LOCAL_UNSIGNED_V0.json`
+  beside `lanes/platform-behavior/PBPL_LOCAL_UNSIGNED_V0.md`, and `projections/kind_index.json`.
+  The root's bytes did not change, so the identity stays `e584add3…`. Acceptance still trusts only
+  the recomputed digest. `construct --show <snapshot> <name>` checks one leaf and prints it indented.
 - `tools/check_lanes.py` stands in for construction until the Rust construction exists. It reads
   its rules from the artifacts. For each refusal it names the condition, then the invariant whose
   `refuses_when` holds that condition. A condition with no invariant is reported as a gap. In a
@@ -242,14 +257,16 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Grow the Rust construction past the checker: sealing (the Merkle snapshot, with canonical form
-   and identity hashing in `pgc-ri2-foundation`), then acceptance. Retire `tools/check_lanes.py`
-   once construction carries every check and the parity cases move to `pgc-ri2-conformance`.
-2. When the first side effect exists, turn `touched_store_is_declared` into an invariant.
-3. The federated profile selects four projections with no contract yet: execution plan, boundary
+1. Write a second proposal with `baseline: e584add3…`, so construction reads the baseline from
+   `snapshots/` and judges a change against it. That exercises everything genesis cannot (`4d`
+   §11.3): reuse, amendment, supersession and identity collisions with the baseline.
+2. Start `pgc-ri2-conformance`: move the parity cases there, add acceptance cases, and retire
+   `tools/check_lanes.py` once construction carries every check.
+3. When the first side effect exists, turn `touched_store_is_declared` into an invariant.
+4. The federated profile selects four projections with no contract yet: execution plan, boundary
    table, read surface and closure table.
-4. Review the twenty-one contracts and the capability map for readability.
-5. The 2026-11-16 next items 3 to 5 still stand. Item 2 is settled: the mapping is a dossier-side
+5. Review the twenty-one contracts and the capability map for readability.
+6. The 2026-11-16 next items 3 to 5 still stand. Item 2 is settled: the mapping is a dossier-side
    rule set, and gate declarations are still open.
 
 ## SOTU Handoff — 2026-11-16 · the start
