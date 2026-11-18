@@ -63,7 +63,7 @@ Each entry under `fields` names one field and says what it may hold. Every defin
 | `kind_declaration` | A declaration, as the artifact's own kind contract defines it | — |
 | `one_of` | One value from a fixed list | `values`: the list |
 | `fixed` | Exactly one allowed value | `value`: that value |
-| `list` | A list of values | `of`: what each item holds. Optional `min_items` |
+| `list` | A list of values | `of`: what each item holds, plus whatever that kind of value needs, such as `fields` for a mapping. Optional `min_items` |
 | `mapping` | Named fields of its own | `fields`: their definitions, written the same way |
 | `field_definitions` | A set of field definitions like this one | — |
 
@@ -79,7 +79,7 @@ Construction checks four rules that the field definitions alone cannot show:
 3. **The governance answers match.** `governance_assertion` equals the vocabulary's answer for the
    kind.
 4. **Reference and trace fields exist.** Each name in `references` and `trace_fields` is a field in
-   `fields`. Each `references` entry holds a `reference`.
+   `fields`. Each `references` entry holds a `reference`, directly or inside its value.
 
 A kind without an accepted contract admits nothing. Construction never treats a missing contract as
 permission (`2d` §3).

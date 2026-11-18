@@ -25,25 +25,25 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 15 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
-  yet:
+- `lanes/platform-policy/` holds 19 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
+  yet. Every draft passes its kind contract. Only two references resolve to nothing: `PPEC_V0` and
+  `PPAD_V0`, which nobody has written yet. The drafts:
   - the profiles `PPNP_LOCAL_UNSIGNED_V0` and `PPEP_LOCAL_UNSIGNED_V0`, and the placement
     `PBPL_LOCAL_UNSIGNED_V0`;
   - the identity constitution with three invariants (ID-1, ID-4, ID-14);
   - the machine-block constitution with four invariants (MB-1/2, MB-4, MB-5, MB-8/9);
   - the kind vocabulary `PPKV_V0`;
-  - three kind contracts: `PPKC_KIND_CONTRACT_V0` (which checks every contract, itself included),
-    `PPKC_PLATFORM_INVARIANT_V0` and `PPKC_PLATFORM_CONSTITUTION_V0`. Every invariant, constitution
-    and contract passes its contract.
+  - seven kind contracts: `PPKC_KIND_CONTRACT_V0` (which checks every contract, itself included),
+    and one each for invariants, constitutions, the vocabulary, platform profiles, environment
+    profiles and placement. Each `provenance` field is a trace field.
 - Both checklists list `PPKC` under A-2. Their seeds are regenerated.
 - The architecture records a seventh open decision: the domain family leaves out `DBCS`, although
   §14 and §15 give each domain one.
 
 ### Next
-1. Review the three contracts for readability.
-2. Write the contracts for the four kinds still pending among the drafts: `kind_vocabulary`,
-   `platform_profile`, `environment_profile` and `placement`. Each declares `provenance` as a trace
-   field.
+1. Review the seven contracts for readability.
+2. Write `PPEC_V0` (record field classification) and `PPAD_V0` (admissibility table), with their
+   contracts, so every reference resolves.
 3. Write the remaining genesis constitutions: construction, snapshot, projection, supersession,
    enforcement and refusal, and evidence.
 4. The 2026-11-16 next items 2 to 5 still stand.

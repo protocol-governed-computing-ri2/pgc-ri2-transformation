@@ -74,6 +74,10 @@ this vocabulary adds them.
 | Kind | Contract |
 |---|---|
 | `kind_contract` | `platform::PPKC_KIND_CONTRACT_V0` |
+| `kind_vocabulary` | `platform::PPKC_KIND_VOCABULARY_V0` |
+| `platform_profile` | `platform::PPKC_PLATFORM_PROFILE_V0` |
+| `environment_profile` | `platform::PPKC_ENVIRONMENT_PROFILE_V0` |
+| `placement` | `platform::PPKC_PLACEMENT_V0` |
 | `platform_constitution` | `platform::PPKC_PLATFORM_CONSTITUTION_V0` |
 | `platform_invariant` | `platform::PPKC_PLATFORM_INVARIANT_V0` |
 | Every other kind | Pending |
@@ -129,35 +133,35 @@ declaration:
     - {kind: transport_ingress, code: DBTI, lane: domain_behavior, governance_assertion: required}
     - {kind: transport_egress, code: DBTE, lane: domain_behavior, governance_assertion: required}
   registry:
-    platform_profile: pending
-    environment_profile: pending
-    kind_vocabulary: pending
-    kind_contract: platform::PPKC_KIND_CONTRACT_V0
-    record_field_classification: pending
-    admissibility_table: pending
-    platform_constitution: platform::PPKC_PLATFORM_CONSTITUTION_V0
-    platform_invariant: platform::PPKC_PLATFORM_INVARIANT_V0
-    placement: pending
-    scheduling: pending
-    state_and_storage: pending
-    recovery: pending
-    platform_capability_transform: pending
-    platform_capability_side_effect: pending
-    external_effects: pending
-    interaction_binding: pending
-    read_operation: pending
-    platform_evidence: pending
-    budget: pending
-    change_and_versioning: pending
-    actor: pending
-    intent: pending
-    workflow: pending
-    capability_contract: pending
-    domain_capability_transform: pending
-    domain_event: pending
-    runtime_binding: pending
-    transport_ingress: pending
-    transport_egress: pending
+    - {kind: platform_profile, contract: platform::PPKC_PLATFORM_PROFILE_V0}
+    - {kind: environment_profile, contract: platform::PPKC_ENVIRONMENT_PROFILE_V0}
+    - {kind: kind_vocabulary, contract: platform::PPKC_KIND_VOCABULARY_V0}
+    - {kind: kind_contract, contract: platform::PPKC_KIND_CONTRACT_V0}
+    - {kind: record_field_classification, contract: pending}
+    - {kind: admissibility_table, contract: pending}
+    - {kind: platform_constitution, contract: platform::PPKC_PLATFORM_CONSTITUTION_V0}
+    - {kind: platform_invariant, contract: platform::PPKC_PLATFORM_INVARIANT_V0}
+    - {kind: placement, contract: platform::PPKC_PLACEMENT_V0}
+    - {kind: scheduling, contract: pending}
+    - {kind: state_and_storage, contract: pending}
+    - {kind: recovery, contract: pending}
+    - {kind: platform_capability_transform, contract: pending}
+    - {kind: platform_capability_side_effect, contract: pending}
+    - {kind: external_effects, contract: pending}
+    - {kind: interaction_binding, contract: pending}
+    - {kind: read_operation, contract: pending}
+    - {kind: platform_evidence, contract: pending}
+    - {kind: budget, contract: pending}
+    - {kind: change_and_versioning, contract: pending}
+    - {kind: actor, contract: pending}
+    - {kind: intent, contract: pending}
+    - {kind: workflow, contract: pending}
+    - {kind: capability_contract, contract: pending}
+    - {kind: domain_capability_transform, contract: pending}
+    - {kind: domain_event, contract: pending}
+    - {kind: runtime_binding, contract: pending}
+    - {kind: transport_ingress, contract: pending}
+    - {kind: transport_egress, contract: pending}
   pending_contract_admits: nothing
   provenance:
     seed: platform::SEED_POLICY_LOCAL_UNSIGNED_V0
