@@ -1,0 +1,294 @@
+"""Check every lane artifact against the machine-block definition and its kind contract.
+
+This tool stands in for construction until the Rust construction exists. It reads the lane
+artifacts, checks each one, and names the invariant behind each refusal. The rules live in the
+artifacts, not here:
+  - `PPCN_MACHINE_BLOCK_V0` defines the machine block;
+  - `PPKV_V0` lists the kinds and names each kind's contract;
+  - each kind contract defines its declaration;
+  - each invariant names the condition it refuses, in `refuses_when`.
+
+The tool detects a condition, then finds the invariant whose `refuses_when` names it. When no
+invariant names a condition, the tool reports a gap: a rule the authored set still has to write.
+
+It exits with status 1 when it refuses any artifact or finds any gap.
+
+It reads only the YAML subset the lane artifacts use, and uses only the Python standard library.
+
+Usage: check_lanes.py <lanes-dir>
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+MACHINE_BLOCK = "platform::PPCN_MACHINE_BLOCK_V0"
+VOCABULARY = "platform::PPKV_V0"
+
+
+# ---------- reading the YAML subset ----------
+
+def split_flow(s: str) -> list[str]:
+    parts, depth, cur, quote = [], 0, "", None
+    for ch in s:
+        if quote:
+            cur += ch
+            if ch == quote:
+                quote = None
+            continue
+        if ch in "\"'":
+            quote = ch
+        elif ch in "[{":
+            depth += 1
+        elif ch in "]}":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    if cur.strip():
+        parts.append(cur.strip())
+    return parts
+
+
+def scalar(s: str):
+    s = s.strip()
+    if s.startswith("[") and s.endswith("]"):
+        return [scalar(p) for p in split_flow(s[1:-1])]
+    if s.startswith("{") and s.endswith("}"):
+        out = {}
+        for p in split_flow(s[1:-1]):
+            k, v = p.split(":", 1)
+            out[k.strip()] = scalar(v)
+        return out
+    if len(s) >= 2 and s[0] == s[-1] and s[0] in "\"'":
+        return s[1:-1]
+    if s in ("true", "false"):
+        return s == "true"
+    if re.fullmatch(r"-?\d+", s):
+        return int(s)
+    return s
+
+
+def parse(lines: list[str], i: int = 0, indent: int = 0):
+    if i < len(lines) and lines[i].startswith(" " * indent + "- "):
+        out = []
+        while i < len(lines) and lines[i].startswith(" " * indent + "- "):
+            out.append(scalar(lines[i][indent + 2:]))
+            i += 1
+        return out, i
+    out = {}
+    while i < len(lines):
+        line = lines[i]
+        ind = len(line) - len(line.lstrip(" "))
+        if ind < indent:
+            break
+        if ind > indent:
+            raise ValueError(f"bad indent: {line!r}")
+        key, _, rest = line.strip().partition(":")
+        if key in out:
+            raise ValueError(f"duplicate key {key}")
+        if rest.strip():
+            out[key] = scalar(rest)
+            i += 1
+        else:
+            nxt = lines[i + 1] if i + 1 < len(lines) else ""
+            nind = len(nxt) - len(nxt.lstrip(" "))
+            out[key], i = parse(lines, i + 1, nind if nind > indent else indent + 2)
+    return out, i
+
+
+def blocks_in(path: Path) -> list[str]:
+    return re.findall(r"^```yaml\n(.*?)^```", path.read_text(), re.S | re.M)
+
+
+def read_block(text: str) -> dict:
+    lines = [l for l in text.splitlines() if l.strip()]
+    return parse(lines)[0]
+
+
+# ---------- the field language ----------
+
+IDENT = re.compile(r"^[a-z_]+::[A-Z0-9_]+$")
+REQ = re.compile(r"^[A-Z]{2,3}-\d+[a-z]?$")
+WORD = re.compile(r"^\S+$")
+
+
+class Run:
+    def __init__(self, artifacts: dict, kinds: set):
+        self.artifacts, self.kinds = artifacts, kinds
+
+
+def fits(value, d: dict, path: str, run: Run, found: list) -> None:
+    """Append (condition, path, detail) to `found` for each way `value` misfits definition `d`."""
+    h = d.get("holds")
+    if h == "word":
+        ok = isinstance(value, str) and bool(WORD.match(value))
+    elif h == "number":
+        ok = isinstance(value, int) and not isinstance(value, bool)
+    elif h == "yes_no":
+        ok = isinstance(value, bool)
+    elif h == "identity":
+        ok = isinstance(value, str) and bool(IDENT.match(value))
+    elif h == "kind":
+        ok = value in run.kinds
+    elif h == "standard_requirement_id":
+        ok = isinstance(value, str) and bool(REQ.match(value))
+    elif h == "reference":
+        ok = isinstance(value, str) and bool(IDENT.match(value))
+        if ok:
+            target = run.artifacts.get(value)
+            want = d.get("to_kind", "any")
+            if target is None:
+                found.append(("unresolved", path, f"{value} matches no identity"))
+            elif want not in ("any", target["envelope"]["kind"]):
+                found.append(("misfit", path, f"{value} is a {target['envelope']['kind']}, not a {want}"))
+    elif h == "one_of":
+        ok = value in d["values"]
+    elif h == "fixed":
+        ok = value == d["value"]
+    elif h == "list":
+        ok = isinstance(value, list) and len(value) >= d.get("min_items", 0)
+        if ok:
+            item = {k: v for k, v in d.items() if k not in ("holds", "of", "min_items", "required")}
+            item["holds"] = d["of"]
+            for n, v in enumerate(value):
+                fits(v, item, f"{path}[{n}]", run, found)
+    elif h == "mapping":
+        ok = isinstance(value, dict)
+        if ok:
+            fits_mapping(value, d["fields"], path, run, found)
+    elif h == "either":
+        matches = 0
+        for opt in d["options"]:
+            sub: list = []
+            fits(value, opt, path, run, sub)
+            matches += not sub
+        ok = matches == 1
+    elif h == "field_definitions":
+        ok = isinstance(value, dict) and all(isinstance(x, dict) and "holds" in x for x in value.values())
+    elif h == "kind_declaration":
+        ok = True
+    else:
+        found.append(("misfit", path, f"the definition uses an unknown holds {h!r}"))
+        return
+    if not ok:
+        found.append(("misfit", path, f"{value!r} does not fit {h}"))
+
+
+def fits_mapping(value: dict, fields: dict, path: str, run: Run, found: list) -> None:
+    for k in value:
+        if k not in fields:
+            found.append(("unowned", f"{path}.{k}", "no definition owns this field"))
+    for k, d in fields.items():
+        if k in value:
+            fits(value[k], d, f"{path}.{k}", run, found)
+        elif d.get("required"):
+            found.append(("missing", f"{path}.{k}", "required field missing"))
+
+
+# ---------- naming the condition ----------
+
+def condition(kind: str, path: str) -> str:
+    """Name the condition a finding shows. Invariants refuse conditions by these names."""
+    if kind == "unresolved":
+        return "reference_has_no_exact_match_in_index"
+    if path in ("block.envelope.identity",) and kind in ("missing", "misfit"):
+        return "candidate_declares_no_identity"
+    if path == "block.envelope.kind":
+        return "kind_absent_or_unregistered"
+    if path.startswith("block.envelope"):
+        if kind in ("missing", "unowned") and path.count(".") == 2:
+            return "envelope_field_missing_or_unlisted"
+        return "envelope_value_misfits_definition"
+    if path.startswith("declaration"):
+        if kind == "unowned":
+            return "declaration_field_not_defined_by_kind"
+        return "declaration_value_misfits_contract"
+    return "block_part_missing_or_unlisted"
+
+
+# ---------- run ----------
+
+def main(lanes: Path) -> int:
+    files = sorted(lanes.glob("*/*.md"))
+    blocks: dict[Path, dict] = {}
+    refusals: dict[Path, list] = {f: [] for f in files}
+    for f in files:
+        found = blocks_in(f)
+        if len(found) != 1:
+            refusals[f].append(("candidate_has_no_block_or_more_than_one", "file", f"{len(found)} machine blocks"))
+            continue
+        blocks[f] = read_block(found[0])
+
+    owners: dict[str, list[Path]] = {}
+    for f, b in blocks.items():
+        ident = b.get("envelope", {}).get("identity")
+        if ident:
+            owners.setdefault(ident, []).append(f)
+    for ident, fs in owners.items():
+        if len(fs) > 1:
+            for f in fs:
+                refusals[f].append(("two_candidates_declare_one_identity", "block.envelope.identity", ident))
+    artifacts = {i: blocks[fs[0]] for i, fs in owners.items() if len(fs) == 1}
+
+    for needed in (MACHINE_BLOCK, VOCABULARY):
+        if needed not in artifacts:
+            print(f"refused: the lanes hold no single {needed}, so nothing can be checked")
+            return 1
+    vocab = artifacts[VOCABULARY]["declaration"]
+    kinds = {e["kind"] for e in vocab["vocabulary"]}
+    registry = {e["kind"]: e["contract"] for e in vocab["registry"]}
+    machine_block = artifacts[MACHINE_BLOCK]["declaration"]["defines"]["machine_block"]
+    run = Run(artifacts, kinds)
+
+    for f, b in blocks.items():
+        found: list = []
+        fits_mapping(b, machine_block["fields"], "block", run, found)
+        kind = b.get("envelope", {}).get("kind")
+        contract_id = registry.get(kind, "unlisted")
+        if kind in kinds and contract_id not in artifacts:
+            found.append(("kind", "block.envelope.kind", f"{kind} has no admitted contract ({contract_id})"))
+        elif kind in kinds and "declaration" in b:
+            contract = artifacts[contract_id]["declaration"]
+            if contract["contract_for"] != kind:
+                refusals[f].append(("registry_and_contract_disagree", "registry", f"{contract_id} is for {contract['contract_for']}"))
+            traced = tuple(f"declaration.{t}" for t in contract["trace_fields"])
+            sub: list = []
+            fits_mapping(b["declaration"], contract["fields"], "declaration", run, sub)
+            found += [x for x in sub if not (x[0] == "unresolved" and x[1].startswith(traced))]
+        for kind_, path, detail in found:
+            refusals[f].append((condition(kind_, path), path, detail))
+
+    refused_by: dict[str, str] = {}
+    for ident, b in artifacts.items():
+        if b["envelope"]["kind"] == "platform_invariant":
+            refused_by[b["declaration"]["refuses_when"]] = ident
+
+    gaps: set[str] = set()
+    for f in files:
+        rs = refusals[f]
+        print(("ok      " if not rs else "refused ") + f.name)
+        for cond, path, detail in rs:
+            inv = refused_by.get(cond)
+            if inv is None:
+                gaps.add(cond)
+            print(f"          {inv or 'GAP: no invariant'} · {cond}")
+            print(f"            {path}: {detail}")
+    failing = sum(bool(r) for r in refusals.values())
+    print(f"\n{len(files)} artifacts, {failing} refused")
+    if gaps:
+        print("conditions no invariant names yet:")
+        for g in sorted(gaps):
+            print(f"  {g}")
+    return 1 if failing or gaps else 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print(__doc__)
+        sys.exit(2)
+    sys.exit(main(Path(sys.argv[1])))
