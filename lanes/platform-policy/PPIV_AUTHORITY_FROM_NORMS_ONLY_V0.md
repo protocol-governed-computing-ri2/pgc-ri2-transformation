@@ -4,14 +4,15 @@ identity: `platform::PPIV_AUTHORITY_FROM_NORMS_ONLY_V0`
 
 **An artifact's `governed_by` names only artifacts whose category carries authority: normative ones.
 Construction refuses an artifact governed by an evidential, operational, participatory, contractual
-or definitional element.** Evidence, behavior and identity never govern.
+or definitional element.** Evidence, behavior and identity never govern. Being able to reach a
+capability is never permission to reach it.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_ONTOLOGY_V0` |
-| **Requirement** | GO-6, GO-7, GO-8 |
+| **Requirement** | GO-6, GO-7, GO-8, CP-11 |
 | **Form** | Refusal |
 | **Proven by** | Observation |
 | **Checked** | At construction, over the whole closure and proposal |
@@ -51,7 +52,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_ONTOLOGY_V0
-  requirement: [GO-6, GO-7, GO-8]
+  requirement: [GO-6, GO-7, GO-8, CP-11]
   form: refusal
   checked: construction.composition
   refuses_when: governed_by_names_an_element_without_authority

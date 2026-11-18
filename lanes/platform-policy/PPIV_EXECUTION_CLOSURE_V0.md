@@ -14,7 +14,7 @@ interaction and declared governed state.
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_SNAPSHOT_V0` |
-| **Requirement** | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2 |
+| **Requirement** | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2, CP-5 |
 | **Form** | Property |
 | **Proven by** | Observation and structure |
 | **Checked** | At every run |
@@ -50,7 +50,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_SNAPSHOT_V0
-  requirement: [SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2]
+  requirement: [SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2, CP-5]
   form: property
   checked: execution
   discharge:

@@ -5,14 +5,15 @@ identity: `platform::PPIV_EFFECTS_THROUGH_DECLARED_SURFACES_V0`
 **Every effect that reaches beyond the platform's own governed state passes through a surface a
 declaration establishes and governs.** No component reaches the outside world by any other path. The
 set of effects the platform can produce is closed and declared. The runtime produces the governed
-consequences the snapshot determines, and nothing beyond them.
+consequences the snapshot determines, and nothing beyond them. Every effect passes through a
+declared effecting capability.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_ARCHITECTURAL_INVARIANTS_V0` |
-| **Requirement** | AI-13, EX-10, RT-7 |
+| **Requirement** | AI-13, EX-10, RT-7, CP-8 |
 | **Form** | Property |
 | **Proven by** | Observation and structure |
 | **Checked** | At every run |
@@ -49,7 +50,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_ARCHITECTURAL_INVARIANTS_V0
-  requirement: [AI-13, EX-10, RT-7]
+  requirement: [AI-13, EX-10, RT-7, CP-8]
   form: property
   checked: execution
   discharge:

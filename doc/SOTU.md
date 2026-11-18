@@ -71,10 +71,10 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 148 drafts, and `lanes/platform-behavior/` holds 1. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 148 in its closure and the 1
+- `lanes/platform-policy/` holds 154 drafts, and `lanes/platform-behavior/` holds 1. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 154 in its closure and the 1
   among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the
-  sixteen constitutions has an invariant: 110 invariants (34 refusals) cover all 222 obligations.
+  seventeen constitutions has an invariant: 115 invariants (35 refusals) cover all 235 obligations.
   Parts I and II of the standard are complete.
 - 12 invariants are checked at execution. Two of them are refusals: UNROUTED_OUTCOME_REFUSED and
   RESULT_FITS_CONTRACT. The checker stands in for construction only, so these wait for the
@@ -143,6 +143,10 @@ Newest entry first. Read it before you start work, and update it before you stop
   - the runtime constitution with three invariants covering RT-1 to RT-13, with nine RT rules
     cited by seven invariants of other constitutions. New: RUNTIME_DOMAIN_FREE,
     NOTHING_CARRIED_FORWARD and RUNTIME_ESTABLISHES_NO_CLOSURE, all properties;
+  - the capability constitution with five invariants covering CP-1 to CP-13, with five CP rules
+    cited by invariants of other constitutions. One refusal, NON_EFFECTING_STAYS_PURE: a transform
+    whose declared calls reach a side effect. It waits for `PBCT` and `PBCS` contracts, which are
+    still pending, so construction refuses every capability artifact today;
   - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
@@ -179,14 +183,16 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the remaining parts the local profile needs: `3d`, `4d`, `5b`, `6a`, `6b`.
+1. Write the remaining parts the local profile needs: `4d`, `5b`, `6a`, `6b`.
+2. Propose the shape of the `PBCT` and `PBCS` kind contracts for review: closed inputs, outputs and
+   outcomes, effect disposition, determinism, declared calls, and a binding by component digest.
    Write no new kind contract until a constitution needs it. The federated profile selects four
    projections that have no contract yet: execution plan, boundary table, read surface and closure
    table.
-2. Turn each remaining `semantic_constraints` name into an invariant, so the checker can name it.
+3. Turn each remaining `semantic_constraints` name into an invariant, so the checker can name it.
    Six kind contracts still carry 11.
-3. Review the eleven contracts for readability.
-4. The 2026-11-16 next items 2 to 5 still stand.
+4. Review the eleven contracts for readability.
+5. The 2026-11-16 next items 2 to 5 still stand.
 
 ## SOTU Handoff — 2026-11-16 · the start
 

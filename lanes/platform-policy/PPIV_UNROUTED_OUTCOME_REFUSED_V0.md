@@ -11,7 +11,7 @@ never routes on such a result, and never treats a missing continuation as a defa
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_EXECUTION_V0` |
-| **Requirement** | EX-5, EX-18 |
+| **Requirement** | EX-5, EX-18, CP-4 |
 | **Form** | Refusal |
 | **Proven by** | Observation |
 | **Checked** | At every run |
@@ -51,7 +51,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_EXECUTION_V0
-  requirement: [EX-5, EX-18]
+  requirement: [EX-5, EX-18, CP-4]
   form: refusal
   checked: execution
   refuses_when: outcome_undeclared_or_unrouted

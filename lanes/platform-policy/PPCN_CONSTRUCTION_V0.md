@@ -45,7 +45,7 @@ re-deriving its output. No candidate shows a property, so nothing is refused und
 |---|---|---|---|
 | `platform::PPIV_CANDIDATES_DECLARED_V0` | GC-4, AI-12, ID-11 | Refusal | Construction reads only the candidates the proposal lists |
 | `platform::PPIV_COPIES_AGREE_V0` | GC-12 | Refusal | Every copy of one artifact matches |
-| `platform::PPIV_OUTCOME_ANSWERED_V0` | GC-15 | Refusal | Every reachable outcome has an answer |
+| `platform::PPIV_OUTCOME_ANSWERED_V0` | GC-15, CP-13 | Refusal | Every reachable outcome has an answer |
 | `platform::PPIV_CARRIED_MATCHES_DETERMINED_V0` | GC-13 | Refusal | What construction wrote matches what it decided |
 | `platform::PPIV_NO_EXECUTION_V0` | GC-1, GC-2 | Property | Construction decides without running anything |
 | `platform::PPIV_OBLIGATIONS_ORDERED_V0` | GC-3, GC-5 | Property | Each obligation relies only on earlier ones |

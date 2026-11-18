@@ -4,14 +4,16 @@ identity: `platform::PPIV_OUTCOME_ANSWERED_V0`
 
 **For each step execution can reach, every outcome its contract declares has an answer: a route to a
 next step, a declared ending, or a declared continuation. Construction refuses a structure that
-leaves an outcome without one.** Construction never supplies the missing answer.
+leaves an outcome without one.** Construction never supplies the missing answer. A composed step
+answers for the whole outcome set its dispatched contract declares, never a subset declared beside
+it.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_CONSTRUCTION_V0` |
-| **Requirement** | GC-15 |
+| **Requirement** | GC-15, CP-13 |
 | **Form** | Refusal |
 | **Proven by** | Observation |
 | **Checked** | At construction, when it builds the executable structure |
@@ -49,7 +51,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_CONSTRUCTION_V0
-  requirement: [GC-15]
+  requirement: [GC-15, CP-13]
   form: refusal
   checked: construction.structure
   refuses_when: reachable_outcome_has_no_answer
