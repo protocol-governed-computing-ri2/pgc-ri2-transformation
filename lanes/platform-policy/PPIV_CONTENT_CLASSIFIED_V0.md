@@ -10,7 +10,7 @@ content may differ between runs, and no determination ever reads it.**
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_EVIDENCE_V0` |
-| **Requirement** | EV-6, EV-7 |
+| **Requirement** | EV-6, EV-7, SM-10 |
 | **Form** | Property |
 | **Proven by** | Structure and comparison |
 | **Checked** | At every determination |
@@ -48,7 +48,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_EVIDENCE_V0
-  requirement: [EV-6, EV-7]
+  requirement: [EV-6, EV-7, SM-10]
   form: property
   checked: construction.throughout
   discharge:

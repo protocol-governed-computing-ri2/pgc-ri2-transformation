@@ -12,7 +12,7 @@ field observational.**
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_EVIDENCE_V0` |
-| **Requirement** | EV-1, EV-5, EV-17, EV-18, EV-19 |
+| **Requirement** | EV-1, EV-5, EV-17, EV-18, EV-19, SM-8 |
 | **Form** | Refusal |
 | **Proven by** | Observation |
 | **Checked** | At construction, over the whole closure |
@@ -55,7 +55,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_EVIDENCE_V0
-  requirement: [EV-1, EV-5, EV-17, EV-18, EV-19]
+  requirement: [EV-1, EV-5, EV-17, EV-18, EV-19, SM-8]
   form: refusal
   checked: construction.composition
   refuses_when: classification_misses_the_evidence_floor

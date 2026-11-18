@@ -71,10 +71,10 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 128 drafts, and `lanes/platform-behavior/` holds 1. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 128 in its closure and the 1
-  among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the twelve
-  constitutions has an invariant: 94 invariants (32 refusals) cover all 159 obligations.
+- `lanes/platform-policy/` holds 134 drafts, and `lanes/platform-behavior/` holds 1. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 134 in its closure and the 1
+  among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the
+  thirteen constitutions has an invariant: 99 invariants (32 refusals) cover all 174 obligations.
 - Eight category assignments are judgment calls for review: `placement`, `platform_evidence` and
   `change_and_versioning` as operational; `budget` and `authority` as normative;
   `projection_contract` and `intent` as contractual; `domain_event` as definitional.
@@ -126,6 +126,9 @@ Newest entry first. Read it before you start work, and update it before you stop
   - the ontology constitution with five invariants covering GO-1 to GO-12, with GO-10, GO-11 and
     GO-12 cited by invariants of three other constitutions. Two refusals the checker enforces from
     the vocabulary's category contracts: CATEGORY_CONTRACT_KEPT and AUTHORITY_FROM_NORMS_ONLY;
+  - the semantic-model constitution with five invariants covering SM-1 to SM-12, with SM-5a,
+    SM-7a and SM-7b. Seven invariants of other constitutions also cite SM-3, 4, 5, 5a, 7, 8, 10
+    and 12, because they already enforced them;
   - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
@@ -162,8 +165,8 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the remaining parts the local profile needs: `1b` semantic model, `1c` architectural
-   invariants, `3a`, `3c`, `3d`, `4d`, `5b`, `6a`, `6b`.
+1. Write the remaining parts the local profile needs: `1c` architectural invariants, `3a`, `3c`,
+   `3d`, `4d`, `5b`, `6a`, `6b`.
    Write no new kind contract until a constitution needs it. The federated profile selects four
    projections that have no contract yet: execution plan, boundary table, read surface and closure
    table.

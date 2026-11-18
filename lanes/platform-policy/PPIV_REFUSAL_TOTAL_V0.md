@@ -10,7 +10,7 @@ warns.** An invariant is a refusal or a property. Neither form reports and carri
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_ENFORCEMENT_V0` |
-| **Requirement** | EN-10, EN-11 |
+| **Requirement** | EN-10, EN-11, SM-7 |
 | **Form** | Property |
 | **Proven by** | Structure |
 | **Checked** | At every determination |
@@ -46,7 +46,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_ENFORCEMENT_V0
-  requirement: [EN-10, EN-11]
+  requirement: [EN-10, EN-11, SM-7]
   form: property
   checked: construction.throughout
   discharge:

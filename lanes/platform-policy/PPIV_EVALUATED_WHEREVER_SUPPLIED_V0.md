@@ -3,14 +3,15 @@
 identity: `platform::PPIV_EVALUATED_WHEREVER_SUPPLIED_V0`
 
 **Each determination evaluates every rule its closure supplies, and finishes before the effect it
-governs.** An earlier determination that passed a rule is never a reason to skip it now.
+governs.** An earlier determination that passed a rule is never a reason to skip it now. A partial
+evaluation yields no determination.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_ENFORCEMENT_V0` |
-| **Requirement** | EN-6, EN-7 |
+| **Requirement** | EN-6, EN-7, SM-3 |
 | **Form** | Property |
 | **Proven by** | Structure |
 | **Checked** | At every determination |
@@ -46,7 +47,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_ENFORCEMENT_V0
-  requirement: [EN-6, EN-7]
+  requirement: [EN-6, EN-7, SM-3]
   form: property
   checked: construction.throughout
   discharge:

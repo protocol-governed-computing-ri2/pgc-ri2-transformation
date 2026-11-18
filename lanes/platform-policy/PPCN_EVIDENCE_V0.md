@@ -57,15 +57,15 @@ may never do the reverse.
 
 | Invariant | Requirement | Form | Rule |
 |---|---|---|---|
-| `platform::PPIV_EVIDENCE_FIELDS_CLASSIFIED_V0` | EV-1, EV-5, EV-17, EV-18, EV-19 | Refusal | The record classification meets the evidence floor |
+| `platform::PPIV_EVIDENCE_FIELDS_CLASSIFIED_V0` | EV-1, EV-5, EV-17, EV-18, EV-19, SM-8 | Refusal | The record classification meets the evidence floor |
 | `platform::PPIV_EVIDENCE_AT_DETERMINATION_V0` | EV-2 | Property | Evidence is written as the decision is made |
-| `platform::PPIV_CONTENT_CLASSIFIED_V0` | EV-6, EV-7 | Property | Only determinative content must repeat, and only it decides |
+| `platform::PPIV_CONTENT_CLASSIFIED_V0` | EV-6, EV-7, SM-10 | Property | Only determinative content must repeat, and only it decides |
 | `platform::PPIV_ATTESTATION_IDENTIFIED_V0` | EV-8, EV-10 | Property | An attestation names who, what and which property |
 | `platform::PPIV_ATTESTATION_IS_CLAIM_V0` | EV-9 | Property | An attestation is a claim, never a proof |
 | `platform::PPIV_ELEMENT_PROVENANCE_V0` | EV-12 | Property | Every produced element names its source |
 | `platform::PPIV_RECORDS_GRANT_NO_AUTHORITY_V0` | EV-13, EV-14 | Property | Evidence, attestation and provenance grant nothing |
 | `platform::PPIV_IDENTITIES_SEPARATE_V0` | EV-15 | Property | Four identities stay apart |
-| `platform::PPIV_INDEPENDENTLY_CHECKABLE_V0` | EV-16 | Property | A stranger can check every record |
+| `platform::PPIV_INDEPENDENTLY_CHECKABLE_V0` | EV-16, SM-12 | Property | A stranger can check every record |
 | `platform::PPIV_REPLAY_READS_CAPTURED_INPUTS_V0` | EV-18 | Property | Replay reads captured inputs, never evidence |
 | `platform::PPIV_REFUSALS_EVIDENCED_V0` | EN-12, EN-13, EV-3, EV-4 | Property | Refusals leave full evidence, and evidence decides nothing. Held by the enforcement constitution |
 | `platform::PPIV_NO_ORIGINATED_MEANING_V0` | GC-8, GC-14, MB-13, EV-11 | Property | Construction adds no meaning and no authority. Held by the construction constitution |

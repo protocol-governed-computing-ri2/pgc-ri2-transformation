@@ -37,7 +37,7 @@ admit.
 | `platform::PPIV_POSITIVE_AUTHORIZATION_V0` | GS-3 | Property | Nothing exists that was not authorized |
 | `platform::PPIV_AUTHORIZATION_NOT_PROHIBITION_V0` | GS-4 | Property | Authorization decides existence, prohibition decides occurrence |
 | `platform::PPIV_GOVERNANCE_IS_ARTIFACT_V0` | GS-5, GS-6, GS-7 | Property | Every governing element is an ordinary, governed artifact |
-| `platform::PPIV_DOMINANCE_COMPOSITION_V0` | GS-8 | Property | Rules compose by dominance, in any order |
+| `platform::PPIV_DOMINANCE_COMPOSITION_V0` | GS-8, SM-5, SM-5a | Property | Rules compose by dominance, in any order |
 | `platform::PPIV_CONCEPTS_SEPARATE_V0` | CA-1, CA-6, GS-9 | Property | Authority, ownership, scope and concern stay apart. Held by the closure-and-authority constitution |
 
 ## Machine block
