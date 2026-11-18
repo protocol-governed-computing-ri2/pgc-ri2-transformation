@@ -178,17 +178,17 @@ declaration:
     - {kind: platform_constitution, contract: platform::PPKC_PLATFORM_CONSTITUTION_V0}
     - {kind: platform_invariant, contract: platform::PPKC_PLATFORM_INVARIANT_V0}
     - {kind: placement, contract: platform::PPKC_PLACEMENT_V0}
-    - {kind: scheduling, contract: pending}
+    - {kind: scheduling, contract: platform::PPKC_SCHEDULING_V0}
     - {kind: state_and_storage, contract: platform::PPKC_STATE_AND_STORAGE_V0}
-    - {kind: recovery, contract: pending}
+    - {kind: recovery, contract: platform::PPKC_RECOVERY_V0}
     - {kind: platform_capability_transform, contract: platform::PPKC_PLATFORM_CAPABILITY_TRANSFORM_V0}
     - {kind: platform_capability_side_effect, contract: platform::PPKC_PLATFORM_CAPABILITY_SIDE_EFFECT_V0}
-    - {kind: external_effects, contract: pending}
+    - {kind: external_effects, contract: platform::PPKC_EXTERNAL_EFFECTS_V0}
     - {kind: interaction_binding, contract: pending}
     - {kind: read_operation, contract: platform::PPKC_READ_OPERATION_V0}
-    - {kind: platform_evidence, contract: pending}
-    - {kind: budget, contract: pending}
-    - {kind: change_and_versioning, contract: pending}
+    - {kind: platform_evidence, contract: platform::PPKC_PLATFORM_EVIDENCE_V0}
+    - {kind: budget, contract: platform::PPKC_BUDGET_V0}
+    - {kind: change_and_versioning, contract: platform::PPKC_CHANGE_AND_VERSIONING_V0}
     - {kind: actor, contract: pending}
     - {kind: intent, contract: pending}
     - {kind: workflow, contract: pending}

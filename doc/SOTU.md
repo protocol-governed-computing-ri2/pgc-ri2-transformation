@@ -71,8 +71,8 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 199 drafts, and `lanes/platform-behavior/` holds 7. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 199 in its closure and the 7
+- `lanes/platform-policy/` holds 205 drafts, and `lanes/platform-behavior/` holds 13. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 205 in its closure and the 13
   among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the
   twenty-one constitutions has an invariant: 152 invariants (41 refusals) cover all 299 obligations.
   Every part the local profile needs now has a constitution.
@@ -208,6 +208,12 @@ Newest entry first. Read it before you start work, and update it before you stop
   result with a proposal. For the local platform it implies the five read operations and no
   capability, and the proposal matches. The federated answers imply two more: evidence expiry,
   because they keep evidence for five days.
+- Six more kind contracts and their local artifacts: scheduling, recovery, external effects,
+  evidence, budget, and change and versioning. Where two answers depend on each other, the field
+  definition joins them with `either`: a restart rule exists only where attempts are recorded, and
+  an effect on the outside world always runs under intent, receipt and reconcile. Planted defects
+  confirm both. Every local behavior kind with an answer now has an artifact. Interaction binding
+  has none, because the local platform has no interaction boundary.
 - `tools/check_lanes.py` stands in for construction until the Rust construction exists. It reads
   its rules from the artifacts. For each refusal it names the condition, then the invariant whose
   `refuses_when` holds that condition. A condition with no invariant is reported as a gap. In a
@@ -232,16 +238,14 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Draft the remaining local behavior kinds that have answers: scheduling (C2), recovery (C4),
-   external effects (C6), evidence (C9) and budget (C10). Each needs its contract first.
-2. Start the Rust construction: read a proposal, admit its closure and candidates, and match
+1. Start the Rust construction: read a proposal, admit its closure and candidates, and match
    `tools/check_lanes.py` on the local genesis and every planted defect. The local platform needs
    no capability, so no component is needed yet.
-3. When the first side effect exists, turn `touched_store_is_declared` into an invariant.
-4. The federated profile selects four projections with no contract yet: execution plan, boundary
+2. When the first side effect exists, turn `touched_store_is_declared` into an invariant.
+3. The federated profile selects four projections with no contract yet: execution plan, boundary
    table, read surface and closure table.
-5. Review the fifteen contracts and the capability map for readability.
-6. The 2026-11-16 next items 3 to 5 still stand. Item 2 is settled: the mapping is a dossier-side
+4. Review the twenty-one contracts and the capability map for readability.
+5. The 2026-11-16 next items 3 to 5 still stand. Item 2 is settled: the mapping is a dossier-side
    rule set, and gate declarations are still open.
 
 ## SOTU Handoff — 2026-11-16 · the start
