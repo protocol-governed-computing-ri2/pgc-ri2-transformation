@@ -39,7 +39,7 @@ identity must stay distinct: when something claimed it, ran under it, or must na
 | Invariant | Requirement | Form | Rule |
 |---|---|---|---|
 | `platform::PPIV_REFERENTIAL_CLOSURE_V0` | SU-5, SU-6 | Refusal | Nothing refers to a superseded artifact |
-| `platform::PPIV_AMENDMENT_KEEPS_SEMANTICS_V0` | SU-11, ID-5 | Refusal | An amendment never changes what an artifact means |
+| `platform::PPIV_AMENDMENT_KEEPS_SEMANTICS_V0` | SU-11, ID-5, NP-9 | Refusal | An amendment never changes what an artifact means |
 | `platform::PPIV_NOT_REDIRECTION_V0` | SU-1, SU-2 | Property | Supersession never moves a reference |
 | `platform::PPIV_DECLARED_ON_SUCCESSOR_V0` | SU-3, SU-4 | Property | Only the successor records a supersession |
 | `platform::PPIV_UNREACHABLE_BUT_RETAINED_V0` | SU-7 | Property | A superseded artifact leaves execution and stays in the record |

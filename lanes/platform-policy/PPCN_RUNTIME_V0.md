@@ -41,7 +41,7 @@ same consequences.
 | `platform::PPIV_EXECUTION_CLOSURE_V0` | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2, CP-5 | Property | Execution uses only what the snapshot holds. Held by `PPCN_SNAPSHOT_V0` |
 | `platform::PPIV_ACCEPTANCE_VERIFIES_V0` | SN-8, SN-9, AI-10, RT-3 | Refusal | Acceptance checks the whole snapshot before anything runs. Held by `PPCN_SNAPSHOT_V0` |
 | `platform::PPIV_IMMUTABLE_V0` | SN-1, SN-12, RT-4 | Property | A sealed snapshot never changes. Held by `PPCN_SNAPSHOT_V0` |
-| `platform::PPIV_PORTABLE_V0` | SN-11, RT-5, RT-12 | Property | A snapshot means the same on every agent. Held by `PPCN_SNAPSHOT_V0` |
+| `platform::PPIV_PORTABLE_V0` | SN-11, RT-5, RT-12, EE-1, EE-6 | Property | A snapshot means the same on every agent. Held by `PPCN_SNAPSHOT_V0` |
 | `platform::PPIV_NO_IMPROVISATION_V0` | EX-6, EX-14, RT-6, RT-9 | Property | Where the declarations are silent, the run refuses. Held by `PPCN_EXECUTION_V0` |
 | `platform::PPIV_EFFECTS_THROUGH_DECLARED_SURFACES_V0` | AI-13, EX-10, RT-7, CP-8 | Property | Effects leave only through declared surfaces. Held by `PPCN_ARCHITECTURAL_INVARIANTS_V0` |
 | `platform::PPIV_EVIDENCE_AT_DETERMINATION_V0` | EV-2, AI-14, RT-8 | Property | Evidence is written as the decision is made. Held by `PPCN_EVIDENCE_V0` |

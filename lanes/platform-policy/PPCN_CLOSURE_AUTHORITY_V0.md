@@ -44,7 +44,7 @@ refuses, and says so differently from a rule refusal.
 | `platform::PPIV_DELEGATION_BOUNDED_V0` | CA-5 | Property | No delegation exceeds its source |
 | `platform::PPIV_SCOPE_STATED_V0` | CA-7 | Property | A scope is a stated set |
 | `platform::PPIV_INHERITANCE_AND_IMPORT_DECLARED_V0` | CA-8, CA-9 | Property | Governance moves only by declaration |
-| `platform::PPIV_CLOSURE_FIRST_V0` | CA-10, CA-11, SM-4, AI-6 | Property | A closure is complete before anything is judged |
+| `platform::PPIV_CLOSURE_FIRST_V0` | CA-10, CA-11, SM-4, AI-6, EE-7 | Property | A closure is complete before anything is judged |
 | `platform::PPIV_CAUSE_DISTINGUISHED_V0` | EN-9, CA-12 | Property | A rule refusal and a closure failure look different. Held by the enforcement constitution |
 
 ## Machine block

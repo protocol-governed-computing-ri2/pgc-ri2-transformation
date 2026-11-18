@@ -45,7 +45,7 @@ fails.
 | `platform::PPIV_IDENTITY_DERIVED_V0` | SN-2, SN-3, ID-15, AI-9 | Property | A snapshot's identity comes from its content |
 | `platform::PPIV_SELF_DESCRIBED_V0` | SN-5, SN-6, SN-14 | Property | A snapshot says what it holds and what it claims |
 | `platform::PPIV_EXECUTION_CLOSURE_V0` | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2, CP-5 | Property | Execution uses only what the snapshot holds |
-| `platform::PPIV_PORTABLE_V0` | SN-11, RT-5, RT-12 | Property | A snapshot means the same on every agent |
+| `platform::PPIV_PORTABLE_V0` | SN-11, RT-5, RT-12, EE-1, EE-6 | Property | A snapshot means the same on every agent |
 | `platform::PPIV_NO_GENESIS_EXEMPTION_V0` | SN-13 | Property | The first snapshot meets every snapshot rule |
 
 ## Machine block

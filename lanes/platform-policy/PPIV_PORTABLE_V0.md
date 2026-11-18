@@ -12,7 +12,7 @@ so replacing one conforming runtime with another changes no consequence.
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_SNAPSHOT_V0` |
-| **Requirement** | SN-11, RT-5, RT-12 |
+| **Requirement** | SN-11, RT-5, RT-12, EE-1, EE-6 |
 | **Form** | Property |
 | **Proven by** | Comparison |
 | **Checked** | At every run |
@@ -48,7 +48,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_SNAPSHOT_V0
-  requirement: [SN-11, RT-5, RT-12]
+  requirement: [SN-11, RT-5, RT-12, EE-1, EE-6]
   form: property
   checked: execution
   discharge:

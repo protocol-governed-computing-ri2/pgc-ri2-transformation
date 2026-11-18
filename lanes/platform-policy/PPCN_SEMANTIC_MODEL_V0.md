@@ -46,7 +46,7 @@ one lives.
 | `platform::PPIV_NO_PARTIAL_REST_V0` | SM-7a | Property | An admitted change never rests half applied |
 | `platform::PPIV_GENESIS_TWO_CONDITIONS_V0` | SM-11, TR-15a | Property | Genesis meets its own rules and its profile |
 | `platform::PPIV_EVALUATED_WHEREVER_SUPPLIED_V0` | EN-6, EN-7, SM-3 | Property | Every supplied rule runs, before its effect. Held by the enforcement constitution |
-| `platform::PPIV_CLOSURE_FIRST_V0` | CA-10, CA-11, SM-4, AI-6 | Property | A closure is complete before anything is judged. Held by the closure-and-authority constitution |
+| `platform::PPIV_CLOSURE_FIRST_V0` | CA-10, CA-11, SM-4, AI-6, EE-7 | Property | A closure is complete before anything is judged. Held by the closure-and-authority constitution |
 | `platform::PPIV_DOMINANCE_COMPOSITION_V0` | GS-8, SM-5, SM-5a, AI-7 | Property | Rules compose by dominance, in any order. Held by the governance constitution |
 | `platform::PPIV_REFUSAL_TOTAL_V0` | EN-10, EN-11, SM-7 | Property | A refusal is total, final and never a warning. Held by the enforcement constitution |
 | `platform::PPIV_EVIDENCE_FIELDS_CLASSIFIED_V0` | EV-1, EV-5, EV-17, EV-18, EV-19, SM-8, EX-15 | Refusal | The record classification meets the evidence floor. Held by the evidence constitution |
