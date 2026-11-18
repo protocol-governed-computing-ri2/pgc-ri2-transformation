@@ -4,14 +4,14 @@ identity: `platform::PPIV_CONCEPTS_SEPARATE_V0`
 
 **Authority, ownership, scope, concern, admission, inheritance and import each have their own place,
 and construction never reads one from another.** A kind classifies an artifact. It never grants
-authority over it.
+authority over it. An element's semantic category neither sets nor changes what it governs.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_CLOSURE_AUTHORITY_V0` |
-| **Requirement** | CA-1, CA-6 |
+| **Requirement** | CA-1, CA-6, GS-9 |
 | **Form** | Property |
 | **Proven by** | Structure |
 | **Checked** | Throughout construction |
@@ -47,7 +47,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_CLOSURE_AUTHORITY_V0
-  requirement: [CA-1, CA-6]
+  requirement: [CA-1, CA-6, GS-9]
   form: property
   checked: construction.throughout
   discharge:

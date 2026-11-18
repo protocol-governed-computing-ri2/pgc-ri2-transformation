@@ -535,6 +535,42 @@ def main(proposal: Path) -> int:
         for detail in vocabulary_findings(closure[VOCABULARY]["declaration"], closure):
             result[vocab_file].append(("vocabulary_and_registry_disagree", "declaration.registry", detail))
 
+    # Both ends of a governing relation agree (GS-2).
+    file_of_id = {blocks[f]["envelope"].get("identity"): f for f in policy_files if f in blocks}
+    def disagree(a: str, b: str, detail: str) -> None:
+        for ident in (a, b):
+            if ident in file_of_id:
+                result[file_of_id[ident]].append(("governing_relation_ends_disagree", "declaration", detail))
+    by_kind = lambda k: {i: b for i, b in closure.items() if b["envelope"]["kind"] == k}
+    for c, cb in by_kind("platform_constitution").items():
+        for i in cb["declaration"]["invariants"]:
+            named = closure.get(i, {}).get("declaration", {}).get("constitution")
+            if i in closure and named != c:
+                disagree(c, i, f"{c} lists {i}, which names {named}")
+    for i, ib in by_kind("platform_invariant").items():
+        c = ib["declaration"]["constitution"]
+        if c in closure and i not in closure[c]["declaration"]["invariants"]:
+            disagree(c, i, f"{i} names {c}, which does not list it")
+    for e, eb in by_kind("environment_profile").items():
+        served = eb["declaration"]["serves"]
+        back = closure.get(served, {}).get("declaration", {}).get("refers_to", {}).get("environment_profile")
+        if served in closure and back != e:
+            disagree(e, served, f"{e} serves {served}, which refers to {back}")
+    for pr, pb in by_kind("platform_profile").items():
+        env = pb["declaration"]["refers_to"]["environment_profile"]
+        if env in closure and closure[env]["declaration"]["serves"] != pr:
+            disagree(pr, env, f"{pr} refers to {env}, which serves {closure[env]['declaration']['serves']}")
+    if VOCABULARY in closure:
+        vd = closure[VOCABULARY]["declaration"]
+        reg = {e["kind"]: e["contract"] for e in vd["registry"]}
+        assertion = {e["kind"]: e["governance_assertion"] for e in vd["vocabulary"]}
+        for k, kb in by_kind("kind_contract").items():
+            kind = kb["declaration"]["contract_for"]
+            if reg.get(kind) != k:
+                disagree(k, VOCABULARY, f"{k} is for {kind}, but the registry names {reg.get(kind)}")
+            if assertion.get(kind) != kb["declaration"]["governance_assertion"]:
+                disagree(k, VOCABULARY, f"{k} says {kb['declaration']['governance_assertion']} for {kind}, the vocabulary says {assertion.get(kind)}")
+
     # The record field classification meets the evidence floor a constitution defines (EV-1, EV-5).
     floors = [b["declaration"]["defines"]["determination_record"] for b in closure.values()
               if b["envelope"]["kind"] == "platform_constitution"

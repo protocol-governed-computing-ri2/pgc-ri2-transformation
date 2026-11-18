@@ -52,7 +52,8 @@ that answers each field is in brackets.
 
 **`serves` is the only reference field.** It must resolve exactly, to an admitted
 `platform_profile`, and that profile must name this environment profile in its `refers_to`
-(GS-2). `provenance` is a trace field. Construction records it without resolving it.
+(GS-2). `platform::PPIV_BOTH_ENDS_AGREE_V0` refuses both profiles
+when they disagree. `provenance` is a trace field. Construction records it without resolving it.
 
 ## Versions
 
@@ -148,8 +149,6 @@ declaration:
   closed: true
   references: [serves]
   trace_fields: [provenance]
-  semantic_constraints:
-    - served_profile_refers_to_this_environment_profile
   versions:
     new_version_when: [any_declaration_field]
     same_version_when: [prose]

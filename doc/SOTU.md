@@ -66,10 +66,10 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 115 drafts, and `lanes/platform-behavior/` holds 1. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 115 in its closure and the 1
-  among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the ten
-  constitutions has an invariant: 83 invariants (29 refusals) cover all 138 obligations.
+- `lanes/platform-policy/` holds 122 drafts, and `lanes/platform-behavior/` holds 1. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 122 in its closure and the 1
+  among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the eleven
+  constitutions has an invariant: 89 invariants (30 refusals) cover all 147 obligations.
 - The checker holds no fixed identity. It finds the vocabulary through the claimed profile's
   `refers_to.kind_vocabulary` (KV-1), and the machine-block definition through the one
   constitution whose `defines` holds `machine_block`. The drafts:
@@ -110,6 +110,11 @@ Newest entry first. Read it before you start work, and update it before you stop
   - the closure-and-authority constitution with nine invariants covering CA-1 to CA-12, with
     CA-12 cited by CAUSE_DISTINGUISHED. Four refusals the checker enforces: AUTHORITY_CONSTITUTED,
     JURISDICTION_EXCLUSIVE, AUTHORITY_HAS_JURISDICTION and PROFILE_AUTHORITY_DISTINCT;
+  - the governance constitution with six invariants covering GS-1 to GS-9, with GS-9 cited by
+    CONCEPTS_SEPARATE. Its refusal BOTH_ENDS_AGREE checks four two-sided pairs: constitution and
+    invariant, environment profile and platform profile, kind contract and registry, and a
+    contract's governance assertion and the vocabulary's. It refuses both ends of a disagreement.
+    It retires six semantic-constraint names; 11 remain on six contracts;
   - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
@@ -147,13 +152,13 @@ Newest entry first. Read it before you start work, and update it before you stop
 
 ### Next
 1. Write the remaining parts the local profile needs: `1b` semantic model, `1c` architectural
-   invariants, `2a`, `2b`, `3a`, `3c`, `3d`, `4d`, `5b`, `6a`, `6b`. `2b` must also give
+   invariants, `2b`, `3a`, `3c`, `3d`, `4d`, `5b`, `6a`, `6b`. `2b` must also give
    each kind its semantic category, which `2d` §11 expects the vocabulary to state.
    Write no new kind contract until a constitution needs it. The federated profile selects four
    projections that have no contract yet: execution plan, boundary table, read surface and closure
    table.
 2. Turn each remaining `semantic_constraints` name into an invariant, so the checker can name it.
-   Eight kind contracts still carry some.
+   Six kind contracts still carry 11.
 3. Review the eleven contracts for readability.
 4. The 2026-11-16 next items 2 to 5 still stand.
 

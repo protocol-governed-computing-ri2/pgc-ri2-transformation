@@ -71,7 +71,9 @@ Every mapping is closed too. A field nested inside a mapping must appear in that
 
 ## Rules that span artifacts
 
-Construction checks four rules that the field definitions alone cannot show:
+Construction checks four rules that the field definitions alone cannot show. The field definition of
+`contract_for` checks rule 1, `platform::PPIV_BOTH_ENDS_AGREE_V0` checks rules 2 and 3, and rule 4
+is still waiting for its invariant:
 
 1. **The vocabulary lists the kind.** `contract_for` names a kind in `platform::PPKV_V0`.
 2. **Both ends agree.** The vocabulary's registry names this contract for that kind, and this
@@ -167,9 +169,6 @@ declaration:
   references: []
   trace_fields: []
   semantic_constraints:
-    - vocabulary_lists_the_kind
-    - registry_names_this_contract
-    - governance_assertion_matches_vocabulary
     - reference_and_trace_fields_are_defined
   versions:
     new_version_when: [any_declaration_field]

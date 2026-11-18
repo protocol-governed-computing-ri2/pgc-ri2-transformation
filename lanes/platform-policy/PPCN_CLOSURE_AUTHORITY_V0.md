@@ -40,7 +40,7 @@ refuses, and says so differently from a rule refusal.
 | `platform::PPIV_JURISDICTION_EXCLUSIVE_V0` | CA-3 | Refusal | Each authority has decisions of its own |
 | `platform::PPIV_AUTHORITY_HAS_JURISDICTION_V0` | CA-11, CA-2 | Refusal | An artifact's authority governs its kind |
 | `platform::PPIV_PROFILE_AUTHORITY_DISTINCT_V0` | CA-4 | Refusal | The profile's authority is not the platform's |
-| `platform::PPIV_CONCEPTS_SEPARATE_V0` | CA-1, CA-6 | Property | Authority, ownership, scope and concern stay apart |
+| `platform::PPIV_CONCEPTS_SEPARATE_V0` | CA-1, CA-6, GS-9 | Property | Authority, ownership, scope and concern stay apart |
 | `platform::PPIV_DELEGATION_BOUNDED_V0` | CA-5 | Property | No delegation exceeds its source |
 | `platform::PPIV_SCOPE_STATED_V0` | CA-7 | Property | A scope is a stated set |
 | `platform::PPIV_INHERITANCE_AND_IMPORT_DECLARED_V0` | CA-8, CA-9 | Property | Governance moves only by declaration |

@@ -52,7 +52,8 @@ gap is a finding, never a weaker form of governance (`2f` §4.1).
 
 **`invariants` is the declaration's only reference field.** Each entry must resolve exactly, to an
 admitted `platform_invariant`, and that invariant must name this constitution. Construction refuses
-the pair if either side is missing (GS-2).
+the pair if either side is missing (GS-2). The invariant
+`platform::PPIV_BOTH_ENDS_AGREE_V0` does the refusing.
 
 ## Versions
 
@@ -112,8 +113,6 @@ declaration:
   closed: true
   references: [invariants]
   trace_fields: []
-  semantic_constraints:
-    - each_listed_invariant_names_this_constitution
   versions:
     new_version_when: [restates, obligations, applies_to, defines, invariants]
     same_version_when: [prose]

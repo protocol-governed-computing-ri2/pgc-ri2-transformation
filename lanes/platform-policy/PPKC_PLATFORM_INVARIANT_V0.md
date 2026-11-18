@@ -55,7 +55,8 @@ The declaration holds exactly these fields. Construction refuses any other field
 that holds across every obligation names `construction.throughout`.
 
 1. `construction.reading`: it reads each candidate's machine block.
-2. `construction.admission`: it admits each candidate the proposal lists, under its declared identity.
+2. `construction.admission`: it admits each candidate the proposal lists, under its declared
+   identity.
 3. `construction.classification`: it confirms each candidate's kind.
 4. `construction.declaration`: it checks each declaration against its kind's contract.
 5. `construction.normalization`: it brings each meaning to one normal form.
@@ -117,14 +118,15 @@ Construction checks two rules the field definitions alone cannot show:
 
 **`constitution` is the declaration's only reference.** It must resolve exactly, to an admitted
 `platform_constitution`, and that constitution must list this invariant among its invariants.
-Construction refuses the pair if either side is missing (GS-2). Every other value is a word, not a
+Construction refuses the pair if either side is missing (GS-2), under
+`platform::PPIV_BOTH_ENDS_AGREE_V0`. Every other value is a word, not a
 reference.
 
 ## Versions
 
 **A change to the rule makes a new version.** Changing `requirement`, `form`, `checked`,
-`refuses_when` or `discharge` makes a new version with a new identity. Rewording the prose keeps the same version
-(KV-8).
+`refuses_when` or `discharge` makes a new version with a new identity. Rewording the prose keeps the
+same version (KV-8).
 
 ## Projection
 
@@ -228,7 +230,6 @@ declaration:
   references: [constitution]
   trace_fields: []
   semantic_constraints:
-    - constitution_lists_this_invariant
     - refusal_holds_refuses_when_and_full_observation
     - property_holds_structural_comparative_or_derivational
   versions:
