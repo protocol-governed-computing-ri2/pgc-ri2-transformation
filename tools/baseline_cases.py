@@ -58,7 +58,7 @@ CASES = [
     ("a new version that changes something", lambda reg: [successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")])], "admitted"),
     ("a baseline artifact listed again", lambda reg: [reg / PBEV], "platform::PPIV_IDENTITY_UNIQUE_V0"),
     ("a baseline artifact changed in place", lambda reg: [edit(reg / PBEV, "  protection: none", "  protection: hash_chain")], "platform::PPIV_AMENDMENT_KEEPS_SEMANTICS_V0"),
-    ("a new version that changes nothing", lambda reg: [successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [])], "platform::PPIV_VERSION_FOLLOWS_MEANING_V0"),
+    ("a new version that changes nothing", lambda reg: [successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [])], "platform::PPIV_KV_8_V0"),
     ("a candidate that still names the superseded artifact", lambda reg: [
         successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")]),
         successor(reg, "platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED_V0.md", "PBBG_LOCAL_UNSIGNED_V1", [("**No capability carries a budget.**", "**No capability carries a budget**, as `platform::PBEV_LOCAL_UNSIGNED_V0` also records."), ("  budgets: none", "  budgets: deterministic_with_routable_exhaustion")]),

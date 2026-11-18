@@ -38,6 +38,8 @@ The declaration holds exactly these fields. Construction refuses any other field
 | `applies_to` | Yes | The lanes whose artifacts its rules govern, as a stated set: at least one of `platform_policy`, `platform_behavior`, `domain_policy` and `domain_behavior`. A scope is never "everything" (CA-7). Each invariant's `checked` says when its rule runs |
 | `defines` | No | Structures its invariants check, written in the field language of `platform::PPKC_KIND_CONTRACT_V0`. Most constitutions leave it out |
 | `invariants` | Yes | The invariants that enforce this constitution, at least one |
+| `standard_revision` | With `enforcement` | The revision of the standard this constitution restates, such as `"06749db"` |
+| `enforcement` | No | One decision for each requirement of the restated part. A tool generates the invariants from these decisions. See below |
 
 **`defines` lets a rule check a structure without hiding it in code.** The machine-block
 constitution uses it to spell out the envelope. An invariant that checks the envelope reads the
@@ -47,6 +49,28 @@ contracts, so every definition is closed.
 **`obligations` makes coverage checkable.** Construction collects the obligations of every
 admitted constitution. It refuses a constitution whose obligation no admitted invariant cites. A
 gap is a finding, never a weaker form of governance (`2f` §4.1).
+
+## The decision table
+
+**`enforcement` holds one row for each requirement of the restated part.** A person writes each
+row. `tools/derive_assertions.py` reads the rows and the standard at `standard_revision`, and writes
+one invariant for each row, named after its requirement: the row for `KV-8` gives
+`platform::PPIV_KV_8_V0`. The generated invariants are derived (GO-9). Nobody edits them.
+
+| Column | Required | What it holds |
+|---|---|---|
+| `requirement` | Yes | The requirement the row decides, such as `KV-8` |
+| `checked` | Yes | Where the rule runs, from the list in `platform::PPKC_PLATFORM_INVARIANT_V0` |
+| `refuses_when` | For a refusal | The condition the checker reports when it refuses. Several rows may name one condition, and a refusal then violates each of their invariants |
+| `evidence` | Yes | The evidence class: `observational` for a refusal, otherwise `structural`, `comparative` or `derivational` |
+| `gap` | For a property | Why nothing refuses it yet: `pending`, when a later activity will refuse it once that activity exists, or `not_platform`, when the requirement binds the standard rather than a platform |
+| `title` | No | A few words that say what the requirement asks, shown beside the invariant's identity in reports |
+
+A row without `refuses_when` makes a property. The tool reports each one as a coverage finding,
+grouped by its `gap`, because EN-1 asks for an assertion that can refuse. Each row names one
+condition at most. Several conditions may still refuse a violation of the same requirement, through
+other requirements' rows. The constitution still lists every generated
+invariant in `invariants`, and the tool refuses a list that disagrees with the rows.
 
 ## References
 
@@ -110,10 +134,25 @@ declaration:
       of: reference
       to_kind: platform_invariant
       min_items: 1
+    standard_revision:
+      required: false
+      holds: word
+    enforcement:
+      required: false
+      holds: list
+      min_items: 1
+      of: mapping
+      fields:
+        requirement: {required: true, holds: standard_requirement_id}
+        checked: {required: true, holds: word}
+        refuses_when: {required: false, holds: word}
+        evidence: {required: true, holds: one_of, values: [observational, structural, comparative, derivational]}
+        gap: {required: false, holds: one_of, values: [pending, not_platform]}
+        title: {required: false, holds: text}
   closed: true
   trace_fields: []
   versions:
-    new_version_when: [restates, obligations, applies_to, defines, invariants]
+    new_version_when: [restates, obligations, applies_to, defines, invariants, standard_revision, enforcement]
     same_version_when: [prose]
   projection: none
 ```

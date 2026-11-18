@@ -52,6 +52,7 @@ Each entry under `fields` names one field and says what it may hold. Every defin
 | `holds` | Means | Also needs |
 |---|---|---|
 | `word` | One word or phrase, joined by underscores | — |
+| `text` | A short phrase on one line, which may hold spaces. Only people read it | — |
 | `number` | A whole number | — |
 | `yes_no` | `true` or `false` | — |
 | `identity` | An artifact's own identity, in the form `<namespace>::<IDENTITY>` | — |

@@ -15,7 +15,7 @@ carries the policy that judges it (SN-7). The rules live in the artifacts, not h
   - each kind contract defines its declaration;
   - each invariant names the condition it refuses, in `refuses_when`.
 
-The tool detects a condition, then finds the invariant whose `refuses_when` names it. When no
+The tool detects a condition, then finds every invariant whose `refuses_when` names it. When no
 invariant names a condition, the tool reports a gap: a rule the authored set still has to write.
 
 Construction's index holds admitted artifacts only. So after a round of checks the tool drops each
@@ -158,6 +158,8 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
     h = d.get("holds")
     if h == "word":
         ok = isinstance(value, str) and bool(WORD.match(value))
+    elif h == "text":
+        ok = isinstance(value, str) and bool(value.strip()) and "\n" not in value
     elif h == "number":
         ok = isinstance(value, int) and not isinstance(value, bool)
     elif h == "yes_no":
@@ -518,8 +520,15 @@ def report(title: str, files: list, refusals: dict, refused_by: dict, gaps: set)
 
 
 def invariants_by_condition(index: dict) -> dict:
-    return {b["declaration"]["refuses_when"]: i for i, b in index.items()
-            if b["envelope"]["kind"] == "platform_invariant" and "refuses_when" in b["declaration"]}
+    """Each condition, with every invariant that names it, sorted and joined by ", ". Several
+    invariants may name one condition, and a refusal under it violates each of them. An invariant
+    with a title shows it beside its identity."""
+    by: dict = {}
+    for i, b in index.items():
+        if b["envelope"]["kind"] == "platform_invariant" and "refuses_when" in b["declaration"]:
+            title = b["declaration"].get("title")
+            by.setdefault(b["declaration"]["refuses_when"], []).append(f"{i} ({title})" if title else i)
+    return {c: ", ".join(sorted(ids)) for c, ids in by.items()}
 
 
 def main(proposal: Path) -> int:

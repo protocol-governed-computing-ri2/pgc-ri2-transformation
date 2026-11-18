@@ -39,6 +39,9 @@ The declaration holds exactly these fields. Construction refuses any other field
 | `checked` | Yes | The construction obligation or later activity that checks the rule, from the list below |
 | `refuses_when` | For a refusal | One word or phrase, joined by underscores, that names what the rule refuses |
 | `discharge` | Yes | How conformance proves the rule, by class. See below |
+| `title` | No | A few words that say what the requirement asks. Reports show it beside the identity |
+| `gap` | For a generated property | Why nothing refuses it yet: `pending` or `not_platform` |
+| `provenance` | For a generated invariant | The constitution whose decision table it came from, and the standard's revision. See below |
 
 **An invariant takes one of two forms.**
 
@@ -106,6 +109,15 @@ The author picks the classes from the requirement's wording, and the reviewer ch
 Observation alone never proves that something cannot happen. A rule that says *never* needs
 structural evidence (`7a` §7.5).
 
+## Generated invariants
+
+**A generated invariant is derived, and nobody edits it.** `tools/derive_assertions.py` writes it
+from one row of a constitution's decision table (`platform::PPKC_PLATFORM_CONSTITUTION_V0`). Its
+`provenance` names that constitution and the standard's revision, so a checker can trace it to its
+source (GO-9). It holds no authority of its own: where it and its requirement differ, the
+requirement governs (EN-4). Its prose points the reader to the requirement, and copies no text from
+the standard.
+
 ## Rules that span fields
 
 Construction checks two rules that span fields. The invariant
@@ -117,8 +129,9 @@ Construction checks two rules that span fields. The invariant
 
 ## References
 
-**`constitution` is the declaration's only reference.** It must resolve exactly, to an admitted
-`platform_constitution`, and that constitution must list this invariant among its invariants.
+**`constitution` and `provenance.derived_from` are the declaration's references.** Each must
+resolve exactly, to an admitted `platform_constitution`. The constitution must list this invariant
+among its invariants.
 Construction refuses the pair if either side is missing (GS-2), under
 `platform::PPIV_BOTH_ENDS_AGREE_V0`. Every other value is a word, not a
 reference.
@@ -126,7 +139,8 @@ reference.
 ## Versions
 
 **A change to the rule makes a new version.** Changing `requirement`, `form`, `checked`,
-`refuses_when` or `discharge` makes a new version with a new identity. Rewording the prose keeps the
+`refuses_when`, `discharge`, `provenance`, `title` or `gap` makes a new version with a new
+identity. Rewording the prose keeps the
 same version (KV-8).
 
 ## Projection
@@ -228,10 +242,23 @@ declaration:
           holds: mapping
           fields:
             rederive: {required: true, holds: word}
+    title:
+      required: false
+      holds: text
+    gap:
+      required: false
+      holds: one_of
+      values: [pending, not_platform]
+    provenance:
+      required: false
+      holds: mapping
+      fields:
+        derived_from: {required: true, holds: reference, to_kind: platform_constitution}
+        standard_revision: {required: true, holds: word}
   closed: true
   trace_fields: []
   versions:
-    new_version_when: [requirement, form, checked, refuses_when, discharge]
+    new_version_when: [requirement, form, checked, refuses_when, discharge, provenance, title, gap]
     same_version_when: [prose]
   projection: none
 ```

@@ -14,6 +14,7 @@ else admits a kind.
 | **Accepted by** | The platform architect |
 | **Restates** | Kind Vocabulary (`2d`) |
 | **Obligations** | KV-1 to KV-10, every requirement of `2d` |
+| **Standard revision** | `06749db` |
 | **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
@@ -32,17 +33,31 @@ standard requires no particular kind. The profile chooses them.
 
 **A new version needs a new meaning.** Rewriting how an artifact is written keeps its version.
 
-## Its invariants
+## How each requirement is enforced
 
-| Invariant | Requirement | Form | Rule |
-|---|---|---|---|
-| `platform::PPIV_VOCABULARY_NAMED_V0` | KV-1 | Refusal | The profile names the one vocabulary in force |
-| `platform::PPIV_VOCABULARY_CONSISTENT_V0` | KV-3, GS-2 | Refusal | The vocabulary and its registry agree |
-| `platform::PPIV_VERSION_FOLLOWS_MEANING_V0` | KV-8 | Refusal | A new version needs a new meaning |
-| `platform::PPIV_VOCABULARY_REVISION_GOVERNED_V0` | KV-6, KV-9 | Property | Kinds change only through a new vocabulary |
-| `platform::PPIV_NO_ALIASES_V0` | KV-7 | Property | A kind has one name |
-| `platform::PPIV_KIND_DECLARED_V0` | MB-8, MB-9, KV-2, KV-4, KV-5 | Refusal | The envelope names one listed kind. Held by the machine-block constitution |
-| `platform::PPIV_GOVERNANCE_ASSERTION_KEPT_V0` | MB-10, KV-10 | Refusal | A kind that must name its governance always does. Held by the machine-block constitution |
+**Construction refuses a violation of nine of the ten requirements.** Each row names where the
+rule runs and the condition the checker reports. `tools/derive_assertions.py` turns each row into
+one invariant, named after its requirement: the row for KV-8 gives `platform::PPIV_KV_8_V0`. Read
+each requirement in part `2d` of the standard, at the revision this constitution names.
+
+| Requirement | Title | Checked | Refused when | Evidence |
+|---|---|---|---|---|
+| KV-1 | The profile names the vocabulary | `construction.composition` | `vocabulary_not_named_by_profile` | observational |
+| KV-2 | The vocabulary is closed | `construction.classification` | `kind_absent_or_unregistered` | observational |
+| KV-3 | Only the vocabulary admits a kind | `construction.composition` | `vocabulary_and_registry_disagree` | observational |
+| KV-4 | One kind name per machine block | `construction.classification` | `kind_absent_or_unregistered` | observational |
+| KV-5 | No kind read from a name or place | `construction.classification` | `kind_absent_or_unregistered` | observational |
+| KV-6 | Vocabulary revisions are governed | `construction.admission` | `proposal_carries_policy_artifact` | observational |
+| KV-7 | Aliases never classify | `construction.classification` | `kind_absent_or_unregistered` | observational |
+| KV-8 | A new version needs a new meaning | `construction.admission` | `version_raised_without_semantic_change` | observational |
+| KV-9 | No kind is required | `construction.throughout` | Nothing. It binds the standard | structural |
+| KV-10 | The vocabulary says which kinds need governance | `construction.classification` | `governance_assertion_missing_where_kind_requires` | observational |
+
+Four rows share the unknown-kind condition. An alias, a kind read from a prefix and a missing
+discriminator all leave the envelope without a registered kind. KV-6 shares the condition that
+refuses a policy artifact among the candidates, because a vocabulary revision arrives only through
+a governed change of policy. KV-9 binds the standard itself, not a platform, so nothing refuses it.
+The tool reports it as a coverage finding.
 
 ## Machine block
 
@@ -61,9 +76,26 @@ declaration:
   obligations: [KV-1, KV-2, KV-3, KV-4, KV-5, KV-6, KV-7, KV-8, KV-9, KV-10]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
-    - platform::PPIV_VOCABULARY_NAMED_V0
-    - platform::PPIV_VOCABULARY_CONSISTENT_V0
-    - platform::PPIV_VERSION_FOLLOWS_MEANING_V0
-    - platform::PPIV_VOCABULARY_REVISION_GOVERNED_V0
-    - platform::PPIV_NO_ALIASES_V0
+    - platform::PPIV_KV_1_V0
+    - platform::PPIV_KV_2_V0
+    - platform::PPIV_KV_3_V0
+    - platform::PPIV_KV_4_V0
+    - platform::PPIV_KV_5_V0
+    - platform::PPIV_KV_6_V0
+    - platform::PPIV_KV_7_V0
+    - platform::PPIV_KV_8_V0
+    - platform::PPIV_KV_9_V0
+    - platform::PPIV_KV_10_V0
+  standard_revision: "06749db"
+  enforcement:
+    - {requirement: KV-1, title: "the profile names the vocabulary", checked: construction.composition, refuses_when: vocabulary_not_named_by_profile, evidence: observational}
+    - {requirement: KV-2, title: "the vocabulary is closed", checked: construction.classification, refuses_when: kind_absent_or_unregistered, evidence: observational}
+    - {requirement: KV-3, title: "only the vocabulary admits a kind", checked: construction.composition, refuses_when: vocabulary_and_registry_disagree, evidence: observational}
+    - {requirement: KV-4, title: "one kind name per machine block", checked: construction.classification, refuses_when: kind_absent_or_unregistered, evidence: observational}
+    - {requirement: KV-5, title: "no kind read from a name or place", checked: construction.classification, refuses_when: kind_absent_or_unregistered, evidence: observational}
+    - {requirement: KV-6, title: "vocabulary revisions are governed", checked: construction.admission, refuses_when: proposal_carries_policy_artifact, evidence: observational}
+    - {requirement: KV-7, title: "aliases never classify", checked: construction.classification, refuses_when: kind_absent_or_unregistered, evidence: observational}
+    - {requirement: KV-8, title: "a new version needs a new meaning", checked: construction.admission, refuses_when: version_raised_without_semantic_change, evidence: observational}
+    - {requirement: KV-9, title: "no kind is required", checked: construction.throughout, evidence: structural, gap: not_platform}
+    - {requirement: KV-10, title: "the vocabulary says which kinds need governance", checked: construction.classification, refuses_when: governance_assertion_missing_where_kind_requires, evidence: observational}
 ```

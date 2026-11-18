@@ -44,7 +44,7 @@ The declaration holds exactly these fields. Construction refuses any other field
 ## Rules that span entries
 
 Construction checks four rules the field definitions alone cannot show. The invariant
-`platform::PPIV_VOCABULARY_CONSISTENT_V0` refuses a vocabulary that breaks any of them:
+`platform::PPIV_KV_3_V0` refuses a vocabulary that breaks any of them:
 
 1. **Each kind appears once** in `vocabulary` and once in `registry`.
 2. **Each code starts with its lane's prefix:** `PP` for platform policy, `PB` for platform

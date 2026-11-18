@@ -87,6 +87,23 @@ Some conditions serve many requirements. `classification_misses_the_evidence_flo
 `kind_absent_or_unregistered` serves 6. One defect then marks every one of them violated. The
 review of the mechanical rows should confirm that each of those requirements really breaks.
 
+## Decisions taken after the dry run
+
+- **One condition per row.** CA-2, CA-3, MB-11 and PJ-3 each keep their main condition. The
+  migration must then check that every condition the checker can report still belongs to some
+  row. A condition with no row would make construction report a gap.
+- **Property rows name their gap:** `pending` when a later activity will refuse a violation, or
+  `not_platform` when the requirement binds the standard. The tool reports each group apart, so
+  the pending rows become slice 2's list of checks to build.
+- **Rows carry an optional title**, such as "a new version needs a new meaning". Reports show it
+  beside the identity, and records keep the identity only. The identity stays short and derived
+  from the requirement. Changing a title makes a new version of the generated invariant, and keeps
+  its name. The standard's v2 work could give every requirement a title, so the tool could take
+  it from there.
+
+The tool now writes requirement identities in capitals (`PPIV_TR_15A_V0`), and reads part `1c`'s
+heading format.
+
 ## Recommended next steps
 
 1. **Decide the two row changes:** `refuses_when` as a list (gotcha 1), and property rows marked
