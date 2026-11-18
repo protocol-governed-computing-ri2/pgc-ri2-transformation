@@ -71,11 +71,14 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 136 drafts, and `lanes/platform-behavior/` holds 1. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 136 in its closure and the 1
+- `lanes/platform-policy/` holds 144 drafts, and `lanes/platform-behavior/` holds 1. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 144 in its closure and the 1
   among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the
-  fourteen constitutions has an invariant: 100 invariants (32 refusals) cover all 191 obligations.
+  fifteen constitutions has an invariant: 107 invariants (34 refusals) cover all 209 obligations.
   Parts I and II of the standard are complete.
+- 12 invariants are checked at execution. Two of them are refusals: UNROUTED_OUTCOME_REFUSED and
+  RESULT_FITS_CONTRACT. The checker stands in for construction only, so these wait for the
+  runtime.
 - Eight category assignments are judgment calls for review: `placement`, `platform_evidence` and
   `change_and_versioning` as operational; `budget` and `authority` as normative;
   `projection_contract` and `intent` as contractual; `domain_event` as definitional.
@@ -133,6 +136,10 @@ Newest entry first. Read it before you start work, and update it before you stop
   - the architectural-invariants constitution, covering AI-1 to AI-17. Sixteen were already
     enforced by invariants of other constitutions, which now cite them. It holds one new invariant,
     EFFECTS_THROUGH_DECLARED_SURFACES (AI-13), and a table of where each AI rule lives;
+  - the execution constitution with seven invariants covering EX-1 to EX-18, with six EX rules
+    cited by five invariants of other constitutions. Two refusals at execution
+    (UNROUTED_OUTCOME_REFUSED, RESULT_FITS_CONTRACT) and five properties (ROUTING_IS_DATA,
+    NO_IMPROVISATION, STORE_WRITTEN_BY_OWNER, EVENTS_TRIGGER_NOTHING, BOUNDARY_NEUTRAL);
   - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
@@ -169,7 +176,7 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the remaining parts the local profile needs: `3a`, `3c`, `3d`, `4d`, `5b`, `6a`, `6b`.
+1. Write the remaining parts the local profile needs: `3c`, `3d`, `4d`, `5b`, `6a`, `6b`.
    Write no new kind contract until a constitution needs it. The federated profile selects four
    projections that have no contract yet: execution plan, boundary table, read surface and closure
    table.

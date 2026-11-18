@@ -43,7 +43,7 @@ one, and its table shows where each of the seventeen lives.
 
 | Invariant | Requirement | Form | Rule |
 |---|---|---|---|
-| `platform::PPIV_EFFECTS_THROUGH_DECLARED_SURFACES_V0` | AI-13 | Property | Effects leave only through declared surfaces |
+| `platform::PPIV_EFFECTS_THROUGH_DECLARED_SURFACES_V0` | AI-13, EX-10 | Property | Effects leave only through declared surfaces |
 
 ## Machine block
 

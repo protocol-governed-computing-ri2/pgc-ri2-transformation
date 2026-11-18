@@ -5,14 +5,14 @@ identity: `platform::PPIV_REFUSAL_ESTABLISHES_GROUNDS_V0`
 **Every refusal record shows what was proposed, which invariant refused it and which requirement
 that invariant enforces, the closure and authority it applied under, and that nothing went ahead.**
 A record without these is not a refusal. The platform never delivers a refusal as a value it then
-acts on.
+acts on. An outcome is never a refusal, whatever it is named.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_ENFORCEMENT_V0` |
-| **Requirement** | EN-8, EN-14 |
+| **Requirement** | EN-8, EN-14, EX-16 |
 | **Form** | Property |
 | **Proven by** | Observation and structure |
 | **Checked** | At every determination |
@@ -49,7 +49,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_ENFORCEMENT_V0
-  requirement: [EN-8, EN-14]
+  requirement: [EN-8, EN-14, EX-16]
   form: property
   checked: construction.throughout
   discharge:
