@@ -200,6 +200,14 @@ Newest entry first. Read it before you start work, and update it before you stop
   `5b` §10, and one of them answers about a named artifact. READ_SURFACE_SUFFICIENT is now a
   refusal that checks this, confirmed by two planted defects. The platform declares no store of its
   own yet: each store comes with the capability that needs it.
+- The answer-to-capability mapping is a dossier-side rule set, `dossiers/CAPABILITY_MAP_V0.md`,
+  shared by every platform checklist. It is a transformation rule, not a lane artifact (`4d` §5), so
+  the platform kind codes stay closed. A store class implies no platform capability, because each
+  domain declares the capabilities that write its stores (Architecture §15). Both checklists' C5
+  and C8 notes now say so. `tools/implied_set.py` applies the map to a checklist and compares the
+  result with a proposal. For the local platform it implies the five read operations and no
+  capability, and the proposal matches. The federated answers imply two more: evidence expiry,
+  because they keep evidence for five days.
 - `tools/check_lanes.py` stands in for construction until the Rust construction exists. It reads
   its rules from the artifacts. For each refusal it names the condition, then the invariant whose
   `refuses_when` holds that condition. A condition with no invariant is reported as a gap. In a
@@ -224,16 +232,17 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the answer-to-capability mapping (C5): which capabilities and stores each checklist answer
-   implies. Then draft each `PBCT` and `PBCS` it names. A capability is admitted once its
-   component's digest exists, so this meets the Rust work.
-2. Draft the remaining local behavior kinds that have answers: scheduling (C2), recovery (C4),
+1. Draft the remaining local behavior kinds that have answers: scheduling (C2), recovery (C4),
    external effects (C6), evidence (C9) and budget (C10). Each needs its contract first.
+2. Start the Rust construction: read a proposal, admit its closure and candidates, and match
+   `tools/check_lanes.py` on the local genesis and every planted defect. The local platform needs
+   no capability, so no component is needed yet.
 3. When the first side effect exists, turn `touched_store_is_declared` into an invariant.
 4. The federated profile selects four projections with no contract yet: execution plan, boundary
    table, read surface and closure table.
-5. Review the fifteen contracts for readability.
-6. The 2026-11-16 next items 2 to 5 still stand.
+5. Review the fifteen contracts and the capability map for readability.
+6. The 2026-11-16 next items 3 to 5 still stand. Item 2 is settled: the mapping is a dossier-side
+   rule set, and gate declarations are still open.
 
 ## SOTU Handoff — 2026-11-16 · the start
 

@@ -527,11 +527,10 @@ any rule beyond the standard.
 
 Nobody chooses the platform's capabilities. Each answer in this checklist implies the capabilities
 that deliver it. For example, keeping evidence for a number of days implies an evidence-expiry
-capability and a clock, and each store class implies its side effect. A mapping from answers to
-capabilities, written in the platform behavior lane, turns the answers into the set of capabilities
-and sets what each one may reach. The machine writes that set into the behavior seed, with a record
-of where each capability came from. After genesis, an inspection query compares the snapshot's
-capabilities with what this checklist implies. Any difference is a finding.
+capability that reads the clock. A domain declares the capabilities that write its own stores, so a
+store class implies no platform capability. The shared map, `dossiers/CAPABILITY_MAP_V0.md`, turns
+the answers into the set of capabilities and read operations. `tools/implied_set.py` compares that
+set with what a proposal lists. Any difference is a finding.
 
 #### C5-3 · Does the platform need a capability that no answer implies?
 
@@ -578,8 +577,8 @@ capabilities with what this checklist implies. Any difference is a finding.
 
 ### C8. Inspection
 
-The machine selects the read operations the same way, from the read surface (A-9), the
-projections (A-5) and the mapping. Nobody chooses them here.
+The map selects the read operations the same way, from the facilities (A-1) and the projections
+(A-5). Nobody chooses them here.
 
 #### C8-2 · Does each read declare its class?
 
