@@ -24,8 +24,10 @@ decision while letting the constrained party set its own constraint.
 
 ## How construction keeps it
 
-The contract requires a field for every deferred item, and each field's value set holds concrete
-choices only, with no value meaning "whatever the system declares".
+The contract requires a field for every deferred item. Most fields hold a closed set of concrete
+choices, with no value meaning "whatever the system declares". Two fields hold free words: the
+domain lists and `genesis_discharge.pending`. For those, review keeps the rule until the contract
+closes them.
 
 ## How conformance proves it
 

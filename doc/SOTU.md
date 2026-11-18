@@ -71,10 +71,11 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 182 drafts, and `lanes/platform-behavior/` holds 1. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 182 in its closure and the 1
+- `lanes/platform-policy/` holds 191 drafts, and `lanes/platform-behavior/` holds 1. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 191 in its closure and the 1
   among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the
-  nineteen constitutions has an invariant: 141 invariants (36 refusals) cover all 279 obligations.
+  twenty-one constitutions has an invariant: 148 invariants (36 refusals) cover all 299 obligations.
+  Every part the local profile needs now has a constitution.
   Parts I and II of the standard are complete.
 - 12 invariants are checked at execution. Two of them are refusals: UNROUTED_OUTCOME_REFUSED and
   RESULT_FITS_CONTRACT. The checker stands in for construction only, so these wait for the
@@ -159,6 +160,12 @@ Newest entry first. Read it before you start work, and update it before you stop
     operation today. `PPKC_PLATFORM_PROFILE_V0` gains the semantic constraint
     `reach_stated_without_interaction_boundary` (IN-15), because its `reach` field allows
     `not_applicable`;
+  - the platform-profile constitution with five invariants covering NP-1 to NP-12, with NP-7 and
+    NP-9 cited by PROFILE_EXTERNAL and AMENDMENT_KEEPS_SEMANTICS. All properties. The profile
+    contract's domain lists and `genesis_discharge.pending` hold free words, so nothing yet stops
+    a value that defers a decision to the system (NP-12);
+  - the environment-profile constitution with two invariants covering EE-1 to EE-8, with EE-1,
+    EE-6 and EE-7 cited by PORTABLE and CLOSURE_FIRST. Both properties;
   - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
@@ -195,7 +202,9 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the remaining parts the local profile needs: `6a`, `6b`.
+1. Decide where a governed environment input is declared. `PPEP` declares
+   `governed_environment_inputs` and `PPAD` sources captured inputs from it, but EE-5 says only the
+   system declares one.
 2. Propose the shape of the `PBCT` and `PBCS` kind contracts for review: closed inputs, outputs and
    outcomes, effect disposition, determinism, declared calls, and a binding by component digest.
    Write no new kind contract until a constitution needs it. The federated profile selects four

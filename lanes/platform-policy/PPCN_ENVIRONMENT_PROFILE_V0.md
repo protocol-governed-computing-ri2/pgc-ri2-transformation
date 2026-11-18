@@ -24,7 +24,8 @@ consequences from the same snapshot, inputs and starting state.
 **An environment constrains execution and governs nothing.** It adds no kind, category, authority or
 determination point, and exempts nothing.
 
-**An undeclared environment fact changes no consequence.** Only the system declares a governed input.
+**An undeclared environment fact changes no consequence.** Only the system declares a governed
+input.
 
 **Where an environment leaves state or closure unknown, the answer is refuse**, whatever the cause.
 
