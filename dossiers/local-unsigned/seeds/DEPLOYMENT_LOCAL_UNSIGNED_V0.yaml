@@ -3,7 +3,7 @@ deployment:
   "identity": "platform::DEPLOYMENT_LOCAL_UNSIGNED_V0"
   "lane": "deployment"
   "generated_from": "platform::CHECKLIST_LOCAL_UNSIGNED_V0"
-  "checklist_sha256": "c62c16f44b4013bb02d4843715cb2a41270577bf5387e69ee61ef69e86967883"
+  "checklist_sha256": "377ce7eadd1119acdb605620e86b73b2b9b60c3b24039dcf12f82d33aea132aa"
   "items":
     "C1-5":
       "question": "Which substrate runs the nodes?"

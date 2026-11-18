@@ -12,7 +12,7 @@ could not be established.**
 | **Constitution** | `platform::PPCN_ENFORCEMENT_V0` |
 | **Requirement** | EN-9, CA-12 |
 | **Form** | Property |
-| **Proven by** | Observation |
+| **Proven by** | Observation and structure |
 | **Checked** | At every determination |
 | **Accepted by** | The platform architect |
 
@@ -32,6 +32,7 @@ closure failure.
 | Case | Input | Expected |
 |---|---|---|
 | **Observation** | A proposal with a defect in a candidate, and another with a defect in the closure | The first records a rule refusal. The second records a closure failure and judges no candidate |
+| **Structural** | Construction's code | A rule refusal and a closure failure write different record types, and no path writes one as the other |
 
 ## Machine block
 
@@ -53,4 +54,6 @@ declaration:
   discharge:
     observational:
       shows: rule_refusal_and_closure_failure_records_differ
+    structural:
+      absent: one_record_type_for_both_causes
 ```

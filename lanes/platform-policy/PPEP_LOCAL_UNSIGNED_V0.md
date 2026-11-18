@@ -44,8 +44,9 @@ platform never moves a run elsewhere. (B-3)
 
 ## What the environment may influence
 
-**No fact about the machine affects a result.** The platform takes no region, tier or other machine
-property as an input. Moving the platform to another machine changes nothing it decides. (B-10)
+**The environment supplies no input.** Only the platform declares one: each capability that reads
+a fact about the machine declares it as a capture (EE-5). Moving the platform to another machine
+changes nothing it decides.
 
 ## What this environment rules out
 
@@ -86,10 +87,9 @@ declaration:
   isolation: []
   failure_model: crash_stop
   distribution: []
-  governed_environment_inputs: []
   excludes: []
   claims: [relocation_changes_no_determination]
   provenance:
     seed: platform::SEED_POLICY_LOCAL_UNSIGNED_V0
-    items: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-10, B-11, B-12]
+    items: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-11, B-12]
 ```

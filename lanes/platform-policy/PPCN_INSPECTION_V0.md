@@ -46,6 +46,7 @@ contains, what governs what, what it determined and what it is.
 | `platform::PPIV_READS_SEALED_PROJECTIONS_V0` | IN-7, IN-14 | Property | Inspection reads the sealed system, never its machinery |
 | `platform::PPIV_READ_DETERMINED_V0` | IN-12, IN-16 | Property | Every read proceeds by a determination |
 | `platform::PPIV_INSPECTION_APART_FROM_INTERACTION_V0` | IN-15 | Property | Inspection is its own boundary |
+| `platform::PPIV_READ_SURFACE_REACH_STATED_V0` | IN-15 | Refusal | A profile says how its read surface is reached |
 | `platform::PPIV_AUTHORITY_FROM_NORMS_ONLY_V0` | GO-6, GO-7, GO-8, CP-11, IN-12 | Refusal | Only normative elements govern. Held by `PPCN_ONTOLOGY_V0` |
 | `platform::PPIV_CLAIMS_GROUNDED_V0` | TR-16, IN-6 | Property | A claim about the system is read, never asserted. Held by `PPCN_GOVERNED_TRANSFORMATION_V0` |
 
@@ -75,4 +76,5 @@ declaration:
     - platform::PPIV_READS_SEALED_PROJECTIONS_V0
     - platform::PPIV_READ_DETERMINED_V0
     - platform::PPIV_INSPECTION_APART_FROM_INTERACTION_V0
+    - platform::PPIV_READ_SURFACE_REACH_STATED_V0
 ```

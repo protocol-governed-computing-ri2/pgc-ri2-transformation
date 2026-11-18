@@ -145,6 +145,7 @@ WORD = re.compile(r"^\S+$")
 class Run:
     def __init__(self, artifacts: dict, candidates: set, kinds: set):
         self.artifacts, self.candidates, self.kinds = artifacts, candidates, kinds
+        self.root: dict = {}  # the declaration being checked, for `listed_in`
 
 
 def fits(value, d: dict, path: str, run: Run, found: list) -> None:
@@ -180,7 +181,7 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
     elif h == "list":
         ok = isinstance(value, list) and len(value) >= d.get("min_items", 0)
         if ok:
-            item = {k: v for k, v in d.items() if k not in ("holds", "of", "min_items", "required")}
+            item = {k: v for k, v in d.items() if k not in ("holds", "of", "min_items", "required", "unique")}
             item["holds"] = d["of"]
             for n, v in enumerate(value):
                 fits(v, item, f"{path}[{n}]", run, found)
@@ -209,6 +210,17 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
         return
     if not ok:
         found.append(("misfit", path, f"{value!r} does not fit {h}"))
+        return
+    if h == "list" and "unique" in d:
+        seen = [v.get(d["unique"]) for v in value if isinstance(v, dict)]
+        for v in sorted({v for v in seen if seen.count(v) > 1}, key=str):
+            found.append(("misfit", path, f"{d['unique']} {v!r} appears more than once"))
+    if h != "list" and "listed_in" in d:
+        target = run.root
+        for part in d["listed_in"].split("."):
+            target = target.get(part) if isinstance(target, dict) else None
+        if value not in (target if isinstance(target, (dict, list)) else ()):
+            found.append(("misfit", path, f"{value!r} is not listed in {d['listed_in']}"))
 
 
 def fits_mapping(value: dict, fields: dict, path: str, run: Run, found: list) -> None:
@@ -308,6 +320,7 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
                                f"{ref} is {tcat}, and only normative elements govern"))
             traced = tuple(f"declaration.{t}" for t in contract["trace_fields"])
             sub: list = []
+            run.root = b["declaration"]
             fits_mapping(b["declaration"], contract["fields"], "declaration", run, sub)
             found += [x for x in sub if not (x[0] == "unresolved" and x[1].startswith(traced))]
         rs += [(condition(k, path), path, detail) for k, path, detail in found]
@@ -531,6 +544,52 @@ def main(proposal: Path) -> int:
             f = next(f for f in policy_files if blocks.get(f) is profile_block)
             result[f].append(("selected_projection_has_no_contract", "declaration.projections",
                               f"no admitted projection contract for {', '.join(missing)}"))
+    # Each projection has one contract, named after it (PJ-3).
+    pj_files = {blocks[f]["envelope"]["identity"]: f for f in policy_files if f in blocks
+                and blocks[f]["envelope"].get("identity") in closure
+                and blocks[f]["envelope"]["kind"] == "projection_contract"}
+    claims = {}
+    for i, f in pj_files.items():
+        claims.setdefault(blocks[f]["declaration"]["projection"], []).append(i)
+    for i, f in pj_files.items():
+        proj = blocks[f]["declaration"]["projection"]
+        name = re.sub(r"_V\d+$", "", i.split("::", 1)[1].split("_", 1)[1])
+        if name != proj.upper():
+            result[f].append(("projection_contract_misnamed_or_shared", "block.envelope.identity",
+                              f"{i} names {name}, but declares projection {proj}"))
+        if len(claims[proj]) > 1:
+            result[f].append(("projection_contract_misnamed_or_shared", "declaration.projection",
+                              f"{proj} has {len(claims[proj])} contracts: {', '.join(sorted(claims[proj]))}"))
+    # A profile with no interaction boundary states how its read surface is reached (IN-15).
+    for f in policy_files:
+        b = blocks.get(f)
+        if b is None or b["envelope"].get("identity") not in closure or b["envelope"]["kind"] != "platform_profile":
+            continue
+        d = b["declaration"]
+        if "interaction_boundary" not in d["facilities"] and d["read_surface"]["reach"] == "not_applicable":
+            result[f].append(("read_surface_reach_unstated", "declaration.read_surface.reach",
+                              "facilities leave out interaction_boundary, and reach is not_applicable"))
+    # Each invariant's evidence fits its form (EN-5).
+    for f in policy_files:
+        b = blocks.get(f)
+        if b is None or b["envelope"].get("identity") not in closure or b["envelope"]["kind"] != "platform_invariant":
+            continue
+        d = b["declaration"]
+        disc, obs = d["discharge"], d["discharge"].get("observational", {})
+        if d["form"] == "refusal":
+            lacks = [k for k in ("admitted", "refused", "mutation", "attribution") if k not in obs]
+            lacks += ["refuses_when"] if "refuses_when" not in d else []
+            if lacks:
+                result[f].append(("invariant_form_and_evidence_disagree", "declaration.discharge",
+                                  f"a refusal lacks {', '.join(lacks)}"))
+        else:
+            wrong = ["names a refuses_when"] if "refuses_when" in d else []
+            wrong += [f"holds the refusal case {k}" for k in obs if k != "shows"]
+            if not any(k in disc for k in ("structural", "comparative", "derivational")):
+                wrong.append("needs structural, comparative or derivational evidence")
+            if wrong:
+                result[f].append(("invariant_form_and_evidence_disagree", "declaration.discharge",
+                                  f"a property {'; '.join(wrong)}"))
     # Authorities: one genesis root, none self-made, no shared decision (CA-2, CA-3); the profile's
     # authority governs no candidate (CA-4).
     auth_files = {blocks[f]["envelope"]["identity"]: f for f in policy_files

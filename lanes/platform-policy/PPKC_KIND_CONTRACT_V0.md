@@ -69,11 +69,19 @@ Each entry under `fields` names one field and says what it may hold. Every defin
 
 Every mapping is closed too. A field nested inside a mapping must appear in that mapping's `fields`.
 
+Two optional entries add a check to a definition:
+
+- **`unique`** goes on a list of mappings and names one of their fields. Construction refuses the
+  list when two items hold the same value in that field.
+- **`listed_in`** names another field of the same declaration, by its path from the declaration's
+  top. Construction refuses a value that field does not hold. When that field is a mapping, the
+  value must be one of its field names. On a list, the check applies to each item.
+
 ## Rules that span artifacts
 
-Construction checks four rules that the field definitions alone cannot show. The field definition of
-`contract_for` checks rule 1, `platform::PPIV_BOTH_ENDS_AGREE_V0` checks rules 2 and 3, and rule 4
-is still waiting for its invariant:
+Construction checks five rules that reach beyond one field. The field definition of `contract_for`
+checks rule 1. `platform::PPIV_BOTH_ENDS_AGREE_V0` checks rules 2 and 3. The `listed_in` entries on
+`references` and `trace_fields` check rule 4. Rule 5 is still waiting for its invariant:
 
 1. **The vocabulary lists the kind.** `contract_for` names a kind in `platform::PPKV_V0`.
 2. **Both ends agree.** The vocabulary's registry names this contract for that kind, and this
@@ -81,7 +89,9 @@ is still waiting for its invariant:
 3. **The governance answers match.** `governance_assertion` equals the vocabulary's answer for the
    kind.
 4. **Reference and trace fields exist.** Each name in `references` and `trace_fields` is a field in
-   `fields`. Each `references` entry holds a `reference`, directly or inside its value.
+   `fields`.
+5. **Reference fields hold references.** Each `references` entry holds a `reference`, directly or
+   inside its value.
 
 A kind without an accepted contract admits nothing. Construction never treats a missing contract as
 permission (`2d` §3).
@@ -148,10 +158,12 @@ declaration:
       required: true
       holds: list
       of: word
+      listed_in: fields
     trace_fields:
       required: true
       holds: list
       of: word
+      listed_in: fields
     semantic_constraints:
       required: false
       holds: list
@@ -169,7 +181,7 @@ declaration:
   references: []
   trace_fields: []
   semantic_constraints:
-    - reference_and_trace_fields_are_defined
+    - reference_fields_hold_references
   versions:
     new_version_when: [any_declaration_field]
     same_version_when: [prose]

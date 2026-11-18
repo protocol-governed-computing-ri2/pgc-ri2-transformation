@@ -40,6 +40,7 @@ changes anything, and where the source leaves a value open, the derivation refus
 | `platform::PPIV_FAITHFUL_V0` | PJ-4, PJ-9, PJ-12 | Property | A projection claims only what its source entails |
 | `platform::PPIV_SOURCE_GOVERNS_V0` | PJ-7, PJ-8 | Property | The source governs, and nobody edits a projection |
 | `platform::PPIV_PROVENANCE_CARRIED_V0` | PJ-10, PJ-11 | Property | A projection names its source and gains no authority |
+| `platform::PPIV_PROJECTION_CONTRACT_NAMED_V0` | PJ-3 | Refusal | One contract per projection, named after it |
 
 ## Machine block
 
@@ -65,4 +66,5 @@ declaration:
     - platform::PPIV_FAITHFUL_V0
     - platform::PPIV_SOURCE_GOVERNS_V0
     - platform::PPIV_PROVENANCE_CARRIED_V0
+    - platform::PPIV_PROJECTION_CONTRACT_NAMED_V0
 ```

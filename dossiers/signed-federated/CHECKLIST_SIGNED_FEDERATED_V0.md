@@ -364,11 +364,14 @@ any rule beyond the standard.
 
 ### B-10 · Which facts about the environment may affect a result?
 
-`any` · seeds `PPEP` · traces `6b` §6
+`any` · seeds `PBCT, PBCS` · traces `6b` §6, EE-5
 
 - [x] none
 - [ ] region
 - [ ] tier
+
+> Only the platform declares such a fact. Each capability that reads one declares it as a capture.
+> A clock or a random value comes from the answers that need one.
 
 ### B-11 · Which systems does the environment rule out?
 

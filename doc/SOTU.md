@@ -71,10 +71,10 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 191 drafts, and `lanes/platform-behavior/` holds 1. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 191 in its closure and the 1
+- `lanes/platform-policy/` holds 194 drafts, and `lanes/platform-behavior/` holds 1. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 194 in its closure and the 1
   among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the
-  twenty-one constitutions has an invariant: 148 invariants (36 refusals) cover all 299 obligations.
+  twenty-one constitutions has an invariant: 151 invariants (39 refusals) cover all 299 obligations.
   Every part the local profile needs now has a constitution.
   Parts I and II of the standard are complete.
 - 12 invariants are checked at execution. Two of them are refusals: UNROUTED_OUTCOME_REFUSED and
@@ -166,6 +166,14 @@ Newest entry first. Read it before you start work, and update it before you stop
     a value that defers a decision to the system (NP-12);
   - the environment-profile constitution with two invariants covering EE-1 to EE-8, with EE-1,
     EE-6 and EE-7 cited by PORTABLE and CLOSURE_FIRST. Both properties;
+- Governed environment inputs follow option A (EE-5). The environment profile declares no inputs.
+  Each non-deterministic capability declares its captures, and `PPAD` names `declared_capture` as
+  the one source of a captured input. Checklist item B-10 now seeds `PBCT` and `PBCS`.
+- The field language gains `unique` and `listed_in`. With `either`, they turn seven semantic
+  constraints into field definitions, which `DECLARATION_FITS` enforces. Three new refusals take
+  three more: INVARIANT_FORM_KEPT, READ_SURFACE_REACH_STATED and PROJECTION_CONTRACT_NAMED. Planted
+  defects confirm each one. INVARIANT_FORM_KEPT found two properties proven only by observation,
+  CAUSE_DISTINGUISHED and AMENDMENT_NEVER_NARROWS. Both now carry structural evidence.
   - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
@@ -202,17 +210,14 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Decide where a governed environment input is declared. `PPEP` declares
-   `governed_environment_inputs` and `PPAD` sources captured inputs from it, but EE-5 says only the
-   system declares one.
-2. Review `doc/CONTRACT_SHAPES.md`: the proposed `PBCT`, `PBCS` and `PBRO` contract shapes. It
-   assumes option A for item 1, and needs the `PBST` contract first. The federated profile selects
-   four projections that have no contract yet: execution plan, boundary table, read surface and
-   closure table.
-3. Turn each remaining `semantic_constraints` name into an invariant, so the checker can name it.
-   Seven kind contracts now carry 12.
-4. Review the eleven contracts for readability.
-5. The 2026-11-16 next items 2 to 5 still stand.
+1. Review `doc/CONTRACT_SHAPES.md`: the proposed `PBCT`, `PBCS` and `PBRO` contract shapes. They
+   need the `PBST` contract first. The federated profile selects four projections that have no
+   contract yet: execution plan, boundary table, read surface and closure table.
+2. Two semantic constraints remain. `reference_fields_hold_references` on the kind contract needs a
+   walk of each referenced field's definition. `environment_profile_allows_every_role` on placement
+   needs the environment profile to declare which roles it allows.
+3. Review the eleven contracts for readability.
+4. The 2026-11-16 next items 2 to 5 still stand.
 
 ## SOTU Handoff — 2026-11-16 · the start
 

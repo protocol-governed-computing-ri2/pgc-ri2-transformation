@@ -43,7 +43,6 @@ that answers each field is in brackets.
 | `isolation` | Yes | The kinds of isolation required. May be empty (B-7) |
 | `failure_model` | Yes | The failures the platform must survive (B-8) |
 | `distribution` | Yes | The distribution rules. May be empty (B-9) |
-| `governed_environment_inputs` | Yes | The facts about the environment that may affect a result. May be empty (B-10) |
 | `excludes` | Yes | The systems the environment rules out. May be empty (B-11) |
 | `claims` | Yes | The conformance claims it makes (B-12) |
 | `provenance` | Yes | The seed and checklist items it came from. A trace field |
@@ -126,11 +125,6 @@ declaration:
       holds: list
       of: one_of
       values: [replication, reachability, bounded_staleness, agreement_on_current_snapshot]
-    governed_environment_inputs:
-      required: true
-      holds: list
-      of: one_of
-      values: [region, tier]
     excludes:
       required: true
       holds: list

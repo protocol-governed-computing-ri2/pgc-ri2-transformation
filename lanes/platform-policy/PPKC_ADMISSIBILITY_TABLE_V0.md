@@ -37,16 +37,26 @@ The declaration holds exactly these fields. Construction refuses any other field
 | `unlisted_source` | Yes | Always `refused` |
 | `provenance` | Yes | The seed and checklist item it came from. A trace field |
 
-The field definitions allow four sources: `policy`, `governed_state`, `requester` and
-`declared_environment_input`. A table cannot name evidence or observational content as a source.
+The field definitions give each role the sources it may draw from:
+
+| Role | May draw from |
+|---|---|
+| `rule` | `policy` |
+| `rule_parameter` | `policy`, `governed_state` |
+| `proposal_content` | `requester` |
+| `captured_input` | `declared_capture` |
+
+A table may narrow these lists and never widen them. It cannot name evidence or observational
+content as a source.
 
 ## Rules that span entries
 
-Construction checks three rules the field definitions alone cannot show:
+The field definitions keep three rules across entries:
 
-1. **Each role appears once,** and all four roles appear.
+1. **Each role appears once,** because `roles` is `unique` by role, and all four appear, because it
+   needs four items.
 2. **The requester supplies no rule and no rule parameter.**
-3. **Only `captured_input` may name `declared_environment_input`.**
+3. **Only `captured_input` may name `declared_capture`.**
 
 ## References
 
@@ -92,10 +102,25 @@ declaration:
       required: true
       holds: list
       min_items: 4
-      of: mapping
-      fields:
-        role: {required: true, holds: one_of, values: [rule, rule_parameter, proposal_content, captured_input]}
-        sources: {required: true, holds: list, min_items: 1, of: one_of, values: [policy, governed_state, requester, declared_environment_input]}
+      unique: role
+      of: either
+      options:
+        - holds: mapping
+          fields:
+            role: {required: true, holds: fixed, value: rule}
+            sources: {required: true, holds: list, min_items: 1, of: one_of, values: [policy]}
+        - holds: mapping
+          fields:
+            role: {required: true, holds: fixed, value: rule_parameter}
+            sources: {required: true, holds: list, min_items: 1, of: one_of, values: [policy, governed_state]}
+        - holds: mapping
+          fields:
+            role: {required: true, holds: fixed, value: proposal_content}
+            sources: {required: true, holds: list, min_items: 1, of: one_of, values: [requester]}
+        - holds: mapping
+          fields:
+            role: {required: true, holds: fixed, value: captured_input}
+            sources: {required: true, holds: list, min_items: 1, of: one_of, values: [declared_capture]}
     fills_no_role:
       required: true
       holds: fixed
@@ -113,10 +138,6 @@ declaration:
   closed: true
   references: []
   trace_fields: [provenance]
-  semantic_constraints:
-    - each_role_once_and_all_present
-    - requester_supplies_no_rule_or_rule_parameter
-    - only_captured_input_names_declared_environment_input
   versions:
     new_version_when: [roles]
     same_version_when: [prose]

@@ -48,7 +48,8 @@ The declaration holds exactly these fields. Construction refuses any other field
 
 ## Rules that span artifacts
 
-Construction checks two rules the field definitions alone cannot show:
+Construction checks two rules that span artifacts. The invariant
+`platform::PPIV_PROJECTION_CONTRACT_NAMED_V0` refuses a contract that breaks either one:
 
 1. **Each projection has at most one contract.**
 2. **The name in the identity matches `projection`.**
@@ -127,9 +128,6 @@ declaration:
   closed: true
   references: []
   trace_fields: [provenance]
-  semantic_constraints:
-    - one_contract_per_projection
-    - identity_name_matches_projection
   versions:
     new_version_when: [any_declaration_field]
     same_version_when: [prose]

@@ -51,6 +51,7 @@ invariant covers them, and conformance proves it by structure, comparison or re-
 | `platform::PPIV_CAUSE_DISTINGUISHED_V0` | EN-9, CA-12 | Property | A rule refusal and a closure failure look different |
 | `platform::PPIV_REFUSAL_TOTAL_V0` | EN-10, EN-11, SM-7 | Property | A refusal is total, final and never a warning |
 | `platform::PPIV_REFUSALS_EVIDENCED_V0` | EN-12, EN-13, EV-3, EV-4, AI-15 | Property | Refusals leave full evidence, and evidence decides nothing |
+| `platform::PPIV_INVARIANT_FORM_KEPT_V0` | EN-5 | Refusal | Each invariant's evidence fits its form |
 
 ## Machine block
 
@@ -78,4 +79,5 @@ declaration:
     - platform::PPIV_CAUSE_DISTINGUISHED_V0
     - platform::PPIV_REFUSAL_TOTAL_V0
     - platform::PPIV_REFUSALS_EVIDENCED_V0
+    - platform::PPIV_INVARIANT_FORM_KEPT_V0
 ```

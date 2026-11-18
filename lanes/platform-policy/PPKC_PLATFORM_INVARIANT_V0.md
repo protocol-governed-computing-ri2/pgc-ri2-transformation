@@ -108,7 +108,8 @@ structural evidence (`7a` §7.5).
 
 ## Rules that span fields
 
-Construction checks two rules the field definitions alone cannot show:
+Construction checks two rules that span fields. The invariant
+`platform::PPIV_INVARIANT_FORM_KEPT_V0` refuses an invariant that breaks either one:
 
 1. **A refusal holds `refuses_when` and the full observational case.**
 2. **A property holds no `refuses_when`, and at least one of structural, comparative or
@@ -230,9 +231,6 @@ declaration:
   closed: true
   references: [constitution]
   trace_fields: []
-  semantic_constraints:
-    - refusal_holds_refuses_when_and_full_observation
-    - property_holds_structural_comparative_or_derivational
   versions:
     new_version_when: [requirement, form, checked, refuses_when, discharge]
     same_version_when: [prose]

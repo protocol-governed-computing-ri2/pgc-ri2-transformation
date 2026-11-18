@@ -41,7 +41,8 @@ The declaration holds exactly these fields. Construction refuses any other field
 
 ## Rules that span entries
 
-Construction checks three rules the field definitions alone cannot show:
+Construction checks three rules across entries. The field definitions keep the first two, with
+`unique` on `fields` and `listed_in` on each field's `in`:
 
 1. **Each field appears once.**
 2. **Each record type a field names is listed in `record_types`.**
@@ -102,6 +103,7 @@ declaration:
       required: true
       holds: list
       min_items: 1
+      unique: field
       of: mapping
       fields:
         field: {required: true, holds: word}
@@ -111,7 +113,7 @@ declaration:
           holds: either
           options:
             - {holds: fixed, value: every_record}
-            - {holds: list, min_items: 1, of: one_of, values: [transformation, construction, acceptance, execution, derivation]}
+            - {holds: list, min_items: 1, of: one_of, values: [transformation, construction, acceptance, execution, derivation], listed_in: record_types}
     unlisted_field:
       required: true
       holds: fixed
@@ -129,9 +131,6 @@ declaration:
   closed: true
   references: []
   trace_fields: [provenance]
-  semantic_constraints:
-    - each_field_once
-    - named_record_types_listed
   versions:
     new_version_when: [record_types, fields]
     same_version_when: [prose]

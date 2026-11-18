@@ -40,7 +40,7 @@ determinism:
     - {holds: fixed, value: deterministic}
     - holds: mapping
       fields:
-        captures: {required: true, holds: list, min_items: 1, of: one_of, values: [clock, random]}
+        captures: {required: true, holds: list, min_items: 1, of: one_of, values: [clock, random, region, tier]}
 calls:       {required: true, holds: list, of: reference, to_kind: platform_capability_transform}
 binding:
   required: true
@@ -101,12 +101,13 @@ provenance: {seed and checklist items}
 4. **`PBST` needs its contract first**, because `PBCS.touches` points at state and storage.
 5. **No capability can be admitted before its component exists**, because `binding` is required.
    Slice 1 drafts the contracts first, then each `PBCT` and `PBCS` once its component is built.
-6. **`PPAD` takes captured inputs from `determinism.captures`.** `PPKC_ENVIRONMENT_PROFILE_V0` and
-   `PPEP_LOCAL_UNSIGNED_V0` drop `governed_environment_inputs`.
+6. **`PPAD` takes captured inputs from `determinism.captures`.** The environment profile declares
+   no inputs, and checklist item B-10 now seeds `PBCT` and `PBCS`.
 
 ## Questions for review
 
-1. Is `clock` and `random` the right closed set for `captures`? Adding a value takes a new contract
-   version.
+1. Is `clock`, `random`, `region` and `tier` the right closed set for `captures`? B-10 allows region
+   and tier, and the answers that need a clock or a random value imply them. Adding a value takes a
+   new contract version.
 2. Should a read operation also name who may call it, or does the profile's `read_surface.openness`
    decide that alone?

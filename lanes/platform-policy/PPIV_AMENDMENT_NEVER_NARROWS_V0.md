@@ -12,7 +12,7 @@ and refuses an amendment that drops anything the earlier declaration held.**
 | **Constitution** | `platform::PPCN_GOVERNED_TRANSFORMATION_V0` |
 | **Requirement** | TR-19 |
 | **Form** | Property |
-| **Proven by** | Observation |
+| **Proven by** | Observation and structure |
 | **Checked** | At every transformation, when its phases are judged |
 | **Accepted by** | The platform architect |
 
@@ -30,6 +30,7 @@ Realization compares the amended declaration with the baseline's, field by field
 | Case | Input | Expected |
 |---|---|---|
 | **Observation** | An amendment that omits one outcome the earlier declaration routed | Realization refuses it and names the outcome |
+| **Structural** | Realization's code | No path writes an amendment before comparing it with the declaration it replaces |
 
 ## Machine block
 
@@ -51,4 +52,6 @@ declaration:
   discharge:
     observational:
       shows: narrowing_amendment_is_refused
+    structural:
+      absent: amendment_written_before_comparison
 ```

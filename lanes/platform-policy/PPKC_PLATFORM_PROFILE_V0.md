@@ -55,9 +55,9 @@ that answers each field is in brackets.
 
 ## Rules that span fields
 
-**A profile without an interaction boundary states how its read surface is reached.** Construction
-refuses a profile whose `facilities` leave out `interaction_boundary` and whose `read_surface.reach`
-is `not_applicable` (IN-15).
+**A profile without an interaction boundary states how its read surface is reached.** The invariant
+`platform::PPIV_READ_SURFACE_REACH_STATED_V0` refuses a profile whose `facilities` leave out
+`interaction_boundary` and whose `read_surface.reach` is `not_applicable` (IN-15).
 
 ## References
 
@@ -203,8 +203,6 @@ declaration:
   closed: true
   references: [derives_from, refers_to]
   trace_fields: [provenance]
-  semantic_constraints:
-    - reach_stated_without_interaction_boundary
   versions:
     new_version_when: [any_declaration_field]
     same_version_when: [prose]

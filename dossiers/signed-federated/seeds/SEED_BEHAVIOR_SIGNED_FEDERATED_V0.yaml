@@ -3,8 +3,21 @@ seed:
   "identity": "platform::SEED_BEHAVIOR_SIGNED_FEDERATED_V0"
   "lane": "platform_behavior"
   "generated_from": "platform::CHECKLIST_SIGNED_FEDERATED_V0"
-  "checklist_sha256": "c095147520b58188eb0015faa264e35e6cf7e327ceeff2737f92350d37cb3d6e"
+  "checklist_sha256": "daa7baed7a778c2087a820c4149c3005e01df10b97398f3d41aa382dfb7c39c9"
   "items":
+    "B-10":
+      "question": "Which facts about the environment may affect a result?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PBCT"
+        - "PBCS"
+      "decided": true
+      "requires": []
+      "answers":
+        "none": true
+        "region": false
+        "tier": false
     "C1-1":
       "question": "Which node roles exist?"
       "type": "any"

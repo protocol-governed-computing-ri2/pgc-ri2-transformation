@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_POLICY_LOCAL_UNSIGNED_V0"
   "lane": "platform_policy"
   "generated_from": "platform::CHECKLIST_LOCAL_UNSIGNED_V0"
-  "checklist_sha256": "c62c16f44b4013bb02d4843715cb2a41270577bf5387e69ee61ef69e86967883"
+  "checklist_sha256": "377ce7eadd1119acdb605620e86b73b2b9b60c3b24039dcf12f82d33aea132aa"
   "items":
     "A-1":
       "question": "Which facilities does the platform use?"
@@ -414,18 +414,6 @@ seed:
         "reachability": false
         "bounded staleness": false
         "agreement on current snapshot": false
-    "B-10":
-      "question": "Which facts about the environment may affect a result?"
-      "type": "any"
-      "class": "semantic"
-      "seeds":
-        - "PPEP"
-      "decided": true
-      "requires": []
-      "answers":
-        "none": true
-        "region": false
-        "tier": false
     "B-11":
       "question": "Which systems does the environment rule out?"
       "type": "open"
