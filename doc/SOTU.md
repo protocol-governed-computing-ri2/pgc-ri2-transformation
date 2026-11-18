@@ -214,6 +214,10 @@ Newest entry first. Read it before you start work, and update it before you stop
   an effect on the outside world always runs under intent, receipt and reconcile. Planted defects
   confirm both. Every local behavior kind with an answer now has an artifact. Interaction binding
   has none, because the local platform has no interaction boundary.
+- `pgc-ri2-construction` holds the first Rust: the `construct` binary. It ports
+  `tools/check_lanes.py` rule for rule, reads the same YAML subset with its own reader, and depends
+  only on `sha2`. `tools/parity.py` plants 30 defects and runs both readers on each, plus the clean
+  genesis. All 31 reports match byte for byte (TR-24).
 - `tools/check_lanes.py` stands in for construction until the Rust construction exists. It reads
   its rules from the artifacts. For each refusal it names the condition, then the invariant whose
   `refuses_when` holds that condition. A condition with no invariant is reported as a gap. In a
@@ -238,9 +242,9 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Start the Rust construction: read a proposal, admit its closure and candidates, and match
-   `tools/check_lanes.py` on the local genesis and every planted defect. The local platform needs
-   no capability, so no component is needed yet.
+1. Grow the Rust construction past the checker: sealing (the Merkle snapshot, with canonical form
+   and identity hashing in `pgc-ri2-foundation`), then acceptance. Retire `tools/check_lanes.py`
+   once construction carries every check and the parity cases move to `pgc-ri2-conformance`.
 2. When the first side effect exists, turn `touched_store_is_declared` into an invariant.
 3. The federated profile selects four projections with no contract yet: execution plan, boundary
    table, read surface and closure table.

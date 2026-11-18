@@ -1,0 +1,106 @@
+"""Show that two readers of the rule set agree (TR-24): the Python checker and the Rust construction.
+
+Usage: python3 -I tools/parity.py <path-to-construct-binary>
+
+For the local genesis and each planted defect below, the tool copies `lanes/` to a scratch folder,
+plants the defect, drafts the proposal, runs both readers, and compares their reports byte for byte.
+It exits 1 when any report differs, or when a planted defect is admitted by both.
+"""
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+PP, PB = "platform-policy/", "platform-behavior/"
+
+# (name, steps). A step is ("replace", file, old, new), ("delete", file),
+# ("copy", source, target, old, new), or ("after_draft", file, old, new).
+CASES = [
+    ("clean genesis", []),
+    ("requester supplies a rule", [("replace", PP + "PPAD_V0.md", "{role: rule, sources: [policy]}", "{role: rule, sources: [policy, requester]}")]),
+    ("role listed twice", [("replace", PP + "PPAD_V0.md", "{role: proposal_content, sources: [requester]}", "{role: rule, sources: [policy]}")]),
+    ("record field listed twice", [("replace", PP + "PPEC_V0.md", "    - {field: consequence, class: determinative, in: every_record}", "    - {field: record_type, class: determinative, in: every_record}")]),
+    ("record type not listed", [("replace", PP + "PPEC_V0.md", "record_types: [transformation, construction, acceptance, execution, derivation]", "record_types: [construction]")]),
+    ("determinative field made observational", [("replace", PP + "PPEC_V0.md", "{field: consequence, class: determinative", "{field: consequence, class: observational")]),
+    ("trace field not defined", [("replace", PP + "PPKC_PLACEMENT_V0.md", "  trace_fields: [provenance]", "  trace_fields: [provenance, origin]")]),
+    ("refusal without mutation", [("replace", PP + "PPIV_RESULT_FITS_CONTRACT_V0.md", "      mutation: pass_results_unchecked\n", "")]),
+    ("property with observation only", [("replace", PP + "PPIV_EVENTS_TRIGGER_NOTHING_V0.md", "    structural:\n      absent: run_started_by_an_event", "    observational:\n      shows: no_run_starts_from_an_event")]),
+    ("property names a condition", [("replace", PP + "PPIV_EVENTS_TRIGGER_NOTHING_V0.md", "  form: property", "  form: property\n  refuses_when: run_started_by_event")]),
+    ("obligation left uncited", [("replace", PP + "PPIV_EVENTS_TRIGGER_NOTHING_V0.md", "  requirement: [EX-11]", "  requirement: [EX-12]")]),
+    ("invariant names another constitution", [("replace", PP + "PPIV_EVENTS_TRIGGER_NOTHING_V0.md", "  constitution: platform::PPCN_EXECUTION_V0", "  constitution: platform::PPCN_RUNTIME_V0")]),
+    ("read surface reach unstated", [("replace", PP + "PPNP_LOCAL_UNSIGNED_V0.md", "reach: local_read_tool_on_same_host", "reach: not_applicable")]),
+    ("projection contract misnamed", [("replace", PP + "PPPJ_KIND_INDEX_V0.md", "projection: kind_index", "projection: identity_index")]),
+    ("vocabulary names a missing contract", [("replace", PP + "PPKV_V0.md", "{kind: placement, contract: platform::PPKC_PLACEMENT_V0}", "{kind: placement, contract: platform::PPKC_NOPE_V0}")]),
+    ("authority constitutes itself", [("replace", PP + "PPAU_PLATFORM_V0.md", "  constituted_by: platform::PPAU_OWNER_V0", "  constituted_by: platform::PPAU_PLATFORM_V0")]),
+    ("superseded identity still named", [("replace", PP + "PPIV_EVENTS_TRIGGER_NOTHING_V0.md", "    accepted_by: [platform_architect]", "    accepted_by: [platform_architect]\n    supersedes: platform::PPIV_BOUNDARY_NEUTRAL_V0")]),
+    ("placement adds a coordinator", [("replace", PB + "PBPL_LOCAL_UNSIGNED_V0.md", "  roles: [worker, evidence_store]", "  roles: [coordinator, worker, evidence_store]")]),
+    ("governance read removed", [("delete", PB + "PBRO_GOVERNANCE_OF_V0.md")]),
+    ("no read about a named artifact", [("replace", PB + "PBRO_ARTIFACT_BY_IDENTITY_V0.md", "    identity: {required: true, holds: identity}", "    kind: {required: true, holds: kind}")]),
+    ("restart rule without attempts", [("replace", PB + "PBRC_LOCAL_UNSIGNED_V0.md", "  attempts: not_recorded", "  attempts: resume")]),
+    ("an effect that does nothing", [("replace", PB + "PBEF_LOCAL_UNSIGNED_V0.md", "  effects: none", "  effects:\n    observing: false")]),
+    ("an ungoverned outside change", [("replace", PB + "PBEF_LOCAL_UNSIGNED_V0.md", "  effects: none", "  effects:\n    observing: true\n    mutating: allowed")]),
+    ("behavior claims genesis", [("replace", PB + "PBST_LOCAL_UNSIGNED_V0.md", "    governed_by: [platform::PPNP_LOCAL_UNSIGNED_V0]", "    governed_by: genesis")]),
+    ("unknown kind", [("replace", PB + "PBST_LOCAL_UNSIGNED_V0.md", "  kind: state_and_storage", "  kind: storage")]),
+    ("unresolved reference", [("replace", PB + "PBRO_ARTIFACTS_BY_KIND_V0.md", "reads: [platform::PPPJ_KIND_INDEX_V0]", "reads: [platform::PPPJ_MISSING_V0]")]),
+    ("read of a behavior artifact", [("replace", PB + "PBRO_ARTIFACTS_BY_KIND_V0.md", "reads: [platform::PPPJ_KIND_INDEX_V0]", "reads: [platform::PBST_LOCAL_UNSIGNED_V0]")]),
+    ("undeclared declaration field", [("replace", PB + "PBBG_LOCAL_UNSIGNED_V0.md", "  budgets: none", "  budgets: none\n  limit: 5")]),
+    ("bytes differ from the proposal", [("after_draft", PB + "PBUP_LOCAL_UNSIGNED_V0.md", "  switch: stop_and_switch", "  switch: each_node_accepts_and_switches")]),
+    ("two files declare one identity", [("copy", PB + "PBUP_LOCAL_UNSIGNED_V0.md", PB + "PBUP_COPY.md", "# PBUP", "# PBUP copy,")]),
+    ("policy artifact among candidates", [("copy", PP + "PPPJ_KIND_INDEX_V0.md", PB + "PPPJ_EXTRA_V0.md", "PPPJ_KIND_INDEX_V0", "PPPJ_EXTRA_V0")]),
+]
+
+
+def edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text()
+    if text.count(old) < 1:
+        raise SystemExit(f"anchor not found in {path.name}: {old!r}")
+    path.write_text(text.replace(old, new) if old.startswith("PPPJ_") else text.replace(old, new, 1))
+
+
+def main(binary: str) -> int:
+    failed = 0
+    for name, steps in CASES:
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            shutil.copytree(REPO / "lanes", t / "lanes")
+            (t / "proposals").mkdir()
+            for s in steps:
+                if s[0] == "replace":
+                    edit(t / "lanes" / s[1], s[2], s[3])
+                elif s[0] == "delete":
+                    (t / "lanes" / s[1]).unlink()
+                elif s[0] == "copy":
+                    shutil.copy(t / "lanes" / s[1], t / "lanes" / s[2])
+                    edit(t / "lanes" / s[2], s[3], s[4])
+            prop = "proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml"
+            subprocess.run([sys.executable, "-I", str(REPO / "tools/draft_proposal.py"), "lanes", "GENESIS_LOCAL_UNSIGNED_V0",
+                            "platform::PPNP_LOCAL_UNSIGNED_V0", "platform_architect", prop], cwd=t, capture_output=True, check=True)
+            for s in steps:
+                if s[0] == "after_draft":
+                    edit(t / "lanes" / s[1], s[2], s[3])
+            py = subprocess.run([sys.executable, "-I", str(REPO / "tools/check_lanes.py"), prop], cwd=t, capture_output=True, text=True)
+            rs = subprocess.run([binary, prop], cwd=t, capture_output=True, text=True)
+            same = py.stdout == rs.stdout and py.returncode == rs.returncode
+            caught = py.returncode == 1 or not steps
+            verdict = "same" if same else "DIFFERENT"
+            print(f"{verdict:9} {'refused ' if py.returncode else 'admitted'} {name}")
+            if not same:
+                failed += 1
+                (Path(tempfile.gettempdir()) / "parity_py.txt").write_text(py.stdout + py.stderr)
+                (Path(tempfile.gettempdir()) / "parity_rs.txt").write_text(rs.stdout + rs.stderr)
+            if not caught:
+                failed += 1
+                print("          a planted defect was admitted")
+    print(f"\n{len(CASES)} cases, {failed} failed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print(__doc__)
+        sys.exit(2)
+    sys.exit(main(sys.argv[1]))
