@@ -104,12 +104,52 @@ review of the mechanical rows should confirm that each of those requirements rea
 The tool now writes requirement identities in capitals (`PPIV_TR_15A_V0`), and reads part `1c`'s
 heading format.
 
+## The set of constitutions follows from one test
+
+**No two constitutions overlap, and every requirement belongs to exactly one place.** That is the
+whole criterion. The count of constitutions follows from it, and nobody chooses it.
+
+Each constitution restates one document of the standard, and its obligations are exactly that
+document's requirements. The profile names every document no constitution restates, with a reason,
+under `standard_coverage`. `tools/census.py` checks both against the standard's own document map
+(`0z` §2):
+
+| Place | Requirements |
+|---|---|
+| Restated by the 21 constitutions | 299 |
+| `1a`, left out as `specification_subject` | 8 |
+| `5a`, left out as `facility_not_selected` | 15 |
+| `6c`, left out as `domain_side` | 11 |
+| `7a` and `7b`, left out as `conformance_subject` | 31 |
+| **Total, in 26 documents** | **364** |
+
+The census refuses a document restated twice, a document neither restated nor left out, and a
+constitution whose obligations differ from its document. It also checks each document's
+requirements against the range the map gives, which would have caught the missed part `1c`.
+
+The partition of requirements among constitutions comes from the standard. The partition of
+requirements among the 152 hand-written invariants came from the order of authoring, and the
+rollout retires it.
+
+## Every condition keeps a row
+
+Under one condition per row, CA-2, CA-3, MB-11 and PJ-3 each keep one condition. Two of the four
+choices are forced, because otherwise a condition would lose its only row:
+
+- **CA-3 keeps `two_authorities_claim_one_decision`.** CA-2 then keeps `authority_not_constituted`,
+  and `authority_lacks_jurisdiction_over_subject` stays with CA-11.
+- **PJ-3 keeps `projection_contract_misnamed_or_shared`.** `selected_projection_has_no_contract`
+  stays with PJ-1.
+- **MB-11 may keep any of its three.** Each has another home: MB-4, AI-5 and MB-5.
+
+The migration applies one rule: a row keeps the condition that would otherwise lose its only row.
+
 ## Recommended next steps
 
-1. **Decide the two row changes:** `refuses_when` as a list (gotcha 1), and property rows marked
-   as pending or as not a platform rule.
-2. **Fix the tool:** capital letters in identities (gotcha 2), and the heading format (gotcha 3),
-   until the standard settles on one format.
+1. **Done: the row changes and the tool fixes.** One condition per row, typed gaps, titles,
+   capital letters, the heading format, and the census.
+2. **Run the migration script.** It drafts all 21 tables, keeps every condition on a row, and
+   proposes a gap and a title for each property row.
 3. **Review the 221 property rows**, constitution by constitution. This is the real work of the
    rollout. Start with the constitutions that refuse most at construction: identity, machine
    block and inspection.

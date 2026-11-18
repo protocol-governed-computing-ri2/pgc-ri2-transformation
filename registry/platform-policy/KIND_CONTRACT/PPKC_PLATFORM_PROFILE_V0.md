@@ -51,7 +51,25 @@ that answers each field is in brackets.
 | `claims` | Yes | The conformance claims the profile makes (A-16) |
 | `genesis_discharge` | Yes | What proves the genesis claim, and what is still pending (A-15) |
 | `refers_to` | Yes | The other platform policy artifacts that complete the profile |
+| `standard_coverage` | Yes | The standard's revision, and each document of the standard that no constitution restates, with the reason. See below |
 | `provenance` | Yes | The seed and checklist items the profile came from. A trace field |
+
+## Standard coverage
+
+**Every requirement of the standard belongs to exactly one place.** Either one constitution restates
+its document, or the profile names the document under `standard_coverage.not_restated` with one
+reason:
+
+| Reason | Means |
+|---|---|
+| `specification_subject` | The document's requirements bind the standard's own documents |
+| `conformance_subject` | They bind conformance claims and their demonstrations |
+| `facility_not_selected` | They govern a facility this profile does not select |
+| `domain_side` | They bind domain profiles, which the domain lanes restate |
+
+`tools/census.py` checks the rule against the standard's document map at `revision`. Two
+constitutions never share a document, and a document is never both restated and left out. So the
+set of constitutions follows from the standard and the profile, and nobody chooses its size.
 
 ## Rules that span fields
 
@@ -194,6 +212,19 @@ declaration:
         record_field_classification: {required: true, holds: reference, to_kind: record_field_classification}
         admissibility_table: {required: true, holds: reference, to_kind: admissibility_table}
         constitutions: {required: true, holds: fixed, value: derived_from_facilities}
+    standard_coverage:
+      required: true
+      holds: mapping
+      fields:
+        revision: {required: true, holds: word}
+        not_restated:
+          required: true
+          holds: list
+          unique: part
+          of: mapping
+          fields:
+            part: {required: true, holds: word}
+            reason: {required: true, holds: one_of, values: [specification_subject, conformance_subject, facility_not_selected, domain_side]}
     provenance:
       required: true
       holds: mapping

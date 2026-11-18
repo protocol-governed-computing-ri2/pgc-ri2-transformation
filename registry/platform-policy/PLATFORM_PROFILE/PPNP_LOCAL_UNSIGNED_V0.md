@@ -97,6 +97,15 @@ same way.
 | Where values may come from | `platform::PPAD_V0` |
 | Constitutions and invariants | The facilities above select them: one constitution for each part of the standard the platform needs, and one invariant for each rule it enforces |
 
+## What the platform's policy restates
+
+**The platform's constitutions restate 21 of the standard's 26 documents with requirements.** The
+profile leaves out five, each for a recorded reason. The conceptual model (`1a`) binds the
+standard's own documents. The semantic model (`1b`) stays, because most of its requirements bind
+determinations. The interaction boundary (`5a`) governs a facility this platform does not select.
+Domain profiles (`6c`) belong to the domain lanes. The conformance documents (`7a` and `7b`) bind
+conformance claims. `tools/census.py` checks that every requirement belongs to exactly one place.
+
 ## Machine block
 
 ```yaml
@@ -149,6 +158,14 @@ declaration:
     record_field_classification: platform::PPEC_V0
     admissibility_table: platform::PPAD_V0
     constitutions: derived_from_facilities
+  standard_coverage:
+    revision: "06749db"
+    not_restated:
+      - {part: 1a, reason: specification_subject}
+      - {part: 5a, reason: facility_not_selected}
+      - {part: 6c, reason: domain_side}
+      - {part: 7a, reason: conformance_subject}
+      - {part: 7b, reason: conformance_subject}
   provenance:
     seed: platform::SEED_POLICY_LOCAL_UNSIGNED_V0
     items: [A-1, A-3, A-4, A-5, A-6, A-7, A-8, A-9, A-10, A-11, A-12, A-13, A-14, A-15, A-16, A-17, A-18, A-21]
