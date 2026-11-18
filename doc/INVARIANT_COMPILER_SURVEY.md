@@ -15,10 +15,12 @@ had.
 
 ### 1. The requirements are uniform and short
 
-Every part of the standard ends in a section named "Normative invariants". Each entry has one
-format: `- **EX-11.** An event MUST NOT trigger execution (§8).` A tool can read all 347 of them.
-The median entry is 17 words long. 342 entries cite their own section, so a reader can always reach
-the context.
+Every part of the standard but one ends in a section named "Normative invariants". Each entry
+there has one format: `- **EX-11.** An event MUST NOT trigger execution (§8).` A tool can read all
+347 of them. The median entry is 17 words long. 342 entries cite their own section, so a reader can
+always reach the context. Part `1c` states its 17 architectural invariants as headings instead,
+such as `### AI-1 — Behavior originates in declaration`. The standard holds 364 requirements in
+all.
 
 ### 2. The standard separates the rule from its check
 
@@ -72,6 +74,27 @@ refuses.
 
 Parts 1a and 1b judge the standard's own documents. Parts 7a and 7b judge conformance claims. Their
 54 requirements may need no platform assertion at all.
+
+### 7. The standard has parked this exact question
+
+The standard's working copy parks an open question: "Provenance of a generated declaration"
+(`doc/parked_rulings.md`). The ontology gives each element exactly one provenance (GO-2), but it
+does not say which one a generated declaration has when a person authored its source.
+
+- **If the generated declaration counts as authored,** its provenance hides the generator.
+- **If it counts as derived,** nobody may edit it, and it holds no authority (GO-9). That fits
+  contracts and workflows. It does not fit a generated constitution or obligation.
+
+The candidate answer admits exactly one authored layer. Every layer generated from it is derived,
+carries provenance to its source, and is never edited. The standard parks the ruling until a
+generator produces a governing element, and asks for validation against the reference
+realization's transformation output first.
+
+An invariant compiler stays clear of the hard case. It generates assertions, which the standard
+already makes derived and without authority. The constitution and its decisions form the one
+authored layer, and the generated invariants are derived, exactly as the candidate answer says.
+So a working compiler is also the validation the parked ruling asks for. Its result can go back
+to the standard as evidence for a ruling in `2b` §6.
 
 ## What follows
 

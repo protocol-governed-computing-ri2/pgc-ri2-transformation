@@ -1,0 +1,102 @@
+# Invariant compiler — dry run over all 21 constitutions
+
+## In one paragraph
+
+A script drafted the decision tables for all 21 constitutions from today's 152 invariants, and
+changed nothing in the registry. The approach holds up. Five gotchas need a decision before the
+rollout, and one finding matters more than all of them: today, construction can refuse a violation
+of only 78 of the 299 requirements the constitutions restate. The other 221 refuse nowhere yet.
+The compiler did not cause that gap. It makes the gap visible.
+
+## How the draft works
+
+For each requirement of each constitution's part, the script looks at the invariants that cite it:
+
+- **A refusal invariant cites it:** the row takes that invariant's condition and check point. No
+  judgment needed.
+- **Only property invariants cite it:** the row has no condition. A person must decide whether some
+  check can refuse a violation, or whether the row stays a coverage finding.
+
+## What the draft found
+
+| Rows | Count | What a person does |
+|---|---|---|
+| Mechanical: one condition refuses it | 74 | Nothing. The draft is final |
+| Refused under several conditions | 4 | Nothing, once a row can hold several conditions (gotcha 1) |
+| Property: nothing refuses it | 221 | Decides each one (the main finding) |
+| **Total** | **299** | |
+
+Every requirement already has at least one invariant, and every constitution's obligations match
+its part exactly.
+
+## The main finding: most requirements refuse nowhere yet
+
+221 of 299 rows are properties. Most of them name rules that execution, the runtime or
+transformation would refuse, and slice 1 runs none of those. Some bind the standard itself, like
+KV-9. Today each one counts as covered because a property invariant cites it. Under EN-1 it is a
+gap.
+
+The compiler reports these honestly. To keep the report useful, a property row should say which
+of two cases it is:
+
+- **Pending:** a later activity will refuse it, once that activity exists. Example: an execution
+  rule waits for the runtime.
+- **Not a platform rule:** it binds the standard's authors, so no platform can refuse it.
+
+Per constitution, the share of property rows ranges from 1 of 10 (the kind vocabulary, after the
+pilot) to 27 of 28 (governed transformation, which waits for slice 2).
+
+## The five gotchas
+
+### 1. Four requirements are refused under several conditions
+
+CA-2, CA-3, MB-11 and PJ-3 each have two or three conditions. For example, MB-11 covers a missing
+envelope field, an undefined declaration field and a misfitting value. A row holds one condition
+today. **Fix:** let `refuses_when` hold a list.
+
+### 2. Six requirement identities carry a lower-case letter
+
+TR-3a, TR-5a, TR-15a, SM-5a, SM-7a and SM-7b would make names like `PPIV_TR_3a_V0`, which the
+identity rules refuse. **Fix:** write the letter in capitals: `PPIV_TR_3A_V0`.
+
+### 3. Part 1c uses a different format
+
+Part `1c` states its 17 requirements as headings, `### AI-1 — Behavior originates in declaration`,
+not as list entries. **Fix:** teach the tool the second format, or ask the standard to use one
+format everywhere. The second fix is cleaner and belongs in the v2 work.
+
+### 4. Many decisions move to another constitution
+
+41 invariants cite requirements from several parts. 66 requirements are covered only by an
+invariant that belongs to another constitution. For example, all of RT-2 to RT-5 are covered by
+snapshot invariants. In the new layout, each requirement's row lives in the constitution that
+restates its part. So the runtime constitution will hold rows that point at snapshot conditions.
+That is correct, but each such constitution's prose must say so.
+
+### 5. Hand-written names appear in many places
+
+The descriptive names appear in about 400 places: 352 in the constitutions' invariant tables, 23
+in invariants, 14 in kind contracts and 20 in the test tools. The constitution tables go away with
+the rollout. The kind contracts and tests need rewording. A refusal then names requirements, such
+as `PPIV_MB_11_V0`, instead of `PPIV_DECLARATION_FITS_V0`. That is precise, but a reader needs the
+reading view to know what MB-11 says.
+
+## One risk to watch
+
+Some conditions serve many requirements. `classification_misses_the_evidence_floor` serves 7, and
+`kind_absent_or_unregistered` serves 6. One defect then marks every one of them violated. The
+review of the mechanical rows should confirm that each of those requirements really breaks.
+
+## Recommended next steps
+
+1. **Decide the two row changes:** `refuses_when` as a list (gotcha 1), and property rows marked
+   as pending or as not a platform rule.
+2. **Fix the tool:** capital letters in identities (gotcha 2), and the heading format (gotcha 3),
+   until the standard settles on one format.
+3. **Review the 221 property rows**, constitution by constitution. This is the real work of the
+   rollout. Start with the constitutions that refuse most at construction: identity, machine
+   block and inspection.
+4. **Roll out.** Generate, retire the hand-written invariants, and reword the kind contracts and
+   tests (gotcha 5).
+5. **Report the coverage to the standard.** The pending rows tell slice 2 which checks to build
+   first. The rows that bind the standard go back to the v2 work.
