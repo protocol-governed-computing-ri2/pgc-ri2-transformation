@@ -3,14 +3,14 @@
 identity: `platform::PPIV_DETERMINATION_BEFORE_CHANGE_V0`
 
 **A determination completes before the change it governs, and is made under a closure established
-for the state that change applies to.**
+for the state that change applies to.** No effect is applied first and checked afterwards.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_SEMANTIC_MODEL_V0` |
-| **Requirement** | SM-2, SM-7b |
+| **Requirement** | SM-2, SM-7b, AI-4 |
 | **Form** | Property |
 | **Proven by** | Structure |
 | **Checked** | At every determination |
@@ -46,7 +46,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_SEMANTIC_MODEL_V0
-  requirement: [SM-2, SM-7b]
+  requirement: [SM-2, SM-7b, AI-4]
   form: property
   checked: construction.throughout
   discharge:

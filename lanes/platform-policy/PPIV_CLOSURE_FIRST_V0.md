@@ -4,14 +4,14 @@ identity: `platform::PPIV_CLOSURE_FIRST_V0`
 
 **Construction establishes the whole closure, and can list every element in it, before it judges any
 candidate. No element applies unless the closure holds it.** Where the closure cannot be
-established, the determination is refuse.
+established, the determination is refuse. Not knowing what governs never counts as permission.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_CLOSURE_AUTHORITY_V0` |
-| **Requirement** | CA-10, CA-11, SM-4 |
+| **Requirement** | CA-10, CA-11, SM-4, AI-6 |
 | **Form** | Property |
 | **Proven by** | Observation and structure |
 | **Checked** | Throughout construction |
@@ -47,7 +47,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_CLOSURE_AUTHORITY_V0
-  requirement: [CA-10, CA-11, SM-4]
+  requirement: [CA-10, CA-11, SM-4, AI-6]
   form: property
   checked: construction.throughout
   discharge:

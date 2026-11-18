@@ -11,7 +11,7 @@ inputs.
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_EVIDENCE_V0` |
-| **Requirement** | EV-16, SM-12 |
+| **Requirement** | EV-16, SM-12, AI-16 |
 | **Form** | Property |
 | **Proven by** | Structure and re-derivation |
 | **Checked** | At every determination |
@@ -48,7 +48,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_EVIDENCE_V0
-  requirement: [EV-16, SM-12]
+  requirement: [EV-16, SM-12, AI-16]
   form: property
   checked: construction.throughout
   discharge:

@@ -10,7 +10,7 @@ whether an authorized thing may happen now.** Neither stands in for the other.
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_GOVERNANCE_V0` |
-| **Requirement** | GS-4 |
+| **Requirement** | GS-4, AI-3 |
 | **Form** | Property |
 | **Proven by** | Structure |
 | **Checked** | Throughout construction |
@@ -45,7 +45,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_GOVERNANCE_V0
-  requirement: [GS-4]
+  requirement: [GS-4, AI-3]
   form: property
   checked: construction.throughout
   discharge:

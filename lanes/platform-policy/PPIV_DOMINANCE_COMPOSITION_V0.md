@@ -11,7 +11,7 @@ every constraint at once.
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_GOVERNANCE_V0` |
-| **Requirement** | GS-8, SM-5, SM-5a |
+| **Requirement** | GS-8, SM-5, SM-5a, AI-7 |
 | **Form** | Property |
 | **Proven by** | Structure and comparison |
 | **Checked** | Throughout construction |
@@ -47,7 +47,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_GOVERNANCE_V0
-  requirement: [GS-8, SM-5, SM-5a]
+  requirement: [GS-8, SM-5, SM-5a, AI-7]
   form: property
   checked: construction.throughout
   discharge:

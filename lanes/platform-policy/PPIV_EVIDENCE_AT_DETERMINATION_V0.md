@@ -10,7 +10,7 @@ consequence and its record are one value.
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_EVIDENCE_V0` |
-| **Requirement** | EV-2 |
+| **Requirement** | EV-2, AI-14 |
 | **Form** | Property |
 | **Proven by** | Structure |
 | **Checked** | At every determination |
@@ -45,7 +45,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_EVIDENCE_V0
-  requirement: [EV-2]
+  requirement: [EV-2, AI-14]
   form: property
   checked: construction.throughout
   discharge:

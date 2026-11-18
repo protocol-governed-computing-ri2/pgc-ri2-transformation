@@ -11,7 +11,7 @@ too.**
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_SEMANTIC_MODEL_V0` |
-| **Requirement** | SM-1, SM-9 |
+| **Requirement** | SM-1, SM-9, AI-17 |
 | **Form** | Property |
 | **Proven by** | Structure |
 | **Checked** | At every determination |
@@ -47,7 +47,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_SEMANTIC_MODEL_V0
-  requirement: [SM-1, SM-9]
+  requirement: [SM-1, SM-9, AI-17]
   form: property
   checked: construction.throughout
   discharge:

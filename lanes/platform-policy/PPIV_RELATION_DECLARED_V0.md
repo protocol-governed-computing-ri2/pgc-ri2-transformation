@@ -11,7 +11,7 @@ nearness establish nothing.
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_GOVERNANCE_V0` |
-| **Requirement** | GS-1 |
+| **Requirement** | GS-1, AI-2 |
 | **Form** | Property |
 | **Proven by** | Structure and comparison |
 | **Checked** | Throughout construction |
@@ -47,7 +47,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_GOVERNANCE_V0
-  requirement: [GS-1]
+  requirement: [GS-1, AI-2]
   form: property
   checked: construction.throughout
   discharge:

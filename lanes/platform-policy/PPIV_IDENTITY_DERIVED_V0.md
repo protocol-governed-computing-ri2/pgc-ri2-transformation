@@ -11,7 +11,7 @@ The snapshot identity is a composite, so it changes whenever any part changes.
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_SNAPSHOT_V0` |
-| **Requirement** | SN-2, SN-3, ID-15 |
+| **Requirement** | SN-2, SN-3, ID-15, AI-9 |
 | **Form** | Property |
 | **Proven by** | Structure and re-derivation |
 | **Checked** | At sealing |
@@ -47,7 +47,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_SNAPSHOT_V0
-  requirement: [SN-2, SN-3, ID-15]
+  requirement: [SN-2, SN-3, ID-15, AI-9]
   form: property
   checked: sealing
   discharge:

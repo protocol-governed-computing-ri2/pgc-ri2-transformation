@@ -33,12 +33,12 @@ admit.
 | Invariant | Requirement | Form | Rule |
 |---|---|---|---|
 | `platform::PPIV_BOTH_ENDS_AGREE_V0` | GS-2 | Refusal | Both ends of a governing relation agree |
-| `platform::PPIV_RELATION_DECLARED_V0` | GS-1 | Property | A governing relation exists only by declaration |
+| `platform::PPIV_RELATION_DECLARED_V0` | GS-1, AI-2 | Property | A governing relation exists only by declaration |
 | `platform::PPIV_POSITIVE_AUTHORIZATION_V0` | GS-3 | Property | Nothing exists that was not authorized |
-| `platform::PPIV_AUTHORIZATION_NOT_PROHIBITION_V0` | GS-4 | Property | Authorization decides existence, prohibition decides occurrence |
+| `platform::PPIV_AUTHORIZATION_NOT_PROHIBITION_V0` | GS-4, AI-3 | Property | Authorization decides existence, prohibition decides occurrence |
 | `platform::PPIV_GOVERNANCE_IS_ARTIFACT_V0` | GS-5, GS-6, GS-7 | Property | Every governing element is an ordinary, governed artifact |
-| `platform::PPIV_DOMINANCE_COMPOSITION_V0` | GS-8, SM-5, SM-5a | Property | Rules compose by dominance, in any order |
-| `platform::PPIV_CONCEPTS_SEPARATE_V0` | CA-1, CA-6, GS-9 | Property | Authority, ownership, scope and concern stay apart. Held by the closure-and-authority constitution |
+| `platform::PPIV_DOMINANCE_COMPOSITION_V0` | GS-8, SM-5, SM-5a, AI-7 | Property | Rules compose by dominance, in any order |
+| `platform::PPIV_CONCEPTS_SEPARATE_V0` | CA-1, CA-6, GS-9, GO-10 | Property | Authority, ownership, scope and concern stay apart. Held by the closure-and-authority constitution |
 
 ## Machine block
 

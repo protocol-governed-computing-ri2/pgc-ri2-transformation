@@ -40,18 +40,18 @@ one lives.
 
 | Invariant | Requirement | Form | Rule |
 |---|---|---|---|
-| `platform::PPIV_EVERY_CHANGE_GOVERNED_V0` | SM-1, SM-9 | Property | Every change is a governed transition |
-| `platform::PPIV_DETERMINATION_BEFORE_CHANGE_V0` | SM-2, SM-7b | Property | The decision comes before the change |
+| `platform::PPIV_EVERY_CHANGE_GOVERNED_V0` | SM-1, SM-9, AI-17 | Property | Every change is a governed transition |
+| `platform::PPIV_DETERMINATION_BEFORE_CHANGE_V0` | SM-2, SM-7b, AI-4 | Property | The decision comes before the change |
 | `platform::PPIV_EVALUATION_PURE_V0` | SM-6 | Property | Evaluating a rule changes nothing |
 | `platform::PPIV_NO_PARTIAL_REST_V0` | SM-7a | Property | An admitted change never rests half applied |
 | `platform::PPIV_GENESIS_TWO_CONDITIONS_V0` | SM-11 | Property | Genesis meets its own rules and its profile |
 | `platform::PPIV_EVALUATED_WHEREVER_SUPPLIED_V0` | EN-6, EN-7, SM-3 | Property | Every supplied rule runs, before its effect. Held by the enforcement constitution |
-| `platform::PPIV_CLOSURE_FIRST_V0` | CA-10, CA-11, SM-4 | Property | A closure is complete before anything is judged. Held by the closure-and-authority constitution |
-| `platform::PPIV_DOMINANCE_COMPOSITION_V0` | GS-8, SM-5, SM-5a | Property | Rules compose by dominance, in any order. Held by the governance constitution |
+| `platform::PPIV_CLOSURE_FIRST_V0` | CA-10, CA-11, SM-4, AI-6 | Property | A closure is complete before anything is judged. Held by the closure-and-authority constitution |
+| `platform::PPIV_DOMINANCE_COMPOSITION_V0` | GS-8, SM-5, SM-5a, AI-7 | Property | Rules compose by dominance, in any order. Held by the governance constitution |
 | `platform::PPIV_REFUSAL_TOTAL_V0` | EN-10, EN-11, SM-7 | Property | A refusal is total, final and never a warning. Held by the enforcement constitution |
 | `platform::PPIV_EVIDENCE_FIELDS_CLASSIFIED_V0` | EV-1, EV-5, EV-17, EV-18, EV-19, SM-8 | Refusal | The record classification meets the evidence floor. Held by the evidence constitution |
 | `platform::PPIV_CONTENT_CLASSIFIED_V0` | EV-6, EV-7, SM-10 | Property | Only determinative content must repeat, and only it decides. Held by the evidence constitution |
-| `platform::PPIV_INDEPENDENTLY_CHECKABLE_V0` | EV-16, SM-12 | Property | A stranger can check every record. Held by the evidence constitution |
+| `platform::PPIV_INDEPENDENTLY_CHECKABLE_V0` | EV-16, SM-12, AI-16 | Property | A stranger can check every record. Held by the evidence constitution |
 
 ## Machine block
 
