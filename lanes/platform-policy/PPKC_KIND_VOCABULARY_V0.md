@@ -42,7 +42,8 @@ The declaration holds exactly these fields. Construction refuses any other field
 
 ## Rules that span entries
 
-Construction checks four rules the field definitions alone cannot show:
+Construction checks four rules the field definitions alone cannot show. The invariant
+`platform::PPIV_VOCABULARY_CONSISTENT_V0` refuses a vocabulary that breaks any of them:
 
 1. **Each kind appears once** in `vocabulary` and once in `registry`.
 2. **Each code starts with its lane's prefix:** `PP` for platform policy, `PB` for platform
@@ -135,11 +136,6 @@ declaration:
   closed: true
   references: [registry]
   trace_fields: [provenance]
-  semantic_constraints:
-    - each_kind_once_in_vocabulary_and_registry
-    - code_starts_with_lane_prefix
-    - registered_contract_names_this_kind
-    - names_and_codes_unique
   versions:
     new_version_when: [vocabulary, registry]
     same_version_when: [prose]

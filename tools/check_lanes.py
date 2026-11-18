@@ -8,10 +8,10 @@ A proposal has two parts. The closure is the policy that judges: the claimed pro
 policy artifact. The candidates are the behavior being judged. Policy judges behavior, so the tool
 establishes the closure first. If any part of the closure is refused, the tool refuses the whole
 proposal and judges no candidate (SM-4). A candidate of a policy kind is refused: a proposal never
-carries the policy that judges it (SN-7). The rules live in the
-artifacts, not here:
-  - `PPCN_MACHINE_BLOCK_V0` defines the machine block;
-  - `PPKV_V0` lists the kinds and names each kind's contract;
+carries the policy that judges it (SN-7). The rules live in the artifacts, not here:
+  - the claimed profile names the kind vocabulary in `refers_to.kind_vocabulary` (KV-1);
+  - the one constitution whose `defines` holds `machine_block` defines the machine block;
+  - the vocabulary lists the kinds and names each kind's contract;
   - each kind contract defines its declaration;
   - each invariant names the condition it refuses, in `refuses_when`.
 
@@ -40,8 +40,10 @@ import re
 import sys
 from pathlib import Path
 
-MACHINE_BLOCK = "platform::PPCN_MACHINE_BLOCK_V0"
-VOCABULARY = "platform::PPKV_V0"
+# Set in main from the closure itself: the profile names the vocabulary, and the one constitution
+# that defines `machine_block` supplies the machine-block definition. No identity is fixed here.
+MACHINE_BLOCK = ""
+VOCABULARY = ""
 
 
 # ---------- reading the YAML subset ----------
@@ -271,8 +273,6 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
             found.append(("kind", "block.envelope.kind", f"{kind} has no admitted contract ({contract_id})"))
         elif kind in kinds and "declaration" in b:
             contract = admitted[contract_id]["declaration"]
-            if contract["contract_for"] != kind:
-                rs.append(("registry_and_contract_disagree", "registry", f"{contract_id} is for {contract['contract_for']}"))
             traced = tuple(f"declaration.{t}" for t in contract["trace_fields"])
             sub: list = []
             fits_mapping(b["declaration"], contract["fields"], "declaration", run, sub)
@@ -399,6 +399,49 @@ def referential_closure(files: list, blocks: dict, early: dict) -> None:
                                  f"names {pred}, which {succ.name} supersedes"))
 
 
+def find_anchors(profile: str, policy_files: list, blocks: dict, early: dict) -> bool:
+    """Find the vocabulary through the claimed profile (KV-1), and the machine-block definition
+    through the one constitution that defines it. Refuse every vocabulary the profile does not
+    name. Return False, after saying why, when an anchor cannot be found."""
+    global MACHINE_BLOCK, VOCABULARY
+    by_id = {blocks[f]["envelope"].get("identity"): f for f in policy_files if f in blocks}
+    prof = blocks.get(by_id.get(profile), {})
+    named = prof.get("declaration", {}).get("refers_to", {}).get("kind_vocabulary")
+    definers = [i for i, f in by_id.items()
+                if "machine_block" in (blocks[f].get("declaration", {}).get("defines") or {})]
+    if not named or len(definers) != 1:
+        print("closure failure: the claimed profile must name a kind vocabulary, and exactly one")
+        print(f"constitution must define the machine block. Found vocabulary {named!r}, definers {definers}.")
+        return False
+    VOCABULARY, MACHINE_BLOCK = named, definers[0]
+    for f in policy_files:
+        env = blocks.get(f, {}).get("envelope", {})
+        if env.get("kind") == "kind_vocabulary" and env.get("identity") != named:
+            early[f].append(("vocabulary_not_named_by_profile", "block.envelope.identity",
+                             f"the profile names {named}, not {env.get('identity')}"))
+    return True
+
+
+def vocabulary_findings(vocab: dict, index: dict) -> list:
+    """The vocabulary and its registry agree (KV-3, GS-2)."""
+    prefix = {"platform_policy": "PP", "platform_behavior": "PB", "domain_policy": "DP", "domain_behavior": "DB"}
+    out = []
+    kinds = [e["kind"] for e in vocab["vocabulary"]]
+    codes = [e["code"] for e in vocab["vocabulary"]]
+    out += [f"kind {k} listed twice" for k in sorted({k for k in kinds if kinds.count(k) > 1})]
+    out += [f"code {c} listed twice" for c in sorted({c for c in codes if codes.count(c) > 1})]
+    out += [f"code {e['code']} lacks the {prefix[e['lane']]} prefix of {e['lane']}"
+            for e in vocab["vocabulary"] if not e["code"].startswith(prefix[e["lane"]])]
+    reg = [e["kind"] for e in vocab["registry"]]
+    out += [f"registry names {k}, which the vocabulary lacks" for k in reg if k not in kinds]
+    out += [f"registry lists {k} {reg.count(k)} times" for k in sorted(set(kinds)) if reg.count(k) != 1]
+    for e in vocab["registry"]:
+        c = index.get(e["contract"])
+        if c is not None and c["declaration"].get("contract_for") != e["kind"]:
+            out.append(f"{e['contract']} is for {c['declaration'].get('contract_for')}, not {e['kind']}")
+    return out
+
+
 def report(title: str, files: list, refusals: dict, refused_by: dict, gaps: set) -> int:
     print(title)
     for f in files:
@@ -435,6 +478,8 @@ def main(proposal: Path) -> int:
     candidate_files = load(prop["candidates"], proposal.parent, blocks, early)
     gaps: set[str] = set()
     referential_closure(policy_files + candidate_files, blocks, early)
+    if not find_anchors(profile, policy_files, blocks, early):
+        return 1
 
     # The closure judges the proposal, so construction establishes it first (SM-4). If any part of
     # the closure is refused, construction refuses the whole proposal and judges no candidate.
@@ -453,6 +498,12 @@ def main(proposal: Path) -> int:
             f = next(f for f in policy_files if blocks.get(f) is profile_block)
             result[f].append(("selected_projection_has_no_contract", "declaration.projections",
                               f"no admitted projection contract for {', '.join(missing)}"))
+    # The vocabulary and its registry agree (KV-3, GS-2).
+    vocab_file = next((f for f in policy_files if blocks.get(f, {}).get("envelope", {}).get("identity") == VOCABULARY), None)
+    if vocab_file is not None and VOCABULARY in closure:
+        for detail in vocabulary_findings(closure[VOCABULARY]["declaration"], closure):
+            result[vocab_file].append(("vocabulary_and_registry_disagree", "declaration.registry", detail))
+
     # The record field classification meets the evidence floor a constitution defines (EV-1, EV-5).
     floors = [b["declaration"]["defines"]["determination_record"] for b in closure.values()
               if b["envelope"]["kind"] == "platform_constitution"

@@ -81,7 +81,7 @@ only places identity in the envelope.
 |---|---|---|
 | `platform::PPIV_SINGLE_BLOCK_V0` | MB-1, MB-2 | Each artifact has one machine block, and only the block counts |
 | `platform::PPIV_ENVELOPE_CLOSED_V0` | MB-5, MB-11 | The envelope holds exactly its listed fields |
-| `platform::PPIV_KIND_DECLARED_V0` | MB-8, MB-9 | The envelope names one listed kind |
+| `platform::PPIV_KIND_DECLARED_V0` | MB-8, MB-9, KV-2, KV-4, KV-5 | The envelope names one listed kind |
 | `platform::PPIV_ELEMENT_OWNED_V0` | MB-4, MB-11 | The kind defines every declaration field |
 | `platform::PPIV_DECLARATION_FITS_V0` | MB-11, AI-5 | Every declaration value fits its kind contract |
 | `platform::PPIV_GOVERNANCE_ASSERTION_KEPT_V0` | MB-10, KV-10 | A kind that must name its governance always does |

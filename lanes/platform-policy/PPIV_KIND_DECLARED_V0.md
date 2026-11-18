@@ -11,7 +11,7 @@ code, the file name, the folder or the shape of the declaration. It refuses an u
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_MACHINE_BLOCK_V0` |
-| **Requirement** | MB-8, MB-9, KV-4, KV-5 |
+| **Requirement** | MB-8, MB-9, KV-2, KV-4, KV-5 |
 | **Form** | Refusal |
 | **Proven by** | Observation and structure |
 | **Checked** | At construction, after it reads the envelope and before it checks the declaration |
@@ -59,7 +59,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_MACHINE_BLOCK_V0
-  requirement: [MB-8, MB-9, KV-4, KV-5]
+  requirement: [MB-8, MB-9, KV-2, KV-4, KV-5]
   form: refusal
   checked: construction.classification
   refuses_when: kind_absent_or_unregistered

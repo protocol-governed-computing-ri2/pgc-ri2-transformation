@@ -59,10 +59,13 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 96 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
-  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 96 in its closure and the 1 among its
-  candidates. `tools/check_lanes.py` admits all of them. Every obligation of the eight
-  constitutions has an invariant: 69 invariants cover all 116 obligations. The drafts:
+- `lanes/platform-policy/` holds 102 drafts, and `lanes/platform-behavior/` holds 1. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 102 in its closure and the 1
+  among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the nine
+  constitutions has an invariant: 74 invariants (25 refusals) cover all 126 obligations.
+- The checker holds no fixed identity. It finds the vocabulary through the claimed profile's
+  `refers_to.kind_vocabulary` (KV-1), and the machine-block definition through the one
+  constitution whose `defines` holds `machine_block`. The drafts:
   - the profiles `PPNP_LOCAL_UNSIGNED_V0` and `PPEP_LOCAL_UNSIGNED_V0`, and the placement
     `PBPL_LOCAL_UNSIGNED_V0`;
   - the identity constitution with seven invariants covering ID-1 to ID-15, with ID-5, ID-11 and
@@ -92,6 +95,11 @@ Newest entry first. Read it before you start work, and update it before you stop
     One refusal, EVIDENCE_FIELDS_CLASSIFIED, refuses a `PPEC` that leaves out a field, adds one,
     or marks a determinative field observational. The checker enforces it. This replaces the
     `PPEC` contract's semantic constraint `every_record_carries_the_fields_of_3e_3_1`;
+  - the kind-vocabulary constitution with five invariants covering KV-1 to KV-10, with KV-2,
+    KV-4, KV-5 and KV-10 cited by invariants of the machine-block constitution. Two refusals the
+    checker enforces: VOCABULARY_NAMED (the profile names the one vocabulary in force) and
+    VOCABULARY_CONSISTENT (the vocabulary and its registry agree). VOCABULARY_CONSISTENT replaces
+    the vocabulary contract's four semantic constraints;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
     contract reads it as the list of every snapshot leaf by digest, which acceptance uses to
@@ -128,11 +136,13 @@ Newest entry first. Read it before you start work, and update it before you stop
 
 ### Next
 1. Write the remaining parts the local profile needs: `1b` semantic model, `1c` architectural
-   invariants, `2a`, `2b`, `2d`, `2e`, `3a`, `3c`, `3d`, `4d`, `5b`, `6a`, `6b`.
+   invariants, `2a`, `2b`, `2e`, `3a`, `3c`, `3d`, `4d`, `5b`, `6a`, `6b`. `2b` must also give
+   each kind its semantic category, which `2d` §11 expects the vocabulary to state.
    Write no new kind contract until a constitution needs it. The federated profile selects four
    projections that have no contract yet: execution plan, boundary table, read surface and closure
    table.
-2. Turn each `semantic_constraints` name into an invariant, so the checker can name it.
+2. Turn each remaining `semantic_constraints` name into an invariant, so the checker can name it.
+   Eight kind contracts still carry some.
 3. Review the ten contracts for readability.
 4. The 2026-11-16 next items 2 to 5 still stand.
 

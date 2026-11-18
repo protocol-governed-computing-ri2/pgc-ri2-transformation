@@ -45,8 +45,10 @@ Construction checks three rules the field definitions alone cannot show:
 
 1. **Each field appears once.**
 2. **Each record type a field names is listed in `record_types`.**
-3. **Every record carries the determinative fields of `3e` §3.1:** `closure`, `rules_supplied`,
-   `results`, `consequence` and `resulting_state`. An execution record also carries `path`.
+3. **The classification meets the evidence floor.** It lists exactly the fields of the
+   determination record that `platform::PPCN_EVIDENCE_V0` defines, and keeps every determinative
+   field determinative. The invariant `platform::PPIV_EVIDENCE_FIELDS_CLASSIFIED_V0` refuses a
+   classification that falls below the floor.
 
 ## References
 
@@ -130,7 +132,6 @@ declaration:
   semantic_constraints:
     - each_field_once
     - named_record_types_listed
-    - every_record_carries_the_fields_of_3e_3_1
   versions:
     new_version_when: [record_types, fields]
     same_version_when: [prose]
