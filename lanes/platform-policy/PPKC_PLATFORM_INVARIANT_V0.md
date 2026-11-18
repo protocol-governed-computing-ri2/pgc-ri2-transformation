@@ -69,14 +69,14 @@ that holds across every obligation names `construction.throughout`.
 12. `construction.verification`: it checks what it carried against what it decided.
 13. `construction.attestation`: an identified party asserts something about the verified result.
 
-Four other activities also check rules. A rule about the snapshot, or about changing it, names one
-of them:
+Five other activities also check rules. A rule about the snapshot, about changing it, or about
+reading it names one of them:
 
 - `transformation`: a governed change to the authored set, such as a deletion (`4d`);
-
 - `sealing`: the act that makes the snapshot immutable and derives its identity (`3b` §3);
 - `acceptance`: the check an execution agent makes before it takes a snapshot as input (`3b` §7);
-- `execution`: every run against an accepted snapshot.
+- `execution`: every run against an accepted snapshot;
+- `inspection`: every answer to a declared read operation (`5b`).
 
 **`discharge` says how conformance proves the rule, using the standard's four classes.** Each class
 answers a different question (`7a` §7.5):
@@ -190,6 +190,7 @@ declaration:
         - acceptance
         - execution
         - transformation
+        - inspection
     refuses_when:
       required: false
       holds: word

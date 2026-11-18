@@ -49,7 +49,7 @@ read, never asserted. Genesis alone has no baseline, and names a profile it did 
 | `platform::PPIV_WORKERS_INTERCHANGEABLE_V0` | TR-13 | Property | Any worker gives the same registers from the same answers |
 | `platform::PPIV_PROJECTED_PHASE_MECHANICAL_V0` | TR-14 | Property | A projected phase is generated, never hand-written |
 | `platform::PPIV_FROZEN_BASELINE_V0` | TR-15 | Property | A transformation is judged against a frozen baseline |
-| `platform::PPIV_CLAIMS_GROUNDED_V0` | TR-16 | Property | A claim about the system is read, never asserted |
+| `platform::PPIV_CLAIMS_GROUNDED_V0` | TR-16, IN-6 | Property | A claim about the system is read, never asserted |
 | `platform::PPIV_SUFFICIENT_BEFORE_REALIZATION_V0` | TR-17, TR-18 | Property | Realization follows the design alone |
 | `platform::PPIV_AMENDMENT_NEVER_NARROWS_V0` | TR-19 | Property | An amendment never states less than it replaces |
 | `platform::PPIV_REALIZATION_COMPLETE_V0` | TR-20, TR-21 | Property | Realization covers everything asked, and nothing else |

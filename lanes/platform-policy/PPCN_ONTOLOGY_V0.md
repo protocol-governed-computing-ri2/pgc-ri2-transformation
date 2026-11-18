@@ -36,7 +36,7 @@ category.
 | Invariant | Requirement | Form | Rule |
 |---|---|---|---|
 | `platform::PPIV_CATEGORY_CONTRACT_KEPT_V0` | GO-5 | Refusal | An artifact refers only where its category allows |
-| `platform::PPIV_AUTHORITY_FROM_NORMS_ONLY_V0` | GO-6, GO-7, GO-8, CP-11 | Refusal | Only normative elements govern |
+| `platform::PPIV_AUTHORITY_FROM_NORMS_ONLY_V0` | GO-6, GO-7, GO-8, CP-11, IN-12 | Refusal | Only normative elements govern |
 | `platform::PPIV_CATEGORY_DECLARED_V0` | GO-1, GO-3 | Property | Every kind declares one category and its provenance |
 | `platform::PPIV_PROVENANCE_FIXED_V0` | GO-2, GO-9 | Property | An element's provenance is fixed when it comes to exist |
 | `platform::PPIV_SECONDARY_DOES_NOT_RECLASSIFY_V0` | GO-4 | Property | Relationships never change a category |

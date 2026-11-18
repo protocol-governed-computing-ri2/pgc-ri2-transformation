@@ -12,7 +12,7 @@ capability is never permission to reach it.
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_ONTOLOGY_V0` |
-| **Requirement** | GO-6, GO-7, GO-8, CP-11 |
+| **Requirement** | GO-6, GO-7, GO-8, CP-11, IN-12 |
 | **Form** | Refusal |
 | **Proven by** | Observation |
 | **Checked** | At construction, over the whole closure and proposal |
@@ -52,7 +52,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_ONTOLOGY_V0
-  requirement: [GO-6, GO-7, GO-8, CP-11]
+  requirement: [GO-6, GO-7, GO-8, CP-11, IN-12]
   form: refusal
   checked: construction.composition
   refuses_when: governed_by_names_an_element_without_authority

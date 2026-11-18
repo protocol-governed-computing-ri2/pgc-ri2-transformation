@@ -45,7 +45,7 @@ contract's whole outcome set.
 | `platform::PPIV_UNROUTED_OUTCOME_REFUSED_V0` | EX-5, EX-18, CP-4 | Refusal | An undeclared or unrouted outcome stops the run. Held by `PPCN_EXECUTION_V0` |
 | `platform::PPIV_EXECUTION_CLOSURE_V0` | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2, CP-5 | Property | Execution uses only what the snapshot holds. Held by `PPCN_SNAPSHOT_V0` |
 | `platform::PPIV_EFFECTS_THROUGH_DECLARED_SURFACES_V0` | AI-13, EX-10, RT-7, CP-8 | Property | Effects leave only through declared surfaces. Held by `PPCN_ARCHITECTURAL_INVARIANTS_V0` |
-| `platform::PPIV_AUTHORITY_FROM_NORMS_ONLY_V0` | GO-6, GO-7, GO-8, CP-11 | Refusal | Only normative elements govern. Held by `PPCN_ONTOLOGY_V0` |
+| `platform::PPIV_AUTHORITY_FROM_NORMS_ONLY_V0` | GO-6, GO-7, GO-8, CP-11, IN-12 | Refusal | Only normative elements govern. Held by `PPCN_ONTOLOGY_V0` |
 | `platform::PPIV_OUTCOME_ANSWERED_V0` | GC-15, CP-13 | Refusal | Every reachable outcome has an answer. Held by `PPCN_CONSTRUCTION_V0` |
 
 ## Machine block

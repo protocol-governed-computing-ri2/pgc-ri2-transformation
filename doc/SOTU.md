@@ -71,10 +71,10 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 172 drafts, and `lanes/platform-behavior/` holds 1. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 172 in its closure and the 1
+- `lanes/platform-policy/` holds 182 drafts, and `lanes/platform-behavior/` holds 1. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 182 in its closure and the 1
   among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the
-  eighteen constitutions has an invariant: 132 invariants (35 refusals) cover all 263 obligations.
+  nineteen constitutions has an invariant: 141 invariants (36 refusals) cover all 279 obligations.
   Parts I and II of the standard are complete.
 - 12 invariants are checked at execution. Two of them are refusals: UNROUTED_OUTCOME_REFUSED and
   RESULT_FITS_CONTRACT. The checker stands in for construction only, so these wait for the
@@ -126,7 +126,7 @@ Newest entry first. Read it before you start work, and update it before you stop
     CONCEPTS_SEPARATE. Its refusal BOTH_ENDS_AGREE checks four two-sided pairs: constitution and
     invariant, environment profile and platform profile, kind contract and registry, and a
     contract's governance assertion and the vocabulary's. It refuses both ends of a disagreement.
-    It retires six semantic-constraint names; 11 remain on six contracts;
+    It retires six semantic-constraint names; 11 remained on six contracts;
   - the ontology constitution with five invariants covering GO-1 to GO-12, with GO-10, GO-11 and
     GO-12 cited by invariants of three other constitutions. Two refusals the checker enforces from
     the vocabulary's category contracts: CATEGORY_CONTRACT_KEPT and AUTHORITY_FROM_NORMS_ONLY;
@@ -152,6 +152,13 @@ Newest entry first. Read it before you start work, and update it before you stop
     TR-15a. All sixteen new invariants are properties checked at transformation. They read the
     checklist as the register-bearing phase and the seeds as its projected phase. No new kind:
     registers, rules and check kinds are declaration elements (`4d` §5);
+  - the inspection constitution with nine invariants covering IN-1 to IN-16, with IN-6 and IN-12
+    also cited by CLAIMS_GROUNDED and AUTHORITY_FROM_NORMS_ONLY. One refusal at inspection,
+    UNANSWERABLE_REFUSED. `PPKC_PLATFORM_INVARIANT_V0` gains `inspection` as a `checked` value.
+    `PBRO` read operations still have a pending contract, so construction refuses every read
+    operation today. `PPKC_PLATFORM_PROFILE_V0` gains the semantic constraint
+    `reach_stated_without_interaction_boundary` (IN-15), because its `reach` field allows
+    `not_applicable`;
   - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
@@ -188,14 +195,15 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the remaining parts the local profile needs: `5b`, `6a`, `6b`.
+1. Write the remaining parts the local profile needs: `6a`, `6b`.
 2. Propose the shape of the `PBCT` and `PBCS` kind contracts for review: closed inputs, outputs and
    outcomes, effect disposition, determinism, declared calls, and a binding by component digest.
    Write no new kind contract until a constitution needs it. The federated profile selects four
    projections that have no contract yet: execution plan, boundary table, read surface and closure
-   table.
+   table. Propose the `PBRO` read-operation contract with them: identity, class (read or query),
+   inputs, answer shape and outcomes.
 3. Turn each remaining `semantic_constraints` name into an invariant, so the checker can name it.
-   Six kind contracts still carry 11.
+   Seven kind contracts now carry 12.
 4. Review the eleven contracts for readability.
 5. The 2026-11-16 next items 2 to 5 still stand.
 

@@ -11,7 +11,7 @@ about one named artifact, not only by listing.**
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_GOVERNED_TRANSFORMATION_V0` |
-| **Requirement** | TR-16 |
+| **Requirement** | TR-16, IN-6 |
 | **Form** | Property |
 | **Proven by** | Observation and structure |
 | **Checked** | At every transformation, when its phases are judged |
@@ -47,7 +47,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_GOVERNED_TRANSFORMATION_V0
-  requirement: [TR-16]
+  requirement: [TR-16, IN-6]
   form: property
   checked: transformation
   discharge:

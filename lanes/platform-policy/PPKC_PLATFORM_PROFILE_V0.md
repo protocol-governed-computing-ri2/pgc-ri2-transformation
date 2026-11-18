@@ -53,6 +53,12 @@ that answers each field is in brackets.
 | `refers_to` | Yes | The other platform policy artifacts that complete the profile |
 | `provenance` | Yes | The seed and checklist items the profile came from. A trace field |
 
+## Rules that span fields
+
+**A profile without an interaction boundary states how its read surface is reached.** Construction
+refuses a profile whose `facilities` leave out `interaction_boundary` and whose `read_surface.reach`
+is `not_applicable` (IN-15).
+
 ## References
 
 **`derives_from` and `refers_to` are the reference fields.** Each must resolve exactly, to an
@@ -197,6 +203,8 @@ declaration:
   closed: true
   references: [derives_from, refers_to]
   trace_fields: [provenance]
+  semantic_constraints:
+    - reach_stated_without_interaction_boundary
   versions:
     new_version_when: [any_declaration_field]
     same_version_when: [prose]
