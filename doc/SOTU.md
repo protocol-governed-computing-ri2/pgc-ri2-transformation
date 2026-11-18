@@ -205,12 +205,10 @@ Newest entry first. Read it before you start work, and update it before you stop
 1. Decide where a governed environment input is declared. `PPEP` declares
    `governed_environment_inputs` and `PPAD` sources captured inputs from it, but EE-5 says only the
    system declares one.
-2. Propose the shape of the `PBCT` and `PBCS` kind contracts for review: closed inputs, outputs and
-   outcomes, effect disposition, determinism, declared calls, and a binding by component digest.
-   Write no new kind contract until a constitution needs it. The federated profile selects four
-   projections that have no contract yet: execution plan, boundary table, read surface and closure
-   table. Propose the `PBRO` read-operation contract with them: identity, class (read or query),
-   inputs, answer shape and outcomes.
+2. Review `doc/CONTRACT_SHAPES.md`: the proposed `PBCT`, `PBCS` and `PBRO` contract shapes. It
+   assumes option A for item 1, and needs the `PBST` contract first. The federated profile selects
+   four projections that have no contract yet: execution plan, boundary table, read surface and
+   closure table.
 3. Turn each remaining `semantic_constraints` name into an invariant, so the checker can name it.
    Seven kind contracts now carry 12.
 4. Review the eleven contracts for readability.
