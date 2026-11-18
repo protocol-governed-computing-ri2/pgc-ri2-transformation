@@ -44,6 +44,16 @@ category.
 | `platform::PPIV_NAMESPACE_CARRIES_NOTHING_V0` | ID-12, MB-7, GO-11 | Property | A namespace names, and grants nothing. Held by the identity constitution |
 | `platform::PPIV_KIND_WITHOUT_AMENDMENT_V0` | MB-14, GO-12 | Property | Adding a kind leaves the machine block alone. Held by the machine-block constitution |
 
+## Conditions it defines
+
+**This constitution states each rule below as a condition, in the condition language.**
+The checker evaluates the condition, and refuses where it finds a violation.
+
+| Condition | Refuses |
+|---|---|
+| `reference_outside_category_contract` | A declaration refers to an artifact of a category its own category may not reference |
+| `governed_by_names_an_element_without_authority` | An artifact is governed by an element that grants no authority |
+
 ## Machine block
 
 ```yaml
@@ -66,4 +76,33 @@ declaration:
     - platform::PPIV_CATEGORY_DECLARED_V0
     - platform::PPIV_PROVENANCE_FIXED_V0
     - platform::PPIV_SECONDARY_DOES_NOT_RECLASSIFY_V0
+  conditions:
+    - condition: reference_outside_category_contract
+      over: block
+      let:
+        - name: kind
+          value: 'get(x, "envelope.kind")'
+        - name: contract
+          value: 'lookup(vocab.registry, "kind", kind, "contract")'
+        - name: own
+          value: 'lookup(vocab.vocabulary, "kind", kind, "category")'
+        - name: may
+          value: 'lookup(vocab.categories, "category", own, "may_reference")'
+      when: 'kind in vocab.vocabulary.map(e, e.kind) && contract in admitted && has(x.declaration) && may != null'
+      each: 'references(x.declaration, admitted[contract].declaration.trace_fields).filter(r, r in admitted)'
+      check: 'lookup(vocab.vocabulary, "kind", admitted[it].envelope.kind, "category") in may'
+      at: declaration
+      says: 'string(own) + " " + kind + " refers to " + it + ", which is " + string(lookup(vocab.vocabulary, "kind", admitted[it].envelope.kind, "category"))'
+    - condition: governed_by_names_an_element_without_authority
+      over: block
+      let:
+        - name: kind
+          value: 'get(x, "envelope.kind")'
+        - name: contract
+          value: 'lookup(vocab.registry, "kind", kind, "contract")'
+      when: 'kind in vocab.vocabulary.map(e, e.kind) && contract in admitted && has(x.declaration)'
+      each: 'as_list(get(x, "envelope.governance.governed_by")).filter(g, g in admitted)'
+      check: 'lookup(vocab.categories, "category", lookup(vocab.vocabulary, "kind", admitted[it].envelope.kind, "category"), "grants_authority") == "grants_authority"'
+      at: block.envelope.governance.governed_by
+      says: 'it + " is " + string(lookup(vocab.vocabulary, "kind", admitted[it].envelope.kind, "category")) + ", and only normative elements govern"'
 ```

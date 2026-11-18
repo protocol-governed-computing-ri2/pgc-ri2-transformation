@@ -59,6 +59,20 @@ refuses a policy artifact among the candidates, because a vocabulary revision ar
 a governed change of policy. KV-9 binds the standard itself, not a platform, so nothing refuses it.
 The tool reports it as a coverage finding.
 
+## Conditions it defines
+
+**This constitution states each rule below as a condition, in the condition language.**
+The checker evaluates the condition, and refuses where it finds a violation.
+
+| Condition | Refuses |
+|---|---|
+| `vocabulary_and_registry_disagree` | The vocabulary lists a kind twice |
+| `vocabulary_and_registry_disagree` | The vocabulary lists a code twice |
+| `vocabulary_and_registry_disagree` | A code lacks its lane's prefix |
+| `vocabulary_and_registry_disagree` | The registry names a kind the vocabulary lacks |
+| `vocabulary_and_registry_disagree` | The registry lists a kind other than once |
+| `vocabulary_and_registry_disagree` | The registry names a contract for another kind |
+
 ## Machine block
 
 ```yaml
@@ -98,4 +112,56 @@ declaration:
     - {requirement: KV-8, title: "a new version needs a new meaning", checked: construction.admission, refuses_when: version_raised_without_semantic_change, evidence: observational}
     - {requirement: KV-9, title: "no kind is required", checked: construction.throughout, evidence: structural, gap: not_platform}
     - {requirement: KV-10, title: "the vocabulary says which kinds need governance", checked: construction.classification, refuses_when: governance_assertion_missing_where_kind_requires, evidence: observational}
+  conditions:
+    - condition: vocabulary_and_registry_disagree
+      over: closure
+      kind: kind_vocabulary
+      when: 'x.envelope.identity == vocabulary_id'
+      each: 'duplicates(x.declaration.vocabulary.map(e, e.kind))'
+      check: 'count(x.declaration.vocabulary.map(e, e.kind), it) < 2'
+      at: declaration.registry
+      says: '"kind " + it + " listed twice"'
+    - condition: vocabulary_and_registry_disagree
+      over: closure
+      kind: kind_vocabulary
+      when: 'x.envelope.identity == vocabulary_id'
+      each: 'duplicates(x.declaration.vocabulary.map(e, e.code))'
+      check: 'count(x.declaration.vocabulary.map(e, e.code), it) < 2'
+      at: declaration.registry
+      says: '"code " + it + " listed twice"'
+    - condition: vocabulary_and_registry_disagree
+      over: closure
+      kind: kind_vocabulary
+      let:
+        - name: prefix
+          value: '{"platform_policy": "PP", "platform_behavior": "PB", "domain_policy": "DP", "domain_behavior": "DB"}'
+      when: 'x.envelope.identity == vocabulary_id'
+      each: 'x.declaration.vocabulary'
+      check: 'starts_with(it.code, prefix[it.lane])'
+      at: declaration.registry
+      says: '"code " + it.code + " lacks the " + prefix[it.lane] + " prefix of " + it.lane'
+    - condition: vocabulary_and_registry_disagree
+      over: closure
+      kind: kind_vocabulary
+      when: 'x.envelope.identity == vocabulary_id'
+      each: 'x.declaration.registry.map(e, e.kind)'
+      check: 'it in x.declaration.vocabulary.map(e, e.kind)'
+      at: declaration.registry
+      says: '"registry names " + it + ", which the vocabulary lacks"'
+    - condition: vocabulary_and_registry_disagree
+      over: closure
+      kind: kind_vocabulary
+      when: 'x.envelope.identity == vocabulary_id'
+      each: 'sorted(distinct(x.declaration.vocabulary.map(e, e.kind)))'
+      check: 'count(x.declaration.registry.map(e, e.kind), it) == 1'
+      at: declaration.registry
+      says: '"registry lists " + it + " " + string(count(x.declaration.registry.map(e, e.kind), it)) + " times"'
+    - condition: vocabulary_and_registry_disagree
+      over: closure
+      kind: kind_vocabulary
+      when: 'x.envelope.identity == vocabulary_id'
+      each: 'x.declaration.registry.filter(e, e.contract in admitted)'
+      check: 'get(admitted[it.contract], "declaration.contract_for") == it.kind'
+      at: declaration.registry
+      says: 'it.contract + " is for " + string(get(admitted[it.contract], "declaration.contract_for")) + ", not " + it.kind'
 ```

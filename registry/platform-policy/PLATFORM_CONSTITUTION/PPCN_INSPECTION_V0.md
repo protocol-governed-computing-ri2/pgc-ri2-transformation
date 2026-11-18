@@ -50,6 +50,16 @@ contains, what governs what, what it determined and what it is.
 | `platform::PPIV_AUTHORITY_FROM_NORMS_ONLY_V0` | GO-6, GO-7, GO-8, CP-11, IN-12 | Refusal | Only normative elements govern. Held by `PPCN_ONTOLOGY_V0` |
 | `platform::PPIV_CLAIMS_GROUNDED_V0` | TR-16, IN-6 | Property | A claim about the system is read, never asserted. Held by `PPCN_GOVERNED_TRANSFORMATION_V0` |
 
+## Conditions it defines
+
+**This constitution states each rule below as a condition, in the condition language.**
+The checker evaluates the condition, and refuses where it finds a violation.
+
+| Condition | Refuses |
+|---|---|
+| `read_surface_reach_unstated` | A profile without an interaction boundary leaves its read surface's reach unstated |
+| `read_surface_leaves_a_question_unanswered` | The read operations leave one of the four questions unanswered |
+
 ## Machine block
 
 ```yaml
@@ -77,4 +87,30 @@ declaration:
     - platform::PPIV_READ_DETERMINED_V0
     - platform::PPIV_INSPECTION_APART_FROM_INTERACTION_V0
     - platform::PPIV_READ_SURFACE_REACH_STATED_V0
+  conditions:
+    - condition: read_surface_reach_unstated
+      over: closure
+      kind: platform_profile
+      check: '"interaction_boundary" in x.declaration.facilities || x.declaration.read_surface.reach != "not_applicable"'
+      at: declaration.read_surface.reach
+      says: '"facilities leave out interaction_boundary, and reach is not_applicable"'
+    - condition: read_surface_leaves_a_question_unanswered
+      over: candidates
+      kind: platform_profile
+      let:
+        - name: reads
+          value: 'artifacts("read_operation").map(r, r.declaration)'
+        - name: open
+          value: '["what_it_contains", "what_governs_what", "what_it_determined", "what_it_is"].filter(q, !(q in reads.map(r, r.answers)))'
+        - name: named
+          value: 'reads.exists(r, r.answers == "what_it_contains" && values(r.inputs).exists(d, get(d, "holds") == "identity"))'
+        - name: gaps
+          value: 'open + (named ? [] : ["what it contains, about one named artifact"])'
+        - name: ro
+          value: 'proposed.filter(c, get(c, "envelope.kind") == "read_operation").map(c, get(c, "envelope.identity"))'
+      when: 'x.envelope.identity == profile_id && "inspection_read_surface" in x.declaration.facilities'
+      check: 'size(gaps) == 0'
+      blame: 'size(ro) > 0 ? ro : proposed.map(c, get(c, "envelope.identity"))'
+      at: declaration.answers
+      says: '"no admitted read operation answers " + join(gaps, ", ")'
 ```

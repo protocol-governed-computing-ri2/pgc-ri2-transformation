@@ -42,6 +42,17 @@ changes anything, and where the source leaves a value open, the derivation refus
 | `platform::PPIV_PROVENANCE_CARRIED_V0` | PJ-10, PJ-11 | Property | A projection names its source and gains no authority |
 | `platform::PPIV_PROJECTION_CONTRACT_NAMED_V0` | PJ-3 | Refusal | One contract per projection, named after it |
 
+## Conditions it defines
+
+**This constitution states each rule below as a condition, in the condition language.**
+The checker evaluates the condition, and refuses where it finds a violation.
+
+| Condition | Refuses |
+|---|---|
+| `selected_projection_has_no_contract` | The claimed profile selects a projection no contract defines |
+| `projection_contract_misnamed_or_shared` | A projection contract's name differs from its projection |
+| `projection_contract_misnamed_or_shared` | Two contracts define one projection |
+
 ## Machine block
 
 ```yaml
@@ -67,4 +78,30 @@ declaration:
     - platform::PPIV_SOURCE_GOVERNS_V0
     - platform::PPIV_PROVENANCE_CARRIED_V0
     - platform::PPIV_PROJECTION_CONTRACT_NAMED_V0
+  conditions:
+    - condition: selected_projection_has_no_contract
+      over: closure
+      kind: platform_profile
+      let:
+        - name: missing
+          value: 'x.declaration.projections.filter(p, !(p in artifacts("projection_contract").map(c, c.declaration.projection)))'
+      when: 'x.envelope.identity == profile_id'
+      check: 'size(missing) == 0'
+      at: declaration.projections
+      says: '"no admitted projection contract for " + join(missing, ", ")'
+    - condition: projection_contract_misnamed_or_shared
+      over: closure
+      kind: projection_contract
+      check: 'identity_name(x.envelope.identity) == upper(x.declaration.projection)'
+      at: block.envelope.identity
+      says: 'x.envelope.identity + " names " + identity_name(x.envelope.identity) + ", but declares projection " + x.declaration.projection'
+    - condition: projection_contract_misnamed_or_shared
+      over: closure
+      kind: projection_contract
+      let:
+        - name: owners
+          value: 'artifacts("projection_contract").filter(c, c.declaration.projection == x.declaration.projection).map(c, c.envelope.identity)'
+      check: 'size(owners) == 1'
+      at: declaration.projection
+      says: 'x.declaration.projection + " has " + string(size(owners)) + " contracts: " + join(sorted(owners), ", ")'
 ```

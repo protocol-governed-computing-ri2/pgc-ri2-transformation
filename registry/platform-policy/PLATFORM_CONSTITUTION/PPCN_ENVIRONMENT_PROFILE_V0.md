@@ -39,6 +39,15 @@ input.
 | `platform::PPIV_PORTABLE_V0` | SN-11, RT-5, RT-12, EE-1, EE-6 | Property | A snapshot means the same on every agent. Held by `PPCN_SNAPSHOT_V0` |
 | `platform::PPIV_CLOSURE_FIRST_V0` | CA-10, CA-11, SM-4, AI-6, EE-7 | Property | A closure is complete before anything is judged. Held by `PPCN_CLOSURE_AUTHORITY_V0` |
 
+## Conditions it defines
+
+**This constitution states each rule below as a condition, in the condition language.**
+The checker evaluates the condition, and refuses where it finds a violation.
+
+| Condition | Refuses |
+|---|---|
+| `placement_role_outside_environment` | A placement uses a role its environment profile does not allow |
+
 ## Machine block
 
 ```yaml
@@ -59,4 +68,12 @@ declaration:
     - platform::PPIV_ENVIRONMENT_ADDS_NO_GOVERNANCE_V0
     - platform::PPIV_AMBIENT_ENVIRONMENT_INERT_V0
     - platform::PPIV_PLACEMENT_WITHIN_ENVIRONMENT_V0
+  conditions:
+    - condition: placement_role_outside_environment
+      over: candidates
+      kind: placement
+      each: 'as_list(x.envelope.governance.governed_by).filter(g, g in admitted && admitted[g].envelope.kind == "environment_profile")'
+      check: 'x.declaration.roles.all(r, r in admitted[it].declaration.allows_roles)'
+      at: declaration.roles
+      says: 'it + " does not allow " + join(x.declaration.roles.filter(r, !(r in admitted[it].declaration.allows_roles)), ", ")'
 ```

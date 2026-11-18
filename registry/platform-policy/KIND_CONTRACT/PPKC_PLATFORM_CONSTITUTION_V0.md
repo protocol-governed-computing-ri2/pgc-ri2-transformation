@@ -66,6 +66,16 @@ one invariant for each row, named after its requirement: the row for `KV-8` give
 | `gap` | For a property | Why nothing refuses it yet: `pending`, when a later activity will refuse it once that activity exists, or `not_platform`, when the requirement binds the standard rather than a platform |
 | `title` | No | A few words that say what the requirement asks, shown beside the invariant's identity in reports |
 
+## Conditions
+
+**`conditions` states each rule that spans artifacts as data.** Each entry names the condition the
+checker reports, when it runs (`over`: on each block in admission, over the admitted closure, or over
+the admitted candidates), and the kind it ranges over. Expressions in the condition language
+(`doc/CONDITION_LANGUAGE.md`) give optional `let` bindings, an optional `when` guard, an optional
+`each` list, the `check` that must hold, an optional `blame` list and the `says` message. The checker
+refuses each artifact, and each item, where `check` is false. A condition has exactly one home: the
+constitution whose requirement it serves first.
+
 A row without `refuses_when` makes a property. The tool reports each one as a coverage finding,
 grouped by its `gap`, because EN-1 asks for an assertion that can refuse. Each row names one
 condition at most. Several conditions may still refuse a violation of the same requirement, through
@@ -149,10 +159,33 @@ declaration:
         evidence: {required: true, holds: one_of, values: [observational, structural, comparative, derivational]}
         gap: {required: false, holds: one_of, values: [pending, not_platform]}
         title: {required: false, holds: text}
+    conditions:
+      required: false
+      holds: list
+      min_items: 1
+      of: mapping
+      fields:
+        condition: {required: true, holds: word}
+        over: {required: true, holds: one_of, values: [block, closure, candidates]}
+        kind: {required: false, holds: kind}
+        let:
+          required: false
+          holds: list
+          min_items: 1
+          of: mapping
+          fields:
+            name: {required: true, holds: word}
+            value: {required: true, holds: text}
+        when: {required: false, holds: text}
+        each: {required: false, holds: text}
+        check: {required: true, holds: text}
+        blame: {required: false, holds: text}
+        at: {required: true, holds: word}
+        says: {required: true, holds: text}
   closed: true
   trace_fields: []
   versions:
-    new_version_when: [restates, obligations, applies_to, defines, invariants, standard_revision, enforcement]
+    new_version_when: [restates, obligations, applies_to, defines, invariants, standard_revision, enforcement, conditions]
     same_version_when: [prose]
   projection: none
 ```

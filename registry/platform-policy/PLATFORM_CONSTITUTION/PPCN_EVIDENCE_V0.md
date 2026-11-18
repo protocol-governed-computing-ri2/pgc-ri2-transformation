@@ -70,6 +70,15 @@ may never do the reverse.
 | `platform::PPIV_REFUSALS_EVIDENCED_V0` | EN-12, EN-13, EV-3, EV-4, AI-15 | Property | Refusals leave full evidence, and evidence decides nothing. Held by the enforcement constitution |
 | `platform::PPIV_NO_ORIGINATED_MEANING_V0` | GC-8, GC-14, MB-13, EV-11 | Property | Construction adds no meaning and no authority. Held by the construction constitution |
 
+## Conditions it defines
+
+**This constitution states each rule below as a condition, in the condition language.**
+The checker evaluates the condition, and refuses where it finds a violation.
+
+| Condition | Refuses |
+|---|---|
+| `classification_misses_the_evidence_floor` | The record field classification misses the determination record's floor |
+
 ## Machine block
 
 ```yaml
@@ -126,4 +135,23 @@ declaration:
     - platform::PPIV_IDENTITIES_SEPARATE_V0
     - platform::PPIV_INDEPENDENTLY_CHECKABLE_V0
     - platform::PPIV_REPLAY_READS_CAPTURED_INPUTS_V0
+  conditions:
+    - condition: classification_misses_the_evidence_floor
+      over: closure
+      kind: record_field_classification
+      let:
+        - name: floors
+          value: 'artifacts("platform_constitution").filter(c, "determination_record" in keys(get(c, "declaration.defines"))).map(c, c.declaration.defines.determination_record.fields)'
+        - name: obs
+          value: 'size(floors) > 0 ? keys(floors[0].observational.fields) : []'
+        - name: names
+          value: 'size(floors) > 0 ? distinct(keys(floors[0].determinative.fields) + obs) : []'
+        - name: have
+          value: 'x.declaration.fields.map(e, e.field)'
+        - name: misses
+          value: 'names.map(n, !(n in have) ? n + " left out" : (!(n in obs) && lookup(x.declaration.fields, "field", n, "class") != "determinative") ? n + " must stay determinative" : (get(floors[0], (n in obs ? "observational" : "determinative") + ".fields." + n + ".required") == true && lookup(x.declaration.fields, "field", n, "in") != "every_record") ? n + " belongs in every record" : "").filter(s, s != "") + distinct(have).filter(n, !(n in names)).map(n, n + " is not in the record")'
+      when: 'size(floors) > 0'
+      check: 'size(misses) == 0'
+      at: declaration.fields
+      says: 'join(misses, "; ")'
 ```

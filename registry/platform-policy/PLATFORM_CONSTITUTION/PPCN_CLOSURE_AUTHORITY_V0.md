@@ -47,6 +47,19 @@ refuses, and says so differently from a rule refusal.
 | `platform::PPIV_CLOSURE_FIRST_V0` | CA-10, CA-11, SM-4, AI-6, EE-7 | Property | A closure is complete before anything is judged |
 | `platform::PPIV_CAUSE_DISTINGUISHED_V0` | EN-9, CA-12 | Property | A rule refusal and a closure failure look different. Held by the enforcement constitution |
 
+## Conditions it defines
+
+**This constitution states each rule below as a condition, in the condition language.**
+The checker evaluates the condition, and refuses where it finds a violation.
+
+| Condition | Refuses |
+|---|---|
+| `authority_lacks_jurisdiction_over_subject` | An artifact names an authority whose jurisdiction leaves out its kind |
+| `authority_not_constituted` | An authority constitutes itself |
+| `authority_not_constituted` | There is not exactly one genesis authority |
+| `two_authorities_claim_one_decision` | Two authorities claim one decision |
+| `profile_authority_governs_its_own_subjects` | The claimed profile's authority also governs a candidate |
+
 ## Machine block
 
 ```yaml
@@ -73,4 +86,47 @@ declaration:
     - platform::PPIV_SCOPE_STATED_V0
     - platform::PPIV_INHERITANCE_AND_IMPORT_DECLARED_V0
     - platform::PPIV_CLOSURE_FIRST_V0
+  conditions:
+    - condition: authority_lacks_jurisdiction_over_subject
+      over: block
+      let:
+        - name: a
+          value: 'get(x, "envelope.governance.authority")'
+      when: 'a in admitted && admitted[a].envelope.kind == "authority"'
+      check: 'get(x, "envelope.kind") in admitted[a].declaration.jurisdiction.subjects'
+      at: block.envelope.governance.authority
+      says: 'a + " does not govern " + string(get(x, "envelope.kind"))'
+    - condition: authority_not_constituted
+      over: closure
+      kind: authority
+      check: 'x.declaration.constituted_by != x.envelope.identity'
+      at: declaration.constituted_by
+      says: 'x.envelope.identity + " constitutes itself"'
+    - condition: authority_not_constituted
+      over: closure
+      kind: authority
+      let:
+        - name: roots
+          value: 'artifacts("authority").filter(r, r.declaration.constituted_by == "genesis").map(r, r.envelope.identity)'
+      when: 'x.declaration.constituted_by == "genesis"'
+      check: 'size(roots) == 1'
+      at: declaration.constituted_by
+      says: 'string(size(roots)) + " genesis roots: " + join(roots, ", ")'
+    - condition: two_authorities_claim_one_decision
+      over: closure
+      kind: authority
+      each: 'artifacts("authority").filter(r, r.envelope.identity != x.envelope.identity)'
+      check: '!x.declaration.jurisdiction.decisions.exists(d, d in it.declaration.jurisdiction.decisions)'
+      at: declaration.jurisdiction.decisions
+      says: 'join(sorted(distinct(x.declaration.jurisdiction.decisions.filter(d, d in it.declaration.jurisdiction.decisions))), ", ") + " also claimed by " + it.envelope.identity'
+    - condition: profile_authority_governs_its_own_subjects
+      over: closure
+      kind: platform_profile
+      let:
+        - name: under
+          value: 'proposed.filter(c, get(c, "envelope.governance.authority") == x.envelope.governance.authority).map(c, get(c, "envelope.identity"))'
+      when: 'x.envelope.identity == profile_id'
+      check: 'size(under) == 0'
+      at: block.envelope.governance.authority
+      says: 'x.envelope.governance.authority + " also governs " + join(under, ", ")'
 ```

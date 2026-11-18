@@ -89,6 +89,15 @@ only places identity in the envelope.
 | `platform::PPIV_KIND_WITHOUT_AMENDMENT_V0` | MB-14, GO-12 | Adding a kind leaves the machine block alone |
 | `platform::PPIV_NESTED_ELEMENTS_UNKINDED_V0` | MB-15 | Only artifacts carry a kind |
 
+## Conditions it defines
+
+**This constitution states each rule below as a condition, in the condition language.**
+The checker evaluates the condition, and refuses where it finds a violation.
+
+| Condition | Refuses |
+|---|---|
+| `governance_assertion_missing_where_kind_requires` | A kind that needs a governance assertion writes genesis |
+
 ## Machine block
 
 ```yaml
@@ -145,4 +154,10 @@ declaration:
     - platform::PPIV_ELEMENT_DISPOSED_V0
     - platform::PPIV_KIND_WITHOUT_AMENDMENT_V0
     - platform::PPIV_NESTED_ELEMENTS_UNKINDED_V0
+  conditions:
+    - condition: governance_assertion_missing_where_kind_requires
+      over: block
+      check: 'lookup(vocab.vocabulary, "kind", get(x, "envelope.kind"), "governance_assertion") != "required" || get(x, "envelope.governance.governed_by") != "genesis"'
+      at: block.envelope.governance.governed_by
+      says: 'string(get(x, "envelope.kind")) + " must name what governs it, and may not write genesis"'
 ```

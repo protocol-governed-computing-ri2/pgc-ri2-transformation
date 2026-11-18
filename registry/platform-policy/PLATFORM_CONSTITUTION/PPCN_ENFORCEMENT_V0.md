@@ -53,6 +53,17 @@ invariant covers them, and conformance proves it by structure, comparison or re-
 | `platform::PPIV_REFUSALS_EVIDENCED_V0` | EN-12, EN-13, EV-3, EV-4, AI-15 | Property | Refusals leave full evidence, and evidence decides nothing |
 | `platform::PPIV_INVARIANT_FORM_KEPT_V0` | EN-5 | Refusal | Each invariant's evidence fits its form |
 
+## Conditions it defines
+
+**This constitution states each rule below as a condition, in the condition language.**
+The checker evaluates the condition, and refuses where it finds a violation.
+
+| Condition | Refuses |
+|---|---|
+| `invariant_form_and_evidence_disagree` | A refusal lacks its observational cases or its condition |
+| `invariant_form_and_evidence_disagree` | A property names a condition, holds refusal cases, or lacks non-observational evidence |
+| `obligation_without_assertion` | An obligation no admitted invariant cites |
+
 ## Machine block
 
 ```yaml
@@ -80,4 +91,36 @@ declaration:
     - platform::PPIV_REFUSAL_TOTAL_V0
     - platform::PPIV_REFUSALS_EVIDENCED_V0
     - platform::PPIV_INVARIANT_FORM_KEPT_V0
+  conditions:
+    - condition: invariant_form_and_evidence_disagree
+      over: closure
+      kind: platform_invariant
+      let:
+        - name: lacks
+          value: '["admitted", "refused", "mutation", "attribution"].filter(k, !(k in keys(get(x, "declaration.discharge.observational")))) + (has(x.declaration.refuses_when) ? [] : ["refuses_when"])'
+      when: 'x.declaration.form == "refusal"'
+      check: 'size(lacks) == 0'
+      at: declaration.discharge
+      says: '"a refusal lacks " + join(lacks, ", ")'
+    - condition: invariant_form_and_evidence_disagree
+      over: closure
+      kind: platform_invariant
+      let:
+        - name: wrong
+          value: '(has(x.declaration.refuses_when) ? ["names a refuses_when"] : []) + keys(get(x, "declaration.discharge.observational")).filter(k, k != "shows").map(k, "holds the refusal case " + k) + (keys(x.declaration.discharge).exists(k, k in ["structural", "comparative", "derivational"]) ? [] : ["needs structural, comparative or derivational evidence"])'
+      when: 'x.declaration.form != "refusal"'
+      check: 'size(wrong) == 0'
+      at: declaration.discharge
+      says: '"a property " + join(wrong, "; ")'
+    - condition: obligation_without_assertion
+      over: closure
+      kind: platform_constitution
+      let:
+        - name: cited
+          value: 'flatten(artifacts("platform_invariant").map(i, i.declaration.requirement))'
+        - name: uncited
+          value: 'x.declaration.obligations.filter(o, !(o in cited))'
+      check: 'size(uncited) == 0'
+      at: declaration.obligations
+      says: '"no admitted invariant cites " + join(uncited, ", ")'
 ```

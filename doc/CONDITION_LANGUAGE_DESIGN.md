@@ -95,9 +95,31 @@ constitution whose requirement the condition serves first holds its definition, 
 `conditions` field. A check then confirms that every row's `refuses_when` names either a built-in
 condition from groups A and B, or a condition exactly one constitution defines.
 
+## Step 2 results: the Python checker
+
+The Python checker now reads all 17 rules as data. The rules live in 30 entries across ten
+constitutions, each in the constitution whose invariant names its condition. The decision was a CEL
+subset with our own small evaluator, `tools/condition_language.py`, defined in
+`doc/CONDITION_LANGUAGE.md`.
+
+| Measure | Result |
+|---|---|
+| Parity with the unchanged, hand-written Rust | 31 of 31 cases, byte for byte |
+| A rule broken in data | Parity fails on exactly the case that rule refuses |
+| Python rule code removed | 238 lines, with 47 lines of wiring added |
+| Evaluator added | 366 lines, with no dependency |
+| Rule data and prose added to constitutions | 414 lines |
+| Rules a planted defect exercises | 11 of 17. Rules 2, 4, 5, 10, 11 and 12 refuse no planted case yet |
+
+Two changes came with it. Both readers now print each file's findings sorted, so the order in which
+rules run stops mattering. A rule that cannot be evaluated stops the checker as a fault.
+
+The snapshot format caught one mistake. Three rules first wrote `check: 'false'`, so that every item
+of `each` became a finding. The canonical form refuses the word `false`, because a YAML reader could
+take it as a boolean, and sealing failed. Each of those rules now states a real check over every
+item, which also reads better: `check: 'it in x.declaration.vocabulary.map(e, e.kind)'`.
+
 ## Proposed next step
 
-Build the evaluator in the Python checker first, with the 17 bespoke rules replaced by rule data.
-Parity with the still hand-written Rust construction must stay at 31 of 31 cases, which proves the
-data states the same rules. The choice between our own data language and CEL decides the size of
-that step, and is the one decision this note leaves open.
+Add planted defects for the six rules no case exercises yet, so parity proves each one. Then build
+the same evaluator in the Rust construction, delete its hand-written rules, and run parity again.

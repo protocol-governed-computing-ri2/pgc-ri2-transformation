@@ -40,6 +40,7 @@ Usage: check_lanes.py <proposal.yaml>
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import re
 import sys
 from pathlib import Path
@@ -48,6 +49,34 @@ from pathlib import Path
 # that defines `machine_block` supplies the machine-block definition. No identity is fixed here.
 MACHINE_BLOCK = ""
 VOCABULARY = ""
+PROFILE = ""
+PROPOSED: list = []
+
+
+def _load_language():
+    spec = importlib.util.spec_from_file_location("condition_language", Path(__file__).resolve().parent / "condition_language.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+LANGUAGE = _load_language()
+
+
+def rule_env(admitted: dict) -> dict:
+    """What a condition can read: the admitted set, the vocabulary, the claimed profile's identity,
+    and every candidate block the proposal lists."""
+    return {"admitted": admitted, "vocab": admitted[VOCABULARY]["declaration"] if VOCABULARY in admitted else None,
+            "vocabulary_id": VOCABULARY, "profile_id": PROFILE, "proposed": PROPOSED}
+
+
+def apply_conditions(over: str, admitted: dict, subjects: list, files: list, blocks: dict, result: dict) -> None:
+    """Apply the conditions the admitted constitutions define for `over`, and add each finding to
+    every file whose block carries the blamed identity."""
+    for who, finding in LANGUAGE.apply(LANGUAGE.conditions_in(admitted, over), subjects, rule_env(admitted)):
+        for f in files:
+            if blocks.get(f, {}).get("envelope", {}).get("identity") == who:
+                result.setdefault(f, []).append(finding)
 
 
 # ---------- reading the YAML subset ----------
@@ -286,12 +315,11 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
     vocab = admitted[VOCABULARY]["declaration"]
     kinds = {e["kind"] for e in vocab["vocabulary"]}
     lane_of = {e["kind"]: e["lane"] for e in vocab["vocabulary"]}
-    assertion_of = {e["kind"]: e["governance_assertion"] for e in vocab["vocabulary"]}
-    category_of = {e["kind"]: e["category"] for e in vocab["vocabulary"]}
-    category_rule = {c["category"]: c for c in vocab["categories"]}
     registry = {e["kind"]: e["contract"] for e in vocab["registry"]}
     machine_block = admitted[MACHINE_BLOCK]["declaration"]["defines"]["machine_block"]
     run = Run(admitted, candidates, kinds)
+    block_rules = LANGUAGE.conditions_in(admitted, "block")
+    env = rule_env(admitted)
     refusals: dict[Path, list] = {}
     for f, b in blocks.items():
         rs: list = []
@@ -300,34 +328,13 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
         kind = b.get("envelope", {}).get("kind")
         if not policy_allowed and lane_of.get(kind) in POLICY_LANES:
             rs.append(("proposal_carries_policy_artifact", "block.envelope.kind", f"{kind} belongs to the {lane_of[kind]} lane, which judges the proposal"))
-        if assertion_of.get(kind) == "required" and b.get("envelope", {}).get("governance", {}).get("governed_by") == "genesis":
-            rs.append(("governance_assertion_missing_where_kind_requires", "block.envelope.governance.governed_by",
-                       f"{kind} must name what governs it, and may not write genesis"))
-        auth = admitted.get(b.get("envelope", {}).get("governance", {}).get("authority"))
-        if auth is not None and auth["envelope"]["kind"] == "authority" \
-                and kind not in auth["declaration"]["jurisdiction"]["subjects"]:
-            rs.append(("authority_lacks_jurisdiction_over_subject", "block.envelope.governance.authority",
-                       f"{auth['envelope']['identity']} does not govern {kind}"))
+        # The conditions constitutions define for every block (the condition language).
+        rs += [finding for _, finding in LANGUAGE.apply(block_rules, [b], env)]
         contract_id = registry.get(kind, "unlisted")
         if kind in kinds and contract_id not in admitted:
             found.append(("kind", "block.envelope.kind", f"{kind} has no admitted contract ({contract_id})"))
         elif kind in kinds and "declaration" in b:
             contract = admitted[contract_id]["declaration"]
-            # The category contract: references reach only allowed categories, and only normative
-            # elements govern (GO-5, GO-6 to GO-8).
-            own = category_rule.get(category_of.get(kind), {})
-            for ref in sorted(identities_in({k: v for k, v in b["declaration"].items() if k not in contract["trace_fields"]})):
-                target = admitted.get(ref)
-                if target is not None and own and category_of.get(target["envelope"]["kind"]) not in own["may_reference"]:
-                    rs.append(("reference_outside_category_contract", "declaration",
-                               f"{category_of.get(kind)} {kind} refers to {ref}, which is {category_of.get(target['envelope']['kind'])}"))
-            gov = b.get("envelope", {}).get("governance", {}).get("governed_by")
-            for ref in gov if isinstance(gov, list) else []:
-                target = admitted.get(ref)
-                tcat = category_of.get(target["envelope"]["kind"]) if target else None
-                if target is not None and category_rule.get(tcat, {}).get("grants_authority") != "grants_authority":
-                    rs.append(("governed_by_names_an_element_without_authority", "block.envelope.governance.governed_by",
-                               f"{ref} is {tcat}, and only normative elements govern"))
             traced = tuple(f"declaration.{t}" for t in contract["trace_fields"])
             sub: list = []
             run.root = b["declaration"]
@@ -418,13 +425,13 @@ def settle(files: list, blocks: dict, early: dict, base_index: dict, policy_allo
             reasons = []
             for anchor in (MACHINE_BLOCK, VOCABULARY):
                 f = file_of.get(anchor)
-                for cond, path, detail in (early[f] + last.get(f, [])) if f else [("", "", "no admitted artifact declares it")]:
+                for cond, path, detail in sorted(early[f] + last.get(f, [])) if f else [("", "", "no admitted artifact declares it")]:
                     named = f"{by.get(cond, 'GAP: no admitted invariant')} · " if cond else ""
                     reasons.append(f"{anchor} · {named}{cond} {path}: {detail}")
             reasons.append("")
             reasons.append("The first round found these refusals, before they spread:")
             for f in files:
-                for cond, path, detail in early[f] + first.get(f, []):
+                for cond, path, detail in sorted(early[f] + first.get(f, [])):
                     reasons.append(f"  {f.name} · {by.get(cond, 'GAP: no admitted invariant')} · {cond} {path}: {detail}")
             return None, reasons
         if not first:
@@ -485,32 +492,12 @@ def find_anchors(profile: str, policy_files: list, blocks: dict, early: dict) ->
     return True
 
 
-def vocabulary_findings(vocab: dict, index: dict) -> list:
-    """The vocabulary and its registry agree (KV-3, GS-2)."""
-    prefix = {"platform_policy": "PP", "platform_behavior": "PB", "domain_policy": "DP", "domain_behavior": "DB"}
-    out = []
-    kinds = [e["kind"] for e in vocab["vocabulary"]]
-    codes = [e["code"] for e in vocab["vocabulary"]]
-    out += [f"kind {k} listed twice" for k in sorted({k for k in kinds if kinds.count(k) > 1})]
-    out += [f"code {c} listed twice" for c in sorted({c for c in codes if codes.count(c) > 1})]
-    out += [f"code {e['code']} lacks the {prefix[e['lane']]} prefix of {e['lane']}"
-            for e in vocab["vocabulary"] if not e["code"].startswith(prefix[e["lane"]])]
-    reg = [e["kind"] for e in vocab["registry"]]
-    out += [f"registry names {k}, which the vocabulary lacks" for k in reg if k not in kinds]
-    out += [f"registry lists {k} {reg.count(k)} times" for k in sorted(set(kinds)) if reg.count(k) != 1]
-    for e in vocab["registry"]:
-        c = index.get(e["contract"])
-        if c is not None and c["declaration"].get("contract_for") != e["kind"]:
-            out.append(f"{e['contract']} is for {c['declaration'].get('contract_for')}, not {e['kind']}")
-    return out
-
-
 def report(title: str, files: list, refusals: dict, refused_by: dict, gaps: set) -> int:
     print(title)
     for f in files:
         rs = refusals[f]
         print(("  ok      " if not rs else "  refused ") + f.name)
-        for cond, path, detail in rs:
+        for cond, path, detail in sorted(rs):
             inv = refused_by.get(cond)
             if inv is None:
                 gaps.add(cond)
@@ -551,6 +538,8 @@ def main(proposal: Path) -> int:
     policy_files = load(prop["closure"]["policy"], proposal.parent, blocks, early)
     candidate_files = load(prop["candidates"], proposal.parent, blocks, early)
     gaps: set[str] = set()
+    global PROFILE, PROPOSED
+    PROFILE, PROPOSED = profile, [blocks[f] for f in candidate_files if f in blocks]
     referential_closure(policy_files + candidate_files, blocks, early)
     if not find_anchors(profile, policy_files, blocks, early):
         return 1
@@ -562,169 +551,8 @@ def main(proposal: Path) -> int:
         print("closure failure: the machine-block definition and the vocabulary must be admitted.")
         print("\n".join("  " + r for r in result))
         return 1
-    # Every projection the profile selects needs an admitted projection contract (PJ-3).
-    profile_block = closure.get(profile)
-    if profile_block and profile_block["envelope"]["kind"] == "platform_profile":
-        contracted = {b["declaration"]["projection"] for b in closure.values()
-                      if b["envelope"]["kind"] == "projection_contract"}
-        missing = [x for x in profile_block["declaration"]["projections"] if x not in contracted]
-        if missing:
-            f = next(f for f in policy_files if blocks.get(f) is profile_block)
-            result[f].append(("selected_projection_has_no_contract", "declaration.projections",
-                              f"no admitted projection contract for {', '.join(missing)}"))
-    # Each projection has one contract, named after it (PJ-3).
-    pj_files = {blocks[f]["envelope"]["identity"]: f for f in policy_files if f in blocks
-                and blocks[f]["envelope"].get("identity") in closure
-                and blocks[f]["envelope"]["kind"] == "projection_contract"}
-    claims = {}
-    for i, f in pj_files.items():
-        claims.setdefault(blocks[f]["declaration"]["projection"], []).append(i)
-    for i, f in pj_files.items():
-        proj = blocks[f]["declaration"]["projection"]
-        name = re.sub(r"_V\d+$", "", i.split("::", 1)[1].split("_", 1)[1])
-        if name != proj.upper():
-            result[f].append(("projection_contract_misnamed_or_shared", "block.envelope.identity",
-                              f"{i} names {name}, but declares projection {proj}"))
-        if len(claims[proj]) > 1:
-            result[f].append(("projection_contract_misnamed_or_shared", "declaration.projection",
-                              f"{proj} has {len(claims[proj])} contracts: {', '.join(sorted(claims[proj]))}"))
-    # A profile with no interaction boundary states how its read surface is reached (IN-15).
-    for f in policy_files:
-        b = blocks.get(f)
-        if b is None or b["envelope"].get("identity") not in closure or b["envelope"]["kind"] != "platform_profile":
-            continue
-        d = b["declaration"]
-        if "interaction_boundary" not in d["facilities"] and d["read_surface"]["reach"] == "not_applicable":
-            result[f].append(("read_surface_reach_unstated", "declaration.read_surface.reach",
-                              "facilities leave out interaction_boundary, and reach is not_applicable"))
-    # Each invariant's evidence fits its form (EN-5).
-    for f in policy_files:
-        b = blocks.get(f)
-        if b is None or b["envelope"].get("identity") not in closure or b["envelope"]["kind"] != "platform_invariant":
-            continue
-        d = b["declaration"]
-        disc, obs = d["discharge"], d["discharge"].get("observational", {})
-        if d["form"] == "refusal":
-            lacks = [k for k in ("admitted", "refused", "mutation", "attribution") if k not in obs]
-            lacks += ["refuses_when"] if "refuses_when" not in d else []
-            if lacks:
-                result[f].append(("invariant_form_and_evidence_disagree", "declaration.discharge",
-                                  f"a refusal lacks {', '.join(lacks)}"))
-        else:
-            wrong = ["names a refuses_when"] if "refuses_when" in d else []
-            wrong += [f"holds the refusal case {k}" for k in obs if k != "shows"]
-            if not any(k in disc for k in ("structural", "comparative", "derivational")):
-                wrong.append("needs structural, comparative or derivational evidence")
-            if wrong:
-                result[f].append(("invariant_form_and_evidence_disagree", "declaration.discharge",
-                                  f"a property {'; '.join(wrong)}"))
-    # Authorities: one genesis root, none self-made, no shared decision (CA-2, CA-3); the profile's
-    # authority governs no candidate (CA-4).
-    auth_files = {blocks[f]["envelope"]["identity"]: f for f in policy_files
-                  if f in blocks and blocks[f]["envelope"].get("identity") in closure
-                  and blocks[f]["envelope"]["kind"] == "authority"}
-    roots = [i for i, f in auth_files.items() if blocks[f]["declaration"]["constituted_by"] == "genesis"]
-    for i, f in auth_files.items():
-        d = blocks[f]["declaration"]
-        if d["constituted_by"] == i:
-            result[f].append(("authority_not_constituted", "declaration.constituted_by", f"{i} constitutes itself"))
-        if d["constituted_by"] == "genesis" and len(roots) != 1:
-            result[f].append(("authority_not_constituted", "declaration.constituted_by", f"{len(roots)} genesis roots: {', '.join(roots)}"))
-        for j, g in auth_files.items():
-            if j != i:
-                shared = set(d["jurisdiction"]["decisions"]) & set(blocks[g]["declaration"]["jurisdiction"]["decisions"])
-                if shared:
-                    result[f].append(("two_authorities_claim_one_decision", "declaration.jurisdiction.decisions",
-                                      f"{', '.join(sorted(shared))} also claimed by {j}"))
-    prof_auth = (closure.get(profile) or {}).get("envelope", {}).get("governance", {}).get("authority")
-    under_profile = [blocks[f]["envelope"]["identity"] for f in candidate_files if f in blocks
-                     and blocks[f].get("envelope", {}).get("governance", {}).get("authority") == prof_auth]
-    if prof_auth and under_profile:
-        pf = next(f for f in policy_files if blocks.get(f, {}).get("envelope", {}).get("identity") == profile)
-        result[pf].append(("profile_authority_governs_its_own_subjects", "block.envelope.governance.authority",
-                           f"{prof_auth} also governs {', '.join(under_profile)}"))
-
-    # The vocabulary and its registry agree (KV-3, GS-2).
-    vocab_file = next((f for f in policy_files if blocks.get(f, {}).get("envelope", {}).get("identity") == VOCABULARY), None)
-    if vocab_file is not None and VOCABULARY in closure:
-        for detail in vocabulary_findings(closure[VOCABULARY]["declaration"], closure):
-            result[vocab_file].append(("vocabulary_and_registry_disagree", "declaration.registry", detail))
-
-    # Both ends of a governing relation agree (GS-2).
-    file_of_id = {blocks[f]["envelope"].get("identity"): f for f in policy_files if f in blocks}
-    def disagree(a: str, b: str, detail: str) -> None:
-        for ident in (a, b):
-            if ident in file_of_id:
-                result[file_of_id[ident]].append(("governing_relation_ends_disagree", "declaration", detail))
-    by_kind = lambda k: {i: b for i, b in closure.items() if b["envelope"]["kind"] == k}
-    for c, cb in by_kind("platform_constitution").items():
-        for i in cb["declaration"]["invariants"]:
-            named = closure.get(i, {}).get("declaration", {}).get("constitution")
-            if i in closure and named != c:
-                disagree(c, i, f"{c} lists {i}, which names {named}")
-    for i, ib in by_kind("platform_invariant").items():
-        c = ib["declaration"]["constitution"]
-        if c in closure and i not in closure[c]["declaration"]["invariants"]:
-            disagree(c, i, f"{i} names {c}, which does not list it")
-    for e, eb in by_kind("environment_profile").items():
-        served = eb["declaration"]["serves"]
-        back = closure.get(served, {}).get("declaration", {}).get("refers_to", {}).get("environment_profile")
-        if served in closure and back != e:
-            disagree(e, served, f"{e} serves {served}, which refers to {back}")
-    for pr, pb in by_kind("platform_profile").items():
-        env = pb["declaration"]["refers_to"]["environment_profile"]
-        if env in closure and closure[env]["declaration"]["serves"] != pr:
-            disagree(pr, env, f"{pr} refers to {env}, which serves {closure[env]['declaration']['serves']}")
-    if VOCABULARY in closure:
-        vd = closure[VOCABULARY]["declaration"]
-        reg = {e["kind"]: e["contract"] for e in vd["registry"]}
-        assertion = {e["kind"]: e["governance_assertion"] for e in vd["vocabulary"]}
-        for k, kb in by_kind("kind_contract").items():
-            kind = kb["declaration"]["contract_for"]
-            if reg.get(kind) != k:
-                disagree(k, VOCABULARY, f"{k} is for {kind}, but the registry names {reg.get(kind)}")
-            if assertion.get(kind) != kb["declaration"]["governance_assertion"]:
-                disagree(k, VOCABULARY, f"{k} says {kb['declaration']['governance_assertion']} for {kind}, the vocabulary says {assertion.get(kind)}")
-
-    # The record field classification meets the evidence floor a constitution defines (EV-1, EV-5).
-    floors = [b["declaration"]["defines"]["determination_record"] for b in closure.values()
-              if b["envelope"]["kind"] == "platform_constitution"
-              and "determination_record" in b["declaration"].get("defines", {})]
-    for f in policy_files:
-        b = blocks.get(f)
-        if b is None or b["envelope"].get("identity") not in closure or not floors:
-            continue
-        if b["envelope"]["kind"] == "record_field_classification":
-            floor = floors[0]["fields"]
-            want = {}
-            for cls in ("determinative", "observational"):
-                for name, d in floor[cls]["fields"].items():
-                    want[name] = (cls, d.get("required", False))
-            have = {e["field"]: (e["class"], e["in"]) for e in b["declaration"]["fields"]}
-            misses = []
-            for name, (cls, required) in want.items():
-                if name not in have:
-                    misses.append(f"{name} left out")
-                elif cls == "determinative" and have[name][0] != "determinative":
-                    misses.append(f"{name} must stay determinative")
-                elif required and have[name][1] != "every_record":
-                    misses.append(f"{name} belongs in every record")
-            misses += [f"{name} is not in the record" for name in have if name not in want]
-            if misses:
-                result[f].append(("classification_misses_the_evidence_floor", "declaration.fields", "; ".join(misses)))
-
-    # Every obligation an admitted constitution lists needs an admitted invariant that cites it (EN-1).
-    cited = {r for b in closure.values() if b["envelope"]["kind"] == "platform_invariant"
-             for r in b["declaration"]["requirement"]}
-    for f in policy_files:
-        b = blocks.get(f)
-        if b is None or b["envelope"].get("identity") not in closure:
-            continue
-        if b["envelope"]["kind"] == "platform_constitution":
-            uncited = [o for o in b["declaration"]["obligations"] if o not in cited]
-            if uncited:
-                result[f].append(("obligation_without_assertion", "declaration.obligations",
-                                  f"no admitted invariant cites {', '.join(uncited)}"))
+    # The conditions constitutions define over the closure (the condition language).
+    apply_conditions("closure", closure, list(closure.values()), policy_files, blocks, result)
     refused_policy = report("closure (the policy that judges the proposal)", policy_files, result,
                             invariants_by_condition(closure), gaps)
     if refused_policy or profile not in closure or closure[profile]["envelope"]["kind"] != "platform_profile":
@@ -734,31 +562,8 @@ def main(proposal: Path) -> int:
         return 1
 
     index, result = settle(candidate_files, blocks, early, closure, policy_allowed=False)
-    # A read surface answers the four questions, one of them about a named artifact (IN-6, IN-11).
-    if "inspection_read_surface" in closure[profile]["declaration"]["facilities"]:
-        reads = [b["declaration"] for i, b in index.items() if b["envelope"]["kind"] == "read_operation"]
-        open_q = [q for q in ("what_it_contains", "what_governs_what", "what_it_determined", "what_it_is")
-                  if q not in {r["answers"] for r in reads}]
-        named = any(r["answers"] == "what_it_contains" and any(isinstance(d, dict) and d.get("holds") == "identity"
-                    for d in r["inputs"].values()) for r in reads)
-        open_q += [] if named else ["what it contains, about one named artifact"]
-        if open_q:
-            ro = [f for f in candidate_files if blocks.get(f, {}).get("envelope", {}).get("kind") == "read_operation"]
-            for f in ro or candidate_files:
-                result.setdefault(f, []).append(("read_surface_leaves_a_question_unanswered", "declaration.answers",
-                                                 f"no admitted read operation answers {', '.join(open_q)}"))
-    # A placement uses only the roles its governing environment profile allows (NP-6).
-    for f in candidate_files:
-        b = blocks.get(f)
-        if b is None or b["envelope"].get("identity") not in index or b["envelope"]["kind"] != "placement":
-            continue
-        gov = b["envelope"]["governance"]["governed_by"]
-        for g in gov if isinstance(gov, list) else []:
-            if closure.get(g, {}).get("envelope", {}).get("kind") == "environment_profile":
-                extra = [r for r in b["declaration"]["roles"] if r not in closure[g]["declaration"]["allows_roles"]]
-                if extra:
-                    result[f].append(("placement_role_outside_environment", "declaration.roles",
-                                      f"{g} does not allow {', '.join(extra)}"))
+    # The conditions constitutions define over the candidates (the condition language).
+    apply_conditions("candidates", index, list(index.values()), candidate_files, blocks, result)
     refused = report("\nproposal (the candidates the closure judges)", candidate_files, result,
                      invariants_by_condition(closure), gaps)
     print(f"\nclosure: {len(policy_files)} admitted · proposal: {len(candidate_files)} candidates, {refused} refused")
@@ -773,4 +578,8 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         print(__doc__)
         sys.exit(2)
-    sys.exit(main(Path(sys.argv[1])))
+    try:
+        sys.exit(main(Path(sys.argv[1])))
+    except LANGUAGE.Fault as e:
+        print(f"fault: {e}")
+        sys.exit(1)
