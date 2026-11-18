@@ -37,9 +37,13 @@ things can carry it. So construction checks identity first, before any other rul
 
 | Invariant | Requirement | Rule |
 |---|---|---|
-| `platform::PPIV_IDENTITY_DECLARED_V0` | ID-1 | Each artifact declares its own identity |
+| `platform::PPIV_IDENTITY_DECLARED_V0` | ID-1, ID-2 | Each artifact declares its own identity |
 | `platform::PPIV_IDENTITY_UNIQUE_V0` | ID-4 | Each identity belongs to one artifact |
-| `platform::PPIV_RESOLUTION_EXACT_V0` | ID-14 | Each reference matches one identity exactly |
+| `platform::PPIV_RESOLUTION_EXACT_V0` | ID-14, ID-10, ID-13 | Each reference matches one identity exactly |
+| `platform::PPIV_IDENTITY_OVER_MEANING_V0` | ID-3, MB-3 | Identity and digests follow meaning, not form |
+| `platform::PPIV_RELOCATION_INVARIANT_V0` | ID-7, ID-8, ID-9, MB-6 | Moving an artifact changes nothing about it |
+| `platform::PPIV_NO_ORDER_FROM_IDENTITY_V0` | ID-6 | Identities carry no order |
+| `platform::PPIV_NAMESPACE_CARRIES_NOTHING_V0` | ID-12, MB-7 | A namespace names, and grants nothing |
 
 ## Machine block
 
@@ -61,4 +65,8 @@ declaration:
     - platform::PPIV_IDENTITY_DECLARED_V0
     - platform::PPIV_IDENTITY_UNIQUE_V0
     - platform::PPIV_RESOLUTION_EXACT_V0
+    - platform::PPIV_IDENTITY_OVER_MEANING_V0
+    - platform::PPIV_RELOCATION_INVARIANT_V0
+    - platform::PPIV_NO_ORDER_FROM_IDENTITY_V0
+    - platform::PPIV_NAMESPACE_CARRIES_NOTHING_V0
 ```

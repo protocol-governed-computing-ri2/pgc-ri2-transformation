@@ -251,6 +251,7 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
     vocab = admitted[VOCABULARY]["declaration"]
     kinds = {e["kind"] for e in vocab["vocabulary"]}
     lane_of = {e["kind"]: e["lane"] for e in vocab["vocabulary"]}
+    assertion_of = {e["kind"]: e["governance_assertion"] for e in vocab["vocabulary"]}
     registry = {e["kind"]: e["contract"] for e in vocab["registry"]}
     machine_block = admitted[MACHINE_BLOCK]["declaration"]["defines"]["machine_block"]
     run = Run(admitted, candidates, kinds)
@@ -262,6 +263,9 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
         kind = b.get("envelope", {}).get("kind")
         if not policy_allowed and lane_of.get(kind) in POLICY_LANES:
             rs.append(("proposal_carries_policy_artifact", "block.envelope.kind", f"{kind} belongs to the {lane_of[kind]} lane, which judges the proposal"))
+        if assertion_of.get(kind) == "required" and b.get("envelope", {}).get("governance", {}).get("governed_by") == "genesis":
+            rs.append(("governance_assertion_missing_where_kind_requires", "block.envelope.governance.governed_by",
+                       f"{kind} must name what governs it, and may not write genesis"))
         contract_id = registry.get(kind, "unlisted")
         if kind in kinds and contract_id not in admitted:
             found.append(("kind", "block.envelope.kind", f"{kind} has no admitted contract ({contract_id})"))

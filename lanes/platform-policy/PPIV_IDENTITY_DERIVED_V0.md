@@ -4,13 +4,14 @@ identity: `platform::PPIV_IDENTITY_DERIVED_V0`
 
 **Sealing works out the snapshot's identity from its content, over every part. Nobody assigns,
 chooses or carries an identity forward.** Two snapshots with one identity hold the same content.
+The snapshot identity is a composite, so it changes whenever any part changes.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_SNAPSHOT_V0` |
-| **Requirement** | SN-2, SN-3 |
+| **Requirement** | SN-2, SN-3, ID-15 |
 | **Form** | Property |
 | **Proven by** | Structure and re-derivation |
 | **Checked** | At sealing |
@@ -46,7 +47,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_SNAPSHOT_V0
-  requirement: [SN-2, SN-3]
+  requirement: [SN-2, SN-3, ID-15]
   form: property
   checked: sealing
   discharge:

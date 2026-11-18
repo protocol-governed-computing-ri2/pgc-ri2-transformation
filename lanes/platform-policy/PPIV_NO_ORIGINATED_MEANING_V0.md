@@ -2,15 +2,15 @@
 
 identity: `platform::PPIV_NO_ORIGINATED_MEANING_V0`
 
-**Everything construction produces traces to a declaration. A derived element gains no authority,
-and an attestation makes nothing admissible.**
+**Everything construction produces traces to a declaration, through its declared provenance. A
+derived element gains no authority, and an attestation makes nothing admissible.**
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_CONSTRUCTION_V0` |
-| **Requirement** | GC-8, GC-14 |
+| **Requirement** | GC-8, GC-14, MB-13 |
 | **Form** | Property |
 | **Proven by** | Observation and re-derivation |
 | **Checked** | Throughout construction |
@@ -48,7 +48,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_CONSTRUCTION_V0
-  requirement: [GC-8, GC-14]
+  requirement: [GC-8, GC-14, MB-13]
   form: property
   checked: construction.throughout
   discharge:

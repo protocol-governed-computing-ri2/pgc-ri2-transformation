@@ -4,14 +4,15 @@ identity: `platform::PPIV_IDENTITY_DECLARED_V0`
 
 **Each artifact writes its identity in the envelope of its machine block. Construction reads the
 identity from there and nowhere else.** File names, folders, list positions, naming patterns and
-search paths play no part.
+search paths play no part. A file that construction happens to find gains no identity by being
+found.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_IDENTITY_V0` |
-| **Requirement** | ID-1 |
+| **Requirement** | ID-1, ID-2 |
 | **Form** | Refusal |
 | **Proven by** | Observation and comparison |
 | **Checked** | At construction, when it admits an artifact |
@@ -53,7 +54,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_IDENTITY_V0
-  requirement: [ID-1]
+  requirement: [ID-1, ID-2]
   form: refusal
   checked: construction.admission
   refuses_when: candidate_declares_no_identity

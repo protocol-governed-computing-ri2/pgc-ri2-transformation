@@ -5,14 +5,15 @@ identity: `platform::PPIV_CANDIDATES_DECLARED_V0`
 **Construction reads only the candidates the proposal lists, and checks each one against the
 proposal. It refuses a candidate whose file is missing, whose bytes differ from the listed digest,
 or whose block declares another identity.** Construction never lists a folder and never follows a
-name to find more.
+name to find more. A file whose block declares a different identity from the one the proposal
+expects is refused, never accepted under either name.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_CONSTRUCTION_V0` |
-| **Requirement** | GC-4, AI-12 |
+| **Requirement** | GC-4, AI-12, ID-11 |
 | **Form** | Refusal |
 | **Proven by** | Observation and structure |
 | **Checked** | At construction, when it admits the candidates |
@@ -56,7 +57,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_CONSTRUCTION_V0
-  requirement: [GC-4, AI-12]
+  requirement: [GC-4, AI-12, ID-11]
   form: refusal
   checked: construction.admission
   refuses_when: candidate_differs_from_proposal

@@ -41,7 +41,8 @@ Newest entry first. Read it before you start work, and update it before you stop
 - Each constitution lists its **obligations**: every requirement of the part it restates. The
   checker refuses a constitution whose obligation no admitted invariant cites (EN-1). A refusal
   invariant covers an obligation about proposals. A property invariant covers an obligation about
-  the platform's own mechanism, which no proposal can violate. Either form counts as coverage.
+  the platform's own mechanism, which no proposal can violate. Either form counts as coverage
+  (accepted 2026-11-17).
 - A successor declares supersession in an optional `supersedes` field of its envelope's
   governance. The envelope stays closed (`2c` §6), and only the successor records the relation.
 - Construction searches each artifact's prose for a superseded identity, only to refuse it
@@ -58,15 +59,16 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 77 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
-  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 77 in its closure and the 1 among its
-  candidates. **The checker now refuses genesis, correctly:** no invariant yet cites 11 obligations
-  of `4c` (ID-2, 3, 6 to 13, 15) or 8 of `2c` (MB-3, 6, 7, 10, 12 to 15). The other five
-  constitutions are fully covered. The drafts:
+- `lanes/platform-policy/` holds 85 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
+  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 85 in its closure and the 1 among its
+  candidates. `tools/check_lanes.py` admits all of them. Every obligation of the seven
+  constitutions has an invariant: 59 invariants cover all 97 obligations. The drafts:
   - the profiles `PPNP_LOCAL_UNSIGNED_V0` and `PPEP_LOCAL_UNSIGNED_V0`, and the placement
     `PBPL_LOCAL_UNSIGNED_V0`;
-  - the identity constitution with three invariants (ID-1, ID-4, ID-14);
-  - the machine-block constitution with five invariants (MB-1/2, MB-4, MB-5, MB-8/9, MB-11);
+  - the identity constitution with seven invariants covering ID-1 to ID-15, with ID-5, ID-11 and
+    ID-15 cited by invariants of the supersession, construction and snapshot constitutions;
+  - the machine-block constitution with nine invariants covering MB-1 to MB-15, with MB-3, MB-6,
+    MB-7 and MB-13 cited by invariants of the identity and construction constitutions;
   - the construction constitution with eleven invariants covering GC-1 to GC-15: four refusals
     (CANDIDATES_DECLARED, COPIES_AGREE, OUTCOME_ANSWERED, CARRIED_MATCHES_DETERMINED) and seven
     properties (NO_EXECUTION, OBLIGATIONS_ORDERED, NO_PARTIAL_OUTPUT, REFUSE_NEVER_REPAIR,
@@ -119,15 +121,13 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Close the 19 coverage gaps in the identity and machine-block constitutions, so genesis passes
-   again.
-2. Write the evidence constitution (`3e`), then the remaining parts the local profile needs.
+1. Write the evidence constitution (`3e`), then the remaining parts the local profile needs.
    Write no new kind contract until a constitution needs it. The federated profile selects four
    projections that have no contract yet: execution plan, boundary table, read surface and closure
    table.
-3. Turn each `semantic_constraints` name into an invariant, so the checker can name it.
-4. Review the ten contracts for readability.
-5. The 2026-11-16 next items 2 to 5 still stand.
+2. Turn each `semantic_constraints` name into an invariant, so the checker can name it.
+3. Review the ten contracts for readability.
+4. The 2026-11-16 next items 2 to 5 still stand.
 
 ## SOTU Handoff — 2026-11-16 · the start
 

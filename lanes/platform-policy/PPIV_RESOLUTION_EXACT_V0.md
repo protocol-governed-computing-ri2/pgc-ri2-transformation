@@ -4,14 +4,15 @@ identity: `platform::PPIV_RESOLUTION_EXACT_V0`
 
 **Construction looks up each reference, exactly as written, in the index of admitted artifacts. It
 refuses any reference without an exact match.** It never searches folders, ignores case, takes the
-closest match, or falls back to a default.
+closest match, or falls back to a default. It never completes, corrects or normalizes a partial
+identity. Resolution finishes before anything that depends on it runs.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_IDENTITY_V0` |
-| **Requirement** | ID-14 |
+| **Requirement** | ID-14, ID-10, ID-13 |
 | **Form** | Refusal |
 | **Proven by** | Observation and structure |
 | **Checked** | At construction, when it resolves references, before it checks any other rule |
@@ -54,7 +55,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_IDENTITY_V0
-  requirement: [ID-14]
+  requirement: [ID-14, ID-10, ID-13]
   form: refusal
   checked: construction.resolution
   refuses_when: reference_has_no_exact_match_in_index
