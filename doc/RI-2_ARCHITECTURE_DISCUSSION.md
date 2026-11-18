@@ -131,7 +131,7 @@ against it.
 
 Dossier documents belong to no lane. They feed transformation and are not lane artifacts, so they
 carry no lane code. Each system's dossier has its own folder, `dossiers/<system>/`, holding its
-checklist and the seeds the machine wrote from it. The authored set lives apart, in `lanes/<lane>/`,
+checklist and the seeds the machine wrote from it. The authored set lives apart, in `registry/<lane>/<KIND>/`,
 because a dossier is what a person asks for and a lane artifact is what a person accepts. Slice 1's
 dossier is `dossiers/local-unsigned/`. `tools/checklist_seeds.py` writes each checklist's seeds.
 
@@ -507,7 +507,7 @@ Every name starts with `pgc-ri2-`.
 
 | Repository | Role | Holds |
 |---|---|---|
-| `pgc-ri2-transformation` | Human side and development documents | This architecture and the session handoff (`doc/`), the dossiers (`dossiers/`), the authored set until the lane repositories exist (`lanes/`), the seed tool, and the transformation engine |
+| `pgc-ri2-transformation` | Human side and development documents | This architecture and the session handoff (`doc/`), the dossiers (`dossiers/`), the authored set until the lane repositories exist (`registry/`), the seed tool, and the transformation engine |
 | `pgc-ri2-platform-policy` | Behavior, platform policy lane | Profiles, constitutions, invariants, the kind vocabulary and contracts, the record field classification and the admissibility table |
 | `pgc-ri2-platform-behavior` | Behavior, platform behavior lane | Structures, schemas, surface contracts, reserved vocabulary, `PBCT` and `PBCS` declarations |
 | `pgc-ri2-snapshot-format` | Implementation, shared | How artifacts become a snapshot and how anyone checks one: the canonical form, the digest, the layout and acceptance, with `SPECIFICATION.md` fixing each byte for byte. It holds no snapshot. The determination record's format arrives with execution, in the repository that writes evidence |

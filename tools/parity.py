@@ -2,12 +2,13 @@
 
 Usage: python3 -I tools/parity.py <path-to-construct-binary>
 
-For the local genesis and each planted defect below, the tool copies `lanes/` to a scratch folder,
+For the local genesis and each planted defect below, the tool copies `registry/` to a scratch folder,
 plants the defect, drafts the proposal, runs both readers, and compares their reports byte for byte.
 It exits 1 when any report differs, or when a planted defect is admitted by both.
 """
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -18,7 +19,9 @@ REPO = Path(__file__).resolve().parent.parent
 PP, PB = "platform-policy/", "platform-behavior/"
 
 # (name, steps). A step is ("replace", file, old, new), ("delete", file),
-# ("copy", source, target, old, new), or ("after_draft", file, old, new).
+# ("copy", source, target, old, new), or ("after_draft", file, old, new). A file is written
+# <lane>/<file name>; the tool finds it in its kind folder. A copy lands in the target lane, in the
+# source's kind folder.
 CASES = [
     ("clean genesis", []),
     ("requester supplies a rule", [("replace", PP + "PPAD_V0.md", "{role: rule, sources: [policy]}", "{role: rule, sources: [policy, requester]}")]),
@@ -61,27 +64,51 @@ def edit(path: Path, old: str, new: str) -> None:
     path.write_text(text.replace(old, new) if old.startswith("PPPJ_") else text.replace(old, new, 1))
 
 
+def locate(registry: Path, short: str) -> Path:
+    lane, name = short.split("/", 1)
+    found = list((registry / lane).glob(f"*/{name}"))
+    if len(found) != 1:
+        raise SystemExit(f"{short} matches {len(found)} files in the registry")
+    return found[0]
+
+
+def refile(registry: Path) -> None:
+    """Move each file into the folder of the kind it declares, as a person filing it would."""
+    for f in list(registry.glob("*/*/*.md")):
+        kinds = re.findall(r"^  kind: (\S+)$", f.read_text(), re.M)
+        if kinds and kinds[0].upper() != f.parent.name:
+            target = f.parent.parent / kinds[0].upper() / f.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            f.rename(target)
+
+
 def main(binary: str) -> int:
+    binary = str(Path(binary).resolve())
     failed = 0
     for name, steps in CASES:
         with tempfile.TemporaryDirectory() as tmp:
             t = Path(tmp)
-            shutil.copytree(REPO / "lanes", t / "lanes")
+            shutil.copytree(REPO / "registry", t / "registry")
+            reg = t / "registry"
             (t / "proposals").mkdir()
             for s in steps:
                 if s[0] == "replace":
-                    edit(t / "lanes" / s[1], s[2], s[3])
+                    edit(locate(reg, s[1]), s[2], s[3])
                 elif s[0] == "delete":
-                    (t / "lanes" / s[1]).unlink()
+                    locate(reg, s[1]).unlink()
                 elif s[0] == "copy":
-                    shutil.copy(t / "lanes" / s[1], t / "lanes" / s[2])
-                    edit(t / "lanes" / s[2], s[3], s[4])
+                    source = locate(reg, s[1])
+                    target = reg / s[2].split("/")[0] / source.parent.name / s[2].split("/", 1)[1]
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy(source, target)
+                    edit(target, s[3], s[4])
+            refile(reg)
             prop = "proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml"
-            subprocess.run([sys.executable, "-I", str(REPO / "tools/draft_proposal.py"), "lanes", "GENESIS_LOCAL_UNSIGNED_V0",
+            subprocess.run([sys.executable, "-I", str(REPO / "tools/draft_proposal.py"), "registry", "GENESIS_LOCAL_UNSIGNED_V0",
                             "platform::PPNP_LOCAL_UNSIGNED_V0", "platform_architect", prop], cwd=t, capture_output=True, check=True)
             for s in steps:
                 if s[0] == "after_draft":
-                    edit(t / "lanes" / s[1], s[2], s[3])
+                    edit(locate(reg, s[1]), s[2], s[3])
             py = subprocess.run([sys.executable, "-I", str(REPO / "tools/check_lanes.py"), prop], cwd=t, capture_output=True, text=True)
             rs = subprocess.run([binary, prop], cwd=t, capture_output=True, text=True)
             same = py.stdout == rs.stdout and py.returncode == rs.returncode

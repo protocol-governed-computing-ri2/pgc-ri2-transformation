@@ -1,18 +1,21 @@
-"""Draft a proposal from the lane artifacts in a folder.
+"""Draft a proposal from the artifacts in a registry folder.
 
 A proposal tells construction exactly what to consider. This tool helps the proposer write one:
-it lists every lane artifact under the folder, with the identity its machine block declares and the
-sha256 of its bytes. Artifacts from the policy folders go into the closure, the policy that judges.
+it lists every artifact under the registry, with the identity its machine block declares and the
+sha256 of its bytes. The registry holds one folder per lane, and inside it one folder per kind,
+named by the kind's full name in capitals, such as `platform-policy/PLATFORM_CONSTITUTION/`. The
+tool refuses a file whose kind folder differs from the kind it declares, so nobody files an artifact
+where people will not look for it. Construction ignores folders entirely (ID-1). Artifacts from the policy folders go into the closure, the policy that judges.
 All others become candidates, the behavior being judged. The proposer reviews the draft, removes
 what they do not propose, and then hands it to construction. Construction never runs this tool, and
 never looks in a folder (GC-4).
 
-The draft lists candidates in identity order, so the same lanes always give the same draft. A file
+The draft lists candidates in identity order, so the same registry always gives the same draft. A file
 with no readable identity is listed as `undeclared`, and construction refuses it.
 
 It uses only the Python standard library.
 
-Usage: draft_proposal.py <lanes-dir> <proposal-name> <claimed-profile> <proposed-by> <out.yaml>
+Usage: draft_proposal.py <registry-dir> <proposal-name> <claimed-profile> <proposed-by> <out.yaml>
 """
 
 from __future__ import annotations
@@ -24,26 +27,36 @@ import sys
 from pathlib import Path
 
 IDENTITY_LINE = re.compile(r"^  identity: (\S+)$", re.M)
+KIND_LINE = re.compile(r"^  kind: (\S+)$", re.M)
 
 
-def declared_identity(text: str) -> str:
+def declared(text: str, line: re.Pattern) -> str:
     blocks = re.findall(r"^```yaml\n(.*?)^```", text, re.S | re.M)
     if len(blocks) != 1:
         return "undeclared"
-    found = IDENTITY_LINE.findall(blocks[0])
+    found = line.findall(blocks[0])
     return found[0] if len(found) == 1 else "undeclared"
 
 
 POLICY_FOLDERS = ("platform-policy", "domain-policy")
 
 
-def main(lanes: Path, name: str, profile: str, proposer: str, out: Path) -> int:
+def main(registry: Path, name: str, profile: str, proposer: str, out: Path) -> int:
     policy, candidates = [], []
-    for f in sorted(lanes.glob("*/*.md")):
+    stray = sorted(f for f in registry.rglob("*.md") if f.parent.parent.parent != registry)
+    if stray:
+        print(f"refused: these files sit outside a <lane>/<KIND>/ folder: {', '.join(map(str, stray))}")
+        return 1
+    for f in sorted(registry.glob("*/*/*.md")):
         data = f.read_bytes()
+        text = data.decode()
+        kind = declared(text, KIND_LINE)
+        if kind.upper() != f.parent.name:
+            print(f"refused: {f} declares kind {kind}, so it belongs in {f.parent.parent / kind.upper()}/")
+            return 1
         rel = os.path.relpath(f.resolve(), out.parent.resolve())
-        row = (declared_identity(data.decode()), rel, hashlib.sha256(data).hexdigest())
-        (policy if f.parent.name in POLICY_FOLDERS else candidates).append(row)
+        row = (declared(text, IDENTITY_LINE), rel, hashlib.sha256(data).hexdigest())
+        (policy if f.parent.parent.name in POLICY_FOLDERS else candidates).append(row)
     entry = "{{identity: {}, file: {}, sha256: {}}}"
     lines = [
         "# Drafted by tools/draft_proposal.py. The proposer reviews it before construction reads it.",

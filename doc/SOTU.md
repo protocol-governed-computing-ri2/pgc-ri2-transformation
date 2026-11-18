@@ -71,7 +71,7 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 205 drafts, and `lanes/platform-behavior/` holds 13. None is
+- `registry/platform-policy/` holds 205 drafts, and `registry/platform-behavior/` holds 13. None is
   accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 205 in its closure and the 13
   among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the
   twenty-one constitutions has an invariant: 152 invariants (41 refusals) cover all 299 obligations.
@@ -195,7 +195,7 @@ Newest entry first. Read it before you start work, and update it before you stop
   are refused.
 - One semantic constraint remains: `touched_store_is_declared` on the side-effect contract. It
   becomes an invariant with the first side effect.
-- `lanes/platform-behavior/` holds the first hand-written behavior targets: placement, state and
+- `registry/platform-behavior/` holds the first hand-written behavior targets: placement, state and
   storage, and five read operations. Together the read operations answer the four questions of
   `5b` §10, and one of them answers about a named artifact. READ_SURFACE_SUFFICIENT is now a
   refusal that checks this, confirmed by two planted defects. The platform declares no store of its
@@ -225,14 +225,17 @@ Newest entry first. Read it before you start work, and update it before you stop
 - Snapshots live in `snapshots/` at the workspace's top, outside every repository. Nobody commits
   them: git keeps the lanes and the proposal, and anyone can reseal to the same identity. A proposal
   names its baseline by identity.
-- `construct <proposal> --seal ../snapshots` seals the local genesis as snapshot `e584add3…`: 218 artifact
+- `construct <proposal> --seal ../snapshots` seals the local genesis as snapshot `5664ff0a…`: 218 artifact
   leaves, the identity index, the kind index and the store index. Sealing again, or after a prose
   edit, gives the same identity. `construct --accept <dir>` recomputes every digest and refuses a
   tampered leaf, an extra file and an edited root.
-- Each leaf's file is named after its leaf's name: `artifacts/platform/PBPL_LOCAL_UNSIGNED_V0.json`
-  beside `lanes/platform-behavior/PBPL_LOCAL_UNSIGNED_V0.md`, and `projections/kind_index.json`.
-  The root's bytes did not change, so the identity stays `e584add3…`. Acceptance still trusts only
-  the recomputed digest. `construct --show <snapshot> <name>` checks one leaf and prints it indented.
+- `lanes/` is now `registry/`, with one folder per lane and inside it one folder per kind, named by
+  the kind's full name in capitals. The snapshot files its leaves the same way:
+  `registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED_V0.md` becomes
+  `artifacts/platform/PLACEMENT/PBPL_LOCAL_UNSIGNED_V0.json`, and projections sit in
+  `projections/`. Each artifact's root entry names its kind, so the genesis identity is now
+  `5664ff0a…`. Acceptance still trusts only the recomputed digest, and checks each leaf's kind. The
+  draft tool refuses a file filed under the wrong kind. `construct --show <snapshot> <name>` checks one leaf and prints it indented.
 - `tools/check_lanes.py` stands in for construction until the Rust construction exists. It reads
   its rules from the artifacts. For each refusal it names the condition, then the invariant whose
   `refuses_when` holds that condition. A condition with no invariant is reported as a gap. In a
@@ -257,7 +260,7 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write a second proposal with `baseline: e584add3…`, so construction reads the baseline from
+1. Write a second proposal with `baseline: 5664ff0a…`, so construction reads the baseline from
    `snapshots/` and judges a change against it. That exercises everything genesis cannot (`4d`
    §11.3): reuse, amendment, supersession and identity collisions with the baseline.
 2. Start `pgc-ri2-conformance`: move the parity cases there, add acceptance cases, and retire
