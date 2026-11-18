@@ -41,7 +41,7 @@ names the artifacts that govern it.
 | `kind_vocabulary` | `PPKV` | Platform policy | Which kinds exist, and the contract for each | Not at genesis |
 | `kind_contract` | `PPKC` | Platform policy | The full rules for one kind's declarations | Not at genesis |
 | `record_field_classification` | `PPEC` | Platform policy | How the platform classifies each field of a record | Not at genesis |
-| `admissibility_table` | `PPAD` | Platform policy | Which inputs each decision may use | Not at genesis |
+| `admissibility_table` | `PPAD` | Platform policy | Which sources may supply a value in each role | Not at genesis |
 | `platform_constitution` | `PPCN` | Platform policy | A group of platform rules from one part of the standard | Not at genesis |
 | `platform_invariant` | `PPIV` | Platform policy | One platform rule, with evidence that it can refuse | Not at genesis |
 | `placement` | `PBPL` | Platform behavior | Where work runs and where evidence lives | Yes |
@@ -77,6 +77,8 @@ this vocabulary adds them.
 | `kind_vocabulary` | `platform::PPKC_KIND_VOCABULARY_V0` |
 | `platform_profile` | `platform::PPKC_PLATFORM_PROFILE_V0` |
 | `environment_profile` | `platform::PPKC_ENVIRONMENT_PROFILE_V0` |
+| `record_field_classification` | `platform::PPKC_RECORD_FIELD_CLASSIFICATION_V0` |
+| `admissibility_table` | `platform::PPKC_ADMISSIBILITY_TABLE_V0` |
 | `placement` | `platform::PPKC_PLACEMENT_V0` |
 | `platform_constitution` | `platform::PPKC_PLATFORM_CONSTITUTION_V0` |
 | `platform_invariant` | `platform::PPKC_PLATFORM_INVARIANT_V0` |
@@ -137,8 +139,8 @@ declaration:
     - {kind: environment_profile, contract: platform::PPKC_ENVIRONMENT_PROFILE_V0}
     - {kind: kind_vocabulary, contract: platform::PPKC_KIND_VOCABULARY_V0}
     - {kind: kind_contract, contract: platform::PPKC_KIND_CONTRACT_V0}
-    - {kind: record_field_classification, contract: pending}
-    - {kind: admissibility_table, contract: pending}
+    - {kind: record_field_classification, contract: platform::PPKC_RECORD_FIELD_CLASSIFICATION_V0}
+    - {kind: admissibility_table, contract: platform::PPKC_ADMISSIBILITY_TABLE_V0}
     - {kind: platform_constitution, contract: platform::PPKC_PLATFORM_CONSTITUTION_V0}
     - {kind: platform_invariant, contract: platform::PPKC_PLATFORM_INVARIANT_V0}
     - {kind: placement, contract: platform::PPKC_PLACEMENT_V0}

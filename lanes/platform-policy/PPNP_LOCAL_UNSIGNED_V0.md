@@ -146,8 +146,8 @@ declaration:
   refers_to:
     environment_profile: platform::PPEP_LOCAL_UNSIGNED_V0
     kind_vocabulary: platform::PPKV_V0
-    evidence_classification: platform::PPEC_V0
-    admissibility: platform::PPAD_V0
+    record_field_classification: platform::PPEC_V0
+    admissibility_table: platform::PPAD_V0
     constitutions: derived_from_facilities
   provenance:
     seed: platform::SEED_POLICY_LOCAL_UNSIGNED_V0

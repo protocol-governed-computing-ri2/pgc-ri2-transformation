@@ -301,6 +301,8 @@ DeterminationRecord = {
     rules_supplied:  [ obligation identity ],
     results:         [ obligation identity, result, violations ],
     resulting_state: what the consequence permitted, and that nothing else proceeded,
+    captured_inputs: [ captured input identity ],
+    path:            the steps execution took, for an execution record only,
     observational:   fields the classification declares observational,
 }
 ```
@@ -320,8 +322,14 @@ The contract sets four rules:
 2. **A refusal gets as full a record as an admission** (EV-3).
 3. **The record tells a closure failure apart from a rule refusal** (EN-9). It says which one
    happened.
-4. **Every field has one class.** A classification vocabulary in the platform policy lane marks each
-   field as determinative or observational, for every record type.
+4. **Every field has one class.** The record field classification, `PPEC`, marks each field as
+   determinative or observational, for every record type. The platform writes no field it leaves
+   out.
+
+`captured_inputs` names every captured input the determination used (EV-18). Each captured input
+lives in its own record, and the determination record points to it (`3e` §5.3). `path` records the
+steps an execution took, so a checker can compare them with the snapshot (EV-1, EX-15). Both fields
+are determinative.
 
 ### 11. Showing that the contract is common
 
@@ -457,7 +465,7 @@ for it.
 
 1. **It holds the closure for every activity.** Construction, execution and transformation each read
    their rules from it. Parking lot item P17 puts the transformation phases here too.
-2. **It holds the determination contract's rules.** The classification vocabulary and the
+2. **It holds the determination contract's rules.** The record field classification and the
    admissibility table of Principle 5 live here.
 3. **It keeps meaning apart from mechanism.** An artifact here owns a rule's meaning, and code
    checks it. A rule applies at one of three times: transformation, construction or run time.
@@ -479,7 +487,7 @@ Every name starts with `pgc-ri2-`.
 | Repository | Role | Holds |
 |---|---|---|
 | `pgc-ri2-transformation` | Human side and development documents | This architecture and the session handoff (`doc/`), the dossiers (`dossiers/`), the authored set until the lane repositories exist (`lanes/`), the seed tool, and the transformation engine |
-| `pgc-ri2-platform-policy` | Behavior, platform policy lane | Profiles, constitutions, invariants, the kind vocabulary and contracts, the classification vocabulary and the admissibility table |
+| `pgc-ri2-platform-policy` | Behavior, platform policy lane | Profiles, constitutions, invariants, the kind vocabulary and contracts, the record field classification and the admissibility table |
 | `pgc-ri2-platform-behavior` | Behavior, platform behavior lane | Structures, schemas, surface contracts, reserved vocabulary, `PBCT` and `PBCS` declarations |
 | `pgc-ri2-foundation` | Implementation, shared | Canonical form, identity hashing, the determination contract, and the written specifications of those formats |
 | `pgc-ri2-construction` | Implementation, machine side | Admission, resolution, rule checking, sealing and acceptance |

@@ -185,8 +185,8 @@ declaration:
       fields:
         environment_profile: {required: true, holds: reference, to_kind: environment_profile}
         kind_vocabulary: {required: true, holds: reference, to_kind: kind_vocabulary}
-        evidence_classification: {required: true, holds: reference, to_kind: record_field_classification}
-        admissibility: {required: true, holds: reference, to_kind: admissibility_table}
+        record_field_classification: {required: true, holds: reference, to_kind: record_field_classification}
+        admissibility_table: {required: true, holds: reference, to_kind: admissibility_table}
         constitutions: {required: true, holds: fixed, value: derived_from_facilities}
     provenance:
       required: true
