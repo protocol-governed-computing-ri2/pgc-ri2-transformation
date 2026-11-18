@@ -35,25 +35,45 @@ The declaration holds exactly these fields. Construction refuses any other field
 |---|---|---|
 | `constitution` | Yes | The identity of the `platform_constitution` this invariant belongs to |
 | `requirement` | Yes | A list of one or more requirements from the standard, such as `[ID-1]` |
-| `checked` | Yes | The construction step that checks the rule, from the list below |
-| `refuses_when` | Yes | One word or phrase, joined by underscores, that names what the rule refuses |
+| `form` | Yes | `refusal` or `property`. See below |
+| `checked` | Yes | The construction obligation that checks the rule, from the list below |
+| `refuses_when` | For a refusal | One word or phrase, joined by underscores, that names what the rule refuses |
 | `discharge` | Yes | How conformance proves the rule, by class. See below |
 
-**`checked` names one construction step.** Construction runs the steps in this order:
+**An invariant takes one of two forms.**
 
-1. `construction.reading`: it reads each artifact's machine block.
-2. `construction.admission`: it admits each artifact under its declared identity.
-3. `construction.classification`: it confirms each artifact's kind.
+- **A refusal** names a condition, and construction refuses every candidate that shows it. It
+  holds `refuses_when`, and its discharge includes the full observational case: admitted, refused,
+  mutation and attribution. Construction's refusal record names the invariant.
+- **A property** says how construction itself behaves, such as "construction never executes a
+  component". No candidate shows a property, so construction refuses nothing under it. It holds no
+  `refuses_when`. Its discharge includes at least one of structural, comparative or derivational
+  evidence. It may add an observation of what a run shows.
+
+**`checked` names one construction obligation.** The standard calls these obligations, not stages
+(`4a` §5). Each obligation relies only on what the obligations above it established. A property
+that holds across every obligation names `construction.throughout`.
+
+1. `construction.reading`: it reads each candidate's machine block.
+2. `construction.admission`: it admits each candidate the proposal lists, under its declared identity.
+3. `construction.classification`: it confirms each candidate's kind.
 4. `construction.declaration`: it checks each declaration against its kind's contract.
-5. `construction.composition`: it checks the whole set of artifacts together.
+5. `construction.normalization`: it brings each meaning to one normal form.
 6. `construction.resolution`: it resolves every reference.
+7. `construction.composition`: it checks the whole set of candidates together.
+8. `construction.determination`: it evaluates every applicable rule and decides admissibility.
+9. `construction.structure`: it builds the executable structure.
+10. `construction.projection`: it derives the projections.
+11. `construction.materialization`: it renders them into the form it will carry.
+12. `construction.verification`: it checks what it carried against what it decided.
+13. `construction.attestation`: an identified party asserts something about the verified result.
 
 **`discharge` says how conformance proves the rule, using the standard's four classes.** Each class
 answers a different question (`7a` §7.5):
 
 | Class | Proves | Required |
 |---|---|---|
-| `observational` | What happened: construction refused the planted cases, for this rule | Always |
+| `observational` | What happened | For every refusal |
 | `structural` | What *cannot* happen: the code has no path to the forbidden act | When the requirement says something must not or cannot happen |
 | `comparative` | What must not change: varying something irrelevant leaves the result the same | When the requirement says a result must not depend on something |
 | `derivational` | What a checker can rebuild: it recomputes the result from what was supplied | When the requirement says a result must be re-established |
@@ -62,10 +82,11 @@ Each class holds its own fields:
 
 | Class | Field | What it holds |
 |---|---|---|
-| `observational` | `admitted` | The case construction must admit |
+| `observational`, for a refusal | `admitted` | The case construction must admit |
 | | `refused` | One or more cases construction must refuse |
 | | `mutation` | The change to construction that lets a refused case through. It shows the rule does the refusing |
 | | `attribution` | Always `refusal_record_names_this_invariant` |
+| `observational`, for a property | `shows` | What a run shows |
 | `structural` | `absent` | The path the code must not have |
 | `comparative` | `vary` | What the check varies |
 | | `unchanged` | What must stay the same |
@@ -74,6 +95,14 @@ Each class holds its own fields:
 The author picks the classes from the requirement's wording, and the reviewer checks the choice.
 Observation alone never proves that something cannot happen. A rule that says *never* needs
 structural evidence (`7a` §7.5).
+
+## Rules that span fields
+
+Construction checks two rules the field definitions alone cannot show:
+
+1. **A refusal holds `refuses_when` and the full observational case.**
+2. **A property holds no `refuses_when`, and at least one of structural, comparative or
+   derivational evidence.**
 
 ## References
 
@@ -84,8 +113,8 @@ reference.
 
 ## Versions
 
-**A change to the rule makes a new version.** Changing `requirement`, `checked`, `refuses_when` or
-`discharge` makes a new version with a new identity. Rewording the prose keeps the same version
+**A change to the rule makes a new version.** Changing `requirement`, `form`, `checked`,
+`refuses_when` or `discharge` makes a new version with a new identity. Rewording the prose keeps the same version
 (KV-8).
 
 ## Projection
@@ -124,6 +153,10 @@ declaration:
       holds: list
       min_items: 1
       of: standard_requirement_id
+    form:
+      required: true
+      holds: one_of
+      values: [refusal, property]
     checked:
       required: true
       holds: one_of
@@ -132,23 +165,36 @@ declaration:
         - construction.admission
         - construction.classification
         - construction.declaration
-        - construction.composition
+        - construction.normalization
         - construction.resolution
+        - construction.composition
+        - construction.determination
+        - construction.structure
+        - construction.projection
+        - construction.materialization
+        - construction.verification
+        - construction.attestation
+        - construction.throughout
     refuses_when:
-      required: true
+      required: false
       holds: word
     discharge:
       required: true
       holds: mapping
       fields:
         observational:
-          required: true
-          holds: mapping
-          fields:
-            admitted: {required: true, holds: word}
-            refused: {required: true, holds: list, min_items: 1, of: word}
-            mutation: {required: true, holds: word}
-            attribution: {required: true, holds: fixed, value: refusal_record_names_this_invariant}
+          required: false
+          holds: either
+          options:
+            - holds: mapping
+              fields:
+                admitted: {required: true, holds: word}
+                refused: {required: true, holds: list, min_items: 1, of: word}
+                mutation: {required: true, holds: word}
+                attribution: {required: true, holds: fixed, value: refusal_record_names_this_invariant}
+            - holds: mapping
+              fields:
+                shows: {required: true, holds: word}
         structural:
           required: false
           holds: mapping
@@ -170,8 +216,10 @@ declaration:
   trace_fields: []
   semantic_constraints:
     - constitution_lists_this_invariant
+    - refusal_holds_refuses_when_and_full_observation
+    - property_holds_structural_comparative_or_derivational
   versions:
-    new_version_when: [requirement, checked, refuses_when, discharge]
+    new_version_when: [requirement, form, checked, refuses_when, discharge]
     same_version_when: [prose]
   projection: none
 ```

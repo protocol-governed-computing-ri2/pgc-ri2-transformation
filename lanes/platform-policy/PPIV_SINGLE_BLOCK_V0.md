@@ -12,6 +12,7 @@ does.
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_MACHINE_BLOCK_V0` |
 | **Requirement** | MB-1, MB-2 |
+| **Form** | Refusal |
 | **Proven by** | Observation and comparison |
 | **Checked** | At construction, first, when it reads an artifact |
 | **Accepted by** | The platform architect |
@@ -53,6 +54,7 @@ envelope:
 declaration:
   constitution: platform::PPCN_MACHINE_BLOCK_V0
   requirement: [MB-1, MB-2]
+  form: refusal
   checked: construction.reading
   refuses_when: candidate_has_no_block_or_more_than_one
   discharge:

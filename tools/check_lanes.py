@@ -1,7 +1,8 @@
 """Check every lane artifact against the machine-block definition and its kind contract.
 
-This tool stands in for construction until the Rust construction exists. It reads the lane
-artifacts, checks each one, and names the invariant behind each refusal. The rules live in the
+This tool stands in for construction until the Rust construction exists. It reads a proposal,
+checks each candidate the proposal lists, and names the invariant behind each refusal. It reads no
+file the proposal leaves out, so nothing enters by discovery (GC-4). The rules live in the
 artifacts, not here:
   - `PPCN_MACHINE_BLOCK_V0` defines the machine block;
   - `PPKV_V0` lists the kinds and names each kind's contract;
@@ -19,11 +20,16 @@ It exits with status 1 when it refuses any artifact or finds any gap.
 
 It reads only the YAML subset the lane artifacts use, and uses only the Python standard library.
 
-Usage: check_lanes.py <lanes-dir>
+A proposal lists each candidate's identity, its file relative to the proposal, and the sha256 of
+the file's bytes. The tool refuses a candidate whose file is missing, whose bytes differ, or whose
+block declares another identity.
+
+Usage: check_lanes.py <proposal.yaml>
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -81,8 +87,15 @@ def parse(lines: list[str], i: int = 0, indent: int = 0):
     if i < len(lines) and lines[i].startswith(" " * indent + "- "):
         out = []
         while i < len(lines) and lines[i].startswith(" " * indent + "- "):
-            out.append(scalar(lines[i][indent + 2:]))
-            i += 1
+            rest = lines[i][indent + 2:]
+            if re.match(r"^[A-Za-z_][\w.]*:( |$)", rest):
+                # A block mapping as a list item: read it as a mapping indented past the dash.
+                lines[i] = " " * (indent + 2) + rest
+                item, i = parse(lines, i, indent + 2)
+                out.append(item)
+            else:
+                out.append(scalar(rest))
+                i += 1
         return out, i
     out = {}
     while i < len(lines):
@@ -256,16 +269,56 @@ def check_round(blocks: dict, admitted: dict, candidates: set) -> dict | None:
     return refusals
 
 
-def main(lanes: Path) -> int:
-    files = sorted(lanes.glob("*/*.md"))
+PROPOSAL_FIELDS = ("proposal", "baseline", "claimed_profile", "proposed_by", "candidates")
+CANDIDATE_FIELDS = ("identity", "file", "sha256")
+
+
+def read_proposal(path: Path) -> dict:
+    lines = [l for l in path.read_text().splitlines() if l.strip() and not l.lstrip().startswith("#")]
+    prop = parse(lines)[0]
+    if sorted(prop) != sorted(PROPOSAL_FIELDS):
+        raise ValueError(f"a proposal holds exactly {', '.join(PROPOSAL_FIELDS)}")
+    files = [c.get("file") for c in prop["candidates"]]
+    for c in prop["candidates"]:
+        if not isinstance(c, dict) or sorted(c) != sorted(CANDIDATE_FIELDS):
+            raise ValueError(f"each candidate holds exactly {', '.join(CANDIDATE_FIELDS)}: {c!r}")
+    if len(set(files)) != len(files):
+        raise ValueError("the proposal lists one file twice")
+    return prop
+
+
+def main(proposal: Path) -> int:
+    try:
+        prop = read_proposal(proposal)
+    except ValueError as e:
+        print(f"refused: {proposal.name} is malformed: {e}")
+        return 1
+    digest = hashlib.sha256(proposal.read_bytes()).hexdigest()
+    print(f"proposal {prop['proposal']} · sha256 {digest}")
+    print(f"claims {prop['claimed_profile']} · baseline {prop['baseline']}\n")
+
+    files: list[Path] = []
     blocks: dict[Path, dict] = {}
-    early: dict[Path, list] = {f: [] for f in files}
-    for f in files:
+    early: dict[Path, list] = {}
+    for c in prop["candidates"]:
+        f = proposal.parent / c["file"]
+        files.append(f)
+        early[f] = []
+        if not f.is_file():
+            early[f].append(("candidate_differs_from_proposal", "file", f"{c['file']} does not exist"))
+            continue
+        actual = hashlib.sha256(f.read_bytes()).hexdigest()
+        if actual != c["sha256"]:
+            early[f].append(("candidate_differs_from_proposal", "file", f"the proposal lists sha256 {c['sha256'][:12]}…, the file has {actual[:12]}…"))
+            continue
         found = blocks_in(f)
         if len(found) != 1:
             early[f].append(("candidate_has_no_block_or_more_than_one", "file", f"{len(found)} machine blocks"))
             continue
         blocks[f] = read_block(found[0])
+        declared = blocks[f].get("envelope", {}).get("identity")
+        if declared and declared != c["identity"]:
+            early[f].append(("candidate_differs_from_proposal", "block.envelope.identity", f"the proposal lists {c['identity']}, the block declares {declared}"))
 
     owners: dict[str, list[Path]] = {}
     for f, b in blocks.items():
@@ -310,7 +363,7 @@ def main(lanes: Path) -> int:
 
     refused_by: dict[str, str] = {}
     for ident, b in admitted.items():
-        if b["envelope"]["kind"] == "platform_invariant":
+        if b["envelope"]["kind"] == "platform_invariant" and "refuses_when" in b["declaration"]:
             refused_by[b["declaration"]["refuses_when"]] = ident
 
     gaps: set[str] = set()

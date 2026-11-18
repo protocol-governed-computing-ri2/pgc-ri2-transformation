@@ -13,6 +13,7 @@ depends on the artifact proceeds.
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_MACHINE_BLOCK_V0` |
 | **Requirement** | MB-11, AI-5 |
+| **Form** | Refusal |
 | **Proven by** | Observation and structure |
 | **Checked** | At construction, after it confirms the kind |
 | **Accepted by** | The platform architect |
@@ -62,6 +63,7 @@ envelope:
 declaration:
   constitution: platform::PPCN_MACHINE_BLOCK_V0
   requirement: [MB-11, AI-5]
+  form: refusal
   checked: construction.declaration
   refuses_when: declaration_value_misfits_contract
   discharge:

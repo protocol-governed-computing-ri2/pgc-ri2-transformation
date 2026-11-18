@@ -12,6 +12,7 @@ stores it unread.
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_MACHINE_BLOCK_V0` |
 | **Requirement** | MB-4, MB-11 |
+| **Form** | Refusal |
 | **Proven by** | Observation |
 | **Checked** | At construction, after it confirms the kind |
 | **Accepted by** | The platform architect |
@@ -50,6 +51,7 @@ envelope:
 declaration:
   constitution: platform::PPCN_MACHINE_BLOCK_V0
   requirement: [MB-4, MB-11]
+  form: refusal
   checked: construction.declaration
   refuses_when: declaration_field_not_defined_by_kind
   discharge:

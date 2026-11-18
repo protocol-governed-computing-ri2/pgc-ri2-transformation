@@ -12,6 +12,7 @@ search paths play no part.
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_IDENTITY_V0` |
 | **Requirement** | ID-1 |
+| **Form** | Refusal |
 | **Proven by** | Observation and comparison |
 | **Checked** | At construction, when it admits an artifact |
 | **Accepted by** | The platform architect |
@@ -53,6 +54,7 @@ envelope:
 declaration:
   constitution: platform::PPCN_IDENTITY_V0
   requirement: [ID-1]
+  form: refusal
   checked: construction.admission
   refuses_when: candidate_declares_no_identity
   discharge:

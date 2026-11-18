@@ -19,18 +19,35 @@ Newest entry first. Read it before you start work, and update it before you stop
   class". A rule that says something *cannot* happen needs structural evidence.
 - `provenance` is a trace field. It points at a seed, and construction never resolves it. Each kind
   contract declares this.
+- A registry entry that names a refused contract is an unresolved reference, so construction
+  refuses the vocabulary, and with it everything else (ID-14, no fallbacks). Genesis seals all or
+  nothing, so one bad contract blocks the build either way. The checker prints its first round of
+  findings, so authors still see each original defect.
+- An invariant takes one of two forms. A **refusal** names a condition construction refuses, and
+  needs the full observational case. A **property** says how construction itself behaves, and needs
+  structural, comparative or derivational evidence (`7a` §7). `checked` now names the obligations of
+  `4a` §5, plus `construction.throughout` for properties.
+- Construction reads a **proposal**, never a folder (GC-4). A proposal lists each candidate's
+  identity, file and byte digest. `tools/draft_proposal.py` drafts one from the lanes, and the
+  proposer reviews it. The proposal lives in `proposals/`, outside the lanes, and its digest is the
+  construction record's `subject_ref`.
 - Everything we write follows the plain, active style in the workspace `CLAUDE.md`.
 
 ### State
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 24 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
-  yet. `tools/check_lanes.py` admits all 25, and every reference resolves. The drafts:
+- `lanes/platform-policy/` holds 36 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
+  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` lists all 37, and `tools/check_lanes.py` admits
+  every one. Every reference resolves. The drafts:
   - the profiles `PPNP_LOCAL_UNSIGNED_V0` and `PPEP_LOCAL_UNSIGNED_V0`, and the placement
     `PBPL_LOCAL_UNSIGNED_V0`;
   - the identity constitution with three invariants (ID-1, ID-4, ID-14);
   - the machine-block constitution with five invariants (MB-1/2, MB-4, MB-5, MB-8/9, MB-11);
+  - the construction constitution with eleven invariants covering GC-1 to GC-15: four refusals
+    (CANDIDATES_DECLARED, COPIES_AGREE, OUTCOME_ANSWERED, CARRIED_MATCHES_DETERMINED) and seven
+    properties (NO_EXECUTION, OBLIGATIONS_ORDERED, NO_PARTIAL_OUTPUT, REFUSE_NEVER_REPAIR,
+    NO_ORIGINATED_MEANING, REPRODUCIBLE, WHOLE_OVER_WHOLE);
   - the kind vocabulary `PPKV_V0`;
   - the record field classification `PPEC_V0` and the admissibility table `PPAD_V0`;
   - nine kind contracts: `PPKC_KIND_CONTRACT_V0` (which checks every contract, itself included),
@@ -56,21 +73,16 @@ Newest entry first. Read it before you start work, and update it before you stop
 - The checker drops each refused artifact from its index and checks again, so a refusal spreads
   to every artifact that refers to it. A reference inside an `either` now reports a resolution
   finding instead of a shape finding.
-- Open question: today one refused kind contract leaves the vocabulary's registry unresolved, so
-  the vocabulary is refused and nothing else can be checked. The alternative treats a refused
-  contract like a pending one: its kind admits nothing, and the vocabulary stands.
 - Both checklists list `PPKC` under A-2. Their seeds are regenerated.
 - The architecture records a seventh open decision: the domain family leaves out `DBCS`, although
   §14 and §15 give each domain one.
 
 ### Next
-1. Decide what a refused kind contract does to the vocabulary (see State).
-2. Write the construction constitution next, then the other genesis constitutions: snapshot,
-   projection, supersession, enforcement and refusal, and evidence. Write no new kind contract
-   until a constitution needs it.
-3. Turn each `semantic_constraints` name into an invariant, so the checker can name it.
-4. Review the nine contracts for readability.
-5. The 2026-11-16 next items 2 to 5 still stand.
+1. Write the other genesis constitutions: snapshot, projection, supersession, enforcement and
+   refusal, and evidence. Write no new kind contract until a constitution needs it.
+2. Turn each `semantic_constraints` name into an invariant, so the checker can name it.
+3. Review the nine contracts for readability.
+4. The 2026-11-16 next items 2 to 5 still stand.
 
 ## SOTU Handoff — 2026-11-16 · the start
 

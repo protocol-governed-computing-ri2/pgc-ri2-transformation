@@ -12,6 +12,7 @@ closest match, or falls back to a default.
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_IDENTITY_V0` |
 | **Requirement** | ID-14 |
+| **Form** | Refusal |
 | **Proven by** | Observation and structure |
 | **Checked** | At construction, when it resolves references, before it checks any other rule |
 | **Accepted by** | The platform architect |
@@ -54,6 +55,7 @@ envelope:
 declaration:
   constitution: platform::PPCN_IDENTITY_V0
   requirement: [ID-14]
+  form: refusal
   checked: construction.resolution
   refuses_when: reference_has_no_exact_match_in_index
   discharge:

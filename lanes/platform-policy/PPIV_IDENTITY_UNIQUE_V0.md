@@ -12,6 +12,7 @@ matches.
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_IDENTITY_V0` |
 | **Requirement** | ID-4 |
+| **Form** | Refusal |
 | **Proven by** | Observation |
 | **Checked** | At construction, over the whole set, before it resolves any reference |
 | **Accepted by** | The platform architect |
@@ -53,6 +54,7 @@ envelope:
 declaration:
   constitution: platform::PPCN_IDENTITY_V0
   requirement: [ID-4]
+  form: refusal
   checked: construction.composition
   refuses_when: two_candidates_declare_one_identity
   discharge:

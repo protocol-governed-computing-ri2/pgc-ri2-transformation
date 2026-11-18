@@ -232,8 +232,10 @@ content and no conformance domain.
 2. **Platform behavior lane.** People write the platform artifacts, through transformation:
    structures, schemas, surface contracts, and the `PBCT` and `PBCS` declarations.
 3. **Implementation.** The capability implementer builds the components behind `PBCT` and `PBCS`.
-4. **Construction.** Construction admits the authored set, resolves every reference, checks every
-   platform rule, and seals the genesis snapshot.
+4. **Construction.** A proposer hands construction a proposal: the identity and byte digest of
+   each candidate. Construction reads only those candidates (GC-4), resolves every reference,
+   checks every platform rule, and seals the genesis snapshot. The proposal's digest is the
+   construction record's `subject_ref`.
 5. **Acceptance.** Acceptance recomputes every digest and checks the snapshot against its claimed
    profile.
 
@@ -472,7 +474,9 @@ for it.
 4. **It proves each invariant.** Each invariant names its discharge classes (D4) and ships the
    evidence of parking lot item P2. An invariant that says something *cannot* happen needs
    structural evidence. Watching one refusal proves only what happened, never what cannot happen
-   (`7a` §7.5).
+   (`7a` §7.5). An invariant takes one of two forms. A **refusal** names a condition construction
+   refuses, and observation proves it. A **property** says how construction itself behaves, such as
+   "it never runs a component", and structure, comparison or re-derivation proves it.
 
 ---
 

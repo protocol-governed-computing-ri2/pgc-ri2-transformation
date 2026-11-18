@@ -34,7 +34,7 @@ The declaration holds exactly these fields. Construction refuses any other field
 | Field | Required | What it holds |
 |---|---|---|
 | `restates` | Yes | The part of the standard this constitution covers, such as `4c` |
-| `applies_to` | Yes | Which artifacts its rules apply to. Today the only answer is `every_admitted_artifact` |
+| `applies_to` | Yes | What its rules apply to: `every_admitted_artifact`, or `every_construction` for rules about how construction behaves |
 | `defines` | No | Structures its invariants check, written in the field language of `platform::PPKC_KIND_CONTRACT_V0`. Most constitutions leave it out |
 | `invariants` | Yes | The invariants that enforce this constitution, at least one |
 
@@ -87,7 +87,7 @@ declaration:
     applies_to:
       required: true
       holds: one_of
-      values: [every_admitted_artifact]
+      values: [every_admitted_artifact, every_construction]
     defines:
       required: false
       holds: field_definitions

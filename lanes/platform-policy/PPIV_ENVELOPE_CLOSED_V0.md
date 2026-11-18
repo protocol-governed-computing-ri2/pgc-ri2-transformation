@@ -14,6 +14,7 @@ these fields exactly, in its `defines` field, and construction checks against th
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_MACHINE_BLOCK_V0` |
 | **Requirement** | MB-5, MB-11 |
+| **Form** | Refusal |
 | **Proven by** | Observation |
 | **Checked** | At construction, when it reads an artifact's block |
 | **Accepted by** | The platform architect |
@@ -56,6 +57,7 @@ envelope:
 declaration:
   constitution: platform::PPCN_MACHINE_BLOCK_V0
   requirement: [MB-5, MB-11]
+  form: refusal
   checked: construction.reading
   refuses_when: envelope_field_missing_or_unlisted
   discharge:
