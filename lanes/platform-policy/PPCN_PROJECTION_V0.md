@@ -1,0 +1,66 @@
+# PPCN_PROJECTION_V0 — Constitution: projection
+
+identity: `platform::PPCN_PROJECTION_V0`
+
+This constitution sets how the platform derives projections: the indexes and forms a snapshot
+carries so that machines can use governed content without interpreting it. A projection repeats
+meaning that is already settled. It never adds meaning of its own.
+
+| | |
+|---|---|
+| **Kind** | `platform_constitution`, code `PPCN` |
+| **Lane** | Platform policy |
+| **Authority** | The platform authority |
+| **Accepted by** | The platform architect |
+| **Restates** | Projection (`4b`) |
+| **Applies to** | Every construction, and every projection it derives |
+
+## What it holds
+
+**A projection contract governs every projection.** The profile selects the projections. Each
+projection contract states the source, what the projection carries and leaves out, how it is
+derived, and when the derivation refuses.
+
+**A derivation reads only its source**, and the same source always gives the same projection.
+
+**A projection claims only what its source entails.** It may leave things out. It never adds or
+changes anything, and where the source leaves a value open, the derivation refuses.
+
+**The source governs.** Nobody edits a projection. A fresh derivation reproduces it exactly.
+
+## Its invariants
+
+| Invariant | Requirement | Form | Rule |
+|---|---|---|---|
+| `platform::PPIV_PROJECTION_CONTRACTED_V0` | PJ-1, PJ-3 | Refusal | Every selected projection has a contract |
+| `platform::PPIV_PROJECTION_DETERMINED_V0` | PJ-5 | Refusal | A derivation refuses where its source leaves a value open |
+| `platform::PPIV_NOTHING_OMITTED_V0` | PJ-6 | Refusal | A projection carries everything its contract lists |
+| `platform::PPIV_DERIVATION_PURE_V0` | PJ-2 | Property | A derivation reads only its source |
+| `platform::PPIV_FAITHFUL_V0` | PJ-4, PJ-9, PJ-12 | Property | A projection claims only what its source entails |
+| `platform::PPIV_SOURCE_GOVERNS_V0` | PJ-7, PJ-8 | Property | The source governs, and nobody edits a projection |
+| `platform::PPIV_PROVENANCE_CARRIED_V0` | PJ-10, PJ-11 | Property | A projection names its source and gains no authority |
+
+## Machine block
+
+```yaml
+envelope:
+  identity: platform::PPCN_PROJECTION_V0
+  version: 0
+  kind: platform_constitution
+  governance:
+    authority: platform_authority
+    governed_by: genesis
+    proposed_by: platform_architect
+    accepted_by: [platform_architect]
+declaration:
+  restates: 4b
+  applies_to: every_construction
+  invariants:
+    - platform::PPIV_PROJECTION_CONTRACTED_V0
+    - platform::PPIV_PROJECTION_DETERMINED_V0
+    - platform::PPIV_NOTHING_OMITTED_V0
+    - platform::PPIV_DERIVATION_PURE_V0
+    - platform::PPIV_FAITHFUL_V0
+    - platform::PPIV_SOURCE_GOVERNS_V0
+    - platform::PPIV_PROVENANCE_CARRIED_V0
+```

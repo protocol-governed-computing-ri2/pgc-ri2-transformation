@@ -414,6 +414,16 @@ def main(proposal: Path) -> int:
         print("closure failure: the machine-block definition and the vocabulary must be admitted.")
         print("\n".join("  " + r for r in result))
         return 1
+    # Every projection the profile selects needs an admitted projection contract (PJ-3).
+    profile_block = closure.get(profile)
+    if profile_block and profile_block["envelope"]["kind"] == "platform_profile":
+        contracted = {b["declaration"]["projection"] for b in closure.values()
+                      if b["envelope"]["kind"] == "projection_contract"}
+        missing = [x for x in profile_block["declaration"]["projections"] if x not in contracted]
+        if missing:
+            f = next(f for f in policy_files if blocks.get(f) is profile_block)
+            result[f].append(("selected_projection_has_no_contract", "declaration.projections",
+                              f"no admitted projection contract for {', '.join(missing)}"))
     refused_policy = report("closure (the policy that judges the proposal)", policy_files, result,
                             invariants_by_condition(closure), gaps)
     if refused_policy or profile not in closure or closure[profile]["envelope"]["kind"] != "platform_profile":

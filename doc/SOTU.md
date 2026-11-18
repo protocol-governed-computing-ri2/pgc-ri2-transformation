@@ -10,7 +10,8 @@ Newest entry first. Read it before you start work, and update it before you stop
   declares its version. The `_V0` at the end of a name is only a naming pattern.
 - A machine block names its kind by its full name, such as `platform_invariant`. The four-letter
   code starts the identity as a naming pattern, and construction never reads a kind from it (KV-4).
-- `PPKC`, the kind contract, joins the platform codes, which makes 20. A contract changes when its
+- `PPKC`, the kind contract, joins the platform codes. `PPPJ`, the projection contract, joins
+  them later on the same test, which makes 21. A contract changes when its
   own kind changes, so it earns its own kind. `PPKV` lists the kinds and names each kind's contract.
 - A kind whose contract is still pending admits nothing. Construction refuses its artifacts until
   someone accepts the contract.
@@ -37,14 +38,18 @@ Newest entry first. Read it before you start work, and update it before you stop
   it refuses the whole proposal and judges no candidate (SM-4). A candidate of a policy kind is
   refused (SN-7). The first version of the proposal mixed the two, and this corrects it.
 - `checked` also names `sealing`, `acceptance` and `execution`, for rules about the snapshot.
+- `PPPJ`, the projection contract, is a platform policy kind. Each contract states one
+  projection's source, what it carries and leaves out, its derivation, and when the derivation
+  refuses. The profile only selects projections. Construction refuses a profile that selects a
+  projection with no contract.
 - Everything we write follows the plain, active style in the workspace `CLAUDE.md`.
 
 ### State
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 45 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
-  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 45 in its closure and the 1 among its
+- `lanes/platform-policy/` holds 58 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
+  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 58 in its closure and the 1 among its
   candidates. `tools/check_lanes.py` admits all of them, and every reference resolves. The drafts:
   - the profiles `PPNP_LOCAL_UNSIGNED_V0` and `PPEP_LOCAL_UNSIGNED_V0`, and the placement
     `PBPL_LOCAL_UNSIGNED_V0`;
@@ -57,11 +62,19 @@ Newest entry first. Read it before you start work, and update it before you stop
   - the snapshot constitution with eight invariants covering SN-1 to SN-14: two refusals
     (PROFILE_EXTERNAL, ACCEPTANCE_VERIFIES) and six properties (IMMUTABLE, IDENTITY_DERIVED,
     SELF_DESCRIBED, EXECUTION_CLOSURE, PORTABLE, NO_GENESIS_EXEMPTION);
+  - the projection constitution with seven invariants covering PJ-1 to PJ-12: three refusals
+    (PROJECTION_CONTRACTED, PROJECTION_DETERMINED, NOTHING_OMITTED) and four properties
+    (DERIVATION_PURE, FAITHFUL, SOURCE_GOVERNS, PROVENANCE_CARRIED);
+  - four projection contracts, for the projections the local profile selects: canonical form,
+    identity index, kind index and store index. Nothing defined `store_index` before. Its
+    contract reads it as the list of every snapshot leaf by digest, which acceptance uses to
+    recompute each digest from the bytes;
   - the kind vocabulary `PPKV_V0`;
   - the record field classification `PPEC_V0` and the admissibility table `PPAD_V0`;
-  - nine kind contracts: `PPKC_KIND_CONTRACT_V0` (which checks every contract, itself included),
+  - ten kind contracts: `PPKC_KIND_CONTRACT_V0` (which checks every contract, itself included),
     and one each for invariants, constitutions, the vocabulary, platform profiles, environment
-    profiles, placement, the record field classification and the admissibility table. Each
+    profiles, placement, the record field classification, the admissibility table and projection
+    contracts. Each
     `provenance` field is a trace field.
 - `tools/check_lanes.py` stands in for construction until the Rust construction exists. It reads
   its rules from the artifacts. For each refusal it names the condition, then the invariant whose
@@ -82,15 +95,16 @@ Newest entry first. Read it before you start work, and update it before you stop
 - The checker drops each refused artifact from its index and checks again, so a refusal spreads
   to every artifact that refers to it. A reference inside an `either` now reports a resolution
   finding instead of a shape finding.
-- Both checklists list `PPKC` under A-2. Their seeds are regenerated.
+- Both checklists list `PPKC` and `PPPJ` under A-2. Their seeds are regenerated.
 - The architecture records a seventh open decision: the domain family leaves out `DBCS`, although
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the other genesis constitutions: projection, supersession, enforcement and refusal, and
-   evidence. Write no new kind contract until a constitution needs it.
+1. Write the other genesis constitutions: supersession, enforcement and refusal, and evidence.
+   The federated profile selects four projections that have no contract yet: execution plan,
+   boundary table, read surface and closure table. Write no new kind contract until a constitution needs it.
 2. Turn each `semantic_constraints` name into an invariant, so the checker can name it.
-3. Review the nine contracts for readability.
+3. Review the ten contracts for readability.
 4. The 2026-11-16 next items 2 to 5 still stand.
 
 ## SOTU Handoff — 2026-11-16 · the start

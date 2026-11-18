@@ -75,6 +75,7 @@ any rule beyond the standard.
 - [x] `PPKC` kind contract
 - [x] `PPEC` record field classification
 - [x] `PPAD` admissibility table
+- [x] `PPPJ` projection contract
 - [x] `PPCN` constitution
 - [x] `PPIV` invariant
 - [x] `PBPL` placement

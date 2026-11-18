@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_BEHAVIOR_SIGNED_FEDERATED_V0"
   "lane": "platform_behavior"
   "generated_from": "platform::CHECKLIST_SIGNED_FEDERATED_V0"
-  "checklist_sha256": "baaf30080f574be113cfc61726e5e21cd3402815f89e8efc8b2a2c5ed3308cc9"
+  "checklist_sha256": "a460b6b139383f7c20aa30c4e0c6f22007c76ee3f79ebb1fc1919f2df7528504"
   "items":
     "C1-1":
       "question": "Which node roles exist?"
