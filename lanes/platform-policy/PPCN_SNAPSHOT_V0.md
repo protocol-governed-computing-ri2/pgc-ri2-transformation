@@ -1,0 +1,74 @@
+# PPCN_SNAPSHOT_V0 — Constitution: the snapshot
+
+identity: `platform::PPCN_SNAPSHOT_V0`
+
+This constitution sets what a snapshot is: the sealed, self-describing whole that execution runs
+against. Construction decides what may run. Sealing fixes it. Acceptance checks it before anything
+runs, and execution uses nothing else.
+
+| | |
+|---|---|
+| **Kind** | `platform_constitution`, code `PPCN` |
+| **Lane** | Platform policy |
+| **Authority** | The platform authority |
+| **Accepted by** | The platform architect |
+| **Restates** | Snapshot (`3b`) |
+| **Applies to** | Every snapshot, the genesis snapshot included |
+
+## What it holds
+
+**A sealed snapshot never changes.** A change builds a successor with a new identity.
+
+**A snapshot's identity comes from its content**, over every part, the self-description included.
+
+**A snapshot says what it holds and what it claims**: its parts, their integrity, its provenance and
+its profile.
+
+**The snapshot does not write the profile it claims.** The profile and every policy artifact reach
+construction in the closure, never among the candidates.
+
+**Acceptance checks the whole snapshot before anything runs**, and refuses it whole if any check
+fails.
+
+**Execution uses only what the snapshot holds**, and means the same on every agent.
+
+**The first snapshot meets every one of these rules.**
+
+## Its invariants
+
+| Invariant | Requirement | Form | Rule |
+|---|---|---|---|
+| `platform::PPIV_PROFILE_EXTERNAL_V0` | SN-7, NP-7 | Refusal | A proposal never carries the policy that judges it |
+| `platform::PPIV_ACCEPTANCE_VERIFIES_V0` | SN-8, SN-9 | Refusal | Acceptance checks the whole snapshot before anything runs |
+| `platform::PPIV_IMMUTABLE_V0` | SN-1, SN-12 | Property | A sealed snapshot never changes |
+| `platform::PPIV_IDENTITY_DERIVED_V0` | SN-2, SN-3 | Property | A snapshot's identity comes from its content |
+| `platform::PPIV_SELF_DESCRIBED_V0` | SN-5, SN-6, SN-14 | Property | A snapshot says what it holds and what it claims |
+| `platform::PPIV_EXECUTION_CLOSURE_V0` | SN-4, SN-10 | Property | Execution uses only what the snapshot holds |
+| `platform::PPIV_PORTABLE_V0` | SN-11 | Property | A snapshot means the same on every agent |
+| `platform::PPIV_NO_GENESIS_EXEMPTION_V0` | SN-13 | Property | The first snapshot meets every snapshot rule |
+
+## Machine block
+
+```yaml
+envelope:
+  identity: platform::PPCN_SNAPSHOT_V0
+  version: 0
+  kind: platform_constitution
+  governance:
+    authority: platform_authority
+    governed_by: genesis
+    proposed_by: platform_architect
+    accepted_by: [platform_architect]
+declaration:
+  restates: 3b
+  applies_to: every_snapshot
+  invariants:
+    - platform::PPIV_PROFILE_EXTERNAL_V0
+    - platform::PPIV_ACCEPTANCE_VERIFIES_V0
+    - platform::PPIV_IMMUTABLE_V0
+    - platform::PPIV_IDENTITY_DERIVED_V0
+    - platform::PPIV_SELF_DESCRIBED_V0
+    - platform::PPIV_EXECUTION_CLOSURE_V0
+    - platform::PPIV_PORTABLE_V0
+    - platform::PPIV_NO_GENESIS_EXEMPTION_V0
+```

@@ -27,19 +27,25 @@ Newest entry first. Read it before you start work, and update it before you stop
   needs the full observational case. A **property** says how construction itself behaves, and needs
   structural, comparative or derivational evidence (`7a` §7). `checked` now names the obligations of
   `4a` §5, plus `construction.throughout` for properties.
-- Construction reads a **proposal**, never a folder (GC-4). A proposal lists each candidate's
-  identity, file and byte digest. `tools/draft_proposal.py` drafts one from the lanes, and the
-  proposer reviews it. The proposal lives in `proposals/`, outside the lanes, and its digest is the
-  construction record's `subject_ref`.
+- Construction reads a **proposal**, never a folder (GC-4). Each entry names an identity, a file
+  and a byte digest. `tools/draft_proposal.py` drafts one from the lanes, and the proposer reviews
+  it. The proposal lives in `proposals/`, outside the lanes, and its digest is the construction
+  record's `subject_ref`.
+- A proposal has two parts, following spine rule 4 and Semantic Model §11. The **closure** holds the
+  claimed profile and every policy artifact: the `C` that judges. The **candidates** hold the
+  behavior being judged: the `π`. Construction establishes the closure first. If any part fails,
+  it refuses the whole proposal and judges no candidate (SM-4). A candidate of a policy kind is
+  refused (SN-7). The first version of the proposal mixed the two, and this corrects it.
+- `checked` also names `sealing`, `acceptance` and `execution`, for rules about the snapshot.
 - Everything we write follows the plain, active style in the workspace `CLAUDE.md`.
 
 ### State
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 36 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
-  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` lists all 37, and `tools/check_lanes.py` admits
-  every one. Every reference resolves. The drafts:
+- `lanes/platform-policy/` holds 45 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
+  yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 45 in its closure and the 1 among its
+  candidates. `tools/check_lanes.py` admits all of them, and every reference resolves. The drafts:
   - the profiles `PPNP_LOCAL_UNSIGNED_V0` and `PPEP_LOCAL_UNSIGNED_V0`, and the placement
     `PBPL_LOCAL_UNSIGNED_V0`;
   - the identity constitution with three invariants (ID-1, ID-4, ID-14);
@@ -48,6 +54,9 @@ Newest entry first. Read it before you start work, and update it before you stop
     (CANDIDATES_DECLARED, COPIES_AGREE, OUTCOME_ANSWERED, CARRIED_MATCHES_DETERMINED) and seven
     properties (NO_EXECUTION, OBLIGATIONS_ORDERED, NO_PARTIAL_OUTPUT, REFUSE_NEVER_REPAIR,
     NO_ORIGINATED_MEANING, REPRODUCIBLE, WHOLE_OVER_WHOLE);
+  - the snapshot constitution with eight invariants covering SN-1 to SN-14: two refusals
+    (PROFILE_EXTERNAL, ACCEPTANCE_VERIFIES) and six properties (IMMUTABLE, IDENTITY_DERIVED,
+    SELF_DESCRIBED, EXECUTION_CLOSURE, PORTABLE, NO_GENESIS_EXEMPTION);
   - the kind vocabulary `PPKV_V0`;
   - the record field classification `PPEC_V0` and the admissibility table `PPAD_V0`;
   - nine kind contracts: `PPKC_KIND_CONTRACT_V0` (which checks every contract, itself included),
@@ -78,8 +87,8 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the other genesis constitutions: snapshot, projection, supersession, enforcement and
-   refusal, and evidence. Write no new kind contract until a constitution needs it.
+1. Write the other genesis constitutions: projection, supersession, enforcement and refusal, and
+   evidence. Write no new kind contract until a constitution needs it.
 2. Turn each `semantic_constraints` name into an invariant, so the checker can name it.
 3. Review the nine contracts for readability.
 4. The 2026-11-16 next items 2 to 5 still stand.

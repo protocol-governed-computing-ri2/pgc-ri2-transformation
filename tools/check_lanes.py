@@ -1,8 +1,14 @@
 """Check every lane artifact against the machine-block definition and its kind contract.
 
 This tool stands in for construction until the Rust construction exists. It reads a proposal,
-checks each candidate the proposal lists, and names the invariant behind each refusal. It reads no
-file the proposal leaves out, so nothing enters by discovery (GC-4). The rules live in the
+checks each artifact the proposal lists, and names the invariant behind each refusal. It reads no
+file the proposal leaves out, so nothing enters by discovery (GC-4).
+
+A proposal has two parts. The closure is the policy that judges: the claimed profile and every
+policy artifact. The candidates are the behavior being judged. Policy judges behavior, so the tool
+establishes the closure first. If any part of the closure is refused, the tool refuses the whole
+proposal and judges no candidate (SM-4). A candidate of a policy kind is refused: a proposal never
+carries the policy that judges it (SN-7). The rules live in the
 artifacts, not here:
   - `PPCN_MACHINE_BLOCK_V0` defines the machine block;
   - `PPKV_V0` lists the kinds and names each kind's contract;
@@ -20,8 +26,8 @@ It exits with status 1 when it refuses any artifact or finds any gap.
 
 It reads only the YAML subset the lane artifacts use, and uses only the Python standard library.
 
-A proposal lists each candidate's identity, its file relative to the proposal, and the sha256 of
-the file's bytes. The tool refuses a candidate whose file is missing, whose bytes differ, or whose
+Each entry lists an identity, its file relative to the proposal, and the sha256 of the file's
+bytes. The tool refuses a candidate whose file is missing, whose bytes differ, or whose
 block declares another identity.
 
 Usage: check_lanes.py <proposal.yaml>
@@ -237,13 +243,14 @@ def condition(kind: str, path: str) -> str:
 
 # ---------- run ----------
 
-def check_round(blocks: dict, admitted: dict, candidates: set) -> dict | None:
+def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: bool) -> dict | None:
     """Check every block against the admitted set. Return each file's refusals, or None when the
     machine-block definition or the vocabulary is itself missing from the admitted set."""
     if MACHINE_BLOCK not in admitted or VOCABULARY not in admitted:
         return None
     vocab = admitted[VOCABULARY]["declaration"]
     kinds = {e["kind"] for e in vocab["vocabulary"]}
+    lane_of = {e["kind"]: e["lane"] for e in vocab["vocabulary"]}
     registry = {e["kind"]: e["contract"] for e in vocab["registry"]}
     machine_block = admitted[MACHINE_BLOCK]["declaration"]["defines"]["machine_block"]
     run = Run(admitted, candidates, kinds)
@@ -253,6 +260,8 @@ def check_round(blocks: dict, admitted: dict, candidates: set) -> dict | None:
         found: list = []
         fits_mapping(b, machine_block["fields"], "block", run, found)
         kind = b.get("envelope", {}).get("kind")
+        if not policy_allowed and lane_of.get(kind) in POLICY_LANES:
+            rs.append(("proposal_carries_policy_artifact", "block.envelope.kind", f"{kind} belongs to the {lane_of[kind]} lane, which judges the proposal"))
         contract_id = registry.get(kind, "unlisted")
         if kind in kinds and contract_id not in admitted:
             found.append(("kind", "block.envelope.kind", f"{kind} has no admitted contract ({contract_id})"))
@@ -269,8 +278,10 @@ def check_round(blocks: dict, admitted: dict, candidates: set) -> dict | None:
     return refusals
 
 
-PROPOSAL_FIELDS = ("proposal", "baseline", "claimed_profile", "proposed_by", "candidates")
-CANDIDATE_FIELDS = ("identity", "file", "sha256")
+PROPOSAL_FIELDS = ("proposal", "baseline", "proposed_by", "closure", "candidates")
+CLOSURE_FIELDS = ("claimed_profile", "policy")
+ENTRY_FIELDS = ("identity", "file", "sha256")
+POLICY_LANES = ("platform_policy", "domain_policy")
 
 
 def read_proposal(path: Path) -> dict:
@@ -278,30 +289,23 @@ def read_proposal(path: Path) -> dict:
     prop = parse(lines)[0]
     if sorted(prop) != sorted(PROPOSAL_FIELDS):
         raise ValueError(f"a proposal holds exactly {', '.join(PROPOSAL_FIELDS)}")
-    files = [c.get("file") for c in prop["candidates"]]
-    for c in prop["candidates"]:
-        if not isinstance(c, dict) or sorted(c) != sorted(CANDIDATE_FIELDS):
-            raise ValueError(f"each candidate holds exactly {', '.join(CANDIDATE_FIELDS)}: {c!r}")
+    if not isinstance(prop["closure"], dict) or sorted(prop["closure"]) != sorted(CLOSURE_FIELDS):
+        raise ValueError(f"a closure holds exactly {', '.join(CLOSURE_FIELDS)}")
+    entries = prop["closure"]["policy"] + prop["candidates"]
+    for c in entries:
+        if not isinstance(c, dict) or sorted(c) != sorted(ENTRY_FIELDS):
+            raise ValueError(f"each entry holds exactly {', '.join(ENTRY_FIELDS)}: {c!r}")
+    files = [c["file"] for c in entries]
     if len(set(files)) != len(files):
         raise ValueError("the proposal lists one file twice")
     return prop
 
 
-def main(proposal: Path) -> int:
-    try:
-        prop = read_proposal(proposal)
-    except ValueError as e:
-        print(f"refused: {proposal.name} is malformed: {e}")
-        return 1
-    digest = hashlib.sha256(proposal.read_bytes()).hexdigest()
-    print(f"proposal {prop['proposal']} · sha256 {digest}")
-    print(f"claims {prop['claimed_profile']} · baseline {prop['baseline']}\n")
-
-    files: list[Path] = []
-    blocks: dict[Path, dict] = {}
-    early: dict[Path, list] = {}
-    for c in prop["candidates"]:
-        f = proposal.parent / c["file"]
+def load(entries: list, base: Path, blocks: dict, early: dict) -> list[Path]:
+    """Read each listed file, checking it against its entry. Return the files in listed order."""
+    files = []
+    for c in entries:
+        f = base / c["file"]
         files.append(f)
         early[f] = []
         if not f.is_file():
@@ -319,70 +323,114 @@ def main(proposal: Path) -> int:
         declared = blocks[f].get("envelope", {}).get("identity")
         if declared and declared != c["identity"]:
             early[f].append(("candidate_differs_from_proposal", "block.envelope.identity", f"the proposal lists {c['identity']}, the block declares {declared}"))
+    return files
 
+
+def settle(files: list, blocks: dict, early: dict, base_index: dict, policy_allowed: bool):
+    """Check one group of files against an index that starts from `base_index`. Construction's index
+    holds admitted artifacts only, so refusing one artifact can refuse the artifacts that refer to
+    it. Check again until a round refuses nothing new. Return (index, refusals), or (None, reasons)
+    when the machine-block definition or the vocabulary is not admitted."""
     owners: dict[str, list[Path]] = {}
-    for f, b in blocks.items():
-        ident = b.get("envelope", {}).get("identity")
+    for f in files:
+        ident = blocks.get(f, {}).get("envelope", {}).get("identity")
         if ident:
             owners.setdefault(ident, []).append(f)
     for ident, fs in owners.items():
-        if len(fs) > 1:
+        if len(fs) > 1 or ident in base_index:
             for f in fs:
                 early[f].append(("two_candidates_declare_one_identity", "block.envelope.identity", ident))
-    candidates = set(owners)
-    file_of = {i: fs[0] for i, fs in owners.items() if len(fs) == 1}
-    admitted = {i: blocks[f] for i, f in file_of.items()}
-
-    # Construction's index holds admitted artifacts only. Refusing one artifact can refuse the
-    # artifacts that refer to it, so check again until a round refuses nothing new.
+    file_of = {i: fs[0] for i, fs in owners.items() if len(fs) == 1 and i not in base_index}
+    group = {f: blocks[f] for f in files if f in blocks}
+    known = set(owners) | set(base_index)
+    admitted = dict(base_index) | {i: blocks[f] for i, f in file_of.items() if not early[f]}
     first: dict = {}
     last: dict = {}
     while True:
-        late = check_round(blocks, admitted, candidates)
+        late = check_round(group, admitted, known, policy_allowed)
         if late is None:
-            print(f"refused: {MACHINE_BLOCK} and {VOCABULARY} must both be admitted before")
-            print("anything else can be checked.")
+            reasons = []
             for anchor in (MACHINE_BLOCK, VOCABULARY):
                 f = file_of.get(anchor)
-                reasons = (early[f] + last.get(f, [])) if f else [("", "", "no single artifact declares it")]
-                for cond, path, detail in reasons:
-                    print(f"  {anchor} · {cond} {path}: {detail}")
-            print("\nThe first round found these refusals, before they spread:")
+                for cond, path, detail in (early[f] + last.get(f, [])) if f else [("", "", "no admitted artifact declares it")]:
+                    reasons.append(f"{anchor} · {cond} {path}: {detail}")
+            reasons.append("")
+            reasons.append("The first round found these refusals, before they spread:")
             for f in files:
                 for cond, path, detail in early[f] + first.get(f, []):
-                    print(f"  {f.name} · {cond} {path}: {detail}")
-            return 1
-        if not last:
+                    reasons.append(f"  {f.name} · {cond} {path}: {detail}")
+            return None, reasons
+        if not first:
             first = late
         last = late
-        still = {i: b for i, b in admitted.items() if not late[file_of[i]] and not early[file_of[i]]}
+        still = dict(base_index) | {i: b for i, b in admitted.items()
+                                    if i in file_of and not late[file_of[i]] and not early[file_of[i]]}
         if len(still) == len(admitted):
             break
         admitted = still
-    refusals = {f: early[f] + late.get(f, []) for f in files}
+    return admitted, {f: early[f] + late.get(f, []) for f in files}
 
-    refused_by: dict[str, str] = {}
-    for ident, b in admitted.items():
-        if b["envelope"]["kind"] == "platform_invariant" and "refuses_when" in b["declaration"]:
-            refused_by[b["declaration"]["refuses_when"]] = ident
 
-    gaps: set[str] = set()
+def report(title: str, files: list, refusals: dict, refused_by: dict, gaps: set) -> int:
+    print(title)
     for f in files:
         rs = refusals[f]
-        print(("ok      " if not rs else "refused ") + f.name)
+        print(("  ok      " if not rs else "  refused ") + f.name)
         for cond, path, detail in rs:
             inv = refused_by.get(cond)
             if inv is None:
                 gaps.add(cond)
-            print(f"          {inv or 'GAP: no admitted invariant'} · {cond}")
-            print(f"            {path}: {detail}")
-    failing = sum(bool(r) for r in refusals.values())
-    print(f"\n{len(files)} artifacts, {failing} refused")
+            print(f"            {inv or 'GAP: no admitted invariant'} · {cond}")
+            print(f"              {path}: {detail}")
+    return sum(bool(r) for r in refusals.values())
+
+
+def invariants_by_condition(index: dict) -> dict:
+    return {b["declaration"]["refuses_when"]: i for i, b in index.items()
+            if b["envelope"]["kind"] == "platform_invariant" and "refuses_when" in b["declaration"]}
+
+
+def main(proposal: Path) -> int:
+    try:
+        prop = read_proposal(proposal)
+    except ValueError as e:
+        print(f"refused: {proposal.name} is malformed: {e}")
+        return 1
+    digest = hashlib.sha256(proposal.read_bytes()).hexdigest()
+    profile = prop["closure"]["claimed_profile"]
+    print(f"proposal {prop['proposal']} · sha256 {digest}")
+    print(f"claims {profile} · baseline {prop['baseline']}\n")
+
+    blocks: dict[Path, dict] = {}
+    early: dict[Path, list] = {}
+    policy_files = load(prop["closure"]["policy"], proposal.parent, blocks, early)
+    candidate_files = load(prop["candidates"], proposal.parent, blocks, early)
+    gaps: set[str] = set()
+
+    # The closure judges the proposal, so construction establishes it first (SM-4). If any part of
+    # the closure is refused, construction refuses the whole proposal and judges no candidate.
+    closure, result = settle(policy_files, blocks, early, {}, policy_allowed=True)
+    if closure is None:
+        print("closure failure: the machine-block definition and the vocabulary must be admitted.")
+        print("\n".join("  " + r for r in result))
+        return 1
+    refused_policy = report("closure (the policy that judges the proposal)", policy_files, result,
+                            invariants_by_condition(closure), gaps)
+    if refused_policy or profile not in closure or closure[profile]["envelope"]["kind"] != "platform_profile":
+        why = f"{refused_policy} closure artifacts refused" if refused_policy else f"{profile} is not an admitted platform profile in the closure"
+        print(f"\nclosure failure: {why}.")
+        print("Construction refuses the whole proposal and judges no candidate (SM-4).")
+        return 1
+
+    index, result = settle(candidate_files, blocks, early, closure, policy_allowed=False)
+    refused = report("\nproposal (the candidates the closure judges)", candidate_files, result,
+                     invariants_by_condition(closure), gaps)
+    print(f"\nclosure: {len(policy_files)} admitted · proposal: {len(candidate_files)} candidates, {refused} refused")
     if gaps:
         print("conditions no admitted invariant names:")
         for g in sorted(gaps):
             print(f"  {g}")
-    return 1 if failing or gaps else 0
+    return 1 if refused or gaps else 0
 
 
 if __name__ == "__main__":

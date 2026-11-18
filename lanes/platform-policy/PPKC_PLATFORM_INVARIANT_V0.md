@@ -36,7 +36,7 @@ The declaration holds exactly these fields. Construction refuses any other field
 | `constitution` | Yes | The identity of the `platform_constitution` this invariant belongs to |
 | `requirement` | Yes | A list of one or more requirements from the standard, such as `[ID-1]` |
 | `form` | Yes | `refusal` or `property`. See below |
-| `checked` | Yes | The construction obligation that checks the rule, from the list below |
+| `checked` | Yes | The construction obligation or later activity that checks the rule, from the list below |
 | `refuses_when` | For a refusal | One word or phrase, joined by underscores, that names what the rule refuses |
 | `discharge` | Yes | How conformance proves the rule, by class. See below |
 
@@ -67,6 +67,12 @@ that holds across every obligation names `construction.throughout`.
 11. `construction.materialization`: it renders them into the form it will carry.
 12. `construction.verification`: it checks what it carried against what it decided.
 13. `construction.attestation`: an identified party asserts something about the verified result.
+
+Three later activities also check rules. A rule about the snapshot names one of them:
+
+- `sealing`: the act that makes the snapshot immutable and derives its identity (`3b` §3);
+- `acceptance`: the check an execution agent makes before it takes a snapshot as input (`3b` §7);
+- `execution`: every run against an accepted snapshot.
 
 **`discharge` says how conformance proves the rule, using the standard's four classes.** Each class
 answers a different question (`7a` §7.5):
@@ -175,6 +181,9 @@ declaration:
         - construction.verification
         - construction.attestation
         - construction.throughout
+        - sealing
+        - acceptance
+        - execution
     refuses_when:
       required: false
       holds: word

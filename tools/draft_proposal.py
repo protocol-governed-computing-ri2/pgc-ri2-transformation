@@ -1,10 +1,11 @@
 """Draft a proposal from the lane artifacts in a folder.
 
-A proposal tells construction exactly which candidates to consider. This tool helps the proposer
-write one: it lists every lane artifact under the folder, with the identity its machine block
-declares and the sha256 of its bytes. The proposer reviews the draft, removes what they do not
-propose, and then hands it to construction. Construction never runs this tool, and never looks in
-a folder (GC-4).
+A proposal tells construction exactly what to consider. This tool helps the proposer write one:
+it lists every lane artifact under the folder, with the identity its machine block declares and the
+sha256 of its bytes. Artifacts from the policy folders go into the closure, the policy that judges.
+All others become candidates, the behavior being judged. The proposer reviews the draft, removes
+what they do not propose, and then hands it to construction. Construction never runs this tool, and
+never looks in a folder (GC-4).
 
 The draft lists candidates in identity order, so the same lanes always give the same draft. A file
 with no readable identity is listed as `undeclared`, and construction refuses it.
@@ -33,24 +34,30 @@ def declared_identity(text: str) -> str:
     return found[0] if len(found) == 1 else "undeclared"
 
 
+POLICY_FOLDERS = ("platform-policy", "domain-policy")
+
+
 def main(lanes: Path, name: str, profile: str, proposer: str, out: Path) -> int:
-    rows = []
+    policy, candidates = [], []
     for f in sorted(lanes.glob("*/*.md")):
         data = f.read_bytes()
         rel = os.path.relpath(f.resolve(), out.parent.resolve())
-        rows.append((declared_identity(data.decode()), rel, hashlib.sha256(data).hexdigest()))
-    rows.sort()
+        row = (declared_identity(data.decode()), rel, hashlib.sha256(data).hexdigest())
+        (policy if f.parent.name in POLICY_FOLDERS else candidates).append(row)
+    entry = "{{identity: {}, file: {}, sha256: {}}}"
     lines = [
         "# Drafted by tools/draft_proposal.py. The proposer reviews it before construction reads it.",
         f"proposal: {name}",
         "baseline: none",
-        f"claimed_profile: {profile}",
         f"proposed_by: {proposer}",
-        "candidates:",
+        "closure:",
+        f"  claimed_profile: {profile}",
+        "  policy:",
     ]
-    lines += [f"  - {{identity: {i}, file: {r}, sha256: {h}}}" for i, r, h in rows]
+    lines += ["    - " + entry.format(*r) for r in sorted(policy)]
+    lines += ["candidates:"] + ["  - " + entry.format(*r) for r in sorted(candidates)]
     out.write_text("\n".join(lines) + "\n")
-    print(f"wrote {out} with {len(rows)} candidates")
+    print(f"wrote {out}: closure of {len(policy)} policy artifacts, {len(candidates)} candidates")
     return 0
 
 

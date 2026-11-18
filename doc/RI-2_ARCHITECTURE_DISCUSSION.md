@@ -232,10 +232,13 @@ content and no conformance domain.
 2. **Platform behavior lane.** People write the platform artifacts, through transformation:
    structures, schemas, surface contracts, and the `PBCT` and `PBCS` declarations.
 3. **Implementation.** The capability implementer builds the components behind `PBCT` and `PBCS`.
-4. **Construction.** A proposer hands construction a proposal: the identity and byte digest of
-   each candidate. Construction reads only those candidates (GC-4), resolves every reference,
-   checks every platform rule, and seals the genesis snapshot. The proposal's digest is the
-   construction record's `subject_ref`.
+4. **Construction.** A proposer hands construction a proposal in two parts, each entry named by
+   identity and byte digest. The **closure** holds the claimed profile and every platform policy
+   artifact. The **candidates** hold the platform behavior artifacts. Construction reads only what
+   the proposal lists (GC-4). It establishes the closure first, and refuses the whole proposal if
+   any part of the closure fails (SM-4). Then it judges the candidates, refuses any candidate of a
+   policy kind (SN-7), resolves every reference, checks every platform rule, and seals the genesis
+   snapshot. The proposal's digest is the construction record's `subject_ref`.
 5. **Acceptance.** Acceptance recomputes every digest and checks the snapshot against its claimed
    profile.
 
