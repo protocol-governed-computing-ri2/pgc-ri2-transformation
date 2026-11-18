@@ -3,14 +3,15 @@
 identity: `platform::PPIV_NO_IMPROVISATION_V0`
 
 **Every failure path is a declared outcome with declared routing. Where the declarations give no
-answer, the run refuses.** It never retries, falls back, degrades or picks a default on its own.
+answer, the run refuses.** It never retries, falls back, degrades or picks a default on its own. The
+runtime never interprets an unexpected value or chooses among ambiguous candidates.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_EXECUTION_V0` |
-| **Requirement** | EX-6, EX-14 |
+| **Requirement** | EX-6, EX-14, RT-6, RT-9 |
 | **Form** | Property |
 | **Proven by** | Observation and structure |
 | **Checked** | At every run |
@@ -47,7 +48,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_EXECUTION_V0
-  requirement: [EX-6, EX-14]
+  requirement: [EX-6, EX-14, RT-6, RT-9]
   form: property
   checked: execution
   discharge:

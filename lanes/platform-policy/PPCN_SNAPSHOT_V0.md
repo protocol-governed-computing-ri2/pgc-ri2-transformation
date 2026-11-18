@@ -40,12 +40,12 @@ fails.
 | Invariant | Requirement | Form | Rule |
 |---|---|---|---|
 | `platform::PPIV_PROFILE_EXTERNAL_V0` | SN-7, NP-7 | Refusal | A proposal never carries the policy that judges it |
-| `platform::PPIV_ACCEPTANCE_VERIFIES_V0` | SN-8, SN-9, AI-10 | Refusal | Acceptance checks the whole snapshot before anything runs |
-| `platform::PPIV_IMMUTABLE_V0` | SN-1, SN-12 | Property | A sealed snapshot never changes |
+| `platform::PPIV_ACCEPTANCE_VERIFIES_V0` | SN-8, SN-9, AI-10, RT-3 | Refusal | Acceptance checks the whole snapshot before anything runs |
+| `platform::PPIV_IMMUTABLE_V0` | SN-1, SN-12, RT-4 | Property | A sealed snapshot never changes |
 | `platform::PPIV_IDENTITY_DERIVED_V0` | SN-2, SN-3, ID-15, AI-9 | Property | A snapshot's identity comes from its content |
 | `platform::PPIV_SELF_DESCRIBED_V0` | SN-5, SN-6, SN-14 | Property | A snapshot says what it holds and what it claims |
-| `platform::PPIV_EXECUTION_CLOSURE_V0` | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7 | Property | Execution uses only what the snapshot holds |
-| `platform::PPIV_PORTABLE_V0` | SN-11 | Property | A snapshot means the same on every agent |
+| `platform::PPIV_EXECUTION_CLOSURE_V0` | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2 | Property | Execution uses only what the snapshot holds |
+| `platform::PPIV_PORTABLE_V0` | SN-11, RT-5, RT-12 | Property | A snapshot means the same on every agent |
 | `platform::PPIV_NO_GENESIS_EXEMPTION_V0` | SN-13 | Property | The first snapshot meets every snapshot rule |
 
 ## Machine block

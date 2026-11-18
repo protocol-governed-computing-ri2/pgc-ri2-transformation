@@ -3,14 +3,15 @@
 identity: `platform::PPIV_IMMUTABLE_V0`
 
 **Once sealed, a snapshot never changes. A change means constructing a successor with a new
-identity.** Nothing patches, appends to or corrects a sealed snapshot.
+identity.** Nothing patches, appends to or corrects a sealed snapshot. The runtime never modifies,
+extends, annotates or repairs an accepted snapshot.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_SNAPSHOT_V0` |
-| **Requirement** | SN-1, SN-12 |
+| **Requirement** | SN-1, SN-12, RT-4 |
 | **Form** | Property |
 | **Proven by** | Observation and structure |
 | **Checked** | At sealing |
@@ -46,7 +47,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_SNAPSHOT_V0
-  requirement: [SN-1, SN-12]
+  requirement: [SN-1, SN-12, RT-4]
   form: property
   checked: sealing
   discharge:

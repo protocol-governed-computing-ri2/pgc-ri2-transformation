@@ -71,10 +71,10 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 144 drafts, and `lanes/platform-behavior/` holds 1. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 144 in its closure and the 1
+- `lanes/platform-policy/` holds 148 drafts, and `lanes/platform-behavior/` holds 1. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 148 in its closure and the 1
   among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the
-  fifteen constitutions has an invariant: 107 invariants (34 refusals) cover all 209 obligations.
+  sixteen constitutions has an invariant: 110 invariants (34 refusals) cover all 222 obligations.
   Parts I and II of the standard are complete.
 - 12 invariants are checked at execution. Two of them are refusals: UNROUTED_OUTCOME_REFUSED and
   RESULT_FITS_CONTRACT. The checker stands in for construction only, so these wait for the
@@ -140,6 +140,9 @@ Newest entry first. Read it before you start work, and update it before you stop
     cited by five invariants of other constitutions. Two refusals at execution
     (UNROUTED_OUTCOME_REFUSED, RESULT_FITS_CONTRACT) and five properties (ROUTING_IS_DATA,
     NO_IMPROVISATION, STORE_WRITTEN_BY_OWNER, EVENTS_TRIGGER_NOTHING, BOUNDARY_NEUTRAL);
+  - the runtime constitution with three invariants covering RT-1 to RT-13, with nine RT rules
+    cited by seven invariants of other constitutions. New: RUNTIME_DOMAIN_FREE,
+    NOTHING_CARRIED_FORWARD and RUNTIME_ESTABLISHES_NO_CLOSURE, all properties;
   - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
@@ -176,7 +179,7 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Write the remaining parts the local profile needs: `3c`, `3d`, `4d`, `5b`, `6a`, `6b`.
+1. Write the remaining parts the local profile needs: `3d`, `4d`, `5b`, `6a`, `6b`.
    Write no new kind contract until a constitution needs it. The federated profile selects four
    projections that have no contract yet: execution plan, boundary table, read surface and closure
    table.

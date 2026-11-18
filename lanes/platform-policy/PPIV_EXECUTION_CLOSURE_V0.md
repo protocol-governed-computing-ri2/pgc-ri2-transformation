@@ -6,14 +6,15 @@ identity: `platform::PPIV_EXECUTION_CLOSURE_V0`
 and takes no behavior from configuration, defaults, the environment or an earlier snapshot.** An
 interaction may choose among what the snapshot declares. It never adds to it. Execution never builds
 a step, route or handler from a payload or the environment. Each step takes its inputs from declared
-references, never by search or inference.
+references, never by search or inference. The runtime reads only the accepted snapshot, the
+interaction and declared governed state.
 
 | | |
 |---|---|
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_SNAPSHOT_V0` |
-| **Requirement** | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7 |
+| **Requirement** | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2 |
 | **Form** | Property |
 | **Proven by** | Observation and structure |
 | **Checked** | At every run |
@@ -49,7 +50,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_SNAPSHOT_V0
-  requirement: [SN-4, SN-10, AI-1, AI-11, EX-1, EX-7]
+  requirement: [SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2]
   form: property
   checked: execution
   discharge:

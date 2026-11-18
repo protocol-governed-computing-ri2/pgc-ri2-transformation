@@ -12,7 +12,7 @@ fails, acceptance refuses the whole snapshot.** It never accepts the parts that 
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_SNAPSHOT_V0` |
-| **Requirement** | SN-8, SN-9, AI-10 |
+| **Requirement** | SN-8, SN-9, AI-10, RT-3 |
 | **Form** | Refusal |
 | **Proven by** | Observation |
 | **Checked** | At acceptance, before anything runs |
@@ -54,7 +54,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_SNAPSHOT_V0
-  requirement: [SN-8, SN-9, AI-10]
+  requirement: [SN-8, SN-9, AI-10, RT-3]
   form: refusal
   checked: acceptance
   refuses_when: snapshot_fails_an_acceptance_check

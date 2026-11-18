@@ -40,13 +40,13 @@ starts a run, and how a request arrived changes nothing.
 | `platform::PPIV_ROUTING_IS_DATA_V0` | EX-2, EX-3, EX-4, EX-17 | Property | Routing comes from the snapshot alone |
 | `platform::PPIV_UNROUTED_OUTCOME_REFUSED_V0` | EX-5, EX-18 | Refusal | An undeclared or unrouted outcome stops the run |
 | `platform::PPIV_RESULT_FITS_CONTRACT_V0` | EX-12 | Refusal | A step's result fits its contract |
-| `platform::PPIV_NO_IMPROVISATION_V0` | EX-6, EX-14 | Property | Where the declarations are silent, the run refuses |
+| `platform::PPIV_NO_IMPROVISATION_V0` | EX-6, EX-14, RT-6, RT-9 | Property | Where the declarations are silent, the run refuses |
 | `platform::PPIV_STORE_WRITTEN_BY_OWNER_V0` | EX-9 | Property | Only a store's owner writes it |
 | `platform::PPIV_EVENTS_TRIGGER_NOTHING_V0` | EX-11 | Property | An event never starts a run |
 | `platform::PPIV_BOUNDARY_NEUTRAL_V0` | EX-13 | Property | How a request arrived changes nothing |
-| `platform::PPIV_EXECUTION_CLOSURE_V0` | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7 | Property | Execution uses only what the snapshot holds. Held by `PPCN_SNAPSHOT_V0` |
+| `platform::PPIV_EXECUTION_CLOSURE_V0` | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2 | Property | Execution uses only what the snapshot holds. Held by `PPCN_SNAPSHOT_V0` |
 | `platform::PPIV_EVERY_CHANGE_GOVERNED_V0` | SM-1, SM-9, AI-17, EX-8 | Property | Every change is a governed transition. Held by `PPCN_SEMANTIC_MODEL_V0` |
-| `platform::PPIV_EFFECTS_THROUGH_DECLARED_SURFACES_V0` | AI-13, EX-10 | Property | Effects leave only through declared surfaces. Held by `PPCN_ARCHITECTURAL_INVARIANTS_V0` |
+| `platform::PPIV_EFFECTS_THROUGH_DECLARED_SURFACES_V0` | AI-13, EX-10, RT-7 | Property | Effects leave only through declared surfaces. Held by `PPCN_ARCHITECTURAL_INVARIANTS_V0` |
 | `platform::PPIV_EVIDENCE_FIELDS_CLASSIFIED_V0` | EV-1, EV-5, EV-17, EV-18, EV-19, SM-8, EX-15 | Refusal | The record classification meets the evidence floor. Held by `PPCN_EVIDENCE_V0` |
 | `platform::PPIV_REFUSAL_ESTABLISHES_GROUNDS_V0` | EN-8, EN-14, EX-16 | Property | A refusal shows what refused what, and why. Held by `PPCN_ENFORCEMENT_V0` |
 
