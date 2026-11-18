@@ -11,6 +11,10 @@ artifacts, not here:
 The tool detects a condition, then finds the invariant whose `refuses_when` names it. When no
 invariant names a condition, the tool reports a gap: a rule the authored set still has to write.
 
+Construction's index holds admitted artifacts only. So after a round of checks the tool drops each
+refused artifact from the index and checks again, until a round refuses nothing new. An artifact
+that refers to a refused artifact is refused too.
+
 It exits with status 1 when it refuses any artifact or finds any gap.
 
 It reads only the YAML subset the lane artifacts use, and uses only the Python standard library.
@@ -118,8 +122,8 @@ WORD = re.compile(r"^\S+$")
 
 
 class Run:
-    def __init__(self, artifacts: dict, kinds: set):
-        self.artifacts, self.kinds = artifacts, kinds
+    def __init__(self, artifacts: dict, candidates: set, kinds: set):
+        self.artifacts, self.candidates, self.kinds = artifacts, candidates, kinds
 
 
 def fits(value, d: dict, path: str, run: Run, found: list) -> None:
@@ -142,7 +146,9 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
         if ok:
             target = run.artifacts.get(value)
             want = d.get("to_kind", "any")
-            if target is None:
+            if target is None and value in run.candidates:
+                found.append(("unresolved", path, f"{value} was refused, so the index leaves it out"))
+            elif target is None:
                 found.append(("unresolved", path, f"{value} matches no identity"))
             elif want not in ("any", target["envelope"]["kind"]):
                 found.append(("misfit", path, f"{value} is a {target['envelope']['kind']}, not a {want}"))
@@ -162,12 +168,17 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
         if ok:
             fits_mapping(value, d["fields"], path, run, found)
     elif h == "either":
-        matches = 0
+        # An option matches when the value has its shape. An unresolved reference inside a
+        # matching option is still a resolution finding, so it passes through.
+        matched = []
         for opt in d["options"]:
             sub: list = []
             fits(value, opt, path, run, sub)
-            matches += not sub
-        ok = matches == 1
+            if all(x[0] == "unresolved" for x in sub):
+                matched.append(sub)
+        ok = len(matched) == 1
+        if ok:
+            found += matched[0]
     elif h == "field_definitions":
         ok = isinstance(value, dict) and all(isinstance(x, dict) and "holds" in x for x in value.values())
     elif h == "kind_declaration":
@@ -213,14 +224,46 @@ def condition(kind: str, path: str) -> str:
 
 # ---------- run ----------
 
+def check_round(blocks: dict, admitted: dict, candidates: set) -> dict | None:
+    """Check every block against the admitted set. Return each file's refusals, or None when the
+    machine-block definition or the vocabulary is itself missing from the admitted set."""
+    if MACHINE_BLOCK not in admitted or VOCABULARY not in admitted:
+        return None
+    vocab = admitted[VOCABULARY]["declaration"]
+    kinds = {e["kind"] for e in vocab["vocabulary"]}
+    registry = {e["kind"]: e["contract"] for e in vocab["registry"]}
+    machine_block = admitted[MACHINE_BLOCK]["declaration"]["defines"]["machine_block"]
+    run = Run(admitted, candidates, kinds)
+    refusals: dict[Path, list] = {}
+    for f, b in blocks.items():
+        rs: list = []
+        found: list = []
+        fits_mapping(b, machine_block["fields"], "block", run, found)
+        kind = b.get("envelope", {}).get("kind")
+        contract_id = registry.get(kind, "unlisted")
+        if kind in kinds and contract_id not in admitted:
+            found.append(("kind", "block.envelope.kind", f"{kind} has no admitted contract ({contract_id})"))
+        elif kind in kinds and "declaration" in b:
+            contract = admitted[contract_id]["declaration"]
+            if contract["contract_for"] != kind:
+                rs.append(("registry_and_contract_disagree", "registry", f"{contract_id} is for {contract['contract_for']}"))
+            traced = tuple(f"declaration.{t}" for t in contract["trace_fields"])
+            sub: list = []
+            fits_mapping(b["declaration"], contract["fields"], "declaration", run, sub)
+            found += [x for x in sub if not (x[0] == "unresolved" and x[1].startswith(traced))]
+        rs += [(condition(k, path), path, detail) for k, path, detail in found]
+        refusals[f] = rs
+    return refusals
+
+
 def main(lanes: Path) -> int:
     files = sorted(lanes.glob("*/*.md"))
     blocks: dict[Path, dict] = {}
-    refusals: dict[Path, list] = {f: [] for f in files}
+    early: dict[Path, list] = {f: [] for f in files}
     for f in files:
         found = blocks_in(f)
         if len(found) != 1:
-            refusals[f].append(("candidate_has_no_block_or_more_than_one", "file", f"{len(found)} machine blocks"))
+            early[f].append(("candidate_has_no_block_or_more_than_one", "file", f"{len(found)} machine blocks"))
             continue
         blocks[f] = read_block(found[0])
 
@@ -232,39 +275,41 @@ def main(lanes: Path) -> int:
     for ident, fs in owners.items():
         if len(fs) > 1:
             for f in fs:
-                refusals[f].append(("two_candidates_declare_one_identity", "block.envelope.identity", ident))
-    artifacts = {i: blocks[fs[0]] for i, fs in owners.items() if len(fs) == 1}
+                early[f].append(("two_candidates_declare_one_identity", "block.envelope.identity", ident))
+    candidates = set(owners)
+    file_of = {i: fs[0] for i, fs in owners.items() if len(fs) == 1}
+    admitted = {i: blocks[f] for i, f in file_of.items()}
 
-    for needed in (MACHINE_BLOCK, VOCABULARY):
-        if needed not in artifacts:
-            print(f"refused: the lanes hold no single {needed}, so nothing can be checked")
+    # Construction's index holds admitted artifacts only. Refusing one artifact can refuse the
+    # artifacts that refer to it, so check again until a round refuses nothing new.
+    first: dict = {}
+    last: dict = {}
+    while True:
+        late = check_round(blocks, admitted, candidates)
+        if late is None:
+            print(f"refused: {MACHINE_BLOCK} and {VOCABULARY} must both be admitted before")
+            print("anything else can be checked.")
+            for anchor in (MACHINE_BLOCK, VOCABULARY):
+                f = file_of.get(anchor)
+                reasons = (early[f] + last.get(f, [])) if f else [("", "", "no single artifact declares it")]
+                for cond, path, detail in reasons:
+                    print(f"  {anchor} · {cond} {path}: {detail}")
+            print("\nThe first round found these refusals, before they spread:")
+            for f in files:
+                for cond, path, detail in early[f] + first.get(f, []):
+                    print(f"  {f.name} · {cond} {path}: {detail}")
             return 1
-    vocab = artifacts[VOCABULARY]["declaration"]
-    kinds = {e["kind"] for e in vocab["vocabulary"]}
-    registry = {e["kind"]: e["contract"] for e in vocab["registry"]}
-    machine_block = artifacts[MACHINE_BLOCK]["declaration"]["defines"]["machine_block"]
-    run = Run(artifacts, kinds)
-
-    for f, b in blocks.items():
-        found: list = []
-        fits_mapping(b, machine_block["fields"], "block", run, found)
-        kind = b.get("envelope", {}).get("kind")
-        contract_id = registry.get(kind, "unlisted")
-        if kind in kinds and contract_id not in artifacts:
-            found.append(("kind", "block.envelope.kind", f"{kind} has no admitted contract ({contract_id})"))
-        elif kind in kinds and "declaration" in b:
-            contract = artifacts[contract_id]["declaration"]
-            if contract["contract_for"] != kind:
-                refusals[f].append(("registry_and_contract_disagree", "registry", f"{contract_id} is for {contract['contract_for']}"))
-            traced = tuple(f"declaration.{t}" for t in contract["trace_fields"])
-            sub: list = []
-            fits_mapping(b["declaration"], contract["fields"], "declaration", run, sub)
-            found += [x for x in sub if not (x[0] == "unresolved" and x[1].startswith(traced))]
-        for kind_, path, detail in found:
-            refusals[f].append((condition(kind_, path), path, detail))
+        if not last:
+            first = late
+        last = late
+        still = {i: b for i, b in admitted.items() if not late[file_of[i]] and not early[file_of[i]]}
+        if len(still) == len(admitted):
+            break
+        admitted = still
+    refusals = {f: early[f] + late.get(f, []) for f in files}
 
     refused_by: dict[str, str] = {}
-    for ident, b in artifacts.items():
+    for ident, b in admitted.items():
         if b["envelope"]["kind"] == "platform_invariant":
             refused_by[b["declaration"]["refuses_when"]] = ident
 
@@ -276,12 +321,12 @@ def main(lanes: Path) -> int:
             inv = refused_by.get(cond)
             if inv is None:
                 gaps.add(cond)
-            print(f"          {inv or 'GAP: no invariant'} · {cond}")
+            print(f"          {inv or 'GAP: no admitted invariant'} · {cond}")
             print(f"            {path}: {detail}")
     failing = sum(bool(r) for r in refusals.values())
     print(f"\n{len(files)} artifacts, {failing} refused")
     if gaps:
-        print("conditions no invariant names yet:")
+        print("conditions no admitted invariant names:")
         for g in sorted(gaps):
             print(f"  {g}")
     return 1 if failing or gaps else 0

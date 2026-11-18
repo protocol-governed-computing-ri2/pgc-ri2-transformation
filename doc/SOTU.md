@@ -53,13 +53,18 @@ Newest entry first. Read it before you start work, and update it before you stop
   observational content fill no role.
 - The profile's `refers_to` now uses the kind names `record_field_classification` and
   `admissibility_table`, so each thing has one name.
+- The checker drops each refused artifact from its index and checks again, so a refusal spreads
+  to every artifact that refers to it. A reference inside an `either` now reports a resolution
+  finding instead of a shape finding.
+- Open question: today one refused kind contract leaves the vocabulary's registry unresolved, so
+  the vocabulary is refused and nothing else can be checked. The alternative treats a refused
+  contract like a pending one: its kind admits nothing, and the vocabulary stands.
 - Both checklists list `PPKC` under A-2. Their seeds are regenerated.
 - The architecture records a seventh open decision: the domain family leaves out `DBCS`, although
   §14 and §15 give each domain one.
 
 ### Next
-1. Make the checker refuse an artifact that refers to a refused artifact. Today it only refuses
-   a reference that matches no file. Construction's index holds admitted artifacts only.
+1. Decide what a refused kind contract does to the vocabulary (see State).
 2. Write the construction constitution next, then the other genesis constitutions: snapshot,
    projection, supersession, enforcement and refusal, and evidence. Write no new kind contract
    until a constitution needs it.
