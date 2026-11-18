@@ -4,7 +4,9 @@ Usage: python3 -I tools/parity.py <path-to-construct-binary>
 
 For the local genesis and each planted defect below, the tool copies `registry/` to a scratch folder,
 plants the defect, drafts the proposal, runs both readers, and compares their reports byte for byte.
-It exits 1 when any report differs, or when a planted defect is admitted by both.
+It exits 1 when any report differs, or when a planted defect is not refused on its file under the
+invariant EXPECT names for it (Architecture §6: genesis refuses every planted defect and names the
+right invariant for each).
 """
 from __future__ import annotations
 
@@ -55,6 +57,59 @@ CASES = [
     ("two files declare one identity", [("copy", PB + "PBUP_LOCAL_UNSIGNED_V0.md", PB + "PBUP_COPY.md", "# PBUP", "# PBUP copy,")]),
     ("policy artifact among candidates", [("copy", PP + "PPPJ_KIND_INDEX_V0.md", PB + "PPPJ_EXTRA_V0.md", "PPPJ_KIND_INDEX_V0", "PPPJ_EXTRA_V0")]),
 ]
+
+
+# The invariant each planted defect must name, on the file it plants (Architecture §6). A defect a
+# field definition already rules out is refused under DECLARATION_FITS.
+EXPECT = {
+    "requester supplies a rule": ("PPAD_V0.md", "DECLARATION_FITS"),
+    "role listed twice": ("PPAD_V0.md", "DECLARATION_FITS"),
+    "record field listed twice": ("PPEC_V0.md", "DECLARATION_FITS"),
+    "record type not listed": ("PPEC_V0.md", "DECLARATION_FITS"),
+    "determinative field made observational": ("PPEC_V0.md", "EVIDENCE_FIELDS_CLASSIFIED"),
+    "trace field not defined": ("PPKC_PLACEMENT_V0.md", "DECLARATION_FITS"),
+    "refusal without mutation": ("PPIV_RESULT_FITS_CONTRACT_V0.md", "DECLARATION_FITS"),
+    "property with observation only": ("PPIV_EVENTS_TRIGGER_NOTHING_V0.md", "INVARIANT_FORM_KEPT"),
+    "property names a condition": ("PPIV_EVENTS_TRIGGER_NOTHING_V0.md", "INVARIANT_FORM_KEPT"),
+    "obligation left uncited": ("PPCN_EXECUTION_V0.md", "OBLIGATION_COVERED"),
+    "invariant names another constitution": ("PPIV_EVENTS_TRIGGER_NOTHING_V0.md", "BOTH_ENDS_AGREE"),
+    "read surface reach unstated": ("PPNP_LOCAL_UNSIGNED_V0.md", "READ_SURFACE_REACH_STATED"),
+    "projection contract misnamed": ("PPPJ_KIND_INDEX_V0.md", "PROJECTION_CONTRACT_NAMED"),
+    "vocabulary names a missing contract": ("PPKV_V0.md", "RESOLUTION_EXACT"),
+    "authority constitutes itself": ("PPAU_PLATFORM_V0.md", "AUTHORITY_CONSTITUTED"),
+    "superseded identity still named": ("PPCN_EXECUTION_V0.md", "REFERENTIAL_CLOSURE"),
+    "placement adds a coordinator": ("PBPL_LOCAL_UNSIGNED_V0.md", "PLACEMENT_WITHIN_ENVIRONMENT"),
+    "governance read removed": ("PBRO_ARTIFACTS_BY_KIND_V0.md", "READ_SURFACE_SUFFICIENT"),
+    "no read about a named artifact": ("PBRO_ARTIFACT_BY_IDENTITY_V0.md", "READ_SURFACE_SUFFICIENT"),
+    "restart rule without attempts": ("PBRC_LOCAL_UNSIGNED_V0.md", "DECLARATION_FITS"),
+    "an effect that does nothing": ("PBEF_LOCAL_UNSIGNED_V0.md", "DECLARATION_FITS"),
+    "an ungoverned outside change": ("PBEF_LOCAL_UNSIGNED_V0.md", "DECLARATION_FITS"),
+    "behavior claims genesis": ("PBST_LOCAL_UNSIGNED_V0.md", "GOVERNANCE_ASSERTION_KEPT"),
+    "unknown kind": ("PBST_LOCAL_UNSIGNED_V0.md", "KIND_DECLARED"),
+    "unresolved reference": ("PBRO_ARTIFACTS_BY_KIND_V0.md", "RESOLUTION_EXACT"),
+    "read of a behavior artifact": ("PBRO_ARTIFACTS_BY_KIND_V0.md", "CATEGORY_CONTRACT_KEPT"),
+    "undeclared declaration field": ("PBBG_LOCAL_UNSIGNED_V0.md", "ELEMENT_OWNED"),
+    "bytes differ from the proposal": ("PBUP_LOCAL_UNSIGNED_V0.md", "CANDIDATES_DECLARED"),
+    "two files declare one identity": ("PBUP_COPY.md", "IDENTITY_UNIQUE"),
+    "policy artifact among candidates": ("PPPJ_EXTRA_V0.md", "PROFILE_EXTERNAL"),
+}
+
+
+def names(report: str, file: str, invariant: str) -> bool:
+    """Whether the report refuses `file` under `invariant`: in the file's own section, or in a
+    closure-failure line that names the file."""
+    ident = f"platform::PPIV_{invariant}_V0"
+    lines = report.splitlines()
+    for i, line in enumerate(lines):
+        if line.strip() == f"refused {file}":
+            j = i + 1
+            while j < len(lines) and lines[j].startswith("            "):
+                if ident in lines[j]:
+                    return True
+                j += 1
+        elif file.removesuffix(".md") in line and ident in line:
+            return True
+    return False
 
 
 def edit(path: Path, old: str, new: str) -> None:
@@ -123,15 +178,19 @@ def main(binary: str) -> int:
             rs = subprocess.run([binary, prop], cwd=t, capture_output=True, text=True)
             same = py.stdout == rs.stdout and py.returncode == rs.returncode
             caught = py.returncode == 1 or not steps
+            if steps:
+                file, invariant = EXPECT[name]
+                caught = caught and names(py.stdout, file, invariant)
             verdict = "same" if same else "DIFFERENT"
-            print(f"{verdict:9} {'refused ' if py.returncode else 'admitted'} {name}")
+            named = f"  → {EXPECT[name][1]}" if steps else ""
+            print(f"{verdict:9} {'refused ' if py.returncode else 'admitted'} {name}{named}")
             if not same:
                 failed += 1
                 (Path(tempfile.gettempdir()) / "parity_py.txt").write_text(py.stdout + py.stderr)
                 (Path(tempfile.gettempdir()) / "parity_rs.txt").write_text(rs.stdout + rs.stderr)
             if not caught:
                 failed += 1
-                print("          a planted defect was admitted")
+                print(f"          expected {EXPECT[name][0]} refused under {EXPECT[name][1]}")
     print(f"\n{len(CASES)} cases, {failed} failed")
     return 1 if failed else 0
 

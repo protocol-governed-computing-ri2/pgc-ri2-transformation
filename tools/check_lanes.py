@@ -411,16 +411,19 @@ def settle(files: list, blocks: dict, early: dict, base_index: dict, policy_allo
     while True:
         late = check_round(group, admitted, known, policy_allowed)
         if late is None:
+            # Name the invariant behind each reason, from the invariants admitted so far (EN-12).
+            by = invariants_by_condition(admitted)
             reasons = []
             for anchor in (MACHINE_BLOCK, VOCABULARY):
                 f = file_of.get(anchor)
                 for cond, path, detail in (early[f] + last.get(f, [])) if f else [("", "", "no admitted artifact declares it")]:
-                    reasons.append(f"{anchor} · {cond} {path}: {detail}")
+                    named = f"{by.get(cond, 'GAP: no admitted invariant')} · " if cond else ""
+                    reasons.append(f"{anchor} · {named}{cond} {path}: {detail}")
             reasons.append("")
             reasons.append("The first round found these refusals, before they spread:")
             for f in files:
                 for cond, path, detail in early[f] + first.get(f, []):
-                    reasons.append(f"  {f.name} · {cond} {path}: {detail}")
+                    reasons.append(f"  {f.name} · {by.get(cond, 'GAP: no admitted invariant')} · {cond} {path}: {detail}")
             return None, reasons
         if not first:
             first = late

@@ -284,12 +284,15 @@ Architecture §5 and §6 define slice 1: both platform lanes to a sealed genesis
 refusal of planted defects, and acceptance against the claimed profile. Work against a baseline
 went past slice 1. In order:
 
-1. **Each planted defect names its invariant.** Slice 1 closes when genesis refuses every planted
-   defect and names the right invariant for each (§6). Give every parity case its expected
-   invariant, as the baseline cases already do.
-2. **Acceptance against the claimed profile.** Acceptance checks only that the claimed profile is a
-   platform-profile leaf. It must also check what the profile requires: every selected projection
-   is present, and each `genesis_discharge` item holds.
+1. **Done: each planted defect names its invariant.** Each parity case names the file it plants
+   and the invariant that must refuse it. `tools/parity.py` fails a case whose report refuses the
+   file under any other invariant. A closure failure now names the invariant behind each reason,
+   in both readers. All 31 cases name the right invariant.
+2. **Done: acceptance against the claimed profile.** Acceptance checks that each selected
+   projection is a leaf, and performs each `genesis_discharge` check: it recomputes integrity, and
+   it runs the composition rules again over the leaves with the snapshot's own policy. It refuses
+   a discharge it cannot perform, and reports `externality` as pending. `tools/acceptance_cases.py`
+   forges snapshots whose digests all agree and checks each refusal. Both snapshots on disk pass.
 3. **Construction and refusal records.** Construction writes a determination record for each
    proposal, with the proposal's digest as `subject_ref` (§5), and a refusal record for each
    refused artifact (§6). Records go to `evidence/` at the workspace's top, in the shape `PPEC_V0`
