@@ -14,7 +14,7 @@ authors, repairs or runs anything.
 | **Accepted by** | The platform architect |
 | **Restates** | Governed Construction (`4a`) |
 | **Obligations** | GC-1 to GC-15, every requirement of `4a` |
-| **Applies to** | Every construction, genesis included |
+| **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
 
@@ -63,14 +63,14 @@ envelope:
   version: 0
   kind: platform_constitution
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect]
 declaration:
   restates: 4a
   obligations: [GC-1, GC-2, GC-3, GC-4, GC-5, GC-6, GC-7, GC-8, GC-9, GC-10, GC-11, GC-12, GC-13, GC-14, GC-15]
-  applies_to: every_construction
+  applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
     - platform::PPIV_CANDIDATES_DECLARED_V0
     - platform::PPIV_COPIES_AGREE_V0

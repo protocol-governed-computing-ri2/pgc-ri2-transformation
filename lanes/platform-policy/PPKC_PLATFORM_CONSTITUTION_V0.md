@@ -35,7 +35,7 @@ The declaration holds exactly these fields. Construction refuses any other field
 |---|---|---|
 | `restates` | Yes | The part of the standard this constitution covers, such as `4c` |
 | `obligations` | Yes | Every requirement of that part, such as `[ID-1, ID-2]`. Each one needs an invariant that cites it (EN-1) |
-| `applies_to` | Yes | What its rules apply to: `every_admitted_artifact`, `every_construction` for rules about how construction behaves, `every_snapshot`, `every_supersession`, or `every_determination` |
+| `applies_to` | Yes | The lanes whose artifacts its rules govern, as a stated set: at least one of `platform_policy`, `platform_behavior`, `domain_policy` and `domain_behavior`. A scope is never "everything" (CA-7). Each invariant's `checked` says when its rule runs |
 | `defines` | No | Structures its invariants check, written in the field language of `platform::PPKC_KIND_CONTRACT_V0`. Most constitutions leave it out |
 | `invariants` | Yes | The invariants that enforce this constitution, at least one |
 
@@ -72,7 +72,7 @@ envelope:
   version: 0
   kind: kind_contract
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect]
@@ -96,8 +96,10 @@ declaration:
       of: standard_requirement_id
     applies_to:
       required: true
-      holds: one_of
-      values: [every_admitted_artifact, every_construction, every_snapshot, every_supersession, every_determination]
+      holds: list
+      min_items: 1
+      of: one_of
+      values: [platform_policy, platform_behavior, domain_policy, domain_behavior]
     defines:
       required: false
       holds: field_definitions

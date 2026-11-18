@@ -14,7 +14,7 @@ runs, and execution uses nothing else.
 | **Accepted by** | The platform architect |
 | **Restates** | Snapshot (`3b`) |
 | **Obligations** | SN-1 to SN-14, every requirement of `3b` |
-| **Applies to** | Every snapshot, the genesis snapshot included |
+| **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
 
@@ -56,14 +56,14 @@ envelope:
   version: 0
   kind: platform_constitution
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect]
 declaration:
   restates: 3b
   obligations: [SN-1, SN-2, SN-3, SN-4, SN-5, SN-6, SN-7, SN-8, SN-9, SN-10, SN-11, SN-12, SN-13, SN-14]
-  applies_to: every_snapshot
+  applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
     - platform::PPIV_PROFILE_EXTERNAL_V0
     - platform::PPIV_ACCEPTANCE_VERIFIES_V0

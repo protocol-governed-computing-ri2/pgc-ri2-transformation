@@ -15,7 +15,7 @@ step has its own rule.
 | **Accepted by** | The platform architect |
 | **Restates** | Enforcement & Refusal (`2f`) |
 | **Obligations** | EN-1 to EN-14, every requirement of `2f` |
-| **Applies to** | Every determination |
+| **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
 
@@ -48,7 +48,7 @@ invariant covers them, and conformance proves it by structure, comparison or re-
 | `platform::PPIV_ASSERTION_CAN_REFUSE_V0` | EN-5 | Property | Every refusal invariant can actually refuse |
 | `platform::PPIV_EVALUATED_WHEREVER_SUPPLIED_V0` | EN-6, EN-7 | Property | Every supplied rule runs, before its effect |
 | `platform::PPIV_REFUSAL_ESTABLISHES_GROUNDS_V0` | EN-8, EN-14 | Property | A refusal shows what refused what, and why |
-| `platform::PPIV_CAUSE_DISTINGUISHED_V0` | EN-9 | Property | A rule refusal and a closure failure look different |
+| `platform::PPIV_CAUSE_DISTINGUISHED_V0` | EN-9, CA-12 | Property | A rule refusal and a closure failure look different |
 | `platform::PPIV_REFUSAL_TOTAL_V0` | EN-10, EN-11 | Property | A refusal is total, final and never a warning |
 | `platform::PPIV_REFUSALS_EVIDENCED_V0` | EN-12, EN-13, EV-3, EV-4 | Property | Refusals leave full evidence, and evidence decides nothing |
 
@@ -60,14 +60,14 @@ envelope:
   version: 0
   kind: platform_constitution
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect]
 declaration:
   restates: 2f
   obligations: [EN-1, EN-2, EN-3, EN-4, EN-5, EN-6, EN-7, EN-8, EN-9, EN-10, EN-11, EN-12, EN-13, EN-14]
-  applies_to: every_determination
+  applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
     - platform::PPIV_OBLIGATION_COVERED_V0
     - platform::PPIV_ASSERTION_NAMES_OBLIGATION_V0

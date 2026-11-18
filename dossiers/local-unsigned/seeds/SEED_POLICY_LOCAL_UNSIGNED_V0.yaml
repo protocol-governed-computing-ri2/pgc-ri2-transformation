@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_POLICY_LOCAL_UNSIGNED_V0"
   "lane": "platform_policy"
   "generated_from": "platform::CHECKLIST_LOCAL_UNSIGNED_V0"
-  "checklist_sha256": "541b69b200a16f8c8fb47d1f8fb2b34574b569a623a786a686651ec2021963ef"
+  "checklist_sha256": "c62c16f44b4013bb02d4843715cb2a41270577bf5387e69ee61ef69e86967883"
   "items":
     "A-1":
       "question": "Which facilities does the platform use?"
@@ -34,6 +34,7 @@ seed:
         "PPEC record field classification": true
         "PPAD admissibility table": true
         "PPPJ projection contract": true
+        "PPAU authority": true
         "PPCN constitution": true
         "PPIV invariant": true
         "PBPL placement": true

@@ -49,7 +49,7 @@ envelope:
   version: 0
   kind: admissibility_table
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect]

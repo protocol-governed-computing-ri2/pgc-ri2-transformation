@@ -43,6 +43,13 @@ Newest entry first. Read it before you start work, and update it before you stop
   invariant covers an obligation about proposals. A property invariant covers an obligation about
   the platform's own mechanism, which no proposal can violate. Either form counts as coverage
   (accepted 2026-11-17).
+- `PPAU`, the authority, is a platform policy kind (22 platform codes). An authority exists only
+  by a declared act that answers the five questions of `2e` §3.2. Every envelope's
+  `governance.authority` is a reference to an admitted authority. At genesis the owner,
+  `PPAU_OWNER_V0`, is the one root authority: it accepts the two profiles and constitutes
+  `PPAU_PLATFORM_V0`, which governs every other platform kind.
+- A constitution states its scope as a set of lanes in `applies_to`, never as everything (CA-7).
+  Each invariant's `checked` says when its rule runs.
 - A successor declares supersession in an optional `supersedes` field of its envelope's
   governance. The envelope stays closed (`2c` §6), and only the successor records the relation.
 - Construction searches each artifact's prose for a superseded identity, only to refuse it
@@ -59,10 +66,10 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 102 drafts, and `lanes/platform-behavior/` holds 1. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 102 in its closure and the 1
-  among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the nine
-  constitutions has an invariant: 74 invariants (25 refusals) cover all 126 obligations.
+- `lanes/platform-policy/` holds 115 drafts, and `lanes/platform-behavior/` holds 1. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 115 in its closure and the 1
+  among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the ten
+  constitutions has an invariant: 83 invariants (29 refusals) cover all 138 obligations.
 - The checker holds no fixed identity. It finds the vocabulary through the claimed profile's
   `refers_to.kind_vocabulary` (KV-1), and the machine-block definition through the one
   constitution whose `defines` holds `machine_block`. The drafts:
@@ -100,6 +107,10 @@ Newest entry first. Read it before you start work, and update it before you stop
     checker enforces: VOCABULARY_NAMED (the profile names the one vocabulary in force) and
     VOCABULARY_CONSISTENT (the vocabulary and its registry agree). VOCABULARY_CONSISTENT replaces
     the vocabulary contract's four semantic constraints;
+  - the closure-and-authority constitution with nine invariants covering CA-1 to CA-12, with
+    CA-12 cited by CAUSE_DISTINGUISHED. Four refusals the checker enforces: AUTHORITY_CONSTITUTED,
+    JURISDICTION_EXCLUSIVE, AUTHORITY_HAS_JURISDICTION and PROFILE_AUTHORITY_DISTINCT;
+  - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
   - four projection contracts, for the projections the local profile selects: canonical form,
     identity index, kind index and store index. Nothing defined `store_index` before. Its
     contract reads it as the list of every snapshot leaf by digest, which acceptance uses to
@@ -130,20 +141,20 @@ Newest entry first. Read it before you start work, and update it before you stop
 - The checker drops each refused artifact from its index and checks again, so a refusal spreads
   to every artifact that refers to it. A reference inside an `either` now reports a resolution
   finding instead of a shape finding.
-- Both checklists list `PPKC` and `PPPJ` under A-2. Their seeds are regenerated.
+- Both checklists list `PPKC`, `PPPJ` and `PPAU` under A-2. Their seeds are regenerated.
 - The architecture records a seventh open decision: the domain family leaves out `DBCS`, although
   §14 and §15 give each domain one.
 
 ### Next
 1. Write the remaining parts the local profile needs: `1b` semantic model, `1c` architectural
-   invariants, `2a`, `2b`, `2e`, `3a`, `3c`, `3d`, `4d`, `5b`, `6a`, `6b`. `2b` must also give
+   invariants, `2a`, `2b`, `3a`, `3c`, `3d`, `4d`, `5b`, `6a`, `6b`. `2b` must also give
    each kind its semantic category, which `2d` §11 expects the vocabulary to state.
    Write no new kind contract until a constitution needs it. The federated profile selects four
    projections that have no contract yet: execution plan, boundary table, read surface and closure
    table.
 2. Turn each remaining `semantic_constraints` name into an invariant, so the checker can name it.
    Eight kind contracts still carry some.
-3. Review the ten contracts for readability.
+3. Review the eleven contracts for readability.
 4. The 2026-11-16 next items 2 to 5 still stand.
 
 ## SOTU Handoff — 2026-11-16 · the start

@@ -14,7 +14,7 @@ record still keeps it.
 | **Accepted by** | The platform architect |
 | **Restates** | Supersession (`4e`) |
 | **Obligations** | SU-1 to SU-12, every requirement of `4e` |
-| **Applies to** | Every supersession, and every deletion of a superseded artifact |
+| **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
 
@@ -55,14 +55,14 @@ envelope:
   version: 0
   kind: platform_constitution
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect]
 declaration:
   restates: 4e
   obligations: [SU-1, SU-2, SU-3, SU-4, SU-5, SU-6, SU-7, SU-8, SU-9, SU-10, SU-11, SU-12]
-  applies_to: every_supersession
+  applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
     - platform::PPIV_REFERENTIAL_CLOSURE_V0
     - platform::PPIV_AMENDMENT_KEEPS_SEMANTICS_V0

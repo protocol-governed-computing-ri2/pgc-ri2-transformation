@@ -43,6 +43,7 @@ names the artifacts that govern it.
 | `record_field_classification` | `PPEC` | Platform policy | How the platform classifies each field of a record | Not at genesis |
 | `admissibility_table` | `PPAD` | Platform policy | Which sources may supply a value in each role | Not at genesis |
 | `projection_contract` | `PPPJ` | Platform policy | What one projection carries, from what source, and how | Not at genesis |
+| `authority` | `PPAU` | Platform policy | One authority: who it is, what created it, and what it alone may decide | Not at genesis |
 | `platform_constitution` | `PPCN` | Platform policy | A group of platform rules from one part of the standard | Not at genesis |
 | `platform_invariant` | `PPIV` | Platform policy | One platform rule, with evidence that it can refuse | Not at genesis |
 | `placement` | `PBPL` | Platform behavior | Where work runs and where evidence lives | Yes |
@@ -81,6 +82,7 @@ this vocabulary adds them.
 | `record_field_classification` | `platform::PPKC_RECORD_FIELD_CLASSIFICATION_V0` |
 | `admissibility_table` | `platform::PPKC_ADMISSIBILITY_TABLE_V0` |
 | `projection_contract` | `platform::PPKC_PROJECTION_CONTRACT_V0` |
+| `authority` | `platform::PPKC_AUTHORITY_V0` |
 | `placement` | `platform::PPKC_PLACEMENT_V0` |
 | `platform_constitution` | `platform::PPKC_PLATFORM_CONSTITUTION_V0` |
 | `platform_invariant` | `platform::PPKC_PLATFORM_INVARIANT_V0` |
@@ -98,7 +100,7 @@ envelope:
   version: 0
   kind: kind_vocabulary
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect]
@@ -114,6 +116,7 @@ declaration:
     - {kind: record_field_classification, code: PPEC, lane: platform_policy, governance_assertion: genesis_may_omit}
     - {kind: admissibility_table, code: PPAD, lane: platform_policy, governance_assertion: genesis_may_omit}
     - {kind: projection_contract, code: PPPJ, lane: platform_policy, governance_assertion: genesis_may_omit}
+    - {kind: authority, code: PPAU, lane: platform_policy, governance_assertion: genesis_may_omit}
     - {kind: platform_constitution, code: PPCN, lane: platform_policy, governance_assertion: genesis_may_omit}
     - {kind: platform_invariant, code: PPIV, lane: platform_policy, governance_assertion: genesis_may_omit}
     - {kind: placement, code: PBPL, lane: platform_behavior, governance_assertion: required}
@@ -145,6 +148,7 @@ declaration:
     - {kind: record_field_classification, contract: platform::PPKC_RECORD_FIELD_CLASSIFICATION_V0}
     - {kind: admissibility_table, contract: platform::PPKC_ADMISSIBILITY_TABLE_V0}
     - {kind: projection_contract, contract: platform::PPKC_PROJECTION_CONTRACT_V0}
+    - {kind: authority, contract: platform::PPKC_AUTHORITY_V0}
     - {kind: platform_constitution, contract: platform::PPKC_PLATFORM_CONSTITUTION_V0}
     - {kind: platform_invariant, contract: platform::PPKC_PLATFORM_INVARIANT_V0}
     - {kind: placement, contract: platform::PPKC_PLACEMENT_V0}

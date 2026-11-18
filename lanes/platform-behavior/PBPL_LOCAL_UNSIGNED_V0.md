@@ -54,7 +54,7 @@ envelope:
   version: 0
   kind: placement
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by:
       - platform::PPNP_LOCAL_UNSIGNED_V0
       - platform::PPEP_LOCAL_UNSIGNED_V0

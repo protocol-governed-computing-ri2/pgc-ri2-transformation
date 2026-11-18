@@ -14,7 +14,7 @@ moving the thing would turn it into something else.
 | **Accepted by** | The platform architect |
 | **Restates** | Identity and Addressing (`4c`) |
 | **Obligations** | ID-1 to ID-15, every requirement of `4c` |
-| **Applies to** | Every artifact a snapshot admits, in every lane |
+| **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
 
@@ -53,14 +53,14 @@ envelope:
   version: 0
   kind: platform_constitution
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect]
 declaration:
   restates: 4c
   obligations: [ID-1, ID-2, ID-3, ID-4, ID-5, ID-6, ID-7, ID-8, ID-9, ID-10, ID-11, ID-12, ID-13, ID-14, ID-15]
-  applies_to: every_admitted_artifact
+  applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
     - platform::PPIV_IDENTITY_DECLARED_V0
     - platform::PPIV_IDENTITY_UNIQUE_V0

@@ -10,7 +10,7 @@ could not be established.**
 | **Kind** | `platform_invariant`, code `PPIV` |
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_ENFORCEMENT_V0` |
-| **Requirement** | EN-9 |
+| **Requirement** | EN-9, CA-12 |
 | **Form** | Property |
 | **Proven by** | Observation |
 | **Checked** | At every determination |
@@ -41,13 +41,13 @@ envelope:
   version: 0
   kind: platform_invariant
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect]
 declaration:
   constitution: platform::PPCN_ENFORCEMENT_V0
-  requirement: [EN-9]
+  requirement: [EN-9, CA-12]
   form: property
   checked: construction.throughout
   discharge:

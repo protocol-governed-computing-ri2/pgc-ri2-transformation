@@ -14,7 +14,7 @@ else admits a kind.
 | **Accepted by** | The platform architect |
 | **Restates** | Kind Vocabulary (`2d`) |
 | **Obligations** | KV-1 to KV-10, every requirement of `2d` |
-| **Applies to** | Every admitted artifact |
+| **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
 
@@ -52,14 +52,14 @@ envelope:
   version: 0
   kind: platform_constitution
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect]
 declaration:
   restates: 2d
   obligations: [KV-1, KV-2, KV-3, KV-4, KV-5, KV-6, KV-7, KV-8, KV-9, KV-10]
-  applies_to: every_admitted_artifact
+  applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
     - platform::PPIV_VOCABULARY_NAMED_V0
     - platform::PPIV_VOCABULARY_CONSISTENT_V0

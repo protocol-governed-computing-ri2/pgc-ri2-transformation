@@ -10,7 +10,7 @@ inputs and starting state give the same results in any environment that meets th
 |---|---|
 | **Kind** | `environment_profile`, code `PPEP` |
 | **Lane** | Platform policy |
-| **Authority** | The platform authority |
+| **Authority** | The owner, `platform::PPAU_OWNER_V0` |
 | **Proposed by** | The platform architect |
 | **Accepted by** | The platform architect and a domain-side party. One person holds both roles today, so a second person still has to accept it |
 | **Profile it serves** | `platform::PPNP_LOCAL_UNSIGNED_V0` |
@@ -69,7 +69,7 @@ envelope:
   version: 0
   kind: environment_profile
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_OWNER_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect, domain_side_party]

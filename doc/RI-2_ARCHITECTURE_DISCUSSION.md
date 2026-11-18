@@ -405,7 +405,7 @@ artifact's name, as in `blockchain::DBWF_CREATE_WALLET_V1`.
 
 | Lane | Prefix | Codes |
 |---|---|---|
-| Platform policy | `PP` | `PPNP` platform profile, including its trust root and read policy · `PPEP` environment profile · `PPKV` kind vocabulary · `PPKC` kind contract · `PPEC` record field classification · `PPAD` admissibility table · `PPPJ` projection contract · `PPCN` constitution · `PPIV` invariant |
+| Platform policy | `PP` | `PPNP` platform profile, including its trust root and read policy · `PPEP` environment profile · `PPKV` kind vocabulary · `PPKC` kind contract · `PPEC` record field classification · `PPAD` admissibility table · `PPPJ` projection contract · `PPAU` authority · `PPCN` constitution · `PPIV` invariant |
 | Platform behavior | `PB` | `PBPL` placement · `PBSC` scheduling · `PBST` state and storage · `PBRC` recovery · `PBCT` platform capability transform · `PBCS` platform capability side effect · `PBEF` external effects · `PBBD` interaction binding · `PBRO` read operation · `PBEV` evidence · `PBBG` budget · `PBUP` change and versioning |
 | Domain policy | `DP` | Not fixed yet |
 | Domain behavior | `DB` | The nine of §13 |
@@ -417,7 +417,11 @@ anyway (`6a` §9), and each profile has its own. So they are sections of `PPNP`.
 passes on rhythm: each contract changes when its own kind changes. So `PPKC` is its own kind,
 separate from the vocabulary (`2d` §3). The projection contract passes on rhythm and reuse: it
 changes when its projection's shape changes, and one contract serves every profile that selects
-that projection. So `PPPJ` is its own kind, and the profile only selects projections (`4b` §3.1). When a concept later gains its own rhythm, a governed
+that projection. So `PPPJ` is its own kind, and the profile only selects projections (`4b` §3.1). The authority
+passes on owner: each authority is constituted by another authority's act, never by the platform
+it governs (`2e` §3.1). So `PPAU` is its own kind. At genesis the owner is the one root authority.
+It accepts the profiles and constitutes the platform authority, which governs everything else on
+the platform side. That keeps the profile external to the platform that claims it (spine rule 6). When a concept later gains its own rhythm, a governed
 refactoring splits it out (parking lot item P5).
 
 The product architect sees every lane, so a uniform code that names its lane serves the reader who

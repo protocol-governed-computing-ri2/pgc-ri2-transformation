@@ -268,6 +268,11 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
         if assertion_of.get(kind) == "required" and b.get("envelope", {}).get("governance", {}).get("governed_by") == "genesis":
             rs.append(("governance_assertion_missing_where_kind_requires", "block.envelope.governance.governed_by",
                        f"{kind} must name what governs it, and may not write genesis"))
+        auth = admitted.get(b.get("envelope", {}).get("governance", {}).get("authority"))
+        if auth is not None and auth["envelope"]["kind"] == "authority" \
+                and kind not in auth["declaration"]["jurisdiction"]["subjects"]:
+            rs.append(("authority_lacks_jurisdiction_over_subject", "block.envelope.governance.authority",
+                       f"{auth['envelope']['identity']} does not govern {kind}"))
         contract_id = registry.get(kind, "unlisted")
         if kind in kinds and contract_id not in admitted:
             found.append(("kind", "block.envelope.kind", f"{kind} has no admitted contract ({contract_id})"))
@@ -498,6 +503,32 @@ def main(proposal: Path) -> int:
             f = next(f for f in policy_files if blocks.get(f) is profile_block)
             result[f].append(("selected_projection_has_no_contract", "declaration.projections",
                               f"no admitted projection contract for {', '.join(missing)}"))
+    # Authorities: one genesis root, none self-made, no shared decision (CA-2, CA-3); the profile's
+    # authority governs no candidate (CA-4).
+    auth_files = {blocks[f]["envelope"]["identity"]: f for f in policy_files
+                  if f in blocks and blocks[f]["envelope"].get("identity") in closure
+                  and blocks[f]["envelope"]["kind"] == "authority"}
+    roots = [i for i, f in auth_files.items() if blocks[f]["declaration"]["constituted_by"] == "genesis"]
+    for i, f in auth_files.items():
+        d = blocks[f]["declaration"]
+        if d["constituted_by"] == i:
+            result[f].append(("authority_not_constituted", "declaration.constituted_by", f"{i} constitutes itself"))
+        if d["constituted_by"] == "genesis" and len(roots) != 1:
+            result[f].append(("authority_not_constituted", "declaration.constituted_by", f"{len(roots)} genesis roots: {', '.join(roots)}"))
+        for j, g in auth_files.items():
+            if j != i:
+                shared = set(d["jurisdiction"]["decisions"]) & set(blocks[g]["declaration"]["jurisdiction"]["decisions"])
+                if shared:
+                    result[f].append(("two_authorities_claim_one_decision", "declaration.jurisdiction.decisions",
+                                      f"{', '.join(sorted(shared))} also claimed by {j}"))
+    prof_auth = (closure.get(profile) or {}).get("envelope", {}).get("governance", {}).get("authority")
+    under_profile = [blocks[f]["envelope"]["identity"] for f in candidate_files if f in blocks
+                     and blocks[f].get("envelope", {}).get("governance", {}).get("authority") == prof_auth]
+    if prof_auth and under_profile:
+        pf = next(f for f in policy_files if blocks.get(f, {}).get("envelope", {}).get("identity") == profile)
+        result[pf].append(("profile_authority_governs_its_own_subjects", "block.envelope.governance.authority",
+                           f"{prof_auth} also governs {', '.join(under_profile)}"))
+
     # The vocabulary and its registry agree (KV-3, GS-2).
     vocab_file = next((f for f in policy_files if blocks.get(f, {}).get("envelope", {}).get("identity") == VOCABULARY), None)
     if vocab_file is not None and VOCABULARY in closure:

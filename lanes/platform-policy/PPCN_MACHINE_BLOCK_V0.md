@@ -14,7 +14,7 @@ block, so the block must be complete, clear and closed.
 | **Accepted by** | The platform architect |
 | **Restates** | Machine Block (`2c`) |
 | **Obligations** | MB-1 to MB-15, every requirement of `2c` |
-| **Applies to** | Every artifact a snapshot admits, in every lane |
+| **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
 
@@ -48,7 +48,7 @@ envelope:
   version: <whole number>                 # written; a _V0 at the end of the name is only a pattern
   kind: <canonical kind name>             # the only place the kind appears
   governance:
-    authority: <authority>
+    authority: <identity>                 # the authority artifact that governs it
     governed_by: genesis | [<identity>, ...]
     proposed_by: <role>
     accepted_by: [<role>, ...]
@@ -97,14 +97,14 @@ envelope:
   version: 0
   kind: platform_constitution
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect]
 declaration:
   restates: 2c
   obligations: [MB-1, MB-2, MB-3, MB-4, MB-5, MB-6, MB-7, MB-8, MB-9, MB-10, MB-11, MB-12, MB-13, MB-14, MB-15]
-  applies_to: every_admitted_artifact
+  applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   defines:
     machine_block:
       required: true
@@ -121,7 +121,7 @@ declaration:
               required: true
               holds: mapping
               fields:
-                authority: {required: true, holds: word}
+                authority: {required: true, holds: reference, to_kind: authority}
                 governed_by:
                   required: true
                   holds: either

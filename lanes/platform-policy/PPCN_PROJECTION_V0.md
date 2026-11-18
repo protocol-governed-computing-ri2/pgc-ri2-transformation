@@ -14,7 +14,7 @@ meaning that is already settled. It never adds meaning of its own.
 | **Accepted by** | The platform architect |
 | **Restates** | Projection (`4b`) |
 | **Obligations** | PJ-1 to PJ-12, every requirement of `4b` |
-| **Applies to** | Every construction, and every projection it derives |
+| **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
 
@@ -49,14 +49,14 @@ envelope:
   version: 0
   kind: platform_constitution
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect]
 declaration:
   restates: 4b
   obligations: [PJ-1, PJ-2, PJ-3, PJ-4, PJ-5, PJ-6, PJ-7, PJ-8, PJ-9, PJ-10, PJ-11, PJ-12]
-  applies_to: every_construction
+  applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
     - platform::PPIV_PROJECTION_CONTRACTED_V0
     - platform::PPIV_PROJECTION_DETERMINED_V0

@@ -15,7 +15,7 @@ authority.
 | **Accepted by** | The platform architect |
 | **Restates** | Evidence, Attestation & Provenance (`3e`) |
 | **Obligations** | EV-1 to EV-19, every requirement of `3e` |
-| **Applies to** | Every determination |
+| **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
 
@@ -78,14 +78,14 @@ envelope:
   version: 0
   kind: platform_constitution
   governance:
-    authority: platform_authority
+    authority: platform::PPAU_PLATFORM_V0
     governed_by: genesis
     proposed_by: platform_architect
     accepted_by: [platform_architect]
 declaration:
   restates: 3e
   obligations: [EV-1, EV-2, EV-3, EV-4, EV-5, EV-6, EV-7, EV-8, EV-9, EV-10, EV-11, EV-12, EV-13, EV-14, EV-15, EV-16, EV-17, EV-18, EV-19]
-  applies_to: every_determination
+  applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   defines:
     determination_record:
       required: true
