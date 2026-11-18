@@ -25,7 +25,7 @@ use it, and everything they reach through it sits outside the closure.
 ## How construction keeps it
 
 The read tool answers only the read operations the snapshot holds. Adding a question is authoring a
-`PBRO`. The `PBRO` contract is pending, so construction refuses every read operation today.
+`PBRO`, which `platform::PPKC_READ_OPERATION_V0` governs.
 
 ## How conformance proves it
 

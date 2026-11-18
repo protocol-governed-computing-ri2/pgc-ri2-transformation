@@ -24,9 +24,10 @@ source of non-determinism makes a run impossible to replay.
 
 ## How construction keeps it
 
-The kind contracts for the capability kinds require these fields. Until those contracts are
-accepted, a capability kind has a pending contract, and construction refuses every capability
-artifact.
+`platform::PPKC_PLATFORM_CAPABILITY_TRANSFORM_V0` and
+`platform::PPKC_PLATFORM_CAPABILITY_SIDE_EFFECT_V0` require closed `inputs` and `outcomes`, the
+outputs of each outcome, and `determinism`. The kind fixes the effect disposition: a transform has
+none, and a side effect names the state it `touches`.
 
 ## How conformance proves it
 

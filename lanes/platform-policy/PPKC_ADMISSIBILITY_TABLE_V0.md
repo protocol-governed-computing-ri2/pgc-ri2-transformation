@@ -136,7 +136,6 @@ declaration:
         seed: {required: true, holds: identity}
         items: {required: true, holds: list, min_items: 1, of: word}
   closed: true
-  references: []
   trace_fields: [provenance]
   versions:
     new_version_when: [roles]

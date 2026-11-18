@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_POLICY_LOCAL_UNSIGNED_V0"
   "lane": "platform_policy"
   "generated_from": "platform::CHECKLIST_LOCAL_UNSIGNED_V0"
-  "checklist_sha256": "377ce7eadd1119acdb605620e86b73b2b9b60c3b24039dcf12f82d33aea132aa"
+  "checklist_sha256": "6f7685b4f9b1e8491b5be7bc55e8acc3c2ada6264dfb5c00fceb95a1e8c76101"
   "items":
     "A-1":
       "question": "Which facilities does the platform use?"
@@ -434,3 +434,17 @@ seed:
       "answers":
         "relocation changes no determination": true
         "equivalence across environments": false
+    "B-13":
+      "question": "Which node roles may the environment host?"
+      "type": "any"
+      "class": "semantic"
+      "seeds":
+        - "PPEP"
+      "decided": true
+      "requires": []
+      "answers":
+        "boundary": false
+        "coordinator": false
+        "worker": true
+        "evidence store": true
+        "signer": false

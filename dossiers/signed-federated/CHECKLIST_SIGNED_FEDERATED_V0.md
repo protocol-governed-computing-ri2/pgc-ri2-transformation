@@ -386,13 +386,25 @@ any rule beyond the standard.
 - [?] relocation changes no determination
 - [?] equivalence across environments
 
+### B-13 · Which node roles may the environment host?
+
+`any` · seeds `PPEP` · traces `6b` §3 placement, `6b` §9
+
+- [x] boundary
+- [x] coordinator
+- [x] worker
+- [x] evidence store
+- [x] signer
+
+> The node group hosts every role. The signer runs on the operator's build machine.
+
 ## C. Platform behavior
 
 ### C1. Placement and roles
 
 #### C1-1 · Which node roles exist?
 
-`any` · seeds `PBPL` · requires B-1 · traces `6b` §3 placement
+`any` · seeds `PBPL` · requires B-13 · traces `6b` §3 placement
 
 - [x] boundary
 - [x] coordinator

@@ -229,7 +229,6 @@ declaration:
           fields:
             rederive: {required: true, holds: word}
   closed: true
-  references: [constitution]
   trace_fields: []
   versions:
     new_version_when: [requirement, form, checked, refuses_when, discharge]

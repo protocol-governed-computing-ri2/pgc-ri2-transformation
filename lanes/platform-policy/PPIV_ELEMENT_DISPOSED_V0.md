@@ -24,14 +24,15 @@ hides a rule in code.
 
 ## How construction keeps it
 
-Each kind contract lists its reference fields in `references` and its trace fields in
-`trace_fields`. Construction checks every other field's value against its definition.
+Each kind contract's field definitions mark the reference fields, and `trace_fields` lists the
+trace fields. Construction resolves each reference, records each trace field, and checks every
+other field's value against its definition.
 
 ## How conformance proves it
 
 | Case | Input | Expected |
 |---|---|---|
-| **Structural** | Every kind contract | Each field is in `references`, in `trace_fields`, or checked by value, and has a row in the contract's table |
+| **Structural** | Every kind contract | Each field holds a reference, is in `trace_fields`, or is checked by value, and has a row in the contract's table |
 
 ## Machine block
 

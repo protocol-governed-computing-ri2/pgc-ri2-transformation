@@ -140,6 +140,7 @@ def read_block(text: str) -> dict:
 IDENT = re.compile(r"^[a-z_]+::[A-Z0-9_]+$")
 REQ = re.compile(r"^[A-Z]{2,3}-\d+[a-z]?$")
 WORD = re.compile(r"^\S+$")
+DIGEST = re.compile(r"^[0-9a-f]{64}$")
 
 
 class Run:
@@ -161,6 +162,8 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
         ok = isinstance(value, str) and bool(IDENT.match(value))
     elif h == "kind":
         ok = value in run.kinds
+    elif h == "digest":
+        ok = isinstance(value, str) and bool(DIGEST.match(value))
     elif h == "standard_requirement_id":
         ok = isinstance(value, str) and bool(REQ.match(value))
     elif h == "reference":
@@ -168,12 +171,13 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
         if ok:
             target = run.artifacts.get(value)
             want = d.get("to_kind", "any")
+            want = want if isinstance(want, list) else [want]
             if target is None and value in run.candidates:
                 found.append(("unresolved", path, f"{value} was refused, so the index leaves it out"))
             elif target is None:
                 found.append(("unresolved", path, f"{value} matches no identity"))
-            elif want not in ("any", target["envelope"]["kind"]):
-                found.append(("misfit", path, f"{value} is a {target['envelope']['kind']}, not a {want}"))
+            elif "any" not in want and target["envelope"]["kind"] not in want:
+                found.append(("misfit", path, f"{value} is a {target['envelope']['kind']}, not a {' or '.join(want)}"))
     elif h == "one_of":
         ok = value in d["values"]
     elif h == "fixed":
@@ -323,7 +327,11 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
             run.root = b["declaration"]
             fits_mapping(b["declaration"], contract["fields"], "declaration", run, sub)
             found += [x for x in sub if not (x[0] == "unresolved" and x[1].startswith(traced))]
-        rs += [(condition(k, path), path, detail) for k, path, detail in found]
+        # A transform's `calls` points only at transforms, so a misfit there is a transform that
+        # reaches an effect (CP-7).
+        pure = kind == "platform_capability_transform"
+        rs += [("transform_reaches_an_effecting_capability" if pure and k == "misfit" and path.startswith("declaration.calls[")
+                else condition(k, path), path, detail) for k, path, detail in found]
         refusals[f] = rs
     return refusals
 
@@ -706,6 +714,18 @@ def main(proposal: Path) -> int:
         return 1
 
     index, result = settle(candidate_files, blocks, early, closure, policy_allowed=False)
+    # A placement uses only the roles its governing environment profile allows (NP-6).
+    for f in candidate_files:
+        b = blocks.get(f)
+        if b is None or b["envelope"].get("identity") not in index or b["envelope"]["kind"] != "placement":
+            continue
+        gov = b["envelope"]["governance"]["governed_by"]
+        for g in gov if isinstance(gov, list) else []:
+            if closure.get(g, {}).get("envelope", {}).get("kind") == "environment_profile":
+                extra = [r for r in b["declaration"]["roles"] if r not in closure[g]["declaration"]["allows_roles"]]
+                if extra:
+                    result[f].append(("placement_role_outside_environment", "declaration.roles",
+                                      f"{g} does not allow {', '.join(extra)}"))
     refused = report("\nproposal (the candidates the closure judges)", candidate_files, result,
                      invariants_by_condition(closure), gaps)
     print(f"\nclosure: {len(policy_files)} admitted · proposal: {len(candidate_files)} candidates, {refused} refused")

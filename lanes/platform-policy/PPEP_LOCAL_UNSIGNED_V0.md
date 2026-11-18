@@ -36,6 +36,7 @@ platform never moves a run elsewhere. (B-3)
 | Limit | This environment |
 |---|---|
 | **Placement** | No placement rule. The machine holds no signing key, and nothing outside it can reach it (B-4) |
+| **Roles** | A worker and the evidence store, and no other role (B-13) |
 | **Resources** | No limit (B-5) |
 | **Timing** | No deadline (B-6) |
 | **Isolation** | No network segments, no encryption at rest, no tenant separation. The machine is the boundary (B-7) |
@@ -82,6 +83,7 @@ declaration:
     reachable_before_execution: [snapshot, evidence_store]
     on_worker_lost: refuse_the_run
   placement: []
+  allows_roles: [worker, evidence_store]
   resource: none
   timing: none
   isolation: []
@@ -91,5 +93,5 @@ declaration:
   claims: [relocation_changes_no_determination]
   provenance:
     seed: platform::SEED_POLICY_LOCAL_UNSIGNED_V0
-    items: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-11, B-12]
+    items: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-11, B-12, B-13]
 ```

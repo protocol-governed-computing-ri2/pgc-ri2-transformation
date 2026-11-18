@@ -39,7 +39,6 @@ A contract's declaration holds exactly these fields. Construction refuses any ot
 | `after_genesis_governed_by` | No | What an artifact of this kind names in `governed_by` after genesis |
 | `fields` | Yes | Every field the kind's declaration may hold, each with its definition |
 | `closed` | Yes | Always `true`. A declaration holds only the fields listed |
-| `references` | Yes | The fields that point at other admitted artifacts. Construction resolves each one exactly. The list may be empty |
 | `trace_fields` | Yes | The fields that point at things outside the snapshot, such as a seed. Construction records them and never resolves them. The list may be empty |
 | `semantic_constraints` | No | Named rules that need more than the field definitions, such as "both ends name each other" |
 | `versions` | Yes | Which changes make a new version, and which keep the same one |
@@ -58,7 +57,8 @@ Each entry under `fields` names one field and says what it may hold. Every defin
 | `identity` | An artifact's own identity, in the form `<namespace>::<IDENTITY>` | — |
 | `kind` | The full name of a kind the vocabulary lists | — |
 | `standard_requirement_id` | A requirement of the standard, such as `ID-14` | — |
-| `reference` | The identity of an admitted artifact | `to_kind`: the kind it must point at, or `any` |
+| `reference` | The identity of an admitted artifact | `to_kind`: the kind it must point at, a list of kinds it may point at, or `any` |
+| `digest` | A SHA-256 digest of some bytes, written as 64 lowercase hex characters | — |
 | `either` | A value that matches exactly one of several definitions | `options`: those definitions |
 | `kind_declaration` | A declaration, as the artifact's own kind contract defines it | — |
 | `one_of` | One value from a fixed list | `values`: the list |
@@ -79,19 +79,20 @@ Two optional entries add a check to a definition:
 
 ## Rules that span artifacts
 
-Construction checks five rules that reach beyond one field. The field definition of `contract_for`
-checks rule 1. `platform::PPIV_BOTH_ENDS_AGREE_V0` checks rules 2 and 3. The `listed_in` entries on
-`references` and `trace_fields` check rule 4. Rule 5 is still waiting for its invariant:
+Construction checks four rules that reach beyond one field. The field definition of `contract_for`
+checks rule 1. `platform::PPIV_BOTH_ENDS_AGREE_V0` checks rules 2 and 3. The `listed_in` entry on
+`trace_fields` checks rule 4:
 
 1. **The vocabulary lists the kind.** `contract_for` names a kind in `platform::PPKV_V0`.
 2. **Both ends agree.** The vocabulary's registry names this contract for that kind, and this
    contract names that kind (GS-2).
 3. **The governance answers match.** `governance_assertion` equals the vocabulary's answer for the
    kind.
-4. **Reference and trace fields exist.** Each name in `references` and `trace_fields` is a field in
-   `fields`.
-5. **Reference fields hold references.** Each `references` entry holds a `reference`, directly or
-   inside its value.
+4. **Trace fields exist.** Each name in `trace_fields` is a field in `fields`.
+
+**The field definitions name the reference fields.** A field whose definition holds a `reference`,
+directly or inside its value, is a reference field. Construction resolves each one exactly. A
+contract keeps no separate list of them, so no second list can disagree with the definitions.
 
 A kind without an accepted contract admits nothing. Construction never treats a missing contract as
 permission (`2d` §3).
@@ -154,11 +155,6 @@ declaration:
       required: true
       holds: fixed
       value: true
-    references:
-      required: true
-      holds: list
-      of: word
-      listed_in: fields
     trace_fields:
       required: true
       holds: list
@@ -178,10 +174,7 @@ declaration:
       required: true
       holds: word
   closed: true
-  references: []
   trace_fields: []
-  semantic_constraints:
-    - reference_fields_hold_references
   versions:
     new_version_when: [any_declaration_field]
     same_version_when: [prose]

@@ -35,6 +35,7 @@ input.
 |---|---|---|---|
 | `platform::PPIV_ENVIRONMENT_ADDS_NO_GOVERNANCE_V0` | EE-2, EE-3, EE-8 | Property | An environment constrains execution and governs nothing |
 | `platform::PPIV_AMBIENT_ENVIRONMENT_INERT_V0` | EE-4, EE-5 | Property | An undeclared environment fact changes no consequence |
+| `platform::PPIV_PLACEMENT_WITHIN_ENVIRONMENT_V0` | NP-6 | Refusal | A placement uses only the roles its environment allows |
 | `platform::PPIV_PORTABLE_V0` | SN-11, RT-5, RT-12, EE-1, EE-6 | Property | A snapshot means the same on every agent. Held by `PPCN_SNAPSHOT_V0` |
 | `platform::PPIV_CLOSURE_FIRST_V0` | CA-10, CA-11, SM-4, AI-6, EE-7 | Property | A closure is complete before anything is judged. Held by `PPCN_CLOSURE_AUTHORITY_V0` |
 
@@ -57,4 +58,5 @@ declaration:
   invariants:
     - platform::PPIV_ENVIRONMENT_ADDS_NO_GOVERNANCE_V0
     - platform::PPIV_AMBIENT_ENVIRONMENT_INERT_V0
+    - platform::PPIV_PLACEMENT_WITHIN_ENVIRONMENT_V0
 ```

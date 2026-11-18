@@ -23,7 +23,7 @@ and a caller cannot tell which answers the system determined and which the inspe
 
 ## How construction keeps it
 
-The `PBRO` contract will require the class. The read tool runs a read as a lookup in one projection,
+`platform::PPKC_READ_OPERATION_V0` requires the class. The read tool runs a read as a lookup in one projection,
 and a query as a traversal of declared structure.
 
 ## How conformance proves it

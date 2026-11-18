@@ -38,6 +38,7 @@ that answers each field is in brackets.
 | `environment` | Yes | The environment it describes (B-1) |
 | `availability` | Yes | What the platform must reach before a run, and what it does when it loses a worker (B-2, B-3) |
 | `placement` | Yes | The placement rules. May be empty (B-4) |
+| `allows_roles` | Yes | The node roles the environment may host. A placement uses only these (B-13) |
 | `resource` | Yes | The resource limits, or `none` (B-5) |
 | `timing` | Yes | The deadlines, or `none` (B-6) |
 | `isolation` | Yes | The kinds of isolation required. May be empty (B-7) |
@@ -105,6 +106,12 @@ declaration:
       holds: list
       of: one_of
       values: [no_executing_node_holds_signing_key, only_boundary_node_reachable_from_outside, no_executing_node_holds_evidence_store]
+    allows_roles:
+      required: true
+      holds: list
+      min_items: 1
+      of: one_of
+      values: [boundary, coordinator, worker, evidence_store, signer]
     resource:
       required: true
       holds: word
@@ -141,7 +148,6 @@ declaration:
         seed: {required: true, holds: identity}
         items: {required: true, holds: list, min_items: 1, of: word}
   closed: true
-  references: [serves]
   trace_fields: [provenance]
   versions:
     new_version_when: [any_declaration_field]

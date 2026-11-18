@@ -113,7 +113,6 @@ declaration:
         above: {required: true, holds: list, of: reference, to_kind: authority}
         beside: {required: true, holds: list, of: reference, to_kind: authority}
   closed: true
-  references: [constituted_by, relations]
   trace_fields: []
   versions:
     new_version_when: [any_declaration_field]

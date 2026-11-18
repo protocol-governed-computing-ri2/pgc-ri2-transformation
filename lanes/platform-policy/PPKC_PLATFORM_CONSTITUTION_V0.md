@@ -111,7 +111,6 @@ declaration:
       to_kind: platform_invariant
       min_items: 1
   closed: true
-  references: [invariants]
   trace_fields: []
   versions:
     new_version_when: [restates, obligations, applies_to, defines, invariants]

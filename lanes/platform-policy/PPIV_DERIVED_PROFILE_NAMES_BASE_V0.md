@@ -23,14 +23,15 @@ that widened its base would let a system conform to it and not to the base.
 
 ## How construction keeps it
 
-Slice 1 derives no profile, and the contract has no base field. Deriving one means revising the
-contract to add `base` as a reference to a platform profile.
+The contract's `derives_from` holds `none` or a reference to a platform profile, and construction
+resolves the reference exactly. The local profile derives from none. Construction has no check yet
+that a derived profile narrows its base, so review keeps that half of the rule.
 
 ## How conformance proves it
 
 | Case | Input | Expected |
 |---|---|---|
-| **Structural** | The platform-profile kind contract | No profile can claim a base except by a reference that construction resolves |
+| **Structural** | The platform-profile kind contract | `derives_from` is the only way to name a base, and it holds a reference that construction resolves |
 
 ## Machine block
 

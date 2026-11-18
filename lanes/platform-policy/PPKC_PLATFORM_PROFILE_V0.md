@@ -201,7 +201,6 @@ declaration:
         seed: {required: true, holds: identity}
         items: {required: true, holds: list, min_items: 1, of: word}
   closed: true
-  references: [derives_from, refers_to]
   trace_fields: [provenance]
   versions:
     new_version_when: [any_declaration_field]

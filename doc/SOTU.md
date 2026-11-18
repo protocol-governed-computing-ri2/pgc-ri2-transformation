@@ -71,10 +71,10 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 194 drafts, and `lanes/platform-behavior/` holds 1. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 194 in its closure and the 1
+- `lanes/platform-policy/` holds 199 drafts, and `lanes/platform-behavior/` holds 1. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 199 in its closure and the 1
   among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the
-  twenty-one constitutions has an invariant: 151 invariants (39 refusals) cover all 299 obligations.
+  twenty-one constitutions has an invariant: 152 invariants (40 refusals) cover all 299 obligations.
   Every part the local profile needs now has a constitution.
   Parts I and II of the standard are complete.
 - 12 invariants are checked at execution. Two of them are refusals: UNROUTED_OUTCOME_REFUSED and
@@ -146,8 +146,7 @@ Newest entry first. Read it before you start work, and update it before you stop
     NOTHING_CARRIED_FORWARD and RUNTIME_ESTABLISHES_NO_CLOSURE, all properties;
   - the capability constitution with five invariants covering CP-1 to CP-13, with five CP rules
     cited by invariants of other constitutions. One refusal, NON_EFFECTING_STAYS_PURE: a transform
-    whose declared calls reach a side effect. It waits for `PBCT` and `PBCS` contracts, which are
-    still pending, so construction refuses every capability artifact today;
+    may call only transforms;
   - the governed-transformation constitution with sixteen invariants covering TR-1 to TR-25, with
     TR-3a, TR-5a and TR-15a. Four invariants of other constitutions also cite TR-1, TR-3a and
     TR-15a. All sixteen new invariants are properties checked at transformation. They read the
@@ -156,16 +155,28 @@ Newest entry first. Read it before you start work, and update it before you stop
   - the inspection constitution with nine invariants covering IN-1 to IN-16, with IN-6 and IN-12
     also cited by CLAIMS_GROUNDED and AUTHORITY_FROM_NORMS_ONLY. One refusal at inspection,
     UNANSWERABLE_REFUSED. `PPKC_PLATFORM_INVARIANT_V0` gains `inspection` as a `checked` value.
-    `PBRO` read operations still have a pending contract, so construction refuses every read
-    operation today. `PPKC_PLATFORM_PROFILE_V0` gains the semantic constraint
-    `reach_stated_without_interaction_boundary` (IN-15), because its `reach` field allows
-    `not_applicable`;
+    A second refusal, READ_SURFACE_REACH_STATED, refuses a profile with no interaction boundary
+    that leaves `read_surface.reach` at `not_applicable` (IN-15);
   - the platform-profile constitution with five invariants covering NP-1 to NP-12, with NP-7 and
     NP-9 cited by PROFILE_EXTERNAL and AMENDMENT_KEEPS_SEMANTICS. All properties. The profile
     contract's domain lists and `genesis_discharge.pending` hold free words, so nothing yet stops
     a value that defers a decision to the system (NP-12);
   - the environment-profile constitution with two invariants covering EE-1 to EE-8, with EE-1,
-    EE-6 and EE-7 cited by PORTABLE and CLOSURE_FIRST. Both properties;
+    EE-6 and EE-7 cited by PORTABLE and CLOSURE_FIRST, and the refusal
+    PLACEMENT_WITHIN_ENVIRONMENT: a placement uses only the roles in the environment profile's
+    `allows_roles`, from the new checklist item B-13;
+  - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
+  - four projection contracts, for the projections the local profile selects: canonical form,
+    identity index, kind index and store index. Nothing defined `store_index` before. Its
+    contract reads it as the list of every snapshot leaf by digest, which acceptance uses to
+    recompute each digest from the bytes;
+  - the kind vocabulary `PPKV_V0`;
+  - the record field classification `PPEC_V0` and the admissibility table `PPAD_V0`;
+  - fifteen kind contracts: `PPKC_KIND_CONTRACT_V0` (which checks every contract, itself
+    included), and one each for invariants, constitutions, the vocabulary, platform profiles,
+    environment profiles, placement, the record field classification, the admissibility table,
+    projection contracts, authorities, state and storage, capability transforms, capability side
+    effects and read operations. Each `provenance` field is a trace field.
 - Governed environment inputs follow option A (EE-5). The environment profile declares no inputs.
   Each non-deterministic capability declares its captures, and `PPAD` names `declared_capture` as
   the one source of a captured input. Checklist item B-10 now seeds `PBCT` and `PBCS`.
@@ -174,18 +185,16 @@ Newest entry first. Read it before you start work, and update it before you stop
   three more: INVARIANT_FORM_KEPT, READ_SURFACE_REACH_STATED and PROJECTION_CONTRACT_NAMED. Planted
   defects confirm each one. INVARIANT_FORM_KEPT found two properties proven only by observation,
   CAUSE_DISTINGUISHED and AMENDMENT_NEVER_NARROWS. Both now carry structural evidence.
-  - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
-  - four projection contracts, for the projections the local profile selects: canonical form,
-    identity index, kind index and store index. Nothing defined `store_index` before. Its
-    contract reads it as the list of every snapshot leaf by digest, which acceptance uses to
-    recompute each digest from the bytes;
-  - the kind vocabulary `PPKV_V0`;
-  - the record field classification `PPEC_V0` and the admissibility table `PPAD_V0`;
-  - ten kind contracts: `PPKC_KIND_CONTRACT_V0` (which checks every contract, itself included),
-    and one each for invariants, constitutions, the vocabulary, platform profiles, environment
-    profiles, placement, the record field classification, the admissibility table and projection
-    contracts. Each
-    `provenance` field is a trace field.
+- Kind contracts keep no `references` list. The field definitions name the reference fields, so no
+  second list can disagree with them.
+- The four newest contracts cover state and storage, capability transforms, capability side effects
+  and read operations. A transform's `calls` points only at transforms, so NON_EFFECTING_STAYS_PURE
+  checks each call directly. A capability captures only `clock`, `random`, `region` or `tier`. The
+  profile's read surface decides who may call a read operation. The field language gains `digest`,
+  and `to_kind` may name a list. Sample artifacts of all four kinds pass, and six planted defects
+  are refused.
+- One semantic constraint remains: `touched_store_is_declared` on the side-effect contract. It
+  becomes an invariant with the first side effect.
 - `tools/check_lanes.py` stands in for construction until the Rust construction exists. It reads
   its rules from the artifacts. For each refusal it names the condition, then the invariant whose
   `refuses_when` holds that condition. A condition with no invariant is reported as a gap. In a
@@ -210,14 +219,15 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Review `doc/CONTRACT_SHAPES.md`: the proposed `PBCT`, `PBCS` and `PBRO` contract shapes. They
-   need the `PBST` contract first. The federated profile selects four projections that have no
-   contract yet: execution plan, boundary table, read surface and closure table.
-2. Two semantic constraints remain. `reference_fields_hold_references` on the kind contract needs a
-   walk of each referenced field's definition. `environment_profile_allows_every_role` on placement
-   needs the environment profile to declare which roles it allows.
-3. Review the eleven contracts for readability.
-4. The 2026-11-16 next items 2 to 5 still stand.
+1. Draft the local platform's behavior artifacts from its behavior seed: state and storage, then the
+   read operations, then the capabilities each answer implies (C5). A capability waits for its
+   component's digest.
+2. When the first read operations exist, turn READ_SURFACE_SUFFICIENT into a refusal. When the first
+   side effect exists, turn `touched_store_is_declared` into an invariant.
+3. The federated profile selects four projections with no contract yet: execution plan, boundary
+   table, read surface and closure table.
+4. Review the fifteen contracts for readability.
+5. The 2026-11-16 next items 2 to 5 still stand.
 
 ## SOTU Handoff — 2026-11-16 · the start
 

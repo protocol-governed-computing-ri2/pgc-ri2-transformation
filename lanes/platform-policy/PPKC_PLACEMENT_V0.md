@@ -43,9 +43,9 @@ that answers each field is in brackets.
 
 ## Rules that span artifacts
 
-**The environment profile allows every role.** Construction refuses a placement whose roles the
-governing environment profile rules out. For example, a single-node environment allows no
-coordinator.
+**The environment profile allows every role.** The invariant
+`platform::PPIV_PLACEMENT_WITHIN_ENVIRONMENT_V0` refuses a placement that uses a role its governing
+environment profile leaves out of `allows_roles`.
 
 ## References
 
@@ -109,10 +109,7 @@ declaration:
         seed: {required: true, holds: identity}
         items: {required: true, holds: list, min_items: 1, of: word}
   closed: true
-  references: []
   trace_fields: [provenance]
-  semantic_constraints:
-    - environment_profile_allows_every_role
   versions:
     new_version_when: [any_declaration_field]
     same_version_when: [prose]

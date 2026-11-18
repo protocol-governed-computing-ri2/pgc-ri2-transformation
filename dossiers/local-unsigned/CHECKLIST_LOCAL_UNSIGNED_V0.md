@@ -391,13 +391,25 @@ any rule beyond the standard.
 
 > This profile describes one environment, so it cannot claim equivalence with another.
 
+### B-13 · Which node roles may the environment host?
+
+`any` · seeds `PPEP` · traces `6b` §3 placement, `6b` §9
+
+- [ ] boundary
+- [ ] coordinator
+- [x] worker
+- [x] evidence store
+- [ ] signer
+
+> One machine hosts a worker and the evidence store, and nothing else.
+
 ## C. Platform behavior
 
 ### C1. Placement and roles
 
 #### C1-1 · Which node roles exist?
 
-`any` · seeds `PBPL` · requires B-1 · traces `6b` §3 placement
+`any` · seeds `PBPL` · requires B-13 · traces `6b` §3 placement
 
 - [ ] boundary
 - [ ] coordinator
