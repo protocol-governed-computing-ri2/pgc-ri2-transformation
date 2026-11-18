@@ -714,6 +714,19 @@ def main(proposal: Path) -> int:
         return 1
 
     index, result = settle(candidate_files, blocks, early, closure, policy_allowed=False)
+    # A read surface answers the four questions, one of them about a named artifact (IN-6, IN-11).
+    if "inspection_read_surface" in closure[profile]["declaration"]["facilities"]:
+        reads = [b["declaration"] for i, b in index.items() if b["envelope"]["kind"] == "read_operation"]
+        open_q = [q for q in ("what_it_contains", "what_governs_what", "what_it_determined", "what_it_is")
+                  if q not in {r["answers"] for r in reads}]
+        named = any(r["answers"] == "what_it_contains" and any(isinstance(d, dict) and d.get("holds") == "identity"
+                    for d in r["inputs"].values()) for r in reads)
+        open_q += [] if named else ["what it contains, about one named artifact"]
+        if open_q:
+            ro = [f for f in candidate_files if blocks.get(f, {}).get("envelope", {}).get("kind") == "read_operation"]
+            for f in ro or candidate_files:
+                result.setdefault(f, []).append(("read_surface_leaves_a_question_unanswered", "declaration.answers",
+                                                 f"no admitted read operation answers {', '.join(open_q)}"))
     # A placement uses only the roles its governing environment profile allows (NP-6).
     for f in candidate_files:
         b = blocks.get(f)

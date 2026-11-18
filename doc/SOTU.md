@@ -71,10 +71,10 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution may define a structure its invariants check, in a `defines` field written in the
   kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
   rule hides in code.
-- `lanes/platform-policy/` holds 199 drafts, and `lanes/platform-behavior/` holds 1. None is
-  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 199 in its closure and the 1
+- `lanes/platform-policy/` holds 199 drafts, and `lanes/platform-behavior/` holds 7. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 199 in its closure and the 7
   among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the
-  twenty-one constitutions has an invariant: 152 invariants (40 refusals) cover all 299 obligations.
+  twenty-one constitutions has an invariant: 152 invariants (41 refusals) cover all 299 obligations.
   Every part the local profile needs now has a constitution.
   Parts I and II of the standard are complete.
 - 12 invariants are checked at execution. Two of them are refusals: UNROUTED_OUTCOME_REFUSED and
@@ -195,6 +195,11 @@ Newest entry first. Read it before you start work, and update it before you stop
   are refused.
 - One semantic constraint remains: `touched_store_is_declared` on the side-effect contract. It
   becomes an invariant with the first side effect.
+- `lanes/platform-behavior/` holds the first hand-written behavior targets: placement, state and
+  storage, and five read operations. Together the read operations answer the four questions of
+  `5b` §10, and one of them answers about a named artifact. READ_SURFACE_SUFFICIENT is now a
+  refusal that checks this, confirmed by two planted defects. The platform declares no store of its
+  own yet: each store comes with the capability that needs it.
 - `tools/check_lanes.py` stands in for construction until the Rust construction exists. It reads
   its rules from the artifacts. For each refusal it names the condition, then the invariant whose
   `refuses_when` holds that condition. A condition with no invariant is reported as a gap. In a
@@ -219,15 +224,16 @@ Newest entry first. Read it before you start work, and update it before you stop
   §14 and §15 give each domain one.
 
 ### Next
-1. Draft the local platform's behavior artifacts from its behavior seed: state and storage, then the
-   read operations, then the capabilities each answer implies (C5). A capability waits for its
-   component's digest.
-2. When the first read operations exist, turn READ_SURFACE_SUFFICIENT into a refusal. When the first
-   side effect exists, turn `touched_store_is_declared` into an invariant.
-3. The federated profile selects four projections with no contract yet: execution plan, boundary
+1. Write the answer-to-capability mapping (C5): which capabilities and stores each checklist answer
+   implies. Then draft each `PBCT` and `PBCS` it names. A capability is admitted once its
+   component's digest exists, so this meets the Rust work.
+2. Draft the remaining local behavior kinds that have answers: scheduling (C2), recovery (C4),
+   external effects (C6), evidence (C9) and budget (C10). Each needs its contract first.
+3. When the first side effect exists, turn `touched_store_is_declared` into an invariant.
+4. The federated profile selects four projections with no contract yet: execution plan, boundary
    table, read surface and closure table.
-4. Review the fifteen contracts for readability.
-5. The 2026-11-16 next items 2 to 5 still stand.
+5. Review the fifteen contracts for readability.
+6. The 2026-11-16 next items 2 to 5 still stand.
 
 ## SOTU Handoff — 2026-11-16 · the start
 

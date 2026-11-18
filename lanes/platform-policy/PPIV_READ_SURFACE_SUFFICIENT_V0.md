@@ -2,8 +2,10 @@
 
 identity: `platform::PPIV_READ_SURFACE_SUFFICIENT_V0`
 
-**The read surface answers what the system contains, both as a list and about one named artifact;
-what governs a named subject; what the system determined; and what the system is.**
+**Construction refuses a platform with a read surface whose read operations leave one of four
+questions unanswered: what it contains, what governs what, what it determined, and what it is. One
+read operation that answers what it contains takes an identity, so the surface can answer about one
+named artifact.**
 
 | | |
 |---|---|
@@ -11,9 +13,9 @@ what governs a named subject; what the system determined; and what the system is
 | **Lane** | Platform policy |
 | **Constitution** | `platform::PPCN_INSPECTION_V0` |
 | **Requirement** | IN-6, IN-11 |
-| **Form** | Property |
-| **Proven by** | Observation and structure |
-| **Checked** | At construction, over the whole set of candidates |
+| **Form** | Refusal |
+| **Proven by** | Observation |
+| **Checked** | At construction, over the whole proposal |
 | **Accepted by** | The platform architect |
 
 ## Why
@@ -21,17 +23,22 @@ what governs a named subject; what the system determined; and what the system is
 A system that cannot answer one of these questions cannot be checked against the obligations that
 depend on it. A surface that can only list leaves every rule about one artifact inexpressible.
 
-## How construction keeps it
+## How it refuses
 
-The local profile selects the identity, kind and store indexes and the canonical form. Read
-operations over them answer each of the four questions.
+Where the profile selects the inspection read surface, construction gathers every admitted read
+operation, the baseline's included, and checks its `answers` and `inputs`. It refuses every read
+operation in the proposal, or every candidate when the proposal holds none. The record names each
+question left open.
 
 ## How conformance proves it
 
 | Case | Input | Expected |
 |---|---|---|
-| **Structural** | The read operations of the accepted snapshot | At least one answers each of the four questions, and one answers about a named artifact |
-| **Observation** | A question about one identity | The read tool returns that artifact's declaration |
+| **Admitted** | The local genesis, with its five read operations | Construction admits them |
+| **Refused** | The local genesis without `PBRO_GOVERNANCE_OF_V0` | Construction refuses the remaining read operations. The record names what governs what |
+| **Refused** | The local genesis whose only contents read takes a kind and no identity | Construction refuses the read operations. The record names the named-artifact question |
+| **Mutation** | We change construction to skip the check | Construction now admits both refused cases. This shows the invariant does the refusing |
+| **Attribution** | Each refused case's refusal records | They name `platform::PPIV_READ_SURFACE_SUFFICIENT_V0`, and no other invariant |
 
 ## Machine block
 
@@ -48,11 +55,15 @@ envelope:
 declaration:
   constitution: platform::PPCN_INSPECTION_V0
   requirement: [IN-6, IN-11]
-  form: property
+  form: refusal
   checked: construction.composition
+  refuses_when: read_surface_leaves_a_question_unanswered
   discharge:
     observational:
-      shows: named_artifact_is_answered
-    structural:
-      absent: unanswerable_required_question
+      admitted: every_question_answered
+      refused:
+        - question_left_open
+        - no_read_about_a_named_artifact
+      mutation: skip_the_check
+      attribution: refusal_record_names_this_invariant
 ```

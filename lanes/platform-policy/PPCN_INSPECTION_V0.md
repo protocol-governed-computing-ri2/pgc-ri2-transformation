@@ -42,7 +42,7 @@ contains, what governs what, what it determined and what it is.
 | `platform::PPIV_READ_AND_QUERY_APART_V0` | IN-4, IN-5 | Property | A read operation says whether it reads or queries |
 | `platform::PPIV_ANSWER_NOT_MATERIAL_V0` | IN-8 | Property | The system answers; the caller does not assemble |
 | `platform::PPIV_UNANSWERABLE_REFUSED_V0` | IN-9, IN-10 | Refusal | An unanswerable question is refused, never answered empty |
-| `platform::PPIV_READ_SURFACE_SUFFICIENT_V0` | IN-6, IN-11 | Property | The system can answer what it contains, governs, determined and is |
+| `platform::PPIV_READ_SURFACE_SUFFICIENT_V0` | IN-6, IN-11 | Refusal | The system can answer what it contains, governs, determined and is |
 | `platform::PPIV_READS_SEALED_PROJECTIONS_V0` | IN-7, IN-14 | Property | Inspection reads the sealed system, never its machinery |
 | `platform::PPIV_READ_DETERMINED_V0` | IN-12, IN-16 | Property | Every read proceeds by a determination |
 | `platform::PPIV_INSPECTION_APART_FROM_INTERACTION_V0` | IN-15 | Property | Inspection is its own boundary |
