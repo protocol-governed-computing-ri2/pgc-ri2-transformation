@@ -22,23 +22,28 @@ Newest entry first. Read it before you start work, and update it before you stop
 - Everything we write follows the plain, active style in the workspace `CLAUDE.md`.
 
 ### State
-- `lanes/platform-policy/` holds 13 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
+- A constitution may define a structure its invariants check, in a `defines` field written in the
+  kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
+  rule hides in code.
+- `lanes/platform-policy/` holds 15 drafts, and `lanes/platform-behavior/` holds 1. None is accepted
   yet:
   - the profiles `PPNP_LOCAL_UNSIGNED_V0` and `PPEP_LOCAL_UNSIGNED_V0`, and the placement
     `PBPL_LOCAL_UNSIGNED_V0`;
   - the identity constitution with three invariants (ID-1, ID-4, ID-14);
   - the machine-block constitution with four invariants (MB-1/2, MB-4, MB-5, MB-8/9);
   - the kind vocabulary `PPKV_V0`;
-  - the sample contract `PPKC_PLATFORM_INVARIANT_V0`. All seven invariants follow it and use the
-    `discharge` field.
+  - three kind contracts: `PPKC_KIND_CONTRACT_V0` (which checks every contract, itself included),
+    `PPKC_PLATFORM_INVARIANT_V0` and `PPKC_PLATFORM_CONSTITUTION_V0`. Every invariant, constitution
+    and contract passes its contract.
 - Both checklists list `PPKC` under A-2. Their seeds are regenerated.
 - The architecture records a seventh open decision: the domain family leaves out `DBCS`, although
   §14 and §15 give each domain one.
 
 ### Next
-1. Review the sample contract `PPKC_PLATFORM_INVARIANT_V0` for readability.
-2. Write the contracts for the other kinds the drafts use. The contract for `kind_contract` comes
-   first: every contract, including itself, is checked against it.
+1. Review the three contracts for readability.
+2. Write the contracts for the four kinds still pending among the drafts: `kind_vocabulary`,
+   `platform_profile`, `environment_profile` and `placement`. Each declares `provenance` as a trace
+   field.
 3. Write the remaining genesis constitutions: construction, snapshot, projection, supersession,
    enforcement and refusal, and evidence.
 4. The 2026-11-16 next items 2 to 5 still stand.

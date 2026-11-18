@@ -5,7 +5,8 @@ identity: `platform::PPIV_ENVELOPE_CLOSED_V0`
 **Each machine block has two parts, `envelope` and `declaration`. The envelope holds `identity`,
 `version`, `kind` and `governance`, and nothing else.** `governance` holds only `authority`,
 `governed_by`, `proposed_by`, `accepted_by` and `externality`. Construction refuses a block that
-leaves out a required field or adds an unlisted one.
+leaves out a required field or adds an unlisted one. The machine-block constitution defines
+these fields exactly, in its `defines` field, and construction checks against that definition.
 
 | | |
 |---|---|

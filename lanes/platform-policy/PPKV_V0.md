@@ -73,6 +73,8 @@ this vocabulary adds them.
 
 | Kind | Contract |
 |---|---|
+| `kind_contract` | `platform::PPKC_KIND_CONTRACT_V0` |
+| `platform_constitution` | `platform::PPKC_PLATFORM_CONSTITUTION_V0` |
 | `platform_invariant` | `platform::PPKC_PLATFORM_INVARIANT_V0` |
 | Every other kind | Pending |
 
@@ -130,10 +132,10 @@ declaration:
     platform_profile: pending
     environment_profile: pending
     kind_vocabulary: pending
-    kind_contract: pending
+    kind_contract: platform::PPKC_KIND_CONTRACT_V0
     record_field_classification: pending
     admissibility_table: pending
-    platform_constitution: pending
+    platform_constitution: platform::PPKC_PLATFORM_CONSTITUTION_V0
     platform_invariant: platform::PPKC_PLATFORM_INVARIANT_V0
     placement: pending
     scheduling: pending

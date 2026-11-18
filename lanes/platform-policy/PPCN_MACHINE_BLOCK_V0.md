@@ -26,7 +26,8 @@ every artifact. It carries the identity, the version, the kind and the governanc
 carries what this artifact says, in the shape its kind sets.
 
 **The envelope holds a fixed list of fields.** No kind adds a field to it or gives a field a new
-meaning.
+meaning. This constitution's `defines` field spells out the whole machine block, envelope included,
+in the same field language that kind contracts use. Construction checks every block against it.
 
 **The envelope names the kind once, and the kind vocabulary `platform::PPKV_V0` must list it.** The
 platform refuses an unlisted kind. It never works out a kind from a name, a prefix, a folder or the
@@ -92,9 +93,35 @@ envelope:
 declaration:
   restates: 2c
   applies_to: every_admitted_artifact
-  envelope_fields: [identity, version, kind, governance]
-  governance_fields: [authority, governed_by, proposed_by, accepted_by, externality]
-  kind_registry: platform::PPKV_V0
+  defines:
+    machine_block:
+      required: true
+      holds: mapping
+      fields:
+        envelope:
+          required: true
+          holds: mapping
+          fields:
+            identity: {required: true, holds: identity}
+            version: {required: true, holds: number}
+            kind: {required: true, holds: kind}
+            governance:
+              required: true
+              holds: mapping
+              fields:
+                authority: {required: true, holds: word}
+                governed_by:
+                  required: true
+                  holds: either
+                  options:
+                    - {holds: fixed, value: genesis}
+                    - {holds: list, of: reference, to_kind: any, min_items: 1}
+                proposed_by: {required: true, holds: word}
+                accepted_by: {required: true, holds: list, of: word, min_items: 1}
+                externality: {required: false, holds: word}
+        declaration:
+          required: true
+          holds: kind_declaration
   invariants:
     - platform::PPIV_SINGLE_BLOCK_V0
     - platform::PPIV_ENVELOPE_CLOSED_V0

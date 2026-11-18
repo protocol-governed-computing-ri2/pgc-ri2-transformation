@@ -1,0 +1,109 @@
+# PPKC_PLATFORM_CONSTITUTION_V0 — Kind contract: platform constitution
+
+identity: `platform::PPKC_PLATFORM_CONSTITUTION_V0`
+
+This contract sets the full rules for every `platform_constitution` artifact. A constitution takes
+one part of the standard, names the invariants that enforce it, and may define a structure those
+invariants check. Construction checks every constitution against this contract, and refuses anything
+the contract does not allow.
+
+| | |
+|---|---|
+| **Kind** | `kind_contract`, code `PPKC` |
+| **Lane** | Platform policy |
+| **Authority** | The platform authority |
+| **Accepted by** | The platform architect |
+| **Contract for** | `platform_constitution`, code `PPCN` |
+| **Restates** | Machine Block §9 (`2c`) |
+
+## Identity
+
+**Each constitution's identity takes the form `platform::PPCN_<NAME>_V<version>`.** `<NAME>` names
+the part of the standard it covers, such as `IDENTITY` or `MACHINE_BLOCK`. The number after `_V`
+equals the `version` in the envelope.
+
+## Governance
+
+**At genesis, a constitution may write `governed_by: genesis`.** After genesis, every new
+constitution names the platform profile in `governed_by`.
+
+## The declaration
+
+The declaration holds exactly these fields. Construction refuses any other field.
+
+| Field | Required | What it holds |
+|---|---|---|
+| `restates` | Yes | The part of the standard this constitution covers, such as `4c` |
+| `applies_to` | Yes | Which artifacts its rules apply to. Today the only answer is `every_admitted_artifact` |
+| `defines` | No | Structures its invariants check, written in the field language of `platform::PPKC_KIND_CONTRACT_V0`. Most constitutions leave it out |
+| `invariants` | Yes | The invariants that enforce this constitution, at least one |
+
+**`defines` lets a rule check a structure without hiding it in code.** The machine-block
+constitution uses it to spell out the envelope. An invariant that checks the envelope reads the
+definition there. Construction checks each definition with the same rules it uses for kind
+contracts, so every definition is closed.
+
+## References
+
+**`invariants` is the declaration's only reference field.** Each entry must resolve exactly, to an
+admitted `platform_invariant`, and that invariant must name this constitution. Construction refuses
+the pair if either side is missing (GS-2).
+
+## Versions
+
+**A change to any declaration field makes a new version.** Rewording the prose keeps the same
+version. A new version re-checks every artifact the constitution's rules apply to.
+
+## Projection
+
+A constitution has no projection of its own. It appears in the snapshot's kind index and identity
+index like every artifact.
+
+## Machine block
+
+```yaml
+envelope:
+  identity: platform::PPKC_PLATFORM_CONSTITUTION_V0
+  version: 0
+  kind: kind_contract
+  governance:
+    authority: platform_authority
+    governed_by: genesis
+    proposed_by: platform_architect
+    accepted_by: [platform_architect]
+declaration:
+  contract_for: platform_constitution
+  identity_rules:
+    namespace: platform
+    pattern: PPCN_<NAME>_V<version>
+    name_characters: capitals_digits_underscores
+    version_suffix_matches_envelope: true
+  governance_assertion: genesis_may_omit
+  after_genesis_governed_by: platform_profile
+  fields:
+    restates:
+      required: true
+      holds: word
+    applies_to:
+      required: true
+      holds: one_of
+      values: [every_admitted_artifact]
+    defines:
+      required: false
+      holds: field_definitions
+    invariants:
+      required: true
+      holds: list
+      of: reference
+      to_kind: platform_invariant
+      min_items: 1
+  closed: true
+  references: [invariants]
+  trace_fields: []
+  semantic_constraints:
+    - each_listed_invariant_names_this_constitution
+  versions:
+    new_version_when: [restates, applies_to, defines, invariants]
+    same_version_when: [prose]
+  projection: none
+```
