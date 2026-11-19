@@ -2,6 +2,56 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-18 · the invariant compiler
+
+### Decisions
+- A tool generates each invariant from one row of its constitution's decision table (D11). People
+  write the row, and nobody edits the invariant. A generated invariant is named after its
+  requirement, in capitals (`PPIV_TR_15A_V0`), and carries a title, its gap and its provenance.
+  It copies no text from the standard. `doc/INVARIANT_COMPILER.md` records the why, the results
+  and what is open.
+- Constitutions state every rule that spans artifacts as data, in a subset of CEL (D12,
+  `doc/CONDITION_LANGUAGE.md`). Both readers evaluate the same data, and their code holds no rule.
+- A row with no condition names its gap: `pending`, `by_construction` or `not_platform`.
+- Every condition has one home: construction's own steps (`BUILT_IN` in `tools/census.py`), or
+  exactly one constitution.
+- The genesis proposal stays provisional until slice 1 closes. It was redrafted on the experiment
+  branch, without `PBEV_LOCAL_UNSIGNED_V1`, and seals `43af2a14…`. The change
+  `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0` seals `be929609…` on top of it. The snapshots sealed before the conditions existed
+  apply none of them, so they were retired.
+- The snapshot format reads `0x`, `0o` or `0b` as a number prefix only when every later character
+  is a digit of that base. A digest starting `0b5f…` is now a word.
+- The domain-standard idea (requirements for domain policy, mirroring the PGC standard) is parked
+  until slice 2.
+
+### State
+- The experiment branch `exp/invariant-compiler` merges into `dev/1` in all three repositories.
+  The tag `design-checkpoint-1` marks the design before it.
+- `PPCN_KIND_VOCABULARY_V0` holds the one decision table so far. Its ten generated invariants
+  replaced five hand-written ones. The other 20 constitutions still use 142 hand-written
+  invariants.
+- 17 conditions live in ten constitutions. Parity agrees on 37 of 37 cases, and every condition
+  refuses at least one planted defect. Baseline 12 of 12, acceptance 5 of 5.
+- `tools/census.py` places all 364 requirements: 299 in the 21 constitutions, 65 left out by the
+  profile with a reason. It exits 1 on nine invariants whose condition nothing evaluates. That
+  check moves into construction at the rollout.
+- `doc/ENFORCEMENT_REVIEW.md` holds every row's proposed decision: 93 A (construction refuses it),
+  113 B (later), 89 C (construction's own code), 4 D (binds the standard).
+  `tools/review_sheet.py` checks it and writes the reading views into `views/`.
+
+### Next
+1. Review `doc/ENFORCEMENT_REVIEW.md`: agree with or change each row's letter.
+2. Roll out: write the 21 tables, generate about 300 invariants, retire the hand-written ones,
+   reword the kind contracts and tests, move the condition-home check into both readers, and
+   reseal the genesis.
+3. Write the 15 missing conditions and the 23 missing tests. Make the construction record
+   required (AI-14).
+4. Audit the 15 inspection-boundary requirements of `5a` one by one.
+5. Run experiment A (refuse a hand edit of a generated invariant) and experiment B (a change after
+   genesis).
+6. Slice 2 starts with the master checklist and per-platform instances. Run the census on the
+   master, and trace every item by requirement identity.
+
 ## SOTU Handoff — 2026-11-17 · the genesis rules begin
 
 ### Decisions

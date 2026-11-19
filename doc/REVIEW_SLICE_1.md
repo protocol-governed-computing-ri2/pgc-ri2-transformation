@@ -103,7 +103,7 @@ may govern.
 ## 8. What construction produces
 
 - [ ] The genesis snapshot: read a few leaves with
-  `construct --show ../snapshots/5664ff0a46426406a61eb2ff260ba2a2f69269537d6bf48ffb0ed7659d22106b <identity>`.
+  `construct --show ../snapshots/43af2a1445fce54ffbb2966bf508e4964e531c2ecb8a95be7a8d1025ac0793da <identity>`.
   Can you find each artifact by its name, and read it?
 - [ ] The construction records in `../evidence/`: does each record say what construction decided,
   under which closure, and why?

@@ -232,7 +232,7 @@ C row with `test to write` holds once that test exists (EN-1). A row with a `Ref
 | ID-3 | identity and digests follow meaning, not form | **C** | `construction.normalization` |  | structural | format tests | The canonical form decides identity, not the file's bytes |
 | ID-4 | each identity belongs to one artifact | **A** | `construction.composition` | `two_candidates_declare_one_identity` | observational |  | mechanical |
 | ID-5 | an amendment never changes what an artifact means | **A** | `construction.admission` | `identity_kept_while_canonical_form_changed` | observational |  | mechanical |
-| ID-6 | identities carry no order | **C** | `construction.throughout` |  | structural | review | Check: our names end in _V0. Does the standard read a version in the name as ordering? |
+| ID-6 | identities carry no order | **C** | `construction.throughout` |  | structural | none needed | Each artifact declares its version in the envelope, and a successor declares supersession. Construction never reads order from the _V0 at the end of a name, which is only a naming pattern |
 | ID-7 | moving an artifact changes nothing about it | **C** | `construction.throughout` |  | structural | test to write | Construction ignores paths. Test: move a file and get the same identity |
 | ID-8 | moving an artifact changes nothing about it | **C** | `construction.throughout` |  | structural | test to write | Same as ID-7 |
 | ID-9 | moving an artifact changes nothing about it | **C** | `construction.throughout` |  | structural | test to write | Same as ID-7 |

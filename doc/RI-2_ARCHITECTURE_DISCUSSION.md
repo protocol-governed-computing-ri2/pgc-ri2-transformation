@@ -201,6 +201,8 @@ compile and run it.**
 | D8 | Local governed state commits whole. External effects follow a declared protocol | Slice 2 |
 | D9 | Interaction, inspection and external effects each pass through their own port | Slice 2 |
 | D10 | Conformance is a product: demonstrations, fixtures and an independent checker | Slice 2 |
+| D11 | A tool generates each invariant from one row of its constitution's decision table. People write the row, and nobody edits the invariant (Part VI, `doc/INVARIANT_COMPILER.md`) | Slice 1 |
+| D12 | Constitutions state every rule that spans artifacts as data, in a subset of CEL. Each reader holds one evaluator and no rule (`doc/CONDITION_LANGUAGE.md`) | Slice 1 |
 
 ### 3. Requirements the slices must meet
 
@@ -496,9 +498,19 @@ for it.
    their rules from it. Parking lot item P17 puts the transformation phases here too.
 2. **It holds the determination contract's rules.** The record field classification and the
    admissibility table of Principle 5 live here.
-3. **It keeps meaning apart from mechanism.** An artifact here owns a rule's meaning, and code
-   checks it. A rule applies at one of three times: transformation, construction or run time.
-4. **It proves each invariant.** Each invariant names its discharge classes (D4) and ships the
+3. **It keeps meaning apart from mechanism.** A constitution states each rule that spans artifacts
+   as a condition, in its `conditions` field. Both readers evaluate the same data, and their code
+   holds no rule. Code implements only construction's own steps and the field language. A rule
+   applies at one of three times: transformation, construction or run time.
+4. **It decides each requirement once.** Each constitution restates one document of the standard,
+   and its decision table holds one row per requirement. A row names the condition that refuses a
+   violation, or its gap: `pending` (a later activity or slice refuses it), `by_construction`
+   (construction's own code makes it hold, and a test proves it) or `not_platform` (it binds the
+   standard). A tool generates one invariant per row, with provenance and no text from the
+   standard. Every condition has one home: construction's own steps, or exactly one constitution.
+   The profile names each document no constitution restates, with a reason, so every requirement
+   of the standard sits in exactly one place.
+5. **It proves each invariant.** Each invariant names its discharge classes (D4) and ships the
    evidence of parking lot item P2. An invariant that says something *cannot* happen needs
    structural evidence. Watching one refusal proves only what happened, never what cannot happen
    (`7a` §7.5). An invariant takes one of two forms. A **refusal** names a condition construction
