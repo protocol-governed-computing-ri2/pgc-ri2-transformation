@@ -56,15 +56,15 @@ def edit(path: Path, a: str, b: str) -> Path:
 # (name, setup(reg) -> candidate files, expected). expected is "admitted" or a text the report holds.
 CASES = [
     ("a new version that changes something", lambda reg: [successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")])], "admitted"),
-    ("a baseline artifact listed again", lambda reg: [reg / PBEV], "platform::PPIV_IDENTITY_UNIQUE_V0"),
-    ("a baseline artifact changed in place", lambda reg: [edit(reg / PBEV, "  protection: none", "  protection: hash_chain")], "platform::PPIV_AMENDMENT_KEEPS_SEMANTICS_V0"),
+    ("a baseline artifact listed again", lambda reg: [reg / PBEV], "platform::PPIV_ID_4_V0"),
+    ("a baseline artifact changed in place", lambda reg: [edit(reg / PBEV, "  protection: none", "  protection: hash_chain")], "platform::PPIV_ID_5_V0"),
     ("a new version that changes nothing", lambda reg: [successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [])], "platform::PPIV_KV_8_V0"),
     ("a candidate that still names the superseded artifact", lambda reg: [
         successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")]),
         successor(reg, "platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED_V0.md", "PBBG_LOCAL_UNSIGNED_V1", [("**No capability carries a budget.**", "**No capability carries a budget**, as `platform::PBEV_LOCAL_UNSIGNED_V0` also records."), ("  budgets: none", "  budgets: deterministic_with_routable_exhaustion")]),
-    ], "platform::PPIV_REFERENTIAL_CLOSURE_V0"),
-    ("a supersession of an identity the baseline lacks", lambda reg: [edit(successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")]), "supersedes: platform::PBEV_LOCAL_UNSIGNED_V0", "supersedes: platform::PBEV_NOPE_V0")], "platform::PPIV_RESOLUTION_EXACT_V0"),
-    ("a policy artifact after genesis", lambda reg: [successor(reg, "platform-policy/PLATFORM_INVARIANT/PPIV_EVENTS_TRIGGER_NOTHING_V0.md", "PPIV_EVENTS_TRIGGER_NOTHING_V1", [("  requirement: [EX-11]", "  requirement: [EX-11, EX-13]")])], "platform::PPIV_PROFILE_EXTERNAL_V0"),
+    ], "platform::PPIV_SU_1_V0"),
+    ("a supersession of an identity the baseline lacks", lambda reg: [edit(successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")]), "supersedes: platform::PBEV_LOCAL_UNSIGNED_V0", "supersedes: platform::PBEV_NOPE_V0")], "platform::PPIV_ID_14_V0"),
+    ("a policy artifact after genesis", lambda reg: [successor(reg, "platform-policy/PLATFORM_INVARIANT/PPIV_EX_11_V0.md", "PPIV_EX_11_V1", [("  requirement: [EX-11]", "  requirement: [EX-11, EX-13]")])], "platform::PPIV_SN_7_V0"),
 ]
 
 # Cases about the proposal itself: (name, how the proposal or the snapshot store is spoiled, reason).

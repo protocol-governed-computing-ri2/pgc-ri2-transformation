@@ -2,7 +2,7 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
-## SOTU Handoff — 2026-11-18 · the invariant compiler
+## SOTU Handoff — 2026-11-18 · the invariant compiler, rolled out
 
 ### Decisions
 - A tool generates each invariant from one row of its constitution's decision table (D11). People
@@ -13,11 +13,14 @@ Newest entry first. Read it before you start work, and update it before you stop
 - Constitutions state every rule that spans artifacts as data, in a subset of CEL (D12,
   `doc/CONDITION_LANGUAGE.md`). Both readers evaluate the same data, and their code holds no rule.
 - A row with no condition names its gap: `pending`, `by_construction` or `not_platform`.
-- Every condition has one home: construction's own steps (`BUILT_IN` in `tools/census.py`), or
-  exactly one constitution.
+- Every condition has one home: construction's own steps, or exactly one constitution.
+  Construction refuses an orphan under `condition_has_no_home`, which `PPCN_ENFORCEMENT_V0` states
+  as data (EN-11). Each reader exposes the conditions its code reports as the binding `built_in`.
+- A row may carry `proof` and `reason`. A `by_construction` row must name its proof: the test that
+  would fail, or `test to write`. The review sheet retired once its rows reached the constitutions.
 - The genesis proposal stays provisional until slice 1 closes. It was redrafted on the experiment
-  branch, without `PBEV_LOCAL_UNSIGNED_V1`, and seals `43af2a14…`. The change
-  `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0` seals `be929609…` on top of it. The snapshots sealed before the conditions existed
+  branch, without `PBEV_LOCAL_UNSIGNED_V1`. After the rollout it seals `b937e0f7…` (368 leaves).
+  The change `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0` seals `2dc84ca7…` on top of it. The snapshots sealed before the conditions existed
   apply none of them, so they were retired.
 - The snapshot format reads `0x`, `0o` or `0b` as a number prefix only when every later character
   is a digit of that base. A digest starting `0b5f…` is now a word.
@@ -25,31 +28,25 @@ Newest entry first. Read it before you start work, and update it before you stop
   until slice 2.
 
 ### State
-- The experiment branch `exp/invariant-compiler` merges into `dev/1` in all three repositories.
-  The tag `design-checkpoint-1` marks the design before it.
-- `PPCN_KIND_VOCABULARY_V0` holds the one decision table so far. Its ten generated invariants
-  replaced five hand-written ones. The other 20 constitutions still use 142 hand-written
-  invariants.
-- 17 conditions live in ten constitutions. Parity agrees on 37 of 37 cases, and every condition
+- The experiment merged into `dev/1`. The tag `design-checkpoint-1` marks the design before it.
+- All 21 constitutions hold their decision tables. `tools/derive_assertions.py` generates all 299
+  invariants, `PPIV_<REQUIREMENT>_V0`, and they replaced 147 hand-written ones. People now write
+  7,456 words of rows instead of 40,543 words of invariants. Regenerating gives identical bytes.
+- 79 rows refuse under a condition, 127 are `pending`, 89 `by_construction` and 4 `not_platform`.
+- 18 conditions live in ten constitutions. Parity agrees on 39 of 39 cases, and every condition
   refuses at least one planted defect. Baseline 12 of 12, acceptance 5 of 5.
 - `tools/census.py` places all 364 requirements: 299 in the 21 constitutions, 65 left out by the
-  profile with a reason. It exits 1 on nine invariants whose condition nothing evaluates. That
-  check moves into construction at the rollout.
-- `doc/ENFORCEMENT_REVIEW.md` holds every row's proposed decision: 93 A (construction refuses it),
-  113 B (later), 89 C (construction's own code), 4 D (binds the standard).
-  `tools/review_sheet.py` checks it and writes the reading views into `views/`.
+  profile with a reason. It passes.
 
 ### Next
-1. Review `doc/ENFORCEMENT_REVIEW.md`: agree with or change each row's letter.
-2. Roll out: write the 21 tables, generate about 300 invariants, retire the hand-written ones,
-   reword the kind contracts and tests, move the condition-home check into both readers, and
-   reseal the genesis.
-3. Write the 15 missing conditions and the 23 missing tests. Make the construction record
-   required (AI-14).
-4. Audit the 15 inspection-boundary requirements of `5a` one by one.
-5. Run experiment A (refuse a hand edit of a generated invariant) and experiment B (a change after
-   genesis).
-6. Slice 2 starts with the master checklist and per-platform instances. Run the census on the
+1. Write the 14 conditions that rows still need, and the 23 tests that `by_construction` rows name
+   as `test to write`. Make the construction record required (AI-14).
+2. Confirm the 10 rows whose reason starts with "Check", and give the 80 shared titles their own
+   words.
+3. Audit the 15 inspection-boundary requirements of `5a` one by one.
+4. Run experiment A (construction refuses a hand edit of a generated invariant) and experiment B
+   (a change after genesis).
+5. Slice 2 starts with the master checklist and per-platform instances. Run the census on the
    master, and trace every item by requirement identity.
 
 ## SOTU Handoff — 2026-11-17 · the genesis rules begin

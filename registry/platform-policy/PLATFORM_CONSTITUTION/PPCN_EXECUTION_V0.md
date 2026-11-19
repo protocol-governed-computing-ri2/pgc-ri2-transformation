@@ -14,6 +14,7 @@ declarations give no answer. It decides nothing of its own.
 | **Accepted by** | The platform architect |
 | **Restates** | Execution Model (`3a`) |
 | **Obligations** | EX-1 to EX-18, every requirement of `3a` |
+| **Standard revision** | `06749db` |
 | **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
@@ -33,22 +34,15 @@ starts a run, and how a request arrived changes nothing.
 
 **Every run leaves evidence of its path**, so a stranger can check it against the snapshot.
 
-## Its invariants
+## How each requirement is enforced
 
-| Invariant | Requirement | Form | Rule |
-|---|---|---|---|
-| `platform::PPIV_ROUTING_IS_DATA_V0` | EX-2, EX-3, EX-4, EX-17 | Property | Routing comes from the snapshot alone |
-| `platform::PPIV_UNROUTED_OUTCOME_REFUSED_V0` | EX-5, EX-18, CP-4 | Refusal | An undeclared or unrouted outcome stops the run |
-| `platform::PPIV_RESULT_FITS_CONTRACT_V0` | EX-12 | Refusal | A step's result fits its contract |
-| `platform::PPIV_NO_IMPROVISATION_V0` | EX-6, EX-14, RT-6, RT-9 | Property | Where the declarations are silent, the run refuses |
-| `platform::PPIV_STORE_WRITTEN_BY_OWNER_V0` | EX-9 | Property | Only a store's owner writes it |
-| `platform::PPIV_EVENTS_TRIGGER_NOTHING_V0` | EX-11 | Property | An event never starts a run |
-| `platform::PPIV_BOUNDARY_NEUTRAL_V0` | EX-13 | Property | How a request arrived changes nothing |
-| `platform::PPIV_EXECUTION_CLOSURE_V0` | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2, CP-5 | Property | Execution uses only what the snapshot holds. Held by `PPCN_SNAPSHOT_V0` |
-| `platform::PPIV_EVERY_CHANGE_GOVERNED_V0` | SM-1, SM-9, AI-17, EX-8, TR-1 | Property | Every change is a governed transition. Held by `PPCN_SEMANTIC_MODEL_V0` |
-| `platform::PPIV_EFFECTS_THROUGH_DECLARED_SURFACES_V0` | AI-13, EX-10, RT-7, CP-8 | Property | Effects leave only through declared surfaces. Held by `PPCN_ARCHITECTURAL_INVARIANTS_V0` |
-| `platform::PPIV_EVIDENCE_FIELDS_CLASSIFIED_V0` | EV-1, EV-5, EV-17, EV-18, EV-19, SM-8, EX-15 | Refusal | The record classification meets the evidence floor. Held by `PPCN_EVIDENCE_V0` |
-| `platform::PPIV_REFUSAL_ESTABLISHES_GROUNDS_V0` | EN-8, EN-14, EX-16 | Property | A refusal shows what refused what, and why. Held by `PPCN_ENFORCEMENT_V0` |
+**The machine block's `enforcement` holds one row for each requirement of part `3a`.** A row
+names where the rule runs, and the condition the checker reports when it refuses. A row with no
+condition names its gap instead: `pending` when a later activity or slice refuses it,
+`by_construction` when construction's own code makes it hold, and `not_platform` when it binds
+the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
+requirement: the row for EX-1 gives `platform::PPIV_EX_1_V0`. Read each requirement
+in part `3a` of the standard, at the revision this constitution names.
 
 ## Machine block
 
@@ -67,11 +61,42 @@ declaration:
   obligations: [EX-1, EX-2, EX-3, EX-4, EX-5, EX-6, EX-7, EX-8, EX-9, EX-10, EX-11, EX-12, EX-13, EX-14, EX-15, EX-16, EX-17, EX-18]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
-    - platform::PPIV_ROUTING_IS_DATA_V0
-    - platform::PPIV_UNROUTED_OUTCOME_REFUSED_V0
-    - platform::PPIV_RESULT_FITS_CONTRACT_V0
-    - platform::PPIV_NO_IMPROVISATION_V0
-    - platform::PPIV_STORE_WRITTEN_BY_OWNER_V0
-    - platform::PPIV_EVENTS_TRIGGER_NOTHING_V0
-    - platform::PPIV_BOUNDARY_NEUTRAL_V0
+    - platform::PPIV_EX_1_V0
+    - platform::PPIV_EX_2_V0
+    - platform::PPIV_EX_3_V0
+    - platform::PPIV_EX_4_V0
+    - platform::PPIV_EX_5_V0
+    - platform::PPIV_EX_6_V0
+    - platform::PPIV_EX_7_V0
+    - platform::PPIV_EX_8_V0
+    - platform::PPIV_EX_9_V0
+    - platform::PPIV_EX_10_V0
+    - platform::PPIV_EX_11_V0
+    - platform::PPIV_EX_12_V0
+    - platform::PPIV_EX_13_V0
+    - platform::PPIV_EX_14_V0
+    - platform::PPIV_EX_15_V0
+    - platform::PPIV_EX_16_V0
+    - platform::PPIV_EX_17_V0
+    - platform::PPIV_EX_18_V0
+  standard_revision: "06749db"
+  enforcement:
+    - {requirement: EX-1, title: "execution uses only what the snapshot holds", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: EX-2, title: "routing comes from the snapshot alone", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: EX-3, title: "routing comes from the snapshot alone", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: EX-4, title: "routing comes from the snapshot alone", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: EX-5, title: "an undeclared or unrouted outcome stops the run", checked: execution, evidence: structural, gap: pending, reason: "Execution does not exist yet. It claimed `outcome_undeclared_or_unrouted`, which nothing evaluates"}
+    - {requirement: EX-6, title: "where the declarations are silent, the run refuses", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: EX-7, title: "execution uses only what the snapshot holds", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: EX-8, title: "every change is a governed transition", checked: construction.throughout, evidence: structural, gap: pending, reason: "Transitions happen at execution"}
+    - {requirement: EX-9, title: "only a store's owner writes it", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: EX-10, title: "effects leave only through declared surfaces", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: EX-11, title: "an event never starts a run", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: EX-12, title: "a step's result fits its contract", checked: execution, evidence: structural, gap: pending, reason: "Execution does not exist yet. It claimed `step_result_misfits_contract`, which nothing evaluates"}
+    - {requirement: EX-13, title: "how a request arrived changes nothing", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: EX-14, title: "where the declarations are silent, the run refuses", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: EX-15, title: "the record classification meets the evidence floor", checked: construction.composition, refuses_when: classification_misses_the_evidence_floor, evidence: observational}
+    - {requirement: EX-16, title: "a refusal shows what refused what, and why", checked: construction.throughout, evidence: structural, gap: pending, reason: "Outcomes exist at execution"}
+    - {requirement: EX-17, title: "routing comes from the snapshot alone", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: EX-18, title: "an undeclared or unrouted outcome stops the run", checked: execution, evidence: structural, gap: pending, reason: "Execution does not exist yet. It claimed `outcome_undeclared_or_unrouted`, which nothing evaluates"}
 ```

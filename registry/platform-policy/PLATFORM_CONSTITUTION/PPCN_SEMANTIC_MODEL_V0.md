@@ -14,6 +14,7 @@ leaves evidence. Every activity on the platform has this shape: `determine(S, π
 | **Accepted by** | The platform architect |
 | **Restates** | Semantic Model (`1b`) |
 | **Obligations** | SM-1 to SM-12, with SM-5a, SM-7a and SM-7b, every requirement of `1b` |
+| **Standard revision** | `06749db` |
 | **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
@@ -36,22 +37,15 @@ determination leaves evidence a stranger can check.
 Most of these rules already have an invariant in another constitution. The table names where each
 one lives.
 
-## Its invariants
+## How each requirement is enforced
 
-| Invariant | Requirement | Form | Rule |
-|---|---|---|---|
-| `platform::PPIV_EVERY_CHANGE_GOVERNED_V0` | SM-1, SM-9, AI-17, EX-8, TR-1 | Property | Every change is a governed transition |
-| `platform::PPIV_DETERMINATION_BEFORE_CHANGE_V0` | SM-2, SM-7b, AI-4 | Property | The decision comes before the change |
-| `platform::PPIV_EVALUATION_PURE_V0` | SM-6 | Property | Evaluating a rule changes nothing |
-| `platform::PPIV_NO_PARTIAL_REST_V0` | SM-7a | Property | An admitted change never rests half applied |
-| `platform::PPIV_GENESIS_TWO_CONDITIONS_V0` | SM-11, TR-15a | Property | Genesis meets its own rules and its profile |
-| `platform::PPIV_EVALUATED_WHEREVER_SUPPLIED_V0` | EN-6, EN-7, SM-3 | Property | Every supplied rule runs, before its effect. Held by the enforcement constitution |
-| `platform::PPIV_CLOSURE_FIRST_V0` | CA-10, CA-11, SM-4, AI-6, EE-7 | Property | A closure is complete before anything is judged. Held by the closure-and-authority constitution |
-| `platform::PPIV_DOMINANCE_COMPOSITION_V0` | GS-8, SM-5, SM-5a, AI-7 | Property | Rules compose by dominance, in any order. Held by the governance constitution |
-| `platform::PPIV_REFUSAL_TOTAL_V0` | EN-10, EN-11, SM-7 | Property | A refusal is total, final and never a warning. Held by the enforcement constitution |
-| `platform::PPIV_EVIDENCE_FIELDS_CLASSIFIED_V0` | EV-1, EV-5, EV-17, EV-18, EV-19, SM-8, EX-15 | Refusal | The record classification meets the evidence floor. Held by the evidence constitution |
-| `platform::PPIV_CONTENT_CLASSIFIED_V0` | EV-6, EV-7, SM-10 | Property | Only determinative content must repeat, and only it decides. Held by the evidence constitution |
-| `platform::PPIV_INDEPENDENTLY_CHECKABLE_V0` | EV-16, SM-12, AI-16 | Property | A stranger can check every record. Held by the evidence constitution |
+**The machine block's `enforcement` holds one row for each requirement of part `1b`.** A row
+names where the rule runs, and the condition the checker reports when it refuses. A row with no
+condition names its gap instead: `pending` when a later activity or slice refuses it,
+`by_construction` when construction's own code makes it hold, and `not_platform` when it binds
+the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
+requirement: the row for SM-1 gives `platform::PPIV_SM_1_V0`. Read each requirement
+in part `1b` of the standard, at the revision this constitution names.
 
 ## Machine block
 
@@ -70,9 +64,36 @@ declaration:
   obligations: [SM-1, SM-2, SM-3, SM-4, SM-5, SM-5a, SM-6, SM-7, SM-7a, SM-7b, SM-8, SM-9, SM-10, SM-11, SM-12]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
-    - platform::PPIV_EVERY_CHANGE_GOVERNED_V0
-    - platform::PPIV_DETERMINATION_BEFORE_CHANGE_V0
-    - platform::PPIV_EVALUATION_PURE_V0
-    - platform::PPIV_NO_PARTIAL_REST_V0
-    - platform::PPIV_GENESIS_TWO_CONDITIONS_V0
+    - platform::PPIV_SM_1_V0
+    - platform::PPIV_SM_2_V0
+    - platform::PPIV_SM_3_V0
+    - platform::PPIV_SM_4_V0
+    - platform::PPIV_SM_5_V0
+    - platform::PPIV_SM_5A_V0
+    - platform::PPIV_SM_6_V0
+    - platform::PPIV_SM_7_V0
+    - platform::PPIV_SM_7A_V0
+    - platform::PPIV_SM_7B_V0
+    - platform::PPIV_SM_8_V0
+    - platform::PPIV_SM_9_V0
+    - platform::PPIV_SM_10_V0
+    - platform::PPIV_SM_11_V0
+    - platform::PPIV_SM_12_V0
+  standard_revision: "06749db"
+  enforcement:
+    - {requirement: SM-1, title: "every change is a governed transition", checked: construction.throughout, refuses_when: proposal_carries_policy_artifact, evidence: observational, reason: "Same as GS-7"}
+    - {requirement: SM-2, title: "the decision comes before the change", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: every refusal case", reason: "Same as AI-4"}
+    - {requirement: SM-3, title: "every supplied rule runs, before its effect", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: every refusal case", reason: "Same as EN-6"}
+    - {requirement: SM-4, title: "a closure is complete before anything is judged", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "Same as CA-12"}
+    - {requirement: SM-5, title: "rules compose by dominance, in any order", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: every refusal case", reason: "Any finding refuses. No rule admits anything"}
+    - {requirement: SM-5a, title: "rules compose by dominance, in any order", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: every refusal case", reason: "Same as SM-5"}
+    - {requirement: SM-6, title: "evaluating a rule changes nothing", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "none needed", reason: "The condition language has no way to change anything"}
+    - {requirement: SM-7, title: "a refusal is total, final and never a warning", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: every refusal case", reason: "Same as GC-6"}
+    - {requirement: SM-7a, title: "an admitted change never rests half applied", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: SM-7b, title: "the decision comes before the change", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: every refusal case", reason: "Construction builds the closure against the baseline it changes"}
+    - {requirement: SM-8, title: "the record classification meets the evidence floor", checked: construction.composition, refuses_when: classification_misses_the_evidence_floor, evidence: observational}
+    - {requirement: SM-9, title: "every change is a governed transition", checked: construction.throughout, refuses_when: proposal_carries_policy_artifact, evidence: observational, reason: "Same as GS-7"}
+    - {requirement: SM-10, title: "only determinative content must repeat, and only it decides", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "Same as GC-9"}
+    - {requirement: SM-11, title: "genesis meets its own rules and its profile", checked: construction.composition, evidence: structural, gap: by_construction, proof: "parity: clean genesis", reason: "Construction judges genesis against its own closure and its claimed profile"}
+    - {requirement: SM-12, title: "a stranger can check every record", checked: construction.throughout, evidence: structural, gap: pending, reason: "Conformance checking arrives in slice 2"}
 ```

@@ -14,6 +14,7 @@ the rules are ordinary artifacts, governed like everything else.
 | **Accepted by** | The platform architect |
 | **Restates** | Governance Standard (`2a`) |
 | **Obligations** | GS-1 to GS-9, every requirement of `2a` |
+| **Standard revision** | `06749db` |
 | **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
@@ -28,17 +29,15 @@ determinations settle what may happen now.
 **Rules compose by dominance, in any order.** Refuse dominates constrain, and constrain dominates
 admit.
 
-## Its invariants
+## How each requirement is enforced
 
-| Invariant | Requirement | Form | Rule |
-|---|---|---|---|
-| `platform::PPIV_BOTH_ENDS_AGREE_V0` | GS-2 | Refusal | Both ends of a governing relation agree |
-| `platform::PPIV_RELATION_DECLARED_V0` | GS-1, AI-2 | Property | A governing relation exists only by declaration |
-| `platform::PPIV_POSITIVE_AUTHORIZATION_V0` | GS-3 | Property | Nothing exists that was not authorized |
-| `platform::PPIV_AUTHORIZATION_NOT_PROHIBITION_V0` | GS-4, AI-3 | Property | Authorization decides existence, prohibition decides occurrence |
-| `platform::PPIV_GOVERNANCE_IS_ARTIFACT_V0` | GS-5, GS-6, GS-7 | Property | Every governing element is an ordinary, governed artifact |
-| `platform::PPIV_DOMINANCE_COMPOSITION_V0` | GS-8, SM-5, SM-5a, AI-7 | Property | Rules compose by dominance, in any order |
-| `platform::PPIV_CONCEPTS_SEPARATE_V0` | CA-1, CA-6, GS-9, GO-10 | Property | Authority, ownership, scope and concern stay apart. Held by the closure-and-authority constitution |
+**The machine block's `enforcement` holds one row for each requirement of part `2a`.** A row
+names where the rule runs, and the condition the checker reports when it refuses. A row with no
+condition names its gap instead: `pending` when a later activity or slice refuses it,
+`by_construction` when construction's own code makes it hold, and `not_platform` when it binds
+the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
+requirement: the row for GS-1 gives `platform::PPIV_GS_1_V0`. Read each requirement
+in part `2a` of the standard, at the revision this constitution names.
 
 ## Conditions it defines
 
@@ -71,12 +70,26 @@ declaration:
   obligations: [GS-1, GS-2, GS-3, GS-4, GS-5, GS-6, GS-7, GS-8, GS-9]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
-    - platform::PPIV_BOTH_ENDS_AGREE_V0
-    - platform::PPIV_RELATION_DECLARED_V0
-    - platform::PPIV_POSITIVE_AUTHORIZATION_V0
-    - platform::PPIV_AUTHORIZATION_NOT_PROHIBITION_V0
-    - platform::PPIV_GOVERNANCE_IS_ARTIFACT_V0
-    - platform::PPIV_DOMINANCE_COMPOSITION_V0
+    - platform::PPIV_GS_1_V0
+    - platform::PPIV_GS_2_V0
+    - platform::PPIV_GS_3_V0
+    - platform::PPIV_GS_4_V0
+    - platform::PPIV_GS_5_V0
+    - platform::PPIV_GS_6_V0
+    - platform::PPIV_GS_7_V0
+    - platform::PPIV_GS_8_V0
+    - platform::PPIV_GS_9_V0
+  standard_revision: "06749db"
+  enforcement:
+    - {requirement: GS-1, title: "a governing relation exists only by declaration", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: governed by an operational artifact", reason: "Construction reads governance only from the governance fields"}
+    - {requirement: GS-2, title: "both ends of a governing relation agree", checked: construction.composition, refuses_when: governing_relation_ends_disagree, evidence: observational}
+    - {requirement: GS-3, title: "nothing exists that was not authorized", checked: construction.throughout, refuses_when: kind_absent_or_unregistered, evidence: observational, reason: "Same as AI-6"}
+    - {requirement: GS-4, title: "authorization decides existence, prohibition decides occurrence", checked: construction.throughout, evidence: structural, gap: pending, reason: "Slice 1 declares no prohibition"}
+    - {requirement: GS-5, title: "every governing element is an ordinary, governed artifact", checked: construction.throughout, refuses_when: reference_has_no_exact_match_in_index, evidence: observational, reason: "A governance reference must resolve to an admitted artifact"}
+    - {requirement: GS-6, title: "every governing element is an ordinary, governed artifact", checked: construction.throughout, refuses_when: envelope_field_missing_or_unlisted, evidence: observational, reason: "Every governing artifact carries its own governance envelope"}
+    - {requirement: GS-7, title: "every governing element is an ordinary, governed artifact", checked: construction.throughout, refuses_when: proposal_carries_policy_artifact, evidence: observational, reason: "Baseline case: a policy artifact after genesis"}
+    - {requirement: GS-8, title: "rules compose by dominance, in any order", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "Findings are sorted, and any finding refuses. Test: shuffle the candidates and get the same report"}
+    - {requirement: GS-9, title: "authority, ownership, scope and concern stay apart", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "Same as GO-10"}
   conditions:
     - condition: governing_relation_ends_disagree
       over: closure

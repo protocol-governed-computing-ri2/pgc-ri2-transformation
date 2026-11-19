@@ -93,9 +93,9 @@ CASES = [
     ("a projection the profile selects is gone", lambda s: drop_projection(s, "kind_index"),
      "selects projections the snapshot lacks: kind_index"),
     ("a placement leaf adds a coordinator", lambda s: change(s / "artifacts/platform/PLACEMENT/PBPL_LOCAL_UNSIGNED_V0.json", add_role),
-     "platform::PPIV_PLACEMENT_WITHIN_ENVIRONMENT_V0"),
-    ("an invariant leaf leaves an obligation uncited", lambda s: change(s / "artifacts/platform/PLATFORM_INVARIANT/PPIV_EVENTS_TRIGGER_NOTHING_V0.json", cite_other),
-     "platform::PPIV_OBLIGATION_COVERED_V0"),
+     "platform::PPIV_NP_6_V0"),
+    ("an invariant leaf leaves an obligation uncited", lambda s: change(s / "artifacts/platform/PLATFORM_INVARIANT/PPIV_EX_11_V0.json", cite_other),
+     "platform::PPIV_EN_1_V0"),
     ("the profile names a discharge acceptance cannot perform", lambda s: change(s / PROFILE, add_discharge),
      "checker_rederives_closure, which this acceptance cannot perform"),
 ]

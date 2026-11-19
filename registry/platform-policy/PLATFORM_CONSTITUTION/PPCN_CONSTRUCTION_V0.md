@@ -14,6 +14,7 @@ authors, repairs or runs anything.
 | **Accepted by** | The platform architect |
 | **Restates** | Governed Construction (`4a`) |
 | **Obligations** | GC-1 to GC-15, every requirement of `4a` |
+| **Standard revision** | `06749db` |
 | **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
@@ -34,26 +35,21 @@ its closure leave out.
 
 ## Two forms of invariant
 
-Four invariants are **refusals**: each names a condition, and construction refuses every candidate
-that shows it. Seven are **properties**: each says how construction itself behaves. Conformance
-proves a property by examining construction's code, by varying what must not matter, or by
-re-deriving its output. No candidate shows a property, so nothing is refused under one.
+A row that names a condition gives a **refusal**: construction refuses every candidate that shows
+the condition. A row without one gives a **property**. Most properties here say how construction
+itself behaves, and their gap is `by_construction`. Conformance proves such a property by examining
+construction's code, by varying what must not matter, or by re-deriving its output. No candidate
+shows a property, so nothing is refused under one.
 
-## Its invariants
+## How each requirement is enforced
 
-| Invariant | Requirement | Form | Rule |
-|---|---|---|---|
-| `platform::PPIV_CANDIDATES_DECLARED_V0` | GC-4, AI-12, ID-11 | Refusal | Construction reads only the candidates the proposal lists |
-| `platform::PPIV_COPIES_AGREE_V0` | GC-12 | Refusal | Every copy of one artifact matches |
-| `platform::PPIV_OUTCOME_ANSWERED_V0` | GC-15, CP-13 | Refusal | Every reachable outcome has an answer |
-| `platform::PPIV_CARRIED_MATCHES_DETERMINED_V0` | GC-13 | Refusal | What construction wrote matches what it decided |
-| `platform::PPIV_NO_EXECUTION_V0` | GC-1, GC-2 | Property | Construction decides without running anything |
-| `platform::PPIV_OBLIGATIONS_ORDERED_V0` | GC-3, GC-5 | Property | Each obligation relies only on earlier ones |
-| `platform::PPIV_NO_PARTIAL_OUTPUT_V0` | GC-6, AI-8 | Property | A refused construction leaves nothing behind |
-| `platform::PPIV_REFUSE_NEVER_REPAIR_V0` | GC-7 | Property | Construction refuses and never repairs |
-| `platform::PPIV_NO_ORIGINATED_MEANING_V0` | GC-8, GC-14, MB-13, EV-11 | Property | Construction adds no meaning and no authority |
-| `platform::PPIV_REPRODUCIBLE_V0` | GC-9, GC-10 | Property | The same proposal always builds the same snapshot |
-| `platform::PPIV_WHOLE_OVER_WHOLE_V0` | GC-11 | Property | Rules about the whole are checked over the whole |
+**The machine block's `enforcement` holds one row for each requirement of part `4a`.** A row
+names where the rule runs, and the condition the checker reports when it refuses. A row with no
+condition names its gap instead: `pending` when a later activity or slice refuses it,
+`by_construction` when construction's own code makes it hold, and `not_platform` when it binds
+the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
+requirement: the row for GC-1 gives `platform::PPIV_GC_1_V0`. Read each requirement
+in part `4a` of the standard, at the revision this constitution names.
 
 ## Machine block
 
@@ -72,15 +68,36 @@ declaration:
   obligations: [GC-1, GC-2, GC-3, GC-4, GC-5, GC-6, GC-7, GC-8, GC-9, GC-10, GC-11, GC-12, GC-13, GC-14, GC-15]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
-    - platform::PPIV_CANDIDATES_DECLARED_V0
-    - platform::PPIV_COPIES_AGREE_V0
-    - platform::PPIV_OUTCOME_ANSWERED_V0
-    - platform::PPIV_CARRIED_MATCHES_DETERMINED_V0
-    - platform::PPIV_NO_EXECUTION_V0
-    - platform::PPIV_OBLIGATIONS_ORDERED_V0
-    - platform::PPIV_NO_PARTIAL_OUTPUT_V0
-    - platform::PPIV_REFUSE_NEVER_REPAIR_V0
-    - platform::PPIV_NO_ORIGINATED_MEANING_V0
-    - platform::PPIV_REPRODUCIBLE_V0
-    - platform::PPIV_WHOLE_OVER_WHOLE_V0
+    - platform::PPIV_GC_1_V0
+    - platform::PPIV_GC_2_V0
+    - platform::PPIV_GC_3_V0
+    - platform::PPIV_GC_4_V0
+    - platform::PPIV_GC_5_V0
+    - platform::PPIV_GC_6_V0
+    - platform::PPIV_GC_7_V0
+    - platform::PPIV_GC_8_V0
+    - platform::PPIV_GC_9_V0
+    - platform::PPIV_GC_10_V0
+    - platform::PPIV_GC_11_V0
+    - platform::PPIV_GC_12_V0
+    - platform::PPIV_GC_13_V0
+    - platform::PPIV_GC_14_V0
+    - platform::PPIV_GC_15_V0
+  standard_revision: "06749db"
+  enforcement:
+    - {requirement: GC-1, title: "construction decides without running anything", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "none needed", reason: "Construction never runs a realization, so it cannot judge adequacy"}
+    - {requirement: GC-2, title: "construction decides without running anything", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "none needed", reason: "Construction reads only declarations and governance"}
+    - {requirement: GC-3, title: "each obligation relies only on earlier ones", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: every refusal case", reason: "Construction's steps run in the standard's order. A later step never feeds an earlier one"}
+    - {requirement: GC-4, title: "construction considers only what the proposal lists", checked: construction.admission, refuses_when: candidate_differs_from_proposal, evidence: observational}
+    - {requirement: GC-5, title: "each obligation relies only on earlier ones", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: every refusal case", reason: "Construction judges every candidate before it seals anything"}
+    - {requirement: GC-6, title: "a refused construction leaves nothing behind", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: every refusal case", reason: "A refused construction writes no snapshot"}
+    - {requirement: GC-7, title: "construction refuses and never repairs", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: every refusal case", reason: "Construction refuses and never repairs. No case produces a fixed-up snapshot"}
+    - {requirement: GC-8, title: "construction adds no meaning and no authority", checked: construction.throughout, evidence: derivational, gap: pending, reason: "A condition is still to write. Refuse an authority or governed_by that names an artifact carrying provenance. Same rule as EV-13, EV-14 and GO-9"}
+    - {requirement: GC-9, title: "the same proposal always builds the same snapshot", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "Same inputs, same identity. Test: construct twice and compare the bytes"}
+    - {requirement: GC-10, title: "the same proposal always builds the same snapshot", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: bytes differ from the proposal", reason: "Construction reads only the candidates the proposal lists, and its profile"}
+    - {requirement: GC-11, title: "rules about the whole are checked over the whole", checked: construction.composition, evidence: structural, gap: by_construction, proof: "parity: every closure case", reason: "Closure conditions run once over the whole admitted closure"}
+    - {requirement: GC-12, title: "every copy of one artifact matches", checked: construction.composition, refuses_when: two_candidates_declare_one_identity, evidence: observational, reason: "Construction refuses every second copy, which is stricter than requiring copies to agree. It claimed `copies_of_one_identity_differ`, which nothing evaluates"}
+    - {requirement: GC-13, title: "what construction wrote matches what it decided", checked: construction.verification, evidence: derivational, gap: by_construction, proof: "test to write", reason: "Check: run acceptance on the snapshot right after sealing it. It claimed `materialized_differs_from_determined`, which nothing evaluates"}
+    - {requirement: GC-14, title: "construction adds no meaning and no authority", checked: construction.throughout, evidence: derivational, gap: pending, reason: "Slice 1 has no attestation. It arrives with a signed profile"}
+    - {requirement: GC-15, title: "every reachable outcome has an answer", checked: construction.structure, evidence: structural, gap: pending, reason: "Slice 1 has no composed steps. Same as CP-13. It claimed `reachable_outcome_has_no_answer`, which nothing evaluates"}
 ```

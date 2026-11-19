@@ -14,6 +14,7 @@ record still keeps it.
 | **Accepted by** | The platform architect |
 | **Restates** | Supersession (`4e`) |
 | **Obligations** | SU-1 to SU-12, every requirement of `4e` |
+| **Standard revision** | `06749db` |
 | **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
@@ -34,18 +35,15 @@ person deletes it, through a governed transformation, when nothing still depends
 Supersession is optional. Most changes amend in place. A designer chooses supersession when the old
 identity must stay distinct: when something claimed it, ran under it, or must name it later.
 
-## Its invariants
+## How each requirement is enforced
 
-| Invariant | Requirement | Form | Rule |
-|---|---|---|---|
-| `platform::PPIV_REFERENTIAL_CLOSURE_V0` | SU-5, SU-6 | Refusal | Nothing refers to a superseded artifact |
-| `platform::PPIV_AMENDMENT_KEEPS_SEMANTICS_V0` | SU-11, ID-5, NP-9 | Refusal | An amendment never changes what an artifact means |
-| `platform::PPIV_NOT_REDIRECTION_V0` | SU-1, SU-2 | Property | Supersession never moves a reference |
-| `platform::PPIV_DECLARED_ON_SUCCESSOR_V0` | SU-3, SU-4 | Property | Only the successor records a supersession |
-| `platform::PPIV_UNREACHABLE_BUT_RETAINED_V0` | SU-7 | Property | A superseded artifact leaves execution and stays in the record |
-| `platform::PPIV_NO_MECHANISM_DELETES_V0` | SU-8, SU-12 | Property | Only a recorded human decision deletes |
-| `platform::PPIV_BLAST_RADIUS_DETERMINED_V0` | SU-9 | Property | A supersession lists everything it invalidates |
-| `platform::PPIV_NO_RETROACTIVE_CLAIMS_V0` | SU-10 | Property | A superseded profile leaves past claims as they were |
+**The machine block's `enforcement` holds one row for each requirement of part `4e`.** A row
+names where the rule runs, and the condition the checker reports when it refuses. A row with no
+condition names its gap instead: `pending` when a later activity or slice refuses it,
+`by_construction` when construction's own code makes it hold, and `not_platform` when it binds
+the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
+requirement: the row for SU-1 gives `platform::PPIV_SU_1_V0`. Read each requirement
+in part `4e` of the standard, at the revision this constitution names.
 
 ## Machine block
 
@@ -64,12 +62,30 @@ declaration:
   obligations: [SU-1, SU-2, SU-3, SU-4, SU-5, SU-6, SU-7, SU-8, SU-9, SU-10, SU-11, SU-12]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
-    - platform::PPIV_REFERENTIAL_CLOSURE_V0
-    - platform::PPIV_AMENDMENT_KEEPS_SEMANTICS_V0
-    - platform::PPIV_NOT_REDIRECTION_V0
-    - platform::PPIV_DECLARED_ON_SUCCESSOR_V0
-    - platform::PPIV_UNREACHABLE_BUT_RETAINED_V0
-    - platform::PPIV_NO_MECHANISM_DELETES_V0
-    - platform::PPIV_BLAST_RADIUS_DETERMINED_V0
-    - platform::PPIV_NO_RETROACTIVE_CLAIMS_V0
+    - platform::PPIV_SU_1_V0
+    - platform::PPIV_SU_2_V0
+    - platform::PPIV_SU_3_V0
+    - platform::PPIV_SU_4_V0
+    - platform::PPIV_SU_5_V0
+    - platform::PPIV_SU_6_V0
+    - platform::PPIV_SU_7_V0
+    - platform::PPIV_SU_8_V0
+    - platform::PPIV_SU_9_V0
+    - platform::PPIV_SU_10_V0
+    - platform::PPIV_SU_11_V0
+    - platform::PPIV_SU_12_V0
+  standard_revision: "06749db"
+  enforcement:
+    - {requirement: SU-1, title: "supersession never moves a reference", checked: construction.throughout, refuses_when: reference_to_superseded_identity, evidence: observational, reason: "Baseline case: a candidate that still names the superseded artifact"}
+    - {requirement: SU-2, title: "supersession never moves a reference", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "none needed", reason: "Construction has no deletion or renaming. Only a declared supersession supersedes"}
+    - {requirement: SU-3, title: "only the successor records a supersession", checked: construction.throughout, evidence: structural, gap: pending, reason: "A condition is still to write. Check: baseline case 'a supersession of an identity the baseline lacks' may already cover it"}
+    - {requirement: SU-4, title: "only the successor records a supersession", checked: construction.throughout, evidence: structural, gap: pending, reason: "A condition is still to write. Check: same baseline case as SU-3"}
+    - {requirement: SU-5, title: "nothing refers to a superseded artifact", checked: construction.composition, refuses_when: reference_to_superseded_identity, evidence: observational}
+    - {requirement: SU-6, title: "nothing refers to a superseded artifact", checked: construction.composition, refuses_when: reference_to_superseded_identity, evidence: observational}
+    - {requirement: SU-7, title: "a superseded artifact leaves execution and stays in the record", checked: construction.projection, evidence: structural, gap: pending, reason: "Projections that execution consumes arrive with execution"}
+    - {requirement: SU-8, title: "only a recorded human decision deletes", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: SU-9, title: "a supersession lists everything it invalidates", checked: construction.composition, evidence: derivational, gap: pending, reason: "Slice 1 has no composition across parties"}
+    - {requirement: SU-10, title: "a superseded profile leaves past claims as they were", checked: acceptance, evidence: structural, gap: pending, reason: "Slice 1 has no superseded profile"}
+    - {requirement: SU-11, title: "an amendment never changes what an artifact means", checked: construction.admission, refuses_when: identity_kept_while_canonical_form_changed, evidence: observational}
+    - {requirement: SU-12, title: "only a recorded human decision deletes", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
 ```

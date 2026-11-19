@@ -74,7 +74,7 @@ set of constitutions follows from the standard and the profile, and nobody choos
 ## Rules that span fields
 
 **A profile without an interaction boundary states how its read surface is reached.** The invariant
-`platform::PPIV_READ_SURFACE_REACH_STATED_V0` refuses a profile whose `facilities` leave out
+`platform::PPIV_IN_15_V0` refuses a profile whose `facilities` leave out
 `interaction_boundary` and whose `read_surface.reach` is `not_applicable` (IN-15).
 
 ## References

@@ -15,6 +15,7 @@ real state before the transformation is complete.
 | **Accepted by** | The platform architect |
 | **Restates** | Governed Transformation (`4d`) |
 | **Obligations** | TR-1 to TR-25, with TR-3a, TR-5a and TR-15a, every requirement of `4d` |
+| **Standard revision** | `06749db` |
 | **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
@@ -34,31 +35,15 @@ read, never asserted. Genesis alone has no baseline, and names a profile it did 
 
 **A transformation is complete only when its result runs against real state.**
 
-## Its invariants
+## How each requirement is enforced
 
-| Invariant | Requirement | Form | Rule |
-|---|---|---|---|
-| `platform::PPIV_DOSSIER_IS_EVIDENCE_V0` | TR-1 | Property | A dossier records a change and never joins the system |
-| `platform::PPIV_REGISTERS_CARRY_CONTENT_V0` | TR-2, TR-5, TR-5a, TR-25 | Property | Governed content lives in declared registers |
-| `platform::PPIV_RULES_ARE_DATA_V0` | TR-3, TR-4 | Property | Phase rules are declared data, and every one runs |
-| `platform::PPIV_RUNGS_KEPT_APART_V0` | TR-6, TR-7 | Property | Business language stays apart from bound identity |
-| `platform::PPIV_ADMISSION_BY_RULES_ALONE_V0` | TR-8 | Property | Only the rule set decides whether a document proceeds |
-| `platform::PPIV_QUESTIONS_ASKED_V0` | TR-9 | Property | An open question is asked, never guessed |
-| `platform::PPIV_CONTENT_ENTERS_ONCE_V0` | TR-10, TR-11 | Property | Human content enters once and survives both ways |
-| `platform::PPIV_GATES_DECLARED_V0` | TR-12 | Property | A person accepts at a declared gate |
-| `platform::PPIV_WORKERS_INTERCHANGEABLE_V0` | TR-13 | Property | Any worker gives the same registers from the same answers |
-| `platform::PPIV_PROJECTED_PHASE_MECHANICAL_V0` | TR-14 | Property | A projected phase is generated, never hand-written |
-| `platform::PPIV_FROZEN_BASELINE_V0` | TR-15 | Property | A transformation is judged against a frozen baseline |
-| `platform::PPIV_CLAIMS_GROUNDED_V0` | TR-16, IN-6 | Property | A claim about the system is read, never asserted |
-| `platform::PPIV_SUFFICIENT_BEFORE_REALIZATION_V0` | TR-17, TR-18 | Property | Realization follows the design alone |
-| `platform::PPIV_AMENDMENT_NEVER_NARROWS_V0` | TR-19 | Property | An amendment never states less than it replaces |
-| `platform::PPIV_REALIZATION_COMPLETE_V0` | TR-20, TR-21 | Property | Realization covers everything asked, and nothing else |
-| `platform::PPIV_PROVEN_AGAINST_REAL_STATE_V0` | TR-22, TR-23 | Property | A transformation is complete only when its result runs |
-| `platform::PPIV_ONE_RULE_SET_TWO_READERS_V0` | TR-24 | Property | Two readers of a rule set read one declaration |
-| `platform::PPIV_EVERY_CHANGE_GOVERNED_V0` | SM-1, SM-9, AI-17, EX-8, TR-1 | Property | Every change is a governed transition. Held by `PPCN_SEMANTIC_MODEL_V0` |
-| `platform::PPIV_ASSERTION_CAN_REFUSE_V0` | EN-5, TR-3a | Property | Every refusal invariant can actually refuse. Held by `PPCN_ENFORCEMENT_V0` |
-| `platform::PPIV_GENESIS_TWO_CONDITIONS_V0` | SM-11, TR-15a | Property | Genesis meets its own rules and its profile. Held by `PPCN_SEMANTIC_MODEL_V0` |
-| `platform::PPIV_PROFILE_EXTERNAL_V0` | SN-7, NP-7, TR-15a | Refusal | A proposal never carries the policy that judges it. Held by `PPCN_SNAPSHOT_V0` |
+**The machine block's `enforcement` holds one row for each requirement of part `4d`.** A row
+names where the rule runs, and the condition the checker reports when it refuses. A row with no
+condition names its gap instead: `pending` when a later activity or slice refuses it,
+`by_construction` when construction's own code makes it hold, and `not_platform` when it binds
+the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
+requirement: the row for TR-1 gives `platform::PPIV_TR_1_V0`. Read each requirement
+in part `4d` of the standard, at the revision this constitution names.
 
 ## Machine block
 
@@ -77,21 +62,62 @@ declaration:
   obligations: [TR-1, TR-2, TR-3, TR-3a, TR-4, TR-5, TR-5a, TR-6, TR-7, TR-8, TR-9, TR-10, TR-11, TR-12, TR-13, TR-14, TR-15, TR-15a, TR-16, TR-17, TR-18, TR-19, TR-20, TR-21, TR-22, TR-23, TR-24, TR-25]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
-    - platform::PPIV_DOSSIER_IS_EVIDENCE_V0
-    - platform::PPIV_REGISTERS_CARRY_CONTENT_V0
-    - platform::PPIV_RULES_ARE_DATA_V0
-    - platform::PPIV_RUNGS_KEPT_APART_V0
-    - platform::PPIV_ADMISSION_BY_RULES_ALONE_V0
-    - platform::PPIV_QUESTIONS_ASKED_V0
-    - platform::PPIV_CONTENT_ENTERS_ONCE_V0
-    - platform::PPIV_GATES_DECLARED_V0
-    - platform::PPIV_WORKERS_INTERCHANGEABLE_V0
-    - platform::PPIV_PROJECTED_PHASE_MECHANICAL_V0
-    - platform::PPIV_FROZEN_BASELINE_V0
-    - platform::PPIV_CLAIMS_GROUNDED_V0
-    - platform::PPIV_SUFFICIENT_BEFORE_REALIZATION_V0
-    - platform::PPIV_AMENDMENT_NEVER_NARROWS_V0
-    - platform::PPIV_REALIZATION_COMPLETE_V0
-    - platform::PPIV_PROVEN_AGAINST_REAL_STATE_V0
-    - platform::PPIV_ONE_RULE_SET_TWO_READERS_V0
+    - platform::PPIV_TR_1_V0
+    - platform::PPIV_TR_2_V0
+    - platform::PPIV_TR_3_V0
+    - platform::PPIV_TR_3A_V0
+    - platform::PPIV_TR_4_V0
+    - platform::PPIV_TR_5_V0
+    - platform::PPIV_TR_5A_V0
+    - platform::PPIV_TR_6_V0
+    - platform::PPIV_TR_7_V0
+    - platform::PPIV_TR_8_V0
+    - platform::PPIV_TR_9_V0
+    - platform::PPIV_TR_10_V0
+    - platform::PPIV_TR_11_V0
+    - platform::PPIV_TR_12_V0
+    - platform::PPIV_TR_13_V0
+    - platform::PPIV_TR_14_V0
+    - platform::PPIV_TR_15_V0
+    - platform::PPIV_TR_15A_V0
+    - platform::PPIV_TR_16_V0
+    - platform::PPIV_TR_17_V0
+    - platform::PPIV_TR_18_V0
+    - platform::PPIV_TR_19_V0
+    - platform::PPIV_TR_20_V0
+    - platform::PPIV_TR_21_V0
+    - platform::PPIV_TR_22_V0
+    - platform::PPIV_TR_23_V0
+    - platform::PPIV_TR_24_V0
+    - platform::PPIV_TR_25_V0
+  standard_revision: "06749db"
+  enforcement:
+    - {requirement: TR-1, title: "a dossier records a change and never joins the system", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-2, title: "governed content lives in declared registers", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-3, title: "phase rules are declared data, and every one runs", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-3a, title: "every refusal invariant can actually refuse", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "The planted-defect suite. Test: every condition has at least one planted defect"}
+    - {requirement: TR-4, title: "phase rules are declared data, and every one runs", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-5, title: "governed content lives in declared registers", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-5a, title: "governed content lives in declared registers", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-6, title: "business language stays apart from bound identity", checked: transformation, evidence: comparative, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-7, title: "business language stays apart from bound identity", checked: transformation, evidence: comparative, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-8, title: "only the rule set decides whether a document proceeds", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-9, title: "an open question is asked, never guessed", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-10, title: "human content enters once and survives both ways", checked: transformation, evidence: comparative, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-11, title: "human content enters once and survives both ways", checked: transformation, evidence: comparative, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-12, title: "a person accepts at a declared gate", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-13, title: "any worker gives the same registers from the same answers", checked: transformation, evidence: comparative, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-14, title: "a projected phase is generated, never hand-written", checked: transformation, evidence: derivational, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-15, title: "a transformation is judged against a frozen baseline", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-15a, title: "genesis meets its own rules and its profile", checked: construction.admission, refuses_when: proposal_carries_policy_artifact, evidence: observational}
+    - {requirement: TR-16, title: "a claim about the system is read, never asserted", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-17, title: "realization follows the design alone", checked: transformation, evidence: comparative, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-18, title: "realization follows the design alone", checked: transformation, evidence: comparative, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-19, title: "an amendment never states less than it replaces", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-20, title: "realization covers everything asked, and nothing else", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-21, title: "realization covers everything asked, and nothing else", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-22, title: "a transformation is complete only when its result runs", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-23, title: "a transformation is complete only when its result runs", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-24, title: "two readers of a rule set read one declaration", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
+    - {requirement: TR-25, title: "governed content lives in declared registers", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
 ```

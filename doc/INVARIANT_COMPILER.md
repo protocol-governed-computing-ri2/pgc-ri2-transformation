@@ -58,10 +58,9 @@ A constitution's `conditions` field defines the rules its rows need, in the cond
 
 | Tool | Does |
 |---|---|
-| `tools/derive_assertions.py` | Writes one invariant per row, named after its requirement: `PPIV_KV_8_V0`. Each carries its requirement, title, gap and provenance, and no text from the standard. It also writes a reading view that joins each row with the requirement's text |
+| `tools/derive_assertions.py` | Writes one invariant per row, named after its requirement: `PPIV_KV_8_V0`. Each carries its requirement, title, gap, proof and provenance, and no text from the standard. With `--view`, it also writes a reading view that joins each row, its proof and its reason with the requirement's text |
 | `tools/condition_language.py` and the construction's `src/conditions.rs` | Evaluate the conditions. Both readers read the same data, and parity keeps them equal |
-| `tools/census.py` | Checks that every requirement belongs to exactly one place, and that every condition has a home |
-| `tools/review_sheet.py` | Checks the enforcement review sheet, and writes a reading view per constitution |
+| `tools/census.py` | Checks that every requirement belongs to exactly one place |
 
 A generated invariant changes whenever its row or the pinned revision changes. Nobody edits it.
 
@@ -93,16 +92,21 @@ constitution restates, with a reason. The census checks both against the standar
 No two constitutions overlap. The count of constitutions follows from that test, and nobody
 chooses it.
 
-**Honest coverage.** EN-1 asks every obligation for an assertion that can refuse. Before the
-compiler, a property counted as coverage even when nothing refused anything. The review sheet now
-sorts all 299 rows by who catches a violation:
+**The rollout.** All 21 constitutions now hold their decision tables, and the tool generates all
+299 invariants. They replaced 147 hand-written ones. People wrote 40,543 words of invariants; the
+rows that replace them hold 7,456. Both readers agree on all 39 planted-defect cases, the
+baseline and acceptance cases pass, and regenerating every invariant gives identical bytes.
 
-| Sort | Who catches it | Rows |
+**Honest coverage.** EN-1 asks every obligation for an assertion that can refuse. Before the
+compiler, a property counted as coverage even when nothing refused anything. Now every row says
+who catches a violation:
+
+| Row | Who catches it | Rows |
 |---|---|---|
-| A | Construction refuses it under a condition: 78 today, 15 still to write | 93 |
-| B | A later activity or a later slice | 113 |
-| C | Construction's own code, proved by a test | 89 |
-| D | Nobody: it binds the standard | 4 |
+| Refusal | Construction refuses it under a named condition | 79 |
+| `pending` | A later activity or slice. 14 of these need only a condition written now | 127 |
+| `by_construction` | Construction's own code, proved by the test the row names. 23 name `test to write` | 89 |
+| `not_platform` | Nobody: it binds the standard | 4 |
 
 ## Decisions
 
@@ -111,7 +115,8 @@ sorts all 299 rows by who catches a violation:
 - **Names follow the requirement**, in capitals: `PPIV_TR_15A_V0`. The title carries the meaning.
 - **Every condition has one home:** construction's own procedure, or exactly one constitution.
   An invariant whose condition nothing evaluates refuses nothing, and the standard calls it vacuous
-  (EN-5).
+  (EN-5). Construction refuses one under `condition_has_no_home`, a condition the enforcement
+  constitution states as data. Each reader exposes its own conditions to it as `built_in`.
 - **Code implements construction's procedure. Constitutions state every rule it applies.** Shape
   checks stay in the field language. Construction's own steps stay in code.
 - **The condition language is a subset of CEL**, with its own small evaluator in each reader. Every
@@ -121,18 +126,15 @@ sorts all 299 rows by who catches a violation:
 
 ## What is open
 
-1. **The review.** The person reviewing `doc/ENFORCEMENT_REVIEW.md` agrees with or changes each
-   row's sort letter.
-2. **The rollout.** Write the reviewed tables into the 21 constitutions, generate about 300
-   invariants, and retire the hand-written ones. Reword the kind contracts and tests to name
-   requirements. Move the condition-home check from the census into both readers. Reseal the
-   genesis.
-3. **Conditions and tests to write.** 15 A rows need a condition. 23 C rows need a test, mostly
-   four small ones: construct twice and compare, move a file, shuffle the candidates, and run
-   without the evidence folder.
-4. **Two experiments.** First, construction works out the generated invariants again and refuses
-   a hand edit. Second, a change after genesis. A third, reading the rows directly with no
-   generated files, waits for the rollout.
-5. **Notes for the standard's v2.** One requirement format in every part, a title on every
+1. **Conditions and tests to write.** 14 rows need only a condition. 23 `by_construction` rows
+   need their test, mostly four small ones: construct twice and compare, move a file, shuffle the
+   candidates, and run without the evidence folder.
+2. **Rows to confirm.** 10 rows give a reason that starts with "Check", a fact still to confirm.
+   80 titles are shared by more than one row, because they came from the retired invariants. Each
+   needs its own few words.
+3. **Two experiments.** First, construction works out the generated invariants again and refuses
+   a hand edit. Second, a change after genesis. A third reads the rows directly, with no generated
+   files.
+4. **Notes for the standard's v2.** One requirement format in every part, a title on every
    requirement, a table of the decisions each part leaves to a profile, and the evidence for the
    parked provenance ruling.

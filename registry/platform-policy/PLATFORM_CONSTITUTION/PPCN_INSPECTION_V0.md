@@ -14,6 +14,7 @@ answers from the sealed system, changes nothing, runs nothing, and refuses what 
 | **Accepted by** | The platform architect |
 | **Restates** | Governed Inspection (`5b`) |
 | **Obligations** | IN-1 to IN-16, every requirement of `5b` |
+| **Standard revision** | `06749db` |
 | **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
@@ -33,22 +34,15 @@ contains, what governs what, what it determined and what it is.
 
 **Inspection is its own boundary**, apart from the interaction boundary.
 
-## Its invariants
+## How each requirement is enforced
 
-| Invariant | Requirement | Form | Rule |
-|---|---|---|---|
-| `platform::PPIV_INSPECTION_CHANGES_NOTHING_V0` | IN-1, IN-2 | Property | Answering a question changes nothing and runs nothing |
-| `platform::PPIV_READ_OPERATIONS_DECLARED_V0` | IN-3, IN-13 | Property | Every question is a declared read operation |
-| `platform::PPIV_READ_AND_QUERY_APART_V0` | IN-4, IN-5 | Property | A read operation says whether it reads or queries |
-| `platform::PPIV_ANSWER_NOT_MATERIAL_V0` | IN-8 | Property | The system answers; the caller does not assemble |
-| `platform::PPIV_UNANSWERABLE_REFUSED_V0` | IN-9, IN-10 | Refusal | An unanswerable question is refused, never answered empty |
-| `platform::PPIV_READ_SURFACE_SUFFICIENT_V0` | IN-6, IN-11 | Refusal | The system can answer what it contains, governs, determined and is |
-| `platform::PPIV_READS_SEALED_PROJECTIONS_V0` | IN-7, IN-14 | Property | Inspection reads the sealed system, never its machinery |
-| `platform::PPIV_READ_DETERMINED_V0` | IN-12, IN-16 | Property | Every read proceeds by a determination |
-| `platform::PPIV_INSPECTION_APART_FROM_INTERACTION_V0` | IN-15 | Property | Inspection is its own boundary |
-| `platform::PPIV_READ_SURFACE_REACH_STATED_V0` | IN-15 | Refusal | A profile says how its read surface is reached |
-| `platform::PPIV_AUTHORITY_FROM_NORMS_ONLY_V0` | GO-6, GO-7, GO-8, CP-11, IN-12 | Refusal | Only normative elements govern. Held by `PPCN_ONTOLOGY_V0` |
-| `platform::PPIV_CLAIMS_GROUNDED_V0` | TR-16, IN-6 | Property | A claim about the system is read, never asserted. Held by `PPCN_GOVERNED_TRANSFORMATION_V0` |
+**The machine block's `enforcement` holds one row for each requirement of part `5b`.** A row
+names where the rule runs, and the condition the checker reports when it refuses. A row with no
+condition names its gap instead: `pending` when a later activity or slice refuses it,
+`by_construction` when construction's own code makes it hold, and `not_platform` when it binds
+the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
+requirement: the row for IN-1 gives `platform::PPIV_IN_1_V0`. Read each requirement
+in part `5b` of the standard, at the revision this constitution names.
 
 ## Conditions it defines
 
@@ -77,16 +71,40 @@ declaration:
   obligations: [IN-1, IN-2, IN-3, IN-4, IN-5, IN-6, IN-7, IN-8, IN-9, IN-10, IN-11, IN-12, IN-13, IN-14, IN-15, IN-16]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
-    - platform::PPIV_INSPECTION_CHANGES_NOTHING_V0
-    - platform::PPIV_READ_OPERATIONS_DECLARED_V0
-    - platform::PPIV_READ_AND_QUERY_APART_V0
-    - platform::PPIV_ANSWER_NOT_MATERIAL_V0
-    - platform::PPIV_UNANSWERABLE_REFUSED_V0
-    - platform::PPIV_READ_SURFACE_SUFFICIENT_V0
-    - platform::PPIV_READS_SEALED_PROJECTIONS_V0
-    - platform::PPIV_READ_DETERMINED_V0
-    - platform::PPIV_INSPECTION_APART_FROM_INTERACTION_V0
-    - platform::PPIV_READ_SURFACE_REACH_STATED_V0
+    - platform::PPIV_IN_1_V0
+    - platform::PPIV_IN_2_V0
+    - platform::PPIV_IN_3_V0
+    - platform::PPIV_IN_4_V0
+    - platform::PPIV_IN_5_V0
+    - platform::PPIV_IN_6_V0
+    - platform::PPIV_IN_7_V0
+    - platform::PPIV_IN_8_V0
+    - platform::PPIV_IN_9_V0
+    - platform::PPIV_IN_10_V0
+    - platform::PPIV_IN_11_V0
+    - platform::PPIV_IN_12_V0
+    - platform::PPIV_IN_13_V0
+    - platform::PPIV_IN_14_V0
+    - platform::PPIV_IN_15_V0
+    - platform::PPIV_IN_16_V0
+  standard_revision: "06749db"
+  enforcement:
+    - {requirement: IN-1, title: "answering a question changes nothing and runs nothing", checked: inspection, evidence: structural, gap: pending, reason: "waits for inspection"}
+    - {requirement: IN-2, title: "answering a question changes nothing and runs nothing", checked: inspection, evidence: structural, gap: pending, reason: "waits for inspection"}
+    - {requirement: IN-3, title: "every question is a declared read operation", checked: inspection, evidence: structural, gap: pending, reason: "waits for inspection"}
+    - {requirement: IN-4, title: "a read operation says whether it reads or queries", checked: inspection, evidence: structural, gap: pending, reason: "waits for inspection"}
+    - {requirement: IN-5, title: "a read operation says whether it reads or queries", checked: inspection, evidence: structural, gap: pending, reason: "waits for inspection"}
+    - {requirement: IN-6, title: "the system can answer what it contains, governs, determined and is", checked: construction.composition, refuses_when: read_surface_leaves_a_question_unanswered, evidence: observational}
+    - {requirement: IN-7, title: "inspection reads the sealed system, never its machinery", checked: inspection, evidence: structural, gap: pending, reason: "waits for inspection"}
+    - {requirement: IN-8, title: "the system answers; the caller does not assemble", checked: inspection, evidence: comparative, gap: pending, reason: "waits for inspection"}
+    - {requirement: IN-9, title: "an unanswerable question is refused, never answered empty", checked: inspection, evidence: structural, gap: pending, reason: "Inspection arrives in a later slice. It claimed `question_unanswerable_or_material_unreadable`, which nothing evaluates"}
+    - {requirement: IN-10, title: "an unanswerable question is refused, never answered empty", checked: inspection, evidence: structural, gap: pending, reason: "Inspection arrives in a later slice. It claimed `question_unanswerable_or_material_unreadable`, which nothing evaluates"}
+    - {requirement: IN-11, title: "the system can answer what it contains, governs, determined and is", checked: construction.composition, refuses_when: read_surface_leaves_a_question_unanswered, evidence: observational}
+    - {requirement: IN-12, title: "every read proceeds by a determination", checked: construction.composition, refuses_when: governed_by_names_an_element_without_authority, evidence: observational}
+    - {requirement: IN-13, title: "every question is a declared read operation", checked: inspection, evidence: structural, gap: pending, reason: "waits for inspection"}
+    - {requirement: IN-14, title: "inspection reads the sealed system, never its machinery", checked: inspection, evidence: structural, gap: pending, reason: "waits for inspection"}
+    - {requirement: IN-15, title: "inspection is its own boundary", checked: construction.declaration, refuses_when: read_surface_reach_unstated, evidence: observational}
+    - {requirement: IN-16, title: "every read proceeds by a determination", checked: inspection, evidence: structural, gap: pending, reason: "waits for inspection"}
   conditions:
     - condition: read_surface_reach_unstated
       over: closure

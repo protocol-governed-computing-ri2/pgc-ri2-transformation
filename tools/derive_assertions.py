@@ -11,7 +11,7 @@ view that joins each requirement's text with its row. Nobody commits the view.
 
 The caller passes the part file at the revision the constitution names. The tool refuses and writes
 nothing when any row or list disagrees with the part, when a refusal row lacks observational
-evidence, and when a property row names no gap. It reports each property row as a coverage finding
+evidence, when a property row names no gap, and when a `by_construction` row names no proof. It reports each property row as a coverage finding
 (EN-1), grouped by its gap: `pending`, `by_construction` or `not_platform`. Two runs over the
 same inputs write identical bytes. It uses only the Python standard library.
 """
@@ -105,6 +105,7 @@ def invariant(constitution: dict, part: str, row: dict) -> str:
         f"| **Checked** | `{row['checked']}` |",
         f"| **Refused when** | {'`' + cond + '`' if cond else GAPS[row['gap']]} |",
         f"| **Evidence** | {row['evidence'].capitalize()} |",
+    ] + ([f"| **Proved by** | {row['proof']} |"] if row.get("proof") else []) + [
         "",
         "## Machine block",
         "",
@@ -130,6 +131,8 @@ def invariant(constitution: dict, part: str, row: dict) -> str:
         lines.append(f"  gap: {row['gap']}")
     if title:
         lines.append(f"  title: \"{title}\"")
+    if row.get("proof"):
+        lines.append(f"  proof: \"{row['proof']}\"")
     lines += discharge(row)
     lines += ["  provenance:", f"    derived_from: {env['identity']}",
               f"    standard_revision: \"{decl['standard_revision']}\"", "```", ""]
@@ -141,12 +144,13 @@ def view(constitution: dict, texts: dict[str, str]) -> str:
     out = [f"# {env['identity']} — reading view", "",
            f"Part `{decl['restates']}` of the standard at revision `{decl['standard_revision']}`, "
            "with the decision for each requirement.", "",
-           "| Requirement | Title | What the standard requires | Checked | Refused when | Evidence |",
-           "|---|---|---|---|---|---|"]
+           "| Requirement | Title | What the standard requires | Checked | Refused when | Proof | Reason |",
+           "|---|---|---|---|---|---|---|"]
     for row in decl["enforcement"]:
         r = row["requirement"]
         refused = row.get("refuses_when") or f"nothing yet: {row.get('gap')}"
-        out.append(f"| {r} | {row.get('title', '')} | {texts[r]} | `{row['checked']}` | {refused} | {row['evidence']} |")
+        out.append(f"| {r} | {row.get('title', '')} | {texts[r]} | `{row['checked']}` | {refused} | {row.get('proof', '')} "
+                   f"| {row.get('reason', '')} |")
     return "\n".join(out) + "\n"
 
 
@@ -180,8 +184,11 @@ def main(constitution_md: Path, part: Path, out: Path, view_to: Path | None) -> 
             wrong.append(f"{row.get('requirement')}: a refusal takes observational evidence, a property any other class")
         if refusal == ("gap" in row):
             wrong.append(f"{row.get('requirement')}: a property names its gap, and a refusal names none")
-        if '"' in row.get("title", ""):
-            wrong.append(f"{row.get('requirement')}: a title holds no double quote")
+        for field in ("title", "proof", "reason"):
+            if '"' in row.get(field, ""):
+                wrong.append(f"{row.get('requirement')}: a {field} holds no double quote")
+        if row.get("gap") == "by_construction" and not row.get("proof"):
+            wrong.append(f"{row.get('requirement')}: a by_construction row names its proof")
     expected = [f"platform::{name_of(r)}" for r in decided]
     if decl.get("invariants") != expected:
         wrong.append(f"invariants must list {', '.join(expected)}, in row order")

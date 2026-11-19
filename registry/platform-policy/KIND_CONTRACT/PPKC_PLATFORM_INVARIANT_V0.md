@@ -22,6 +22,10 @@ contract does not allow.
 capital letters, digits and underscores. The number after `_V` equals the `version` in the
 envelope. Construction checks this pattern. It still takes the kind only from the envelope.
 
+**`tools/derive_assertions.py` generates every invariant** from one row of its constitution's
+`enforcement`. `<NAME>` is the row's requirement, with its letter in capitals: KV-8 gives
+`PPIV_KV_8_V0`, and TR-15a gives `PPIV_TR_15A_V0`. Nobody edits a generated invariant.
+
 ## Governance
 
 **At genesis, an invariant may write `governed_by: genesis`.** After genesis, every new invariant
@@ -40,6 +44,7 @@ The declaration holds exactly these fields. Construction refuses any other field
 | `refuses_when` | For a refusal | One word or phrase, joined by underscores, that names what the rule refuses |
 | `discharge` | Yes | How conformance proves the rule, by class. See below |
 | `title` | No | A few words that say what the requirement asks. Reports show it beside the identity |
+| `proof` | No | For a `by_construction` gap, the test of construction that proves the rule |
 | `gap` | For a generated property | Why no condition refuses it: `pending`, `by_construction` or `not_platform`. The constitution's contract defines each |
 | `provenance` | For a generated invariant | The constitution whose decision table it came from, and the standard's revision. See below |
 
@@ -121,7 +126,7 @@ the standard.
 ## Rules that span fields
 
 Construction checks two rules that span fields. The invariant
-`platform::PPIV_INVARIANT_FORM_KEPT_V0` refuses an invariant that breaks either one:
+`platform::PPIV_EN_5_V0` refuses an invariant that breaks either one:
 
 1. **A refusal holds `refuses_when` and the full observational case.**
 2. **A property holds no `refuses_when`, and at least one of structural, comparative or
@@ -133,7 +138,7 @@ Construction checks two rules that span fields. The invariant
 resolve exactly, to an admitted `platform_constitution`. The constitution must list this invariant
 among its invariants.
 Construction refuses the pair if either side is missing (GS-2), under
-`platform::PPIV_BOTH_ENDS_AGREE_V0`. Every other value is a word, not a
+`platform::PPIV_GS_2_V0`. Every other value is a word, not a
 reference.
 
 ## Versions
@@ -249,6 +254,9 @@ declaration:
       required: false
       holds: one_of
       values: [pending, by_construction, not_platform]
+    proof:
+      required: false
+      holds: text
     provenance:
       required: false
       holds: mapping
@@ -258,7 +266,7 @@ declaration:
   closed: true
   trace_fields: []
   versions:
-    new_version_when: [requirement, form, checked, refuses_when, discharge, provenance, title, gap]
+    new_version_when: [requirement, form, checked, refuses_when, discharge, provenance, title, gap, proof]
     same_version_when: [prose]
   projection: none
 ```

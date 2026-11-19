@@ -14,6 +14,7 @@ meaning that is already settled. It never adds meaning of its own.
 | **Accepted by** | The platform architect |
 | **Restates** | Projection (`4b`) |
 | **Obligations** | PJ-1 to PJ-12, every requirement of `4b` |
+| **Standard revision** | `06749db` |
 | **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
@@ -29,18 +30,15 @@ changes anything, and where the source leaves a value open, the derivation refus
 
 **The source governs.** Nobody edits a projection. A fresh derivation reproduces it exactly.
 
-## Its invariants
+## How each requirement is enforced
 
-| Invariant | Requirement | Form | Rule |
-|---|---|---|---|
-| `platform::PPIV_PROJECTION_CONTRACTED_V0` | PJ-1, PJ-3 | Refusal | Every selected projection has a contract |
-| `platform::PPIV_PROJECTION_DETERMINED_V0` | PJ-5 | Refusal | A derivation refuses where its source leaves a value open |
-| `platform::PPIV_NOTHING_OMITTED_V0` | PJ-6 | Refusal | A projection carries everything its contract lists |
-| `platform::PPIV_DERIVATION_PURE_V0` | PJ-2 | Property | A derivation reads only its source |
-| `platform::PPIV_FAITHFUL_V0` | PJ-4, PJ-9, PJ-12 | Property | A projection claims only what its source entails |
-| `platform::PPIV_SOURCE_GOVERNS_V0` | PJ-7, PJ-8 | Property | The source governs, and nobody edits a projection |
-| `platform::PPIV_PROVENANCE_CARRIED_V0` | PJ-10, PJ-11 | Property | A projection names its source and gains no authority |
-| `platform::PPIV_PROJECTION_CONTRACT_NAMED_V0` | PJ-3 | Refusal | One contract per projection, named after it |
+**The machine block's `enforcement` holds one row for each requirement of part `4b`.** A row
+names where the rule runs, and the condition the checker reports when it refuses. A row with no
+condition names its gap instead: `pending` when a later activity or slice refuses it,
+`by_construction` when construction's own code makes it hold, and `not_platform` when it binds
+the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
+requirement: the row for PJ-1 gives `platform::PPIV_PJ_1_V0`. Read each requirement
+in part `4b` of the standard, at the revision this constitution names.
 
 ## Conditions it defines
 
@@ -70,14 +68,32 @@ declaration:
   obligations: [PJ-1, PJ-2, PJ-3, PJ-4, PJ-5, PJ-6, PJ-7, PJ-8, PJ-9, PJ-10, PJ-11, PJ-12]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
-    - platform::PPIV_PROJECTION_CONTRACTED_V0
-    - platform::PPIV_PROJECTION_DETERMINED_V0
-    - platform::PPIV_NOTHING_OMITTED_V0
-    - platform::PPIV_DERIVATION_PURE_V0
-    - platform::PPIV_FAITHFUL_V0
-    - platform::PPIV_SOURCE_GOVERNS_V0
-    - platform::PPIV_PROVENANCE_CARRIED_V0
-    - platform::PPIV_PROJECTION_CONTRACT_NAMED_V0
+    - platform::PPIV_PJ_1_V0
+    - platform::PPIV_PJ_2_V0
+    - platform::PPIV_PJ_3_V0
+    - platform::PPIV_PJ_4_V0
+    - platform::PPIV_PJ_5_V0
+    - platform::PPIV_PJ_6_V0
+    - platform::PPIV_PJ_7_V0
+    - platform::PPIV_PJ_8_V0
+    - platform::PPIV_PJ_9_V0
+    - platform::PPIV_PJ_10_V0
+    - platform::PPIV_PJ_11_V0
+    - platform::PPIV_PJ_12_V0
+  standard_revision: "06749db"
+  enforcement:
+    - {requirement: PJ-1, title: "every selected projection has a contract", checked: construction.projection, refuses_when: selected_projection_has_no_contract, evidence: observational}
+    - {requirement: PJ-2, title: "a derivation reads only its source", checked: construction.projection, evidence: structural, gap: by_construction, proof: "acceptance: a projection the profile selects is gone", reason: "Sealing derives projections in code from the leaves alone"}
+    - {requirement: PJ-3, title: "every selected projection has a contract", checked: construction.composition, refuses_when: projection_contract_misnamed_or_shared, evidence: observational, reason: "chose `projection_contract_misnamed_or_shared` of `projection_contract_misnamed_or_shared`, `selected_projection_has_no_contract"}
+    - {requirement: PJ-4, title: "a projection claims only what its source entails", checked: construction.projection, evidence: derivational, gap: by_construction, proof: "none needed", reason: "Same as PJ-2"}
+    - {requirement: PJ-5, title: "a derivation refuses where its source leaves a value open", checked: construction.projection, evidence: structural, gap: by_construction, proof: "acceptance: a projection the profile selects is gone", reason: "Sealing refuses where the source leaves a gap. It claimed `source_leaves_projection_open`, which nothing evaluates"}
+    - {requirement: PJ-6, title: "a projection carries everything its contract lists", checked: construction.projection, evidence: structural, gap: by_construction, proof: "acceptance: a projection the profile selects is gone", reason: "Acceptance checks every projection the profile selects. It claimed `projection_lacks_what_its_contract_carries`, which nothing evaluates"}
+    - {requirement: PJ-7, title: "the source governs, and nobody edits a projection", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "none needed", reason: "Projections are regenerated, never compared, so the source always governs"}
+    - {requirement: PJ-8, title: "the source governs, and nobody edits a projection", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "Check: acceptance must derive each projection again and refuse one that was edited"}
+    - {requirement: PJ-9, title: "a projection claims only what its source entails", checked: construction.projection, evidence: derivational, gap: by_construction, proof: "test to write", reason: "Same as PJ-8"}
+    - {requirement: PJ-10, title: "a projection names its source and gains no authority", checked: construction.projection, evidence: structural, gap: pending, reason: "A condition is still to write. Check whether a projection's file carries its source and derivation"}
+    - {requirement: PJ-11, title: "a projection names its source and gains no authority", checked: construction.projection, evidence: structural, gap: by_construction, proof: "none needed", reason: "Construction never reads a projection as an authority"}
+    - {requirement: PJ-12, title: "a projection claims only what its source entails", checked: construction.projection, evidence: derivational, gap: by_construction, proof: "none needed", reason: "Each projection is derived from the same leaves by one rule"}
   conditions:
     - condition: selected_projection_has_no_contract
       over: closure

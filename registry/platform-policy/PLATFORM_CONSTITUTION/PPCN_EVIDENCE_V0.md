@@ -15,6 +15,7 @@ authority.
 | **Accepted by** | The platform architect |
 | **Restates** | Evidence, Attestation & Provenance (`3e`) |
 | **Obligations** | EV-1 to EV-19, every requirement of `3e` |
+| **Standard revision** | `06749db` |
 | **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
@@ -53,22 +54,15 @@ may never do the reverse.
 | `path` | Determinative | Execution only: each step, its outcome, and the continuation it chose (EV-1, EV-19) |
 | `occurred_at`, `duration`, `node`, `environment_readings`, `recorder` | Observational | When, how long, where, what the environment measured, and notes on the writing |
 
-## Its invariants
+## How each requirement is enforced
 
-| Invariant | Requirement | Form | Rule |
-|---|---|---|---|
-| `platform::PPIV_EVIDENCE_FIELDS_CLASSIFIED_V0` | EV-1, EV-5, EV-17, EV-18, EV-19, SM-8, EX-15 | Refusal | The record classification meets the evidence floor |
-| `platform::PPIV_EVIDENCE_AT_DETERMINATION_V0` | EV-2, AI-14, RT-8 | Property | Evidence is written as the decision is made |
-| `platform::PPIV_CONTENT_CLASSIFIED_V0` | EV-6, EV-7, SM-10 | Property | Only determinative content must repeat, and only it decides |
-| `platform::PPIV_ATTESTATION_IDENTIFIED_V0` | EV-8, EV-10 | Property | An attestation names who, what and which property |
-| `platform::PPIV_ATTESTATION_IS_CLAIM_V0` | EV-9 | Property | An attestation is a claim, never a proof |
-| `platform::PPIV_ELEMENT_PROVENANCE_V0` | EV-12 | Property | Every produced element names its source |
-| `platform::PPIV_RECORDS_GRANT_NO_AUTHORITY_V0` | EV-13, EV-14 | Property | Evidence, attestation and provenance grant nothing |
-| `platform::PPIV_IDENTITIES_SEPARATE_V0` | EV-15 | Property | Four identities stay apart |
-| `platform::PPIV_INDEPENDENTLY_CHECKABLE_V0` | EV-16, SM-12, AI-16 | Property | A stranger can check every record |
-| `platform::PPIV_REPLAY_READS_CAPTURED_INPUTS_V0` | EV-18 | Property | Replay reads captured inputs, never evidence |
-| `platform::PPIV_REFUSALS_EVIDENCED_V0` | EN-12, EN-13, EV-3, EV-4, AI-15 | Property | Refusals leave full evidence, and evidence decides nothing. Held by the enforcement constitution |
-| `platform::PPIV_NO_ORIGINATED_MEANING_V0` | GC-8, GC-14, MB-13, EV-11 | Property | Construction adds no meaning and no authority. Held by the construction constitution |
+**The machine block's `enforcement` holds one row for each requirement of part `3e`.** A row
+names where the rule runs, and the condition the checker reports when it refuses. A row with no
+condition names its gap instead: `pending` when a later activity or slice refuses it,
+`by_construction` when construction's own code makes it hold, and `not_platform` when it binds
+the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
+requirement: the row for EV-1 gives `platform::PPIV_EV_1_V0`. Read each requirement
+in part `3e` of the standard, at the revision this constitution names.
 
 ## Conditions it defines
 
@@ -125,16 +119,46 @@ declaration:
             environment_readings: {required: false, holds: list, of: word}
             recorder: {required: true, holds: word}
   invariants:
-    - platform::PPIV_EVIDENCE_FIELDS_CLASSIFIED_V0
-    - platform::PPIV_EVIDENCE_AT_DETERMINATION_V0
-    - platform::PPIV_CONTENT_CLASSIFIED_V0
-    - platform::PPIV_ATTESTATION_IDENTIFIED_V0
-    - platform::PPIV_ATTESTATION_IS_CLAIM_V0
-    - platform::PPIV_ELEMENT_PROVENANCE_V0
-    - platform::PPIV_RECORDS_GRANT_NO_AUTHORITY_V0
-    - platform::PPIV_IDENTITIES_SEPARATE_V0
-    - platform::PPIV_INDEPENDENTLY_CHECKABLE_V0
-    - platform::PPIV_REPLAY_READS_CAPTURED_INPUTS_V0
+    - platform::PPIV_EV_1_V0
+    - platform::PPIV_EV_2_V0
+    - platform::PPIV_EV_3_V0
+    - platform::PPIV_EV_4_V0
+    - platform::PPIV_EV_5_V0
+    - platform::PPIV_EV_6_V0
+    - platform::PPIV_EV_7_V0
+    - platform::PPIV_EV_8_V0
+    - platform::PPIV_EV_9_V0
+    - platform::PPIV_EV_10_V0
+    - platform::PPIV_EV_11_V0
+    - platform::PPIV_EV_12_V0
+    - platform::PPIV_EV_13_V0
+    - platform::PPIV_EV_14_V0
+    - platform::PPIV_EV_15_V0
+    - platform::PPIV_EV_16_V0
+    - platform::PPIV_EV_17_V0
+    - platform::PPIV_EV_18_V0
+    - platform::PPIV_EV_19_V0
+  standard_revision: "06749db"
+  enforcement:
+    - {requirement: EV-1, title: "the record classification meets the evidence floor", checked: construction.composition, refuses_when: classification_misses_the_evidence_floor, evidence: observational}
+    - {requirement: EV-2, title: "evidence is written as the decision is made", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: record checks", reason: "Construction writes the record in the same run that decides"}
+    - {requirement: EV-3, title: "refusals leave full evidence, and evidence decides nothing", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: record checks", reason: "Same as AI-14"}
+    - {requirement: EV-4, title: "refusals leave full evidence, and evidence decides nothing", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "Same as AI-15"}
+    - {requirement: EV-5, title: "the record classification meets the evidence floor", checked: construction.composition, refuses_when: classification_misses_the_evidence_floor, evidence: observational}
+    - {requirement: EV-6, title: "only determinative content must repeat, and only it decides", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: determinative field made observational", reason: "The record's time is observational. Its other fields are the same on every run"}
+    - {requirement: EV-7, title: "only determinative content must repeat, and only it decides", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "Same as EV-6, from the reading side"}
+    - {requirement: EV-8, title: "an attestation names who, what and which property", checked: acceptance, evidence: structural, gap: pending, reason: "Slice 1 has no attestation"}
+    - {requirement: EV-9, title: "an attestation is a claim, never a proof", checked: acceptance, evidence: structural, gap: pending, reason: "Slice 1 has no attestation"}
+    - {requirement: EV-10, title: "an attestation names who, what and which property", checked: acceptance, evidence: structural, gap: pending, reason: "Slice 1 has no attestation"}
+    - {requirement: EV-11, title: "construction adds no meaning and no authority", checked: construction.throughout, evidence: derivational, gap: pending, reason: "Slice 1 has no attestation"}
+    - {requirement: EV-12, title: "every produced element names its source", checked: construction.throughout, evidence: derivational, gap: pending, reason: "A condition is still to write. Refuse a generated invariant without provenance. The contract states this only in prose today"}
+    - {requirement: EV-13, title: "evidence, attestation and provenance grant nothing", checked: construction.throughout, evidence: structural, gap: pending, reason: "A condition is still to write. Same as GC-8"}
+    - {requirement: EV-14, title: "evidence, attestation and provenance grant nothing", checked: construction.throughout, evidence: structural, gap: pending, reason: "A condition is still to write. Same as GC-8"}
+    - {requirement: EV-15, title: "four identities stay apart", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "Snapshot, record and actor identities take different forms"}
+    - {requirement: EV-16, title: "a stranger can check every record", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: record checks", reason: "Same as AI-16"}
+    - {requirement: EV-17, title: "the record classification meets the evidence floor", checked: construction.composition, refuses_when: classification_misses_the_evidence_floor, evidence: observational}
+    - {requirement: EV-18, title: "the record classification meets the evidence floor", checked: construction.composition, refuses_when: classification_misses_the_evidence_floor, evidence: observational}
+    - {requirement: EV-19, title: "the record classification meets the evidence floor", checked: construction.composition, refuses_when: classification_misses_the_evidence_floor, evidence: observational}
   conditions:
     - condition: classification_misses_the_evidence_floor
       over: closure

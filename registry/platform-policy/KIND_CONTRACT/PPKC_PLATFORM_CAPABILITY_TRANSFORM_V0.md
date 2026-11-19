@@ -45,7 +45,7 @@ that answers a field, where one does, is in brackets.
 
 **A transform calls only transforms.** The field definition of `calls` points only at
 `platform_capability_transform`, so no chain of calls can reach a side effect. The invariant
-`platform::PPIV_NON_EFFECTING_STAYS_PURE_V0` refuses a transform that calls anything else.
+`platform::PPIV_CP_7_V0` refuses a transform that calls anything else.
 
 **Each outcome appears once**, because `outcomes` is `unique` by outcome.
 

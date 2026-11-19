@@ -14,6 +14,7 @@ runs, and execution uses nothing else.
 | **Accepted by** | The platform architect |
 | **Restates** | Snapshot (`3b`) |
 | **Obligations** | SN-1 to SN-14, every requirement of `3b` |
+| **Standard revision** | `06749db` |
 | **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
@@ -35,18 +36,15 @@ fails.
 
 **The first snapshot meets every one of these rules.**
 
-## Its invariants
+## How each requirement is enforced
 
-| Invariant | Requirement | Form | Rule |
-|---|---|---|---|
-| `platform::PPIV_PROFILE_EXTERNAL_V0` | SN-7, NP-7, TR-15a | Refusal | A proposal never carries the policy that judges it |
-| `platform::PPIV_ACCEPTANCE_VERIFIES_V0` | SN-8, SN-9, AI-10, RT-3 | Refusal | Acceptance checks the whole snapshot before anything runs |
-| `platform::PPIV_IMMUTABLE_V0` | SN-1, SN-12, RT-4 | Property | A sealed snapshot never changes |
-| `platform::PPIV_IDENTITY_DERIVED_V0` | SN-2, SN-3, ID-15, AI-9 | Property | A snapshot's identity comes from its content |
-| `platform::PPIV_SELF_DESCRIBED_V0` | SN-5, SN-6, SN-14 | Property | A snapshot says what it holds and what it claims |
-| `platform::PPIV_EXECUTION_CLOSURE_V0` | SN-4, SN-10, AI-1, AI-11, EX-1, EX-7, RT-2, CP-5 | Property | Execution uses only what the snapshot holds |
-| `platform::PPIV_PORTABLE_V0` | SN-11, RT-5, RT-12, EE-1, EE-6 | Property | A snapshot means the same on every agent |
-| `platform::PPIV_NO_GENESIS_EXEMPTION_V0` | SN-13 | Property | The first snapshot meets every snapshot rule |
+**The machine block's `enforcement` holds one row for each requirement of part `3b`.** A row
+names where the rule runs, and the condition the checker reports when it refuses. A row with no
+condition names its gap instead: `pending` when a later activity or slice refuses it,
+`by_construction` when construction's own code makes it hold, and `not_platform` when it binds
+the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
+requirement: the row for SN-1 gives `platform::PPIV_SN_1_V0`. Read each requirement
+in part `3b` of the standard, at the revision this constitution names.
 
 ## Machine block
 
@@ -65,12 +63,34 @@ declaration:
   obligations: [SN-1, SN-2, SN-3, SN-4, SN-5, SN-6, SN-7, SN-8, SN-9, SN-10, SN-11, SN-12, SN-13, SN-14]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   invariants:
-    - platform::PPIV_PROFILE_EXTERNAL_V0
-    - platform::PPIV_ACCEPTANCE_VERIFIES_V0
-    - platform::PPIV_IMMUTABLE_V0
-    - platform::PPIV_IDENTITY_DERIVED_V0
-    - platform::PPIV_SELF_DESCRIBED_V0
-    - platform::PPIV_EXECUTION_CLOSURE_V0
-    - platform::PPIV_PORTABLE_V0
-    - platform::PPIV_NO_GENESIS_EXEMPTION_V0
+    - platform::PPIV_SN_1_V0
+    - platform::PPIV_SN_2_V0
+    - platform::PPIV_SN_3_V0
+    - platform::PPIV_SN_4_V0
+    - platform::PPIV_SN_5_V0
+    - platform::PPIV_SN_6_V0
+    - platform::PPIV_SN_7_V0
+    - platform::PPIV_SN_8_V0
+    - platform::PPIV_SN_9_V0
+    - platform::PPIV_SN_10_V0
+    - platform::PPIV_SN_11_V0
+    - platform::PPIV_SN_12_V0
+    - platform::PPIV_SN_13_V0
+    - platform::PPIV_SN_14_V0
+  standard_revision: "06749db"
+  enforcement:
+    - {requirement: SN-1, title: "a sealed snapshot never changes", checked: sealing, evidence: structural, gap: by_construction, proof: "baseline: a tampered baseline", reason: "Snapshots are named by their digest, so any change gives a different one"}
+    - {requirement: SN-2, title: "a snapshot's identity comes from its content", checked: sealing, evidence: structural, gap: by_construction, proof: "acceptance: the sealed genesis", reason: "Acceptance computes the identity from every leaf"}
+    - {requirement: SN-3, title: "a snapshot's identity comes from its content", checked: sealing, evidence: structural, gap: by_construction, proof: "format tests", reason: "Same as SN-2"}
+    - {requirement: SN-4, title: "execution uses only what the snapshot holds", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: SN-5, title: "a snapshot says what it holds and what it claims", checked: sealing, evidence: derivational, gap: by_construction, proof: "acceptance: the profile names a discharge acceptance cannot perform", reason: "The self-description lists leaves, integrity, provenance and profile"}
+    - {requirement: SN-6, title: "a snapshot says what it holds and what it claims", checked: sealing, evidence: derivational, gap: by_construction, proof: "acceptance: the sealed genesis", reason: "Check: the identity covers the self-description"}
+    - {requirement: SN-7, title: "a proposal never carries the policy that judges it", checked: construction.admission, refuses_when: proposal_carries_policy_artifact, evidence: observational}
+    - {requirement: SN-8, title: "acceptance checks the whole snapshot before anything runs", checked: acceptance, evidence: structural, gap: by_construction, proof: "acceptance: every case", reason: "Acceptance checks integrity, identity, totality and profile. It claimed `snapshot_fails_an_acceptance_check`, which nothing evaluates"}
+    - {requirement: SN-9, title: "acceptance checks the whole snapshot before anything runs", checked: acceptance, evidence: structural, gap: by_construction, proof: "acceptance: every case", reason: "Same as RT-3. It claimed `snapshot_fails_an_acceptance_check`, which nothing evaluates"}
+    - {requirement: SN-10, title: "execution uses only what the snapshot holds", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}
+    - {requirement: SN-11, title: "a snapshot means the same on every agent", checked: execution, evidence: comparative, gap: pending, reason: "waits for execution"}
+    - {requirement: SN-12, title: "a sealed snapshot never changes", checked: sealing, evidence: structural, gap: by_construction, proof: "baseline: a baseline artifact changed in place", reason: "Change goes through a successor snapshot"}
+    - {requirement: SN-13, title: "the first snapshot meets every snapshot rule", checked: acceptance, evidence: structural, gap: by_construction, proof: "acceptance: the sealed genesis", reason: "Genesis passes the same acceptance as any snapshot"}
+    - {requirement: SN-14, title: "a snapshot says what it holds and what it claims", checked: sealing, evidence: derivational, gap: by_construction, proof: "format tests", reason: "Check: the specification states what the whole digest covers"}
 ```

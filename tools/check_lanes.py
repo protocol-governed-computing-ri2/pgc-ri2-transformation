@@ -62,12 +62,24 @@ def _load_language():
 
 LANGUAGE = _load_language()
 
+# The conditions this checker's own code reports: the field language's, and those of construction's
+# own steps. Every other condition is data in a constitution. Conditions read the list as `built_in`.
+BUILT_IN = sorted([
+    "reference_has_no_exact_match_in_index", "candidate_declares_no_identity", "kind_absent_or_unregistered",
+    "envelope_field_missing_or_unlisted", "envelope_value_misfits_definition", "declaration_field_not_defined_by_kind",
+    "declaration_value_misfits_contract", "block_part_missing_or_unlisted", "transform_reaches_an_effecting_capability",
+    "proposal_carries_policy_artifact", "candidate_differs_from_proposal", "candidate_has_no_block_or_more_than_one",
+    "two_candidates_declare_one_identity", "reference_to_superseded_identity", "vocabulary_not_named_by_profile",
+    "version_raised_without_semantic_change", "identity_kept_while_canonical_form_changed",
+])
+
 
 def rule_env(admitted: dict) -> dict:
     """What a condition can read: the admitted set, the vocabulary, the claimed profile's identity,
-    and every candidate block the proposal lists."""
+    every candidate block the proposal lists, and the conditions this checker reports itself."""
     return {"admitted": admitted, "vocab": admitted[VOCABULARY]["declaration"] if VOCABULARY in admitted else None,
-            "vocabulary_id": VOCABULARY, "profile_id": PROFILE, "proposed": PROPOSED}
+            "vocabulary_id": VOCABULARY, "profile_id": PROFILE, "proposed": PROPOSED,
+            "built_in": BUILT_IN}
 
 
 def apply_conditions(over: str, admitted: dict, subjects: list, files: list, blocks: dict, result: dict) -> None:

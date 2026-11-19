@@ -35,23 +35,13 @@ standard requires no particular kind. The profile chooses them.
 
 ## How each requirement is enforced
 
-**Construction refuses a violation of nine of the ten requirements.** Each row names where the
-rule runs and the condition the checker reports. `tools/derive_assertions.py` turns each row into
-one invariant, named after its requirement: the row for KV-8 gives `platform::PPIV_KV_8_V0`. Read
-each requirement in part `2d` of the standard, at the revision this constitution names.
-
-| Requirement | Title | Checked | Refused when | Evidence |
-|---|---|---|---|---|
-| KV-1 | The profile names the vocabulary | `construction.composition` | `vocabulary_not_named_by_profile` | observational |
-| KV-2 | The vocabulary is closed | `construction.classification` | `kind_absent_or_unregistered` | observational |
-| KV-3 | Only the vocabulary admits a kind | `construction.composition` | `vocabulary_and_registry_disagree` | observational |
-| KV-4 | One kind name per machine block | `construction.classification` | `kind_absent_or_unregistered` | observational |
-| KV-5 | No kind read from a name or place | `construction.classification` | `kind_absent_or_unregistered` | observational |
-| KV-6 | Vocabulary revisions are governed | `construction.admission` | `proposal_carries_policy_artifact` | observational |
-| KV-7 | Aliases never classify | `construction.classification` | `kind_absent_or_unregistered` | observational |
-| KV-8 | A new version needs a new meaning | `construction.admission` | `version_raised_without_semantic_change` | observational |
-| KV-9 | No kind is required | `construction.throughout` | Nothing. It binds the standard | structural |
-| KV-10 | The vocabulary says which kinds need governance | `construction.classification` | `governance_assertion_missing_where_kind_requires` | observational |
+**The machine block's `enforcement` holds one row for each requirement of part `2d`.** A row
+names where the rule runs, and the condition the checker reports when it refuses. A row with no
+condition names its gap instead: `pending` when a later activity or slice refuses it,
+`by_construction` when construction's own code makes it hold, and `not_platform` when it binds
+the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
+requirement: the row for KV-1 gives `platform::PPIV_KV_1_V0`. Read each requirement
+in part `2d` of the standard, at the revision this constitution names.
 
 Four rows share the unknown-kind condition. An alias, a kind read from a prefix and a missing
 discriminator all leave the envelope without a registered kind. KV-6 shares the condition that

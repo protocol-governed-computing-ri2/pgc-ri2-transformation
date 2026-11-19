@@ -48,11 +48,11 @@ Four invariants of `platform::PPCN_CLOSURE_AUTHORITY_V0` check what the field de
 cannot show:
 
 1. **Exactly one authority is constituted at genesis, and no authority constitutes itself**
-   (`platform::PPIV_AUTHORITY_CONSTITUTED_V0`).
-2. **No two authorities claim the same decision** (`platform::PPIV_JURISDICTION_EXCLUSIVE_V0`).
-3. **An artifact's authority governs its kind** (`platform::PPIV_AUTHORITY_HAS_JURISDICTION_V0`).
+   (`platform::PPIV_CA_2_V0`).
+2. **No two authorities claim the same decision** (`platform::PPIV_CA_3_V0`).
+3. **An artifact's authority governs its kind** (`platform::PPIV_CA_11_V0`).
 4. **The profile's authority governs none of the candidates the profile judges**
-   (`platform::PPIV_PROFILE_AUTHORITY_DISTINCT_V0`).
+   (`platform::PPIV_CA_4_V0`).
 
 ## References
 

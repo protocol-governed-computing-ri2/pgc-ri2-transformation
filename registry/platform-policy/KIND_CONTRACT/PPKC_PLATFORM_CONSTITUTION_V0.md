@@ -65,6 +65,8 @@ one invariant for each row, named after its requirement: the row for `KV-8` give
 | `evidence` | Yes | The evidence class: `observational` for a refusal, otherwise `structural`, `comparative` or `derivational` |
 | `gap` | For a property | Why no condition refuses it: `pending`, when a later activity or a later slice will refuse it; `by_construction`, when construction's own code makes it hold and a test of construction proves it; or `not_platform`, when the requirement binds the standard rather than a platform |
 | `title` | No | A few words that say what the requirement asks, shown beside the invariant's identity in reports |
+| `proof` | For `by_construction` | What proves the row: the test of construction that would fail if the requirement broke, or `test to write` while none exists |
+| `reason` | No | Why the row is decided this way, in one or two sentences |
 
 ## Conditions
 
@@ -87,7 +89,7 @@ invariant in `invariants`, and the tool refuses a list that disagrees with the r
 **`invariants` is the declaration's only reference field.** Each entry must resolve exactly, to an
 admitted `platform_invariant`, and that invariant must name this constitution. Construction refuses
 the pair if either side is missing (GS-2). The invariant
-`platform::PPIV_BOTH_ENDS_AGREE_V0` does the refusing.
+`platform::PPIV_GS_2_V0` does the refusing.
 
 ## Versions
 
@@ -159,6 +161,8 @@ declaration:
         evidence: {required: true, holds: one_of, values: [observational, structural, comparative, derivational]}
         gap: {required: false, holds: one_of, values: [pending, by_construction, not_platform]}
         title: {required: false, holds: text}
+        proof: {required: false, holds: text}
+        reason: {required: false, holds: text}
     conditions:
       required: false
       holds: list

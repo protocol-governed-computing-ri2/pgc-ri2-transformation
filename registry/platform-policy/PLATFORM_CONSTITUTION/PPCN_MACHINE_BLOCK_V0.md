@@ -14,6 +14,7 @@ block, so the block must be complete, clear and closed.
 | **Accepted by** | The platform architect |
 | **Restates** | Machine Block (`2c`) |
 | **Obligations** | MB-1 to MB-15, every requirement of `2c` |
+| **Standard revision** | `06749db` |
 | **Applies to** | Artifacts in all four lanes |
 
 ## What it holds
@@ -75,19 +76,15 @@ to a field someone accepted.
 The identity constitution, `platform::PPCN_IDENTITY_V0`, holds the identity rules. This constitution
 only places identity in the envelope.
 
-## Its invariants
+## How each requirement is enforced
 
-| Invariant | Requirement | Rule |
-|---|---|---|
-| `platform::PPIV_SINGLE_BLOCK_V0` | MB-1, MB-2 | Each artifact has one machine block, and only the block counts |
-| `platform::PPIV_ENVELOPE_CLOSED_V0` | MB-5, MB-11 | The envelope holds exactly its listed fields |
-| `platform::PPIV_KIND_DECLARED_V0` | MB-8, MB-9, KV-2, KV-4, KV-5 | The envelope names one listed kind |
-| `platform::PPIV_ELEMENT_OWNED_V0` | MB-4, MB-11 | The kind defines every declaration field |
-| `platform::PPIV_DECLARATION_FITS_V0` | MB-11, AI-5 | Every declaration value fits its kind contract |
-| `platform::PPIV_GOVERNANCE_ASSERTION_KEPT_V0` | MB-10, KV-10 | A kind that must name its governance always does |
-| `platform::PPIV_ELEMENT_DISPOSED_V0` | MB-12 | Every declaration field has a role and a disposition |
-| `platform::PPIV_KIND_WITHOUT_AMENDMENT_V0` | MB-14, GO-12 | Adding a kind leaves the machine block alone |
-| `platform::PPIV_NESTED_ELEMENTS_UNKINDED_V0` | MB-15 | Only artifacts carry a kind |
+**The machine block's `enforcement` holds one row for each requirement of part `2c`.** A row
+names where the rule runs, and the condition the checker reports when it refuses. A row with no
+condition names its gap instead: `pending` when a later activity or slice refuses it,
+`by_construction` when construction's own code makes it hold, and `not_platform` when it binds
+the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
+requirement: the row for MB-1 gives `platform::PPIV_MB_1_V0`. Read each requirement
+in part `2c` of the standard, at the revision this constitution names.
 
 ## Conditions it defines
 
@@ -145,15 +142,38 @@ declaration:
           required: true
           holds: kind_declaration
   invariants:
-    - platform::PPIV_SINGLE_BLOCK_V0
-    - platform::PPIV_ENVELOPE_CLOSED_V0
-    - platform::PPIV_KIND_DECLARED_V0
-    - platform::PPIV_ELEMENT_OWNED_V0
-    - platform::PPIV_DECLARATION_FITS_V0
-    - platform::PPIV_GOVERNANCE_ASSERTION_KEPT_V0
-    - platform::PPIV_ELEMENT_DISPOSED_V0
-    - platform::PPIV_KIND_WITHOUT_AMENDMENT_V0
-    - platform::PPIV_NESTED_ELEMENTS_UNKINDED_V0
+    - platform::PPIV_MB_1_V0
+    - platform::PPIV_MB_2_V0
+    - platform::PPIV_MB_3_V0
+    - platform::PPIV_MB_4_V0
+    - platform::PPIV_MB_5_V0
+    - platform::PPIV_MB_6_V0
+    - platform::PPIV_MB_7_V0
+    - platform::PPIV_MB_8_V0
+    - platform::PPIV_MB_9_V0
+    - platform::PPIV_MB_10_V0
+    - platform::PPIV_MB_11_V0
+    - platform::PPIV_MB_12_V0
+    - platform::PPIV_MB_13_V0
+    - platform::PPIV_MB_14_V0
+    - platform::PPIV_MB_15_V0
+  standard_revision: "06749db"
+  enforcement:
+    - {requirement: MB-1, title: "each artifact has one machine block, and only the block counts", checked: construction.reading, refuses_when: candidate_has_no_block_or_more_than_one, evidence: observational}
+    - {requirement: MB-2, title: "each artifact has one machine block, and only the block counts", checked: construction.reading, refuses_when: candidate_has_no_block_or_more_than_one, evidence: observational}
+    - {requirement: MB-3, title: "identity and digests follow meaning, not form", checked: construction.normalization, evidence: structural, gap: by_construction, proof: "format tests", reason: "Same as ID-3"}
+    - {requirement: MB-4, title: "the kind defines every declaration field", checked: construction.declaration, refuses_when: declaration_field_not_defined_by_kind, evidence: observational}
+    - {requirement: MB-5, title: "the envelope holds exactly its listed fields", checked: construction.reading, refuses_when: envelope_field_missing_or_unlisted, evidence: observational}
+    - {requirement: MB-6, title: "moving an artifact changes nothing about it", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "Same as ID-7"}
+    - {requirement: MB-7, title: "a namespace names, and grants nothing", checked: construction.throughout, refuses_when: envelope_field_missing_or_unlisted, evidence: observational, reason: "The envelope requires each one in its own field"}
+    - {requirement: MB-8, title: "the envelope names one listed kind", checked: construction.classification, refuses_when: kind_absent_or_unregistered, evidence: observational}
+    - {requirement: MB-9, title: "the envelope names one listed kind", checked: construction.classification, refuses_when: kind_absent_or_unregistered, evidence: observational}
+    - {requirement: MB-10, title: "a kind that must name its governance always does", checked: construction.classification, refuses_when: governance_assertion_missing_where_kind_requires, evidence: observational}
+    - {requirement: MB-11, title: "the declaration fits its kind contract", checked: construction.declaration, refuses_when: declaration_field_not_defined_by_kind, evidence: observational, reason: "chose `declaration_field_not_defined_by_kind` of `declaration_field_not_defined_by_kind`, `declaration_value_misfits_contract`, `envelope_field_missing_or_unlisted"}
+    - {requirement: MB-12, title: "every declaration field has a role and a disposition", checked: construction.declaration, evidence: structural, gap: pending, reason: "A condition is still to write. Check whether the kind contracts give each declaration field a role and a disposition"}
+    - {requirement: MB-13, title: "construction adds no meaning and no authority", checked: construction.throughout, evidence: derivational, gap: by_construction, proof: "acceptance: the sealed genesis", reason: "Sealing writes only leaves that come from admitted machine blocks"}
+    - {requirement: MB-14, title: "adding a kind leaves the machine block alone", checked: construction.throughout, evidence: structural, gap: not_platform, reason: "the text binds the standard"}
+    - {requirement: MB-15, title: "only artifacts carry a kind", checked: construction.declaration, refuses_when: declaration_field_not_defined_by_kind, evidence: observational, reason: "A kind field inside a declaration is refused unless its contract defines it"}
   conditions:
     - condition: governance_assertion_missing_where_kind_requires
       over: block
