@@ -12,6 +12,11 @@ it, or the profile's `standard_coverage.not_restated` names it with a reason. Ea
 obligations must equal its document's requirements. So no two constitutions overlap, and every
 requirement is accounted for exactly once.
 
+Last, it checks that every condition has a home. Each admitted invariant's `refuses_when` must name
+a condition construction reports itself (BUILT_IN), or one exactly one constitution defines in its
+`conditions`. A built-in condition must not be defined again. An invariant whose condition nothing
+evaluates can never refuse, and the standard calls such an assertion vacuous (EN-5).
+
 The tool prints the count for each place, and exits 1 on any disagreement. It uses only the Python
 standard library.
 """
@@ -25,6 +30,17 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROW = re.compile(r"^\| `(\w+)` \| [^|]+ \| ([^|]+) \| ([^|]+) \|$", re.M)
 RANGE = re.compile(r"^([A-Z]{2,3})-1 … \1-(\d+)$")
+
+# The conditions construction reports itself: the field language's, and those of construction's own
+# steps. Every other condition must be defined by exactly one constitution.
+BUILT_IN = {
+    "reference_has_no_exact_match_in_index", "candidate_declares_no_identity", "kind_absent_or_unregistered",
+    "envelope_field_missing_or_unlisted", "envelope_value_misfits_definition", "declaration_field_not_defined_by_kind",
+    "declaration_value_misfits_contract", "block_part_missing_or_unlisted", "transform_reaches_an_effecting_capability",
+    "proposal_carries_policy_artifact", "candidate_differs_from_proposal", "candidate_has_no_block_or_more_than_one",
+    "two_candidates_declare_one_identity", "reference_to_superseded_identity", "vocabulary_not_named_by_profile",
+    "version_raised_without_semantic_change", "identity_kept_while_canonical_form_changed",
+}
 
 
 def load(name: str):
@@ -103,10 +119,31 @@ def main(spec_dir: Path, proposal: Path) -> int:
     for place, n in sorted(tally.items()):
         print(f"  {n:4} {place}")
     print(f"  {len(restated)} constitutions, {len(left_out)} documents left out")
+    homes: dict[str, list[str]] = {}
+    for ident, b in blocks.items():
+        if b["envelope"]["kind"] == "platform_constitution":
+            for c in dict.fromkeys(e["condition"] for e in b["declaration"].get("conditions", [])):
+                homes.setdefault(c, []).append(ident)
+    unevaluated = []
+    for c, idents in sorted(homes.items()):
+        if c in BUILT_IN:
+            wrong.append(f"{c}: construction reports it itself, and {', '.join(idents)} defines it again")
+        elif len(idents) > 1:
+            wrong.append(f"{c}: defined by {len(idents)} constitutions, {', '.join(idents)}")
+    named = 0
+    for ident, b in blocks.items():
+        d = b["declaration"]
+        if b["envelope"]["kind"] == "platform_invariant" and "refuses_when" in d:
+            named += 1
+            c = d["refuses_when"]
+            if c not in BUILT_IN and c not in homes:
+                unevaluated.append(f"{ident} ({d['checked']}): nothing evaluates {c}")
+    print(f"  {named} refusal invariants: {len(homes)} conditions defined by constitutions, {len(BUILT_IN)} built in")
+    wrong += sorted(unevaluated)
     if wrong:
         print("refused:\n  " + "\n  ".join(wrong))
         return 1
-    print("every requirement belongs to exactly one place")
+    print("every requirement belongs to exactly one place, and every condition has a home")
     return 0
 
 
