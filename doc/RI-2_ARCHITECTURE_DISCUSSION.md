@@ -158,7 +158,7 @@ Every node in the tree carries two things:
 
 Construction refuses two parts with one name (ID-4). Acceptance recomputes every digest from the
 bytes and trusts no recorded value. People inspect the tree by name, and a checker verifies it by
-digest. `pgc-ri2-snapshot-format/SPECIFICATION.md` fixes the bytes: canonical JSON (RFC 8785) for
+digest. `pgc-ri2-snapshot/SPECIFICATION.md` fixes the bytes: canonical JSON (RFC 8785) for
 every leaf and the root, SHA-256 for every digest, and a folder named by the snapshot's identity.
 
 **The produced set lives outside every repository.** Construction writes each snapshot to
@@ -382,7 +382,7 @@ the choice.
 
 ### 13. The domain family
 
-The **domain family** is the nine kinds the domain behavior lane writes. People read and review
+The **domain family** is the ten kinds the domain behavior lane writes. People read and review
 them, and construction compiles them. Each kind is the authoritative statement of one part of a
 domain's behavior.
 
@@ -393,6 +393,7 @@ domain's behavior.
 | `DBWF` | Workflow | The order of capability contracts, and where each outcome goes |
 | `DBCC` | Capability contract | One capability's inputs, steps and declared outcomes |
 | `DBCT` | Capability transform | A deterministic computation a contract calls |
+| `DBCS` | Capability side effect | A change to something outside the computation, such as a store, that a contract calls. Each domain owns its own (§15) |
 | `DBEV` | Event | A governed fact a workflow announces |
 | `DBRB` | Runtime binding | How a workflow connects to storage and runtime resources |
 | `DBTI` | Transport ingress | How a request comes in through the interaction boundary |
@@ -432,7 +433,7 @@ artifact's name, as in `blockchain::DBWF_CREATE_WALLET_V1`.
 | Platform policy | `PP` | `PPNP` platform profile, including its trust root and read policy · `PPEP` environment profile · `PPKV` kind vocabulary · `PPKC` kind contract · `PPEC` record field classification · `PPAD` admissibility table · `PPPJ` projection contract · `PPAU` authority · `PPCN` constitution · `PPIV` invariant |
 | Platform behavior | `PB` | `PBPL` placement · `PBSC` scheduling · `PBST` state and storage · `PBRC` recovery · `PBCT` platform capability transform · `PBCS` platform capability side effect · `PBEF` external effects · `PBBD` interaction binding · `PBRO` read operation · `PBEV` evidence · `PBBG` budget · `PBUP` change and versioning |
 | Domain policy | `DP` | Not fixed yet |
-| Domain behavior | `DB` | The nine of §13 |
+| Domain behavior | `DB` | The ten of §13 |
 
 The platform codes are closed. **A concept earns its own kind only through a separate owner, a
 separate rhythm of change, or reuse across artifacts.** The trust root and the read policy pass none
@@ -536,7 +537,7 @@ Every name starts with `pgc-ri2-`.
 | `pgc-ri2-transformation` | Human side and development documents | This architecture and the session handoff (`doc/`), the dossiers (`dossiers/`), the authored set until the lane repositories exist (`registry/`), the seed tool, and the transformation engine |
 | `pgc-ri2-platform-policy` | Behavior, platform policy lane | Profiles, constitutions, invariants, the kind vocabulary and contracts, the record field classification and the admissibility table |
 | `pgc-ri2-platform-behavior` | Behavior, platform behavior lane | Structures, schemas, surface contracts, reserved vocabulary, `PBCT` and `PBCS` declarations |
-| `pgc-ri2-snapshot-format` | Implementation, shared | How artifacts become a snapshot and how anyone checks one: the canonical form, the digest, the layout and acceptance, with `SPECIFICATION.md` fixing each byte for byte. It holds no snapshot. The determination record's format arrives with execution, in the repository that writes evidence |
+| `pgc-ri2-snapshot` | Implementation, shared | How artifacts become a snapshot and how anyone reads one, in two crates. The format crate holds the canonical form, the digest, the layout and acceptance checks 1 to 5, with `SPECIFICATION.md` fixing each byte for byte. The inspector answers the snapshot's declared reads on the command line and in a local web page. It holds no snapshot. The determination record's format arrives with execution, in the repository that writes evidence |
 | `pgc-ri2-construction` | Implementation, machine side | Admission, resolution, rule checking, sealing and acceptance |
 | `pgc-ri2-platform-capabilities` | Implementation | The source of the WebAssembly components behind `PBCT` and `PBCS` |
 | `pgc-ri2-conformance` | Conformance | The planted bad content and the acceptance checks |

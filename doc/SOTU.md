@@ -2,6 +2,36 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-19 · the snapshot inspector
+
+### Decisions
+- Domain design reads the baseline it changes: the closed loop. The inspector reads the sealed
+  snapshot and the evidence folder directly, and never asks a running platform. Construction and
+  execution stay apart, and the runtime stays thin.
+- `pgc-ri2-snapshot-format` becomes `pgc-ri2-snapshot`, a Cargo workspace of two crates. The format
+  crate keeps its name and holds the canonical form, the digest, the layout and acceptance checks
+  1 to 5. The inspector crate depends on it, never the reverse, so a split moves one folder.
+- Acceptance check 6, the composition rules, stays in construction with the rule evaluator.
+  `construct --show` moved to the inspector as `inspect --show`.
+- The inspector answers only the reads the snapshot declares (`PBRO_*`), using only the
+  projections each read declares. Rust, with no new dependency. The web page listens on 127.0.0.1
+  and answers GET only, as the profile's read surface requires.
+- The pages show declarations only, because the snapshot holds no prose.
+
+### State
+- `inspect` answers all five declared reads on the genesis `5baa320e…`, and refuses an undeclared
+  read, a missing or undeclared input, an unknown kind or identity, a records read without the
+  evidence folder, and a forged snapshot.
+- The web page serves the snapshot, the kinds map, each kind, each artifact, each constitution's
+  rows linked to their invariants, and the records about an identity. `?json` on a page shows the
+  answers it used.
+- Construction, parity, baseline and acceptance pass against the moved format crate.
+
+### Next
+1. The closed loop's step 5: transformation records each question it asks, by snapshot, read,
+   inputs and answer digest.
+2. Then the slice 2 backlog, starting with the domain lanes.
+
 ## SOTU Handoff — 2026-11-18 · slice 1 closes
 
 ### Decisions

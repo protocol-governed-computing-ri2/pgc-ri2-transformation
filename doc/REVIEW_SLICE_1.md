@@ -104,7 +104,7 @@ may govern.
 ## 8. What construction produces
 
 - [ ] The genesis snapshot: read a few leaves with
-  `construct --show ../snapshots/5baa320e872a8637aeaa7bdc44bf3294f299fef9387710b640e15705f11aaa2e <identity>`.
+  `../pgc-ri2-snapshot/target/release/inspect ../snapshots/5baa320e872a8637aeaa7bdc44bf3294f299fef9387710b640e15705f11aaa2e --evidence ../evidence --serve`, or one leaf with `--show <identity>`.
   Can you find each artifact by its name, and read it?
 - [ ] The construction records in `../evidence/`: does each record say what construction decided,
   under which closure, and why?
