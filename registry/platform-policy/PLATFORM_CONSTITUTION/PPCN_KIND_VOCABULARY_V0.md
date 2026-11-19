@@ -77,19 +77,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 2d
-  obligations: [KV-1, KV-2, KV-3, KV-4, KV-5, KV-6, KV-7, KV-8, KV-9, KV-10]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_KV_1_V0
-    - platform::PPIV_KV_2_V0
-    - platform::PPIV_KV_3_V0
-    - platform::PPIV_KV_4_V0
-    - platform::PPIV_KV_5_V0
-    - platform::PPIV_KV_6_V0
-    - platform::PPIV_KV_7_V0
-    - platform::PPIV_KV_8_V0
-    - platform::PPIV_KV_9_V0
-    - platform::PPIV_KV_10_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: KV-1, title: "the profile names the vocabulary", checked: construction.composition, refuses_when: vocabulary_not_named_by_profile, evidence: observational}

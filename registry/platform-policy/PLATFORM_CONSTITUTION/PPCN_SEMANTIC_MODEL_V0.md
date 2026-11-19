@@ -61,24 +61,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 1b
-  obligations: [SM-1, SM-2, SM-3, SM-4, SM-5, SM-5a, SM-6, SM-7, SM-7a, SM-7b, SM-8, SM-9, SM-10, SM-11, SM-12]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_SM_1_V0
-    - platform::PPIV_SM_2_V0
-    - platform::PPIV_SM_3_V0
-    - platform::PPIV_SM_4_V0
-    - platform::PPIV_SM_5_V0
-    - platform::PPIV_SM_5A_V0
-    - platform::PPIV_SM_6_V0
-    - platform::PPIV_SM_7_V0
-    - platform::PPIV_SM_7A_V0
-    - platform::PPIV_SM_7B_V0
-    - platform::PPIV_SM_8_V0
-    - platform::PPIV_SM_9_V0
-    - platform::PPIV_SM_10_V0
-    - platform::PPIV_SM_11_V0
-    - platform::PPIV_SM_12_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: SM-1, title: "every change is a governed transition", checked: construction.throughout, refuses_when: proposal_carries_policy_artifact, evidence: observational, reason: "Same as GS-7"}

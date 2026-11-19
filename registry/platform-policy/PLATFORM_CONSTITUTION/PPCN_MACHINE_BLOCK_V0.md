@@ -109,7 +109,6 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 2c
-  obligations: [MB-1, MB-2, MB-3, MB-4, MB-5, MB-6, MB-7, MB-8, MB-9, MB-10, MB-11, MB-12, MB-13, MB-14, MB-15]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   defines:
     machine_block:
@@ -141,22 +140,6 @@ declaration:
         declaration:
           required: true
           holds: kind_declaration
-  invariants:
-    - platform::PPIV_MB_1_V0
-    - platform::PPIV_MB_2_V0
-    - platform::PPIV_MB_3_V0
-    - platform::PPIV_MB_4_V0
-    - platform::PPIV_MB_5_V0
-    - platform::PPIV_MB_6_V0
-    - platform::PPIV_MB_7_V0
-    - platform::PPIV_MB_8_V0
-    - platform::PPIV_MB_9_V0
-    - platform::PPIV_MB_10_V0
-    - platform::PPIV_MB_11_V0
-    - platform::PPIV_MB_12_V0
-    - platform::PPIV_MB_13_V0
-    - platform::PPIV_MB_14_V0
-    - platform::PPIV_MB_15_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: MB-1, title: "each artifact has one machine block, and only the block counts", checked: construction.reading, refuses_when: candidate_has_no_block_or_more_than_one, evidence: observational}

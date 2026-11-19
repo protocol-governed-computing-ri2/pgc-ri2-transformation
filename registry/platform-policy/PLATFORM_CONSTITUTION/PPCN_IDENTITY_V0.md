@@ -58,24 +58,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 4c
-  obligations: [ID-1, ID-2, ID-3, ID-4, ID-5, ID-6, ID-7, ID-8, ID-9, ID-10, ID-11, ID-12, ID-13, ID-14, ID-15]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_ID_1_V0
-    - platform::PPIV_ID_2_V0
-    - platform::PPIV_ID_3_V0
-    - platform::PPIV_ID_4_V0
-    - platform::PPIV_ID_5_V0
-    - platform::PPIV_ID_6_V0
-    - platform::PPIV_ID_7_V0
-    - platform::PPIV_ID_8_V0
-    - platform::PPIV_ID_9_V0
-    - platform::PPIV_ID_10_V0
-    - platform::PPIV_ID_11_V0
-    - platform::PPIV_ID_12_V0
-    - platform::PPIV_ID_13_V0
-    - platform::PPIV_ID_14_V0
-    - platform::PPIV_ID_15_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: ID-1, title: "each artifact declares its own identity", checked: construction.admission, refuses_when: candidate_declares_no_identity, evidence: observational}

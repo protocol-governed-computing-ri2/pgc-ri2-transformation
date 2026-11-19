@@ -65,21 +65,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 4b
-  obligations: [PJ-1, PJ-2, PJ-3, PJ-4, PJ-5, PJ-6, PJ-7, PJ-8, PJ-9, PJ-10, PJ-11, PJ-12]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_PJ_1_V0
-    - platform::PPIV_PJ_2_V0
-    - platform::PPIV_PJ_3_V0
-    - platform::PPIV_PJ_4_V0
-    - platform::PPIV_PJ_5_V0
-    - platform::PPIV_PJ_6_V0
-    - platform::PPIV_PJ_7_V0
-    - platform::PPIV_PJ_8_V0
-    - platform::PPIV_PJ_9_V0
-    - platform::PPIV_PJ_10_V0
-    - platform::PPIV_PJ_11_V0
-    - platform::PPIV_PJ_12_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: PJ-1, title: "every selected projection has a contract", checked: construction.projection, refuses_when: selected_projection_has_no_contract, evidence: observational}

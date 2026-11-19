@@ -10,7 +10,7 @@ revision, and it copies no text from the standard. With `--view`, the tool also 
 view that joins each requirement's text with its row. Nobody commits the view.
 
 The caller passes the part file at the revision the constitution names. The tool refuses and writes
-nothing when any row or list disagrees with the part, when a refusal row lacks observational
+nothing when any row disagrees with the part, when a refusal row lacks observational
 evidence, when a property row names no gap, and when a `by_construction` row names no proof. It reports each property row as a coverage finding
 (EN-1), grouped by its gap: `pending`, `by_construction` or `not_platform`. Two runs over the
 same inputs write identical bytes. It uses only the Python standard library.
@@ -176,8 +176,6 @@ def main(constitution_md: Path, part: Path, out: Path, view_to: Path | None) -> 
     for r in texts:
         if r not in decided:
             wrong.append(f"{r} has no row")
-    if sorted(decl.get("obligations", [])) != sorted(texts):
-        wrong.append("obligations differ from the part's requirements")
     for row in rows:
         refusal = "refuses_when" in row
         if refusal != (row.get("evidence") == "observational"):
@@ -189,9 +187,6 @@ def main(constitution_md: Path, part: Path, out: Path, view_to: Path | None) -> 
                 wrong.append(f"{row.get('requirement')}: a {field} holds no double quote")
         if row.get("gap") == "by_construction" and not row.get("proof"):
             wrong.append(f"{row.get('requirement')}: a by_construction row names its proof")
-    expected = [f"platform::{name_of(r)}" for r in decided]
-    if decl.get("invariants") != expected:
-        wrong.append(f"invariants must list {', '.join(expected)}, in row order")
     if wrong:
         print("refused: " + "\n  ".join([f"{constitution_md.name} disagrees with {part.name}"] + wrong))
         return 1

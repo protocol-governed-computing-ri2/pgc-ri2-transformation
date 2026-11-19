@@ -52,21 +52,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 6a
-  obligations: [NP-1, NP-2, NP-3, NP-4, NP-5, NP-6, NP-7, NP-8, NP-9, NP-10, NP-11, NP-12]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_NP_1_V0
-    - platform::PPIV_NP_2_V0
-    - platform::PPIV_NP_3_V0
-    - platform::PPIV_NP_4_V0
-    - platform::PPIV_NP_5_V0
-    - platform::PPIV_NP_6_V0
-    - platform::PPIV_NP_7_V0
-    - platform::PPIV_NP_8_V0
-    - platform::PPIV_NP_9_V0
-    - platform::PPIV_NP_10_V0
-    - platform::PPIV_NP_11_V0
-    - platform::PPIV_NP_12_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: NP-1, title: "a profile narrows the family and never widens it", checked: construction.declaration, evidence: structural, gap: pending, reason: "Checking a profile against the whole family needs the master checklist (slice 2)"}

@@ -56,22 +56,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 3c
-  obligations: [RT-1, RT-2, RT-3, RT-4, RT-5, RT-6, RT-7, RT-8, RT-9, RT-10, RT-11, RT-12, RT-13]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_RT_1_V0
-    - platform::PPIV_RT_2_V0
-    - platform::PPIV_RT_3_V0
-    - platform::PPIV_RT_4_V0
-    - platform::PPIV_RT_5_V0
-    - platform::PPIV_RT_6_V0
-    - platform::PPIV_RT_7_V0
-    - platform::PPIV_RT_8_V0
-    - platform::PPIV_RT_9_V0
-    - platform::PPIV_RT_10_V0
-    - platform::PPIV_RT_11_V0
-    - platform::PPIV_RT_12_V0
-    - platform::PPIV_RT_13_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: RT-1, title: "the runtime holds no domain meaning", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}

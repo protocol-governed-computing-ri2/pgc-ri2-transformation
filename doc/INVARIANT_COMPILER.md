@@ -97,6 +97,14 @@ chooses it.
 rows that replace them hold 7,456. Both readers agree on all 39 planted-defect cases, the
 baseline and acceptance cases pass, and regenerating every invariant gives identical bytes.
 
+**Rows only.** A constitution no longer lists its obligations or its invariants. Its rows state
+both: each row is one obligation, and the row for KV-8 stands for `PPIV_KV_8_V0`. The standard
+lets one side of a governing relation be derived from the other (`2a` §3.2), so each invariant's
+`constitution` field holds the other side. Construction refuses a row that none of its invariants
+cites, and an invariant that cites a requirement its constitution does not decide. The kind
+vocabulary keeps its `registry`, because the standard names the kind registry as a concept of its
+own (`2d` §2).
+
 **Honest coverage.** EN-1 asks every obligation for an assertion that can refuse. Before the
 compiler, a property counted as coverage even when nothing refused anything. Now every row says
 who catches a violation:
@@ -133,8 +141,7 @@ who catches a violation:
    80 titles are shared by more than one row, because they came from the retired invariants. Each
    needs its own few words.
 3. **Two experiments.** First, construction works out the generated invariants again and refuses
-   a hand edit. Second, a change after genesis. A third reads the rows directly, with no generated
-   files.
+   a hand edit. Second, a change after genesis.
 4. **Notes for the standard's v2.** One requirement format in every part, a title on every
    requirement, a table of the decisions each part leaves to a profile, and the evidence for the
    parked provenance ruling.

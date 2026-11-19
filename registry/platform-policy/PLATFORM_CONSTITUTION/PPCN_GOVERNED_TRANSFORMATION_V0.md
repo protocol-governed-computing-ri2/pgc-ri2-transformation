@@ -59,37 +59,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 4d
-  obligations: [TR-1, TR-2, TR-3, TR-3a, TR-4, TR-5, TR-5a, TR-6, TR-7, TR-8, TR-9, TR-10, TR-11, TR-12, TR-13, TR-14, TR-15, TR-15a, TR-16, TR-17, TR-18, TR-19, TR-20, TR-21, TR-22, TR-23, TR-24, TR-25]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_TR_1_V0
-    - platform::PPIV_TR_2_V0
-    - platform::PPIV_TR_3_V0
-    - platform::PPIV_TR_3A_V0
-    - platform::PPIV_TR_4_V0
-    - platform::PPIV_TR_5_V0
-    - platform::PPIV_TR_5A_V0
-    - platform::PPIV_TR_6_V0
-    - platform::PPIV_TR_7_V0
-    - platform::PPIV_TR_8_V0
-    - platform::PPIV_TR_9_V0
-    - platform::PPIV_TR_10_V0
-    - platform::PPIV_TR_11_V0
-    - platform::PPIV_TR_12_V0
-    - platform::PPIV_TR_13_V0
-    - platform::PPIV_TR_14_V0
-    - platform::PPIV_TR_15_V0
-    - platform::PPIV_TR_15A_V0
-    - platform::PPIV_TR_16_V0
-    - platform::PPIV_TR_17_V0
-    - platform::PPIV_TR_18_V0
-    - platform::PPIV_TR_19_V0
-    - platform::PPIV_TR_20_V0
-    - platform::PPIV_TR_21_V0
-    - platform::PPIV_TR_22_V0
-    - platform::PPIV_TR_23_V0
-    - platform::PPIV_TR_24_V0
-    - platform::PPIV_TR_25_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: TR-1, title: "a dossier records a change and never joins the system", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}

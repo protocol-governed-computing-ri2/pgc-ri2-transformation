@@ -65,24 +65,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 4a
-  obligations: [GC-1, GC-2, GC-3, GC-4, GC-5, GC-6, GC-7, GC-8, GC-9, GC-10, GC-11, GC-12, GC-13, GC-14, GC-15]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_GC_1_V0
-    - platform::PPIV_GC_2_V0
-    - platform::PPIV_GC_3_V0
-    - platform::PPIV_GC_4_V0
-    - platform::PPIV_GC_5_V0
-    - platform::PPIV_GC_6_V0
-    - platform::PPIV_GC_7_V0
-    - platform::PPIV_GC_8_V0
-    - platform::PPIV_GC_9_V0
-    - platform::PPIV_GC_10_V0
-    - platform::PPIV_GC_11_V0
-    - platform::PPIV_GC_12_V0
-    - platform::PPIV_GC_13_V0
-    - platform::PPIV_GC_14_V0
-    - platform::PPIV_GC_15_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: GC-1, title: "construction decides without running anything", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "none needed", reason: "Construction never runs a realization, so it cannot judge adequacy"}

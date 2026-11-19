@@ -58,22 +58,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 3d
-  obligations: [CP-1, CP-2, CP-3, CP-4, CP-5, CP-6, CP-7, CP-8, CP-9, CP-10, CP-11, CP-12, CP-13]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_CP_1_V0
-    - platform::PPIV_CP_2_V0
-    - platform::PPIV_CP_3_V0
-    - platform::PPIV_CP_4_V0
-    - platform::PPIV_CP_5_V0
-    - platform::PPIV_CP_6_V0
-    - platform::PPIV_CP_7_V0
-    - platform::PPIV_CP_8_V0
-    - platform::PPIV_CP_9_V0
-    - platform::PPIV_CP_10_V0
-    - platform::PPIV_CP_11_V0
-    - platform::PPIV_CP_12_V0
-    - platform::PPIV_CP_13_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: CP-1, title: "a capability is reached only through its contract", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}

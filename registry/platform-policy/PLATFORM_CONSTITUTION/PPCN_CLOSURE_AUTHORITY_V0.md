@@ -70,21 +70,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 2e
-  obligations: [CA-1, CA-2, CA-3, CA-4, CA-5, CA-6, CA-7, CA-8, CA-9, CA-10, CA-11, CA-12]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_CA_1_V0
-    - platform::PPIV_CA_2_V0
-    - platform::PPIV_CA_3_V0
-    - platform::PPIV_CA_4_V0
-    - platform::PPIV_CA_5_V0
-    - platform::PPIV_CA_6_V0
-    - platform::PPIV_CA_7_V0
-    - platform::PPIV_CA_8_V0
-    - platform::PPIV_CA_9_V0
-    - platform::PPIV_CA_10_V0
-    - platform::PPIV_CA_11_V0
-    - platform::PPIV_CA_12_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: CA-1, title: "authority, ownership, scope and concern stay apart", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "The envelope keeps authority, scope and the rest in separate fields. Construction reads each only from its own field"}

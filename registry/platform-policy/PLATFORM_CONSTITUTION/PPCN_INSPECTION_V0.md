@@ -68,25 +68,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 5b
-  obligations: [IN-1, IN-2, IN-3, IN-4, IN-5, IN-6, IN-7, IN-8, IN-9, IN-10, IN-11, IN-12, IN-13, IN-14, IN-15, IN-16]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_IN_1_V0
-    - platform::PPIV_IN_2_V0
-    - platform::PPIV_IN_3_V0
-    - platform::PPIV_IN_4_V0
-    - platform::PPIV_IN_5_V0
-    - platform::PPIV_IN_6_V0
-    - platform::PPIV_IN_7_V0
-    - platform::PPIV_IN_8_V0
-    - platform::PPIV_IN_9_V0
-    - platform::PPIV_IN_10_V0
-    - platform::PPIV_IN_11_V0
-    - platform::PPIV_IN_12_V0
-    - platform::PPIV_IN_13_V0
-    - platform::PPIV_IN_14_V0
-    - platform::PPIV_IN_15_V0
-    - platform::PPIV_IN_16_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: IN-1, title: "answering a question changes nothing and runs nothing", checked: inspection, evidence: structural, gap: pending, reason: "waits for inspection"}

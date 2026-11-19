@@ -59,21 +59,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 4e
-  obligations: [SU-1, SU-2, SU-3, SU-4, SU-5, SU-6, SU-7, SU-8, SU-9, SU-10, SU-11, SU-12]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_SU_1_V0
-    - platform::PPIV_SU_2_V0
-    - platform::PPIV_SU_3_V0
-    - platform::PPIV_SU_4_V0
-    - platform::PPIV_SU_5_V0
-    - platform::PPIV_SU_6_V0
-    - platform::PPIV_SU_7_V0
-    - platform::PPIV_SU_8_V0
-    - platform::PPIV_SU_9_V0
-    - platform::PPIV_SU_10_V0
-    - platform::PPIV_SU_11_V0
-    - platform::PPIV_SU_12_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: SU-1, title: "supersession never moves a reference", checked: construction.throughout, refuses_when: reference_to_superseded_identity, evidence: observational, reason: "Baseline case: a candidate that still names the superseded artifact"}

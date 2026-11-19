@@ -16,11 +16,14 @@ Newest entry first. Read it before you start work, and update it before you stop
 - Every condition has one home: construction's own steps, or exactly one constitution.
   Construction refuses an orphan under `condition_has_no_home`, which `PPCN_ENFORCEMENT_V0` states
   as data (EN-11). Each reader exposes the conditions its code reports as the binding `built_in`.
+- A constitution lists neither its obligations nor its invariants. Its rows state both, and each
+  invariant's `constitution` holds the other side of the relation (`2a` §3.2). The vocabulary keeps
+  its `registry`, a concept the standard names (`2d` §2).
 - A row may carry `proof` and `reason`. A `by_construction` row must name its proof: the test that
   would fail, or `test to write`. The review sheet retired once its rows reached the constitutions.
 - The genesis proposal stays provisional until slice 1 closes. It was redrafted on the experiment
-  branch, without `PBEV_LOCAL_UNSIGNED_V1`. After the rollout it seals `b937e0f7…` (368 leaves).
-  The change `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0` seals `2dc84ca7…` on top of it. The snapshots sealed before the conditions existed
+  branch, without `PBEV_LOCAL_UNSIGNED_V1`. It now seals `520d1a34…` (368 leaves).
+  The change `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0` seals `cc25b293…` on top of it. The snapshots sealed before the conditions existed
   apply none of them, so they were retired.
 - The snapshot format reads `0x`, `0o` or `0b` as a number prefix only when every later character
   is a digit of that base. A digest starting `0b5f…` is now a word.

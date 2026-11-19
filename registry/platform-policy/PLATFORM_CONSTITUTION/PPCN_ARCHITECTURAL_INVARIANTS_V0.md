@@ -41,26 +41,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 1c
-  obligations: [AI-1, AI-2, AI-3, AI-4, AI-5, AI-6, AI-7, AI-8, AI-9, AI-10, AI-11, AI-12, AI-13, AI-14, AI-15, AI-16, AI-17]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_AI_1_V0
-    - platform::PPIV_AI_2_V0
-    - platform::PPIV_AI_3_V0
-    - platform::PPIV_AI_4_V0
-    - platform::PPIV_AI_5_V0
-    - platform::PPIV_AI_6_V0
-    - platform::PPIV_AI_7_V0
-    - platform::PPIV_AI_8_V0
-    - platform::PPIV_AI_9_V0
-    - platform::PPIV_AI_10_V0
-    - platform::PPIV_AI_11_V0
-    - platform::PPIV_AI_12_V0
-    - platform::PPIV_AI_13_V0
-    - platform::PPIV_AI_14_V0
-    - platform::PPIV_AI_15_V0
-    - platform::PPIV_AI_16_V0
-    - platform::PPIV_AI_17_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: AI-1, title: "Behavior originates in declaration", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}

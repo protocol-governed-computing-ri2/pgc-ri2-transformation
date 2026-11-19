@@ -20,8 +20,8 @@ step has its own rule.
 
 ## What it holds
 
-**Every obligation in force has an invariant.** Each constitution lists its obligations, and
-construction refuses one that no invariant cites.
+**Every obligation in force has an invariant.** Each row of a constitution's decision table is
+one obligation, and construction refuses a row that no invariant cites.
 
 **Every invariant names its obligation, refuses only what it forbids, and can actually refuse.**
 
@@ -59,7 +59,7 @@ The checker evaluates the condition, and refuses where it finds a violation.
 |---|---|
 | `invariant_form_and_evidence_disagree` | A refusal lacks its observational cases or its condition |
 | `invariant_form_and_evidence_disagree` | A property names a condition, holds refusal cases, or lacks non-observational evidence |
-| `obligation_without_assertion` | An obligation no admitted invariant cites |
+| `obligation_without_assertion` | A row whose requirement no admitted invariant cites |
 | `condition_has_no_home` | An invariant names a condition that construction does not report itself and no constitution defines |
 | `condition_has_no_home` | A constitution defines a condition construction reports itself, or one another constitution also defines |
 
@@ -77,23 +77,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 2f
-  obligations: [EN-1, EN-2, EN-3, EN-4, EN-5, EN-6, EN-7, EN-8, EN-9, EN-10, EN-11, EN-12, EN-13, EN-14]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_EN_1_V0
-    - platform::PPIV_EN_2_V0
-    - platform::PPIV_EN_3_V0
-    - platform::PPIV_EN_4_V0
-    - platform::PPIV_EN_5_V0
-    - platform::PPIV_EN_6_V0
-    - platform::PPIV_EN_7_V0
-    - platform::PPIV_EN_8_V0
-    - platform::PPIV_EN_9_V0
-    - platform::PPIV_EN_10_V0
-    - platform::PPIV_EN_11_V0
-    - platform::PPIV_EN_12_V0
-    - platform::PPIV_EN_13_V0
-    - platform::PPIV_EN_14_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: EN-1, title: "every obligation in force has an invariant", checked: construction.composition, refuses_when: obligation_without_assertion, evidence: observational}
@@ -152,8 +136,8 @@ declaration:
         - name: cited
           value: 'flatten(artifacts("platform_invariant").map(i, i.declaration.requirement))'
         - name: uncited
-          value: 'x.declaration.obligations.filter(o, !(o in cited))'
+          value: 'as_list(get(x, "declaration.enforcement")).map(r, r.requirement).filter(o, !(o in cited))'
       check: 'size(uncited) == 0'
-      at: declaration.obligations
+      at: declaration.enforcement
       says: '"no admitted invariant cites " + join(uncited, ", ")'
 ```

@@ -63,17 +63,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 6b
-  obligations: [EE-1, EE-2, EE-3, EE-4, EE-5, EE-6, EE-7, EE-8]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_EE_1_V0
-    - platform::PPIV_EE_2_V0
-    - platform::PPIV_EE_3_V0
-    - platform::PPIV_EE_4_V0
-    - platform::PPIV_EE_5_V0
-    - platform::PPIV_EE_6_V0
-    - platform::PPIV_EE_7_V0
-    - platform::PPIV_EE_8_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: EE-1, title: "a snapshot means the same on every agent", checked: execution, evidence: comparative, gap: pending, reason: "waits for execution"}

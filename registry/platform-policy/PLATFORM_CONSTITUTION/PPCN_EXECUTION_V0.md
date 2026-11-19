@@ -58,27 +58,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 3a
-  obligations: [EX-1, EX-2, EX-3, EX-4, EX-5, EX-6, EX-7, EX-8, EX-9, EX-10, EX-11, EX-12, EX-13, EX-14, EX-15, EX-16, EX-17, EX-18]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_EX_1_V0
-    - platform::PPIV_EX_2_V0
-    - platform::PPIV_EX_3_V0
-    - platform::PPIV_EX_4_V0
-    - platform::PPIV_EX_5_V0
-    - platform::PPIV_EX_6_V0
-    - platform::PPIV_EX_7_V0
-    - platform::PPIV_EX_8_V0
-    - platform::PPIV_EX_9_V0
-    - platform::PPIV_EX_10_V0
-    - platform::PPIV_EX_11_V0
-    - platform::PPIV_EX_12_V0
-    - platform::PPIV_EX_13_V0
-    - platform::PPIV_EX_14_V0
-    - platform::PPIV_EX_15_V0
-    - platform::PPIV_EX_16_V0
-    - platform::PPIV_EX_17_V0
-    - platform::PPIV_EX_18_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: EX-1, title: "execution uses only what the snapshot holds", checked: execution, evidence: structural, gap: pending, reason: "waits for execution"}

@@ -87,7 +87,6 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 3e
-  obligations: [EV-1, EV-2, EV-3, EV-4, EV-5, EV-6, EV-7, EV-8, EV-9, EV-10, EV-11, EV-12, EV-13, EV-14, EV-15, EV-16, EV-17, EV-18, EV-19]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
   defines:
     determination_record:
@@ -118,26 +117,6 @@ declaration:
             node: {required: true, holds: word}
             environment_readings: {required: false, holds: list, of: word}
             recorder: {required: true, holds: word}
-  invariants:
-    - platform::PPIV_EV_1_V0
-    - platform::PPIV_EV_2_V0
-    - platform::PPIV_EV_3_V0
-    - platform::PPIV_EV_4_V0
-    - platform::PPIV_EV_5_V0
-    - platform::PPIV_EV_6_V0
-    - platform::PPIV_EV_7_V0
-    - platform::PPIV_EV_8_V0
-    - platform::PPIV_EV_9_V0
-    - platform::PPIV_EV_10_V0
-    - platform::PPIV_EV_11_V0
-    - platform::PPIV_EV_12_V0
-    - platform::PPIV_EV_13_V0
-    - platform::PPIV_EV_14_V0
-    - platform::PPIV_EV_15_V0
-    - platform::PPIV_EV_16_V0
-    - platform::PPIV_EV_17_V0
-    - platform::PPIV_EV_18_V0
-    - platform::PPIV_EV_19_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: EV-1, title: "the record classification meets the evidence floor", checked: construction.composition, refuses_when: classification_misses_the_evidence_floor, evidence: observational}

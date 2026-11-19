@@ -60,23 +60,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 3b
-  obligations: [SN-1, SN-2, SN-3, SN-4, SN-5, SN-6, SN-7, SN-8, SN-9, SN-10, SN-11, SN-12, SN-13, SN-14]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_SN_1_V0
-    - platform::PPIV_SN_2_V0
-    - platform::PPIV_SN_3_V0
-    - platform::PPIV_SN_4_V0
-    - platform::PPIV_SN_5_V0
-    - platform::PPIV_SN_6_V0
-    - platform::PPIV_SN_7_V0
-    - platform::PPIV_SN_8_V0
-    - platform::PPIV_SN_9_V0
-    - platform::PPIV_SN_10_V0
-    - platform::PPIV_SN_11_V0
-    - platform::PPIV_SN_12_V0
-    - platform::PPIV_SN_13_V0
-    - platform::PPIV_SN_14_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: SN-1, title: "a sealed snapshot never changes", checked: sealing, evidence: structural, gap: by_construction, proof: "baseline: a tampered baseline", reason: "Snapshots are named by their digest, so any change gives a different one"}

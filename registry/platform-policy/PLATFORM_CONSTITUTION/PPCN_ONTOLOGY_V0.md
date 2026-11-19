@@ -66,21 +66,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 2b
-  obligations: [GO-1, GO-2, GO-3, GO-4, GO-5, GO-6, GO-7, GO-8, GO-9, GO-10, GO-11, GO-12]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_GO_1_V0
-    - platform::PPIV_GO_2_V0
-    - platform::PPIV_GO_3_V0
-    - platform::PPIV_GO_4_V0
-    - platform::PPIV_GO_5_V0
-    - platform::PPIV_GO_6_V0
-    - platform::PPIV_GO_7_V0
-    - platform::PPIV_GO_8_V0
-    - platform::PPIV_GO_9_V0
-    - platform::PPIV_GO_10_V0
-    - platform::PPIV_GO_11_V0
-    - platform::PPIV_GO_12_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: GO-1, title: "every kind declares one category and its provenance", checked: construction.throughout, evidence: structural, gap: pending, reason: "A condition is still to write. Check that the vocabulary gives each kind exactly one category"}

@@ -46,8 +46,8 @@ The checker evaluates the condition, and refuses where it finds a violation.
 
 | Condition | Refuses |
 |---|---|
-| `governing_relation_ends_disagree` | A constitution lists an invariant that names another constitution |
-| `governing_relation_ends_disagree` | An invariant names a constitution that does not list it |
+| `governing_relation_ends_disagree` | A constitution decides a requirement that none of its invariants cites |
+| `governing_relation_ends_disagree` | An invariant cites a requirement its constitution does not decide |
 | `governing_relation_ends_disagree` | An environment profile serves a profile that refers to another |
 | `governing_relation_ends_disagree` | A profile refers to an environment profile that serves another |
 | `governing_relation_ends_disagree` | A kind contract is for a kind the registry binds to another contract |
@@ -67,18 +67,7 @@ envelope:
     accepted_by: [platform_architect]
 declaration:
   restates: 2a
-  obligations: [GS-1, GS-2, GS-3, GS-4, GS-5, GS-6, GS-7, GS-8, GS-9]
   applies_to: [platform_policy, platform_behavior, domain_policy, domain_behavior]
-  invariants:
-    - platform::PPIV_GS_1_V0
-    - platform::PPIV_GS_2_V0
-    - platform::PPIV_GS_3_V0
-    - platform::PPIV_GS_4_V0
-    - platform::PPIV_GS_5_V0
-    - platform::PPIV_GS_6_V0
-    - platform::PPIV_GS_7_V0
-    - platform::PPIV_GS_8_V0
-    - platform::PPIV_GS_9_V0
   standard_revision: "06749db"
   enforcement:
     - {requirement: GS-1, title: "a governing relation exists only by declaration", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "parity: governed by an operational artifact", reason: "Construction reads governance only from the governance fields"}
@@ -94,19 +83,22 @@ declaration:
     - condition: governing_relation_ends_disagree
       over: closure
       kind: platform_constitution
-      each: 'x.declaration.invariants.filter(i, i in admitted)'
-      check: 'get(admitted[it], "declaration.constitution") == x.envelope.identity'
-      blame: '[x.envelope.identity, it]'
-      at: declaration
-      says: 'x.envelope.identity + " lists " + it + ", which names " + string(get(admitted[it], "declaration.constitution"))'
+      each: 'as_list(get(x, "declaration.enforcement")).map(r, r.requirement)'
+      check: 'artifacts("platform_invariant").exists(i, get(i, "declaration.constitution") == x.envelope.identity && it in as_list(get(i, "declaration.requirement")))'
+      at: declaration.enforcement
+      says: 'x.envelope.identity + " decides " + it + ", and none of its invariants cites it"'
     - condition: governing_relation_ends_disagree
       over: closure
       kind: platform_invariant
       when: 'x.declaration.constitution in admitted'
-      check: 'x.envelope.identity in admitted[x.declaration.constitution].declaration.invariants'
+      let:
+        - name: decided
+          value: 'as_list(get(admitted[x.declaration.constitution], "declaration.enforcement")).map(r, r.requirement)'
+      each: 'x.declaration.requirement'
+      check: 'it in decided'
       blame: '[x.declaration.constitution, x.envelope.identity]'
       at: declaration
-      says: 'x.envelope.identity + " names " + x.declaration.constitution + ", which does not list it"'
+      says: 'x.envelope.identity + " cites " + it + ", which " + x.declaration.constitution + " does not decide"'
     - condition: governing_relation_ends_disagree
       over: closure
       kind: environment_profile
