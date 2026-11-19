@@ -233,13 +233,14 @@ compile and run it.**
 
 ## Part II — Build Sequence
 
-### 5. Slice 1 — the platform lanes to genesis
+### 5. Slice 1 — platform behavior and policy for the genesis snapshot
 
 Slice 1 builds the platform from the human side to a sealed genesis snapshot. It holds no business
 content and no conformance domain.
 
-1. **Platform policy lane.** People write the platform profile, the environment profile, the
-   constitutions and the invariants, through transformation.
+1. **Platform policy lane.** People write the platform profile, the environment profile and the
+   constitutions, through transformation. A tool generates the invariants from the constitutions'
+   rows (D11).
 2. **Platform behavior lane.** People write the platform artifacts, through transformation:
    structures, schemas, surface contracts, and the `PBCT` and `PBCS` declarations.
 3. **Implementation.** The capability implementer builds the components behind `PBCT` and `PBCS`.

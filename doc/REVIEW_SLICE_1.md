@@ -27,8 +27,9 @@ block says the same thing. The folder for each artifact is `registry/<lane>/<KIN
 
 ## 3. The constitutions
 
-Read each constitution's "What it holds" and its invariant table. Open an invariant only where its
-row leaves you in doubt. Together the 152 invariants cover all 299 obligations.
+Read each constitution's "What it holds", then its rows beside its reading view in `views/`, which
+shows each requirement's text. Each row decides one requirement: the condition that refuses a
+violation, or its gap. A tool generates the 299 invariants from the rows, so nobody reviews them.
 
 - [ ] `PPCN_ARCHITECTURAL_INVARIANTS_V0`
 - [ ] `PPCN_CAPABILITY_V0`
@@ -103,7 +104,7 @@ may govern.
 ## 8. What construction produces
 
 - [ ] The genesis snapshot: read a few leaves with
-  `construct --show ../snapshots/43af2a1445fce54ffbb2966bf508e4964e531c2ecb8a95be7a8d1025ac0793da <identity>`.
+  `construct --show ../snapshots/5baa320e872a8637aeaa7bdc44bf3294f299fef9387710b640e15705f11aaa2e <identity>`.
   Can you find each artifact by its name, and read it?
 - [ ] The construction records in `../evidence/`: does each record say what construction decided,
   under which closure, and why?

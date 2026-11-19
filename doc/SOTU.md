@@ -2,6 +2,44 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-18 · slice 1 closes
+
+### Decisions
+- Slice 1, platform behavior and policy for the genesis snapshot, closes. Its exit test holds:
+  genesis refuses every planted defect and names the right invariant for each (Architecture §6).
+  What remains is conformance work, and slice 2 is the conformance domain, so it moves there.
+- `main` starts in each repository as one commit holding `dev/1`'s tree, tagged `slice-1`.
+  Development continues on `dev/1`.
+
+### State
+- Genesis seals `5baa320e…` (368 leaves) and passes acceptance against its profile. The change
+  `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0` seals `14e8c08e…` on top of it.
+- 21 constitutions decide all 299 requirements they restate. A tool generates the 299 invariants.
+  The profile leaves out the other 65 of the standard's 364 requirements, each with a reason.
+- 79 rows refuse under a condition, 127 are `pending`, 89 `by_construction`, 4 `not_platform`.
+- 18 conditions live in ten constitutions as data. Both readers evaluate them, and their reports
+  agree on all 39 planted-defect cases. Baseline 12 of 12, acceptance 5 of 5.
+- Every determination leaves a record in `evidence/`.
+- `doc/REVIEW_SLICE_1.md` lists what a reader accepts. Its boxes stay open for the review.
+
+### Slice 2 backlog, in order
+1. The master checklist and per-platform instances. Run the census on the master, and trace every
+   item by requirement identity.
+2. The generator: seeds to the platform behavior lane and the two profiles. It must reproduce the
+   hand-written artifacts byte for byte (TR-11).
+3. Four construction tests: construct twice and compare, move and rename every file, reorder the
+   proposal, and fill the evidence folder with forged records. They prove 11 of the 23 rows whose
+   proof says `test to write`. The other 12 need their own tests.
+4. The 14 rows that need only a condition written, each with a planted defect.
+5. The 10 rows whose reason starts with "Check", and the 80 titles shared between rows.
+6. Acceptance records: acceptance is a determination too, and writes no record yet.
+7. The audit of `5a`'s 15 inspection-boundary requirements, one by one.
+8. Experiment A (construction refuses a hand edit of a generated invariant) and experiment B (a
+   change after genesis).
+9. Notes for the standard's v2: one requirement format, a title per requirement, a table of the
+   decisions each part leaves to a profile, and the evidence for the parked provenance ruling.
+10. Parked: requirements for domain policy, written as a domain standard.
+
 ## SOTU Handoff — 2026-11-18 · the invariant compiler, rolled out
 
 ### Decisions
