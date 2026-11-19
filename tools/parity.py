@@ -60,6 +60,12 @@ CASES = [
     ("bytes differ from the proposal", [("after_draft", PB + "PBUP_LOCAL_UNSIGNED_V0.md", "  switch: stop_and_switch", "  switch: each_node_accepts_and_switches")]),
     ("two files declare one identity", [("copy", PB + "PBUP_LOCAL_UNSIGNED_V0.md", PB + "PBUP_COPY.md", "# PBUP", "# PBUP copy,")]),
     ("policy artifact among candidates", [("copy", PP + "PPPJ_KIND_INDEX_V0.md", PB + "PPPJ_EXTRA_V0.md", "PPPJ_KIND_INDEX_V0", "PPPJ_EXTRA_V0")]),
+    ("authority without jurisdiction", [("replace", PP + "PPAU_PLATFORM_V0.md", "      - placement\n", "")]),
+    ("governed by an operational artifact", [("replace", PB + "PBPL_LOCAL_UNSIGNED_V0.md", "      - platform::PPEP_LOCAL_UNSIGNED_V0", "      - platform::PBST_LOCAL_UNSIGNED_V0")]),
+    ("selected projection without a contract", [("delete", PP + "PPPJ_STORE_INDEX_V0.md")]),
+    ("two authorities claim one decision", [("replace", PP + "PPAU_OWNER_V0.md", "decisions: [accept_profile_change, constitute_authority]", "decisions: [accept_profile_change, constitute_authority, accept_platform_policy_change]")]),
+    ("profile authority governs a candidate", [("replace", PB + "PBPL_LOCAL_UNSIGNED_V0.md", "    authority: platform::PPAU_PLATFORM_V0", "    authority: platform::PPAU_OWNER_V0")]),
+    ("vocabulary lists a kind twice", [("replace", PP + "PPKV_V0.md", "    - {kind: budget, code: PBBG, lane: platform_behavior, governance_assertion: required, category: normative, provenance_values: [authored]}", "    - {kind: budget, code: PBBG, lane: platform_behavior, governance_assertion: required, category: normative, provenance_values: [authored]}\n    - {kind: budget, code: PBBG, lane: platform_behavior, governance_assertion: required, category: normative, provenance_values: [authored]}")]),
 ]
 
 
@@ -96,6 +102,12 @@ EXPECT = {
     "bytes differ from the proposal": ("PBUP_LOCAL_UNSIGNED_V0.md", "CANDIDATES_DECLARED"),
     "two files declare one identity": ("PBUP_COPY.md", "IDENTITY_UNIQUE"),
     "policy artifact among candidates": ("PPPJ_EXTRA_V0.md", "PROFILE_EXTERNAL"),
+    "authority without jurisdiction": ("PBPL_LOCAL_UNSIGNED_V0.md", "AUTHORITY_HAS_JURISDICTION"),
+    "governed by an operational artifact": ("PBPL_LOCAL_UNSIGNED_V0.md", "AUTHORITY_FROM_NORMS_ONLY"),
+    "selected projection without a contract": ("PPNP_LOCAL_UNSIGNED_V0.md", "PROJECTION_CONTRACTED"),
+    "two authorities claim one decision": ("PPAU_OWNER_V0.md", "JURISDICTION_EXCLUSIVE"),
+    "profile authority governs a candidate": ("PPNP_LOCAL_UNSIGNED_V0.md", "PROFILE_AUTHORITY_DISTINCT"),
+    "vocabulary lists a kind twice": ("PPKV_V0.md", "KV_3"),
 }
 
 

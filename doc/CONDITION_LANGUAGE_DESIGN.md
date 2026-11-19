@@ -119,7 +119,25 @@ of `each` became a finding. The canonical form refuses the word `false`, because
 take it as a boolean, and sealing failed. Each of those rules now states a real check over every
 item, which also reads better: `check: 'it in x.declaration.vocabulary.map(e, e.kind)'`.
 
-## Proposed next step
+## Step 3 results: both readers
 
-Add planted defects for the six rules no case exercises yet, so parity proves each one. Then build
-the same evaluator in the Rust construction, delete its hand-written rules, and run parity again.
+Six new planted defects now exercise the six rules no case reached before, so every one of the 17
+rules refuses a planted case. The Rust construction then gained the same evaluator,
+`src/conditions.rs`, and lost its hand-written rules.
+
+| Measure | Result |
+|---|---|
+| Parity, both readers evaluating the same rule data | 37 of 37 cases |
+| A rule broken in data | Both readers stop refusing it, and the planted case fails |
+| Rust rule code removed | 365 lines, with 46 lines of wiring added |
+| Rust evaluator added | 742 lines, with no dependency |
+| Genesis identity | Unchanged by the move: the rules are the same data |
+
+**Code now holds no rule that spans artifacts.** Each reader keeps the field language, the steps of
+construction, and one evaluator. A new rule is an entry in a constitution, and costs no code in
+either reader.
+
+**One consequence to know.** A snapshot is judged by its own policy. The two snapshots sealed
+before this change hold constitutions without conditions, so acceptance and any change against them
+apply none of the 17 rules. The branch's genesis carries the conditions, and replaces them once the
+review closes.
