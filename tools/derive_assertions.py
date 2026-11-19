@@ -12,7 +12,7 @@ view that joins each requirement's text with its row. Nobody commits the view.
 The caller passes the part file at the revision the constitution names. The tool refuses and writes
 nothing when any row or list disagrees with the part, when a refusal row lacks observational
 evidence, and when a property row names no gap. It reports each property row as a coverage finding
-(EN-1), grouped by its gap: `pending` or `not_platform`. Two runs over the
+(EN-1), grouped by its gap: `pending`, `by_construction` or `not_platform`. Two runs over the
 same inputs write identical bytes. It uses only the Python standard library.
 """
 from __future__ import annotations
@@ -28,7 +28,8 @@ REQUIREMENT = re.compile(r"^- \*\*([A-Z]{2,3}-\d+[a-z]?)\.\*\* (.*?)(?=^- \*\*|^
 
 # Why nothing refuses a property row yet.
 GAPS = {
-    "pending": "Nothing yet. A later activity will refuse it once that activity exists",
+    "pending": "Nothing yet. A later activity or a later slice will refuse it",
+    "by_construction": "No condition. Construction's own code makes it hold, and a test of construction proves it",
     "not_platform": "Nothing. The requirement binds the standard, not a platform",
 }
 

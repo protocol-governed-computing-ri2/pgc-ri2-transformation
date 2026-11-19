@@ -40,7 +40,7 @@ The declaration holds exactly these fields. Construction refuses any other field
 | `refuses_when` | For a refusal | One word or phrase, joined by underscores, that names what the rule refuses |
 | `discharge` | Yes | How conformance proves the rule, by class. See below |
 | `title` | No | A few words that say what the requirement asks. Reports show it beside the identity |
-| `gap` | For a generated property | Why nothing refuses it yet: `pending` or `not_platform` |
+| `gap` | For a generated property | Why no condition refuses it: `pending`, `by_construction` or `not_platform`. The constitution's contract defines each |
 | `provenance` | For a generated invariant | The constitution whose decision table it came from, and the standard's revision. See below |
 
 **An invariant takes one of two forms.**
@@ -248,7 +248,7 @@ declaration:
     gap:
       required: false
       holds: one_of
-      values: [pending, not_platform]
+      values: [pending, by_construction, not_platform]
     provenance:
       required: false
       holds: mapping

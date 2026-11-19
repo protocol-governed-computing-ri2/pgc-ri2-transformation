@@ -63,7 +63,7 @@ one invariant for each row, named after its requirement: the row for `KV-8` give
 | `checked` | Yes | Where the rule runs, from the list in `platform::PPKC_PLATFORM_INVARIANT_V0` |
 | `refuses_when` | For a refusal | The condition the checker reports when it refuses. Several rows may name one condition, and a refusal then violates each of their invariants |
 | `evidence` | Yes | The evidence class: `observational` for a refusal, otherwise `structural`, `comparative` or `derivational` |
-| `gap` | For a property | Why nothing refuses it yet: `pending`, when a later activity will refuse it once that activity exists, or `not_platform`, when the requirement binds the standard rather than a platform |
+| `gap` | For a property | Why no condition refuses it: `pending`, when a later activity or a later slice will refuse it; `by_construction`, when construction's own code makes it hold and a test of construction proves it; or `not_platform`, when the requirement binds the standard rather than a platform |
 | `title` | No | A few words that say what the requirement asks, shown beside the invariant's identity in reports |
 
 ## Conditions
@@ -157,7 +157,7 @@ declaration:
         checked: {required: true, holds: word}
         refuses_when: {required: false, holds: word}
         evidence: {required: true, holds: one_of, values: [observational, structural, comparative, derivational]}
-        gap: {required: false, holds: one_of, values: [pending, not_platform]}
+        gap: {required: false, holds: one_of, values: [pending, by_construction, not_platform]}
         title: {required: false, holds: text}
     conditions:
       required: false
