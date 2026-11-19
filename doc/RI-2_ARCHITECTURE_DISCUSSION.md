@@ -200,7 +200,7 @@ compile and run it.**
 | D7 | Every capability runs as an isolated WebAssembly component | Slice 1 |
 | D8 | Local governed state commits whole. External effects follow a declared protocol | Slice 2 |
 | D9 | Interaction, inspection and external effects each pass through their own port | Slice 2 |
-| D10 | Conformance is a product: demonstrations, fixtures and an independent checker | Slice 2 |
+| D10 | Conformance is a purpose that a set of domains serves, with fixtures and an independent checker. The set can change, and there can be several | Later |
 | D11 | A tool generates each invariant from one row of its constitution's decision table. People write the row, and nobody edits the invariant (Part VI, `doc/INVARIANT_COMPILER.md`) | Slice 1 |
 | D12 | Constitutions state every rule that spans artifacts as data, in a subset of CEL. Each reader holds one evaluator and no rule (`doc/CONDITION_LANGUAGE.md`) | Slice 1 |
 
@@ -212,7 +212,7 @@ compile and run it.**
 | Every projection carries a declared projection contract | PJ-1, PJ-3, PJ-6 | Slice 1 |
 | Each element declares its category and provenance. The vocabulary authority sets up the kind registry | GO-1, GO-2, GO-5, KV-3 | Slice 1 |
 | Construction checks coverage in both directions | EN-1 | Slice 1 |
-| Transformation preserves content across phases | TR-11 | Slice 2, with the generator |
+| Transformation preserves content across phases | TR-11 | With the generator, when a second platform needs it |
 | Construction checks that both sides of a governance relation agree | GS-2 | Slice 1 |
 | An environment profile exists | `6b` | Slice 1 |
 | A structural check verifies the execution tables | EX-5, EX-14 | Slice 2 |
@@ -235,8 +235,8 @@ compile and run it.**
 
 ### 5. Slice 1 — platform behavior and policy for the genesis snapshot
 
-Slice 1 builds the platform from the human side to a sealed genesis snapshot. It holds no business
-content and no conformance domain.
+Slice 1 builds the platform from the human side to a sealed genesis snapshot. It holds no domain
+content.
 
 1. **Platform policy lane.** People write the platform profile, the environment profile and the
    constitutions, through transformation. A tool generates the invariants from the constitutions'
@@ -260,8 +260,8 @@ produce. If a reviewer cannot read it, slice 1 is not done.
 The hardest work sits in steps 1 and 2: the registers and gates of the two platform lanes. We do
 that work first on purpose.
 
-**By decision, the generator moves to slice 2.** In slice 1, people write both platform lanes by
-hand, from the seeds their checklists produce. Those hand-written artifacts become the targets the
+**By decision, the generator waits until a second platform needs it.** In slice 1, people write
+both platform lanes by hand, from the seeds their checklists produce. Those hand-written artifacts become the targets the
 generator must reproduce. The local platform implies no capability, so step 3 has nothing to build
 in slice 1.
 
@@ -276,28 +276,31 @@ Slice 1 runs nothing, but two checks still validate it.
 
 Slice 1 closes when genesis refuses every planted defect and names the right invariant for each.
 
-### 7. Slice 2 — the conformance domain
+### 7. Slice 2 — domain implementation
 
-Slice 2 starts with transformation. It builds the generator and declares the gates, and the
-generator must reproduce slice 1's hand-written platform lanes from their seeds. Then the
-conformance domain passes through transformation like any later content.
+Slice 2 builds the first domain and runs it on the genesis platform. The first domain is
+`collatz_conjecture`. It passes through the domain policy and domain behavior lanes as a governed
+change against the genesis baseline. Construction admits and seals it, execution runs it, and each
+run writes evidence. Under rule 8 of the spine, the domain owns its own `DBCT` and `DBCS`. Slice 2
+builds only the execution this domain needs.
 
-The conformance domain is a domain like any business domain, with a different purpose: it exercises
-the platform. It passes through the domain lanes as a governed change against the genesis baseline,
-runs, and writes evidence. Under rule 8 of the spine, it owns its own `DBCT` and `DBCS`.
+**It carries bad content too.** Each domain-lane rule has a breaking case that construction or
+execution must refuse. A suite of good cases alone proves only the happy path.
 
-Two limits apply:
+**Every domain is a domain.** RI-2 gives no domain a special role in its design. A domain's
+README states its purpose. Testing conformance is one such purpose, and a set of domains serves it.
+The set can change, and there can be several. Whether `collatz_conjecture` belongs to such a set is
+decided later, perhaps alongside other domains.
 
-- **It is necessary, not sufficient.** It proves only what observation can prove. The structural,
-  comparative and derivational classes (`7a` §7) need checks over the snapshot and an independent
-  checker. A passing conformance domain proves that the platform runs that domain. It does not prove
-  that the platform conforms.
-- **It carries bad content too.** Each domain-lane rule has a breaking case that construction or
-  execution must refuse. A suite of good cases alone proves only the happy path.
+**Running a domain proves only what observation proves.** The structural, comparative and
+derivational classes (`7a` §7) need checks over the snapshot and an independent checker. A domain
+that runs proves that the platform runs that domain. It does not prove that the platform conforms.
 
-### 8. Slice 3 — the first business domain
+### 8. Later slices
 
-The first business domain passes through all four lanes and runs on the platform from slice 1.
+Each later slice adds a domain or a capability the domains need. Two pieces of platform tooling
+wait until a second platform needs them: the master checklist with one instance per platform, and
+the generator that turns seeds into the platform lanes (TR-11).
 
 ---
 
@@ -540,7 +543,7 @@ Every name starts with `pgc-ri2-`.
 | `.github` | Workspace | Only what applies to every repository |
 
 We create a repository when a slice first needs it. `pgc-ri2-execution` arrives with slice 2,
-together with the conformance domain's lane and capability repositories.
+together with the first domain's lane and capability repositories.
 
 ---
 

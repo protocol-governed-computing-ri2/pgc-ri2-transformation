@@ -7,7 +7,11 @@ Newest entry first. Read it before you start work, and update it before you stop
 ### Decisions
 - Slice 1, platform behavior and policy for the genesis snapshot, closes. Its exit test holds:
   genesis refuses every planted defect and names the right invariant for each (Architecture §6).
-  What remains is conformance work, and slice 2 is the conformance domain, so it moves there.
+  What remains is proof and coverage work, and it moves to slice 2.
+- Slices 2 and 3 merge into one smaller slice 2, domain implementation (Architecture §7). The first
+  domain is `collatz_conjecture`, and slice 2 runs it. No domain has a special role: a domain's
+  README states its purpose, and testing conformance is a purpose a set of domains may serve later.
+- The master checklist and the generator wait until a second platform needs them.
 - `main` starts in each repository as one commit holding `dev/1`'s tree, tagged `slice-1`.
   Development continues on `dev/1`.
 
@@ -23,22 +27,23 @@ Newest entry first. Read it before you start work, and update it before you stop
 - `doc/REVIEW_SLICE_1.md` lists what a reader accepts. Its boxes stay open for the review.
 
 ### Slice 2 backlog, in order
-1. The master checklist and per-platform instances. Run the census on the master, and trace every
-   item by requirement identity.
-2. The generator: seeds to the platform behavior lane and the two profiles. It must reproduce the
-   hand-written artifacts byte for byte (TR-11).
-3. Four construction tests: construct twice and compare, move and rename every file, reorder the
-   proposal, and fill the evidence folder with forged records. They prove 11 of the 23 rows whose
-   proof says `test to write`. The other 12 need their own tests.
-4. The 14 rows that need only a condition written, each with a planted defect.
-5. The 10 rows whose reason starts with "Check", and the 80 titles shared between rows.
-6. Acceptance records: acceptance is a determination too, and writes no record yet.
-7. The audit of `5a`'s 15 inspection-boundary requirements, one by one.
-8. Experiment A (construction refuses a hand edit of a generated invariant) and experiment B (a
-   change after genesis).
-9. Notes for the standard's v2: one requirement format, a title per requirement, a table of the
-   decisions each part leaves to a profile, and the evidence for the parked provenance ruling.
-10. Parked: requirements for domain policy, written as a domain standard.
+1. The domain lanes: the domain policy and domain behavior kinds, their contracts and vocabulary
+   entries, and the domain profile (`6c`, which the platform profile leaves out as `domain_side`
+   today).
+2. `collatz_conjecture` through both domain lanes, as a governed change against genesis, with a
+   planted defect for each domain rule.
+3. Its capability: a WebAssembly component declared under `DBCT`.
+4. The minimum execution to run it: `pgc-ri2-execution`, a runtime that accepts the sealed
+   snapshot and runs the domain, and a record of each run.
+5. Carried from slice 1, done where the domain touches them: the four construction tests
+   (construct twice, move and rename every file, reorder the proposal, forge the evidence folder),
+   which prove 11 of the 23 rows whose proof says `test to write`; the 14 rows that need only a
+   condition; the 10 "Check" rows and the 80 shared titles; acceptance records; the `5a` audit; and
+   experiments A and B.
+6. Parked: requirements for domain policy written as a domain standard. Revisit once
+   `collatz_conjecture`'s domain policy exists.
+7. Later: the master checklist and the generator, when a second platform needs them; which domains
+   serve conformance; and the notes for the standard's v2.
 
 ## SOTU Handoff — 2026-11-18 · the invariant compiler, rolled out
 
