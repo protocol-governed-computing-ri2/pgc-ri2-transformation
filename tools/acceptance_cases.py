@@ -106,7 +106,8 @@ def main(binary: str) -> int:
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
         store = Path(tmp)
-        sealed = subprocess.run([binary, GENESIS, "--seal", str(store / "sealed")], cwd=REPO, capture_output=True, text=True)
+        sealed = subprocess.run([binary, GENESIS, "--seal", str(store / "sealed"), "--evidence", str(store / "evidence")],
+                                cwd=REPO, capture_output=True, text=True)
         base = store / "sealed" / re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
         for f in sorted(base.rglob("*.json")):
             if canonical(json.loads(f.read_bytes())) != f.read_bytes():

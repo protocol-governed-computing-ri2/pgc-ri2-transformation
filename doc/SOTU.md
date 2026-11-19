@@ -19,11 +19,13 @@ Newest entry first. Read it before you start work, and update it before you stop
 - A constitution lists neither its obligations nor its invariants. Its rows state both, and each
   invariant's `constitution` holds the other side of the relation (`2a` §3.2). The vocabulary keeps
   its `registry`, a concept the standard names (`2d` §2).
+- Every determination leaves a record. Construction refuses to judge a proposal without
+  `--evidence <dir>`, and fails when it cannot write the record (AI-14).
 - A row may carry `proof` and `reason`. A `by_construction` row must name its proof: the test that
   would fail, or `test to write`. The review sheet retired once its rows reached the constitutions.
 - The genesis proposal stays provisional until slice 1 closes. It was redrafted on the experiment
-  branch, without `PBEV_LOCAL_UNSIGNED_V1`. It now seals `520d1a34…` (368 leaves).
-  The change `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0` seals `cc25b293…` on top of it. The snapshots sealed before the conditions existed
+  branch, without `PBEV_LOCAL_UNSIGNED_V1`. It now seals `5baa320e…` (368 leaves).
+  The change `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0` seals `14e8c08e…` on top of it. The snapshots sealed before the conditions existed
   apply none of them, so they were retired.
 - The snapshot format reads `0x`, `0o` or `0b` as a number prefix only when every later character
   is a digit of that base. A digest starting `0b5f…` is now a word.
@@ -43,7 +45,7 @@ Newest entry first. Read it before you start work, and update it before you stop
 
 ### Next
 1. Write the 14 conditions that rows still need, and the 23 tests that `by_construction` rows name
-   as `test to write`. Make the construction record required (AI-14).
+   as `test to write`.
 2. Confirm the 10 rows whose reason starts with "Check", and give the 80 shared titles their own
    words.
 3. Audit the 15 inspection-boundary requirements of `5a` one by one.

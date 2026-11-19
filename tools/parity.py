@@ -4,7 +4,8 @@ Usage: python3 -I tools/parity.py <path-to-construct-binary>
 
 For the local genesis and each planted defect below, the tool copies `registry/` to a scratch folder,
 plants the defect, drafts the proposal, runs both readers, and compares their reports byte for byte.
-Each case also runs construction with `--evidence` and checks its one determination record: the
+Construction writes one determination record per case. The tool compares the reports without the
+line that names that record, and checks the record itself: the
 record fits the shape `PPCN_EVIDENCE_V0` defines, and a planted defect's record marks the expected
 invariant violated. It exits 1 when any report differs, when a record misses, or when a planted
 defect is not refused on its file under the invariant EXPECT names for it (Architecture §6: genesis refuses every planted defect and names the
@@ -226,9 +227,10 @@ def main(binary: str) -> int:
                 if s[0] == "after_draft":
                     edit(locate(reg, s[1]), s[2], s[3])
             py = subprocess.run([sys.executable, "-I", str(REPO / "tools/check_lanes.py"), prop], cwd=t, capture_output=True, text=True)
-            rs = subprocess.run([binary, prop], cwd=t, capture_output=True, text=True)
-            same = py.stdout == rs.stdout and py.returncode == rs.returncode
-            subprocess.run([binary, prop, "--evidence", "evidence"], cwd=t, capture_output=True, text=True)
+            rs = subprocess.run([binary, prop, "--evidence", "evidence"], cwd=t, capture_output=True, text=True)
+            # Construction ends its report with the record it wrote. The checker writes none.
+            report = "".join(line for line in rs.stdout.splitlines(keepends=True) if not line.startswith("recorded "))
+            same = py.stdout == report and py.returncode == rs.returncode
             misses = record_misses(t / "evidence", name, lanes)
             caught = py.returncode == 1 or not steps
             if steps:

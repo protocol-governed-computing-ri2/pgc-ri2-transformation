@@ -95,7 +95,7 @@ def main(binary: str) -> int:
             genesis_only(reg)
             gen = "proposals/GENESIS.yaml"
             run([sys.executable, "-I", str(draft), "registry", "GENESIS", PROFILE, "platform_architect", gen], t)
-            sealed = run([binary, gen, "--seal", "snapshots"], t)
+            sealed = run([binary, gen, "--seal", "snapshots", "--evidence", "evidence"], t)
             base = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
             spoil = dict((n, s) for n, s, _ in SPOILED).get(name)
             files = setup(reg) if setup else [successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")])]
@@ -109,7 +109,7 @@ def main(binary: str) -> int:
                 edit(t / prop, "  policy:\n", f"  policy:\n    - {{identity: {PROFILE}, file: ../registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED_V0.md, sha256: {'0' * 64}}}\n")
             if spoil == "profile":
                 edit(t / prop, f"claimed_profile: {PROFILE}", "claimed_profile: platform::PPNP_OTHER_V0")
-            args = [binary, prop] + ([] if spoil == "no_snapshots" else ["--snapshots", "snapshots", "--seal", "snapshots"])
+            args = [binary, prop, "--evidence", "evidence"] + ([] if spoil == "no_snapshots" else ["--snapshots", "snapshots", "--seal", "snapshots"])
             out = run(args, t)
             ok = out.returncode == 0 if expected == "admitted" else (out.returncode == 1 and expected in out.stdout)
             note = ""
