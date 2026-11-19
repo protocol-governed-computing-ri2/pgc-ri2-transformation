@@ -298,6 +298,18 @@ only the elements that changed, as a change proposal against that snapshot. The 
 delta whose predecessor differs from the ledger the baseline was built from. Applying every delta
 in order to the first ledger gives the current one, so the whole ledger stays the complete source.
 
+**The machine may consolidate a chain of deltas once the last one is sealed.** It applies the
+deltas to their predecessor and writes one whole ledger. The new ledger names what it replaces:
+`consolidates: {predecessor: <digest>, deltas: [<digest>, …], snapshot: <identity>}`. The machine
+then regenerates both lanes from it, and every element must match the sealed snapshot byte for
+byte. **The machine refuses a consolidation that changes a single byte.** Later deltas name the
+consolidated ledger as their predecessor.
+
+Consolidation is optional. A short chain reads well as deltas, and a long one reads better whole.
+Nobody consolidates before the seal, because an unjudged delta folded into the ledger would give
+the domain two sources during the change. Git keeps the replaced ledger and deltas, and the
+`consolidates` field names them by digest, so anyone can still check the chain.
+
 ## 8. Two rules that keep behavior analyzable
 
 1. **CEL decides; capabilities compute.** A rule refuses and a route chooses. Neither works out a
@@ -446,3 +458,8 @@ over through its ledger.
 2. **Where conformance runs.** Inside construction, or as a tool of its own whose record
    construction reads.
 3. **The domain profile's code** (`6c`).
+4. **Whether the ledger enters the snapshot.** As a leaf, the ledger travels with what it
+   produced, and a consolidation becomes a change proposal that alters only the ledger leaf.
+   Outside it, the ledger stays in `pgc-ri2-transformation`, the snapshot holds only what
+   construction judges, and the derivation record links the two by digest. Consolidation then
+   never touches the snapshot. The leaning is outside.
