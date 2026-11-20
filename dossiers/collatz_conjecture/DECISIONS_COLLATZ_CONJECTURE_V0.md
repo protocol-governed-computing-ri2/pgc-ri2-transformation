@@ -1002,4 +1002,11 @@ here. `designer_said` holds the designer's own words, as given.
   confirmed_by: the collatz designer
   confirmation: explicit
   worker: Claude, model claude-opus-5-5
+- question: B-2
+  answer_digest: 7db64420957589144b5eeb5d4a8c5c3b93e626244a17fe2447db3f5e1bb2ba79
+  designer_said: >-
+    Confirmed collatz_conjecture as a concern of PPAU_DOMAINS_V0, the domains authority the owner constitutes; its rules sit under that authority, and none overrides a platform rule: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
 ```

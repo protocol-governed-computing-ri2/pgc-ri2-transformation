@@ -48,7 +48,14 @@ Newest entry first. Read it before you start work, and update it before you stop
    themselves, and a budget of 1,000,000 steps per evaluation. `pgc-ri2-construction/tests/
    cel_cases.txt` holds 51 shared cases; `cargo test` and `tools/cel_cases.py` both pass them. The
    ledger checker checks types: `matches` only on text. The evaluator moves to its own crate, and
-   snapshots record its identity, when execution arrives. Next is step 4, the policy route. Slice 2 closes after
+   snapshots record its identity, when execution arrives.
+   Step 4 is done. A new authority, `PPAU_DOMAINS_V0`, constituted by the owner, governs every
+   domain kind, because the owner judges the profile and may not also govern candidates. Collatz
+   is now a concern of it (B-2 reconfirmed). `tools/generate_policy.py` writes `DPNP`, `DPCN` (two
+   rows, two CEL conditions) and `DPIV_CC_1`, `DPIV_CC_2` from a clean ledger, byte for byte.
+   Construction now admits domain policy in a change that carries no domain behavior: a domain
+   arrives policy first. Genesis `42254e83…` (413 leaves); Collatz's policy seals `28a6ac58…`
+   (417 leaves). Parity 39, baseline 14, acceptance 5, CEL 51. Next is step 5, the behavior route. Slice 2 closes after
    step 7; steps 8 to 10 (conformance, execution, a delta) move to the next slice.
 4. Parked: how to split repositories by concern. `pgc-ri2-conformance` in Architecture Part VII
    predates "every domain is a domain", and may become `pgc-ri2-domains`, the home of each

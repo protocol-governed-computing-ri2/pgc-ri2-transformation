@@ -205,6 +205,7 @@ compile and run it.**
 | D12 | Constitutions state every rule that spans artifacts as data, in a subset of CEL. Each reader holds one evaluator and no rule (`doc/CONDITION_LANGUAGE.md`) | Slice 1 |
 | D13 | A domain owner answers one ledger, copied from one template, and a machine generates both domain lanes from it. Nobody edits a generated element (`doc/DOMAIN_DESIGN_PROPOSAL.md`) | Slice 2 |
 | D14 | A domain changes by a delta against a pinned predecessor ledger. Once sealed, a chain of deltas may be consolidated into one ledger that regenerates identical bytes | Slice 2 |
+| D15 | A domain arrives policy first. Its policy is a change judged by the platform's policy, and its behavior a later change judged by its sealed policy. A change never carries platform policy, nor domain policy beside the behavior it judges. The domains authority, which the owner constitutes, governs every domain kind | Slice 2 |
 
 ### 3. Requirements the slices must meet
 

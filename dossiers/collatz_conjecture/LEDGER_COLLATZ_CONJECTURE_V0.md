@@ -77,7 +77,7 @@ owner: the collatz owner
 answers: `authority`, with its `basis`; or `concern`, with the authority it is a concern `of`
 ```yaml
 concern:
-  of: platform::PPAU_OWNER_V0
+  of: platform::PPAU_DOMAINS_V0
 ```
 
 ### B-3 · depends_on · Which other domains does it read, through what they declare?

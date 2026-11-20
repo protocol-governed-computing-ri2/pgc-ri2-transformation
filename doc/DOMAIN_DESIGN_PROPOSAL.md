@@ -358,11 +358,13 @@ cases ────────────────► run cases and planted 
 proposal against the baseline ──► construction ──► sealed snapshot ──► run ──► evidence
 ```
 
-- **Domain policy reuses the invariant compiler unchanged.** Each `rule` answer becomes a
-  requirement of the domain, with an identity. The domain-policy constitution decides each one in
-  a row, the rule's CEL becomes the row's condition, and the tool generates the invariant. The
-  platform restates the PGC standard; the domain restates its own ledger. All four lanes then run
-  one pipeline.
+- **Domain policy follows the invariant compiler's pattern.** Each `rule` answer becomes a
+  requirement of the domain, such as CC-1. The generated domain constitution decides each one in a
+  row, the rule's CEL becomes the row's condition, and one invariant follows from each row.
+  `tools/generate_policy.py` writes them. It does not reuse `tools/derive_assertions.py`, because a
+  domain invariant reads its requirement from the ledger, not the standard, and its contract is
+  smaller. A domain arrives policy first: its policy is one change, judged by the platform, and its
+  behavior a later change, judged by that policy.
 - **Domain behavior is built from blocks.** RI-1's blocks (`check`, `form`, `look up`, `resolve`,
   `read`, `query`, `claim`, `release`, `write`, `change`, `remove`, `record`) each become a step of
   a `DBCC`, realized by one of the domain's own capabilities. An operation becomes a `DBWF` of

@@ -6,6 +6,7 @@ closure:
   claimed_profile: platform::PPNP_LOCAL_UNSIGNED_V0
   policy:
     - {identity: platform::PPAD_V0, file: ../registry/platform-policy/ADMISSIBILITY_TABLE/PPAD_V0.md, sha256: 1aa3ba69c1b1f2596123eee1063adfce4373fdabab1d3e19cfc75a28b1dd487e}
+    - {identity: platform::PPAU_DOMAINS_V0, file: ../registry/platform-policy/AUTHORITY/PPAU_DOMAINS_V0.md, sha256: ac377a134d1f6b0ed31db1fb9d01ec3af8f2f97ec98b8d5b3d9374a56490c0d6}
     - {identity: platform::PPAU_OWNER_V0, file: ../registry/platform-policy/AUTHORITY/PPAU_OWNER_V0.md, sha256: 74e729abcd14290315acc496153087fcbbde438d80f36079d0ff737ffa11248a}
     - {identity: platform::PPAU_PLATFORM_V0, file: ../registry/platform-policy/AUTHORITY/PPAU_PLATFORM_V0.md, sha256: 9c415cf32d9b2a5719543f1c82bb280156600ff93fff8c102a8028b3f8659890}
     - {identity: platform::PPCN_ARCHITECTURAL_INVARIANTS_V0, file: ../registry/platform-policy/PLATFORM_CONSTITUTION/PPCN_ARCHITECTURAL_INVARIANTS_V0.md, sha256: 4e5337fe1eac0c3e038d3287837d8668d657de9237625e6ff0f1cf9ac65ad424}

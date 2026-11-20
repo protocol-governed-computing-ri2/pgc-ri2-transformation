@@ -53,6 +53,47 @@ def edit(path: Path, a: str, b: str) -> Path:
     return path
 
 
+def domain_policy(reg: Path) -> list[Path]:
+    """Copy the generated Collatz policy lane into the scratch registry."""
+    out = []
+    for src in sorted((REPO / "registry/domain-policy").glob("*/*.md")):
+        dst = reg / src.relative_to(REPO / "registry")
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(src, dst)
+        out.append(dst)
+    return out
+
+
+def with_domain_behavior(reg: Path) -> list[Path]:
+    """The Collatz policy lane, and one domain behavior artifact it would judge."""
+    actor = reg / "domain-behavior/ACTOR/DBAC_COLLATZ_USER_V0.md"
+    actor.parent.mkdir(parents=True, exist_ok=True)
+    actor.write_text("""# DBAC_COLLATZ_USER_V0
+
+```yaml
+envelope:
+  identity: collatz_conjecture::DBAC_COLLATZ_USER_V0
+  version: 0
+  kind: actor
+  governance:
+    authority: platform::PPAU_DOMAINS_V0
+    governed_by:
+      - collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0
+    proposed_by: domain_designer
+    accepted_by: [collatz_owner]
+declaration:
+  actor: collatz_user
+  identified_by: declared_name
+  declared_as: "collatz user"
+  provenance:
+    ledger: collatz_conjecture::LEDGER_COLLATZ_CONJECTURE_V0
+    answers:
+      - {question: B-4, digest: 5bdabe0cad0a88c1f1e487f42e86884266eb388900eede46e252be022450b270}
+```
+""")
+    return domain_policy(reg) + [actor]
+
+
 # (name, setup(reg) -> candidate files, expected). expected is "admitted" or a text the report holds.
 CASES = [
     ("a new version that changes something", lambda reg: [successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")])], "admitted"),
@@ -64,6 +105,8 @@ CASES = [
         successor(reg, "platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED_V0.md", "PBBG_LOCAL_UNSIGNED_V1", [("**No capability carries a budget.**", "**No capability carries a budget**, as `platform::PBEV_LOCAL_UNSIGNED_V0` also records."), ("  budgets: none", "  budgets: deterministic_with_routable_exhaustion")]),
     ], "platform::PPIV_SU_1_V0"),
     ("a supersession of an identity the baseline lacks", lambda reg: [edit(successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")]), "supersedes: platform::PBEV_LOCAL_UNSIGNED_V0", "supersedes: platform::PBEV_NOPE_V0")], "platform::PPIV_ID_14_V0"),
+    ("a domain's policy alone, after genesis", domain_policy, "admitted"),
+    ("a domain's policy with the behavior it judges", with_domain_behavior, "which judges the domain behavior this proposal also carries"),
     ("a policy artifact after genesis", lambda reg: [successor(reg, "platform-policy/PLATFORM_INVARIANT/PPIV_EX_11_V0.md", "PPIV_EX_11_V1", [("  requirement: [EX-11]", "  requirement: [EX-11, EX-13]")])], "platform::PPIV_SN_7_V0"),
 ]
 
@@ -117,8 +160,12 @@ def main(binary: str) -> int:
                 new = re.search(r"sealed snapshot (\w+)", out.stdout).group(1)
                 acc = run([binary, "--accept", f"snapshots/{new}"], t)
                 root = (t / "snapshots" / new / "root.json").read_text()
-                ok = acc.returncode == 0 and '"superseded_by":"platform::PBEV_LOCAL_UNSIGNED_V1"' in root \
-                    and "PBEV_LOCAL_UNSIGNED_V0" not in (t / "snapshots" / new / "projections/identity_index.json").read_text()
+                if any("PBEV_LOCAL_UNSIGNED_V1" in str(f) for f in files):
+                    ok = acc.returncode == 0 and '"superseded_by":"platform::PBEV_LOCAL_UNSIGNED_V1"' in root \
+                        and "PBEV_LOCAL_UNSIGNED_V0" not in (t / "snapshots" / new / "projections/identity_index.json").read_text()
+                else:
+                    held = (t / "snapshots" / new / "projections/identity_index.json").read_text()
+                    ok = acc.returncode == 0 and all(f"{f.stem}" in held for f in files)
                 note = f"  successor {new[:8]}…, baseline {base[:8]}…"
             print(f"{'ok  ' if ok else 'FAIL'} {name}{note}")
             if not ok:
