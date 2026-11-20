@@ -60,7 +60,7 @@ any rule beyond the standard.
 
 `any` · seeds `PPNP` · traces `6a` §3.2
 
-- [ ] interaction boundary
+- [x] interaction boundary
 - [x] inspection read surface
 - [x] transformation
 - [ ] federation
@@ -115,12 +115,10 @@ any rule beyond the standard.
 
 `any` · seeds `PPNP` · traces `6a` §7, `5a`
 
-- [ ] accepted
-- [ ] refused
+- [x] accepted
+- [x] refused
 - [ ] invalid
-- [ ] unavailable
-
-> A-1 selects no interaction boundary, so the platform returns no result class.
+- [x] unavailable
 
 ### A-5 · Which projections does a snapshot carry?
 
@@ -204,17 +202,17 @@ any rule beyond the standard.
 
 `one` · seeds `PPNP` · traces `6a` §7, `5a`
 
-- [ ] yes
+- [x] yes
 - [ ] no
-- [x] not applicable
+- [ ] not applicable
 
 ### A-14 · Does the platform govern each protocol binding as an artifact?
 
 `one` · seeds `PPNP` · traces `6a` §7, `5a`
 
-- [ ] yes
+- [x] yes
 - [ ] no
-- [x] not applicable
+- [ ] not applicable
 
 ### A-15 · What proves the genesis claim?
 
@@ -561,19 +559,17 @@ set with what a proposal lists. Any difference is a finding.
 
 `any` · seeds `PBBD` · requires A-1 · traces `5a`, P21
 
-- [ ] HTTP
+- [x] HTTP
 - [ ] CLI
 - [ ] MCP
-
-> A-1 selects no interaction boundary.
 
 #### C7-2 · How does the platform establish who an actor is?
 
 `one` · seeds `PBBD` · requires A-1 · traces `5a`
 
-- [ ] declared by caller
+- [x] declared by caller
 - [ ] verified credential at the adapter
-- [x] not applicable
+- [ ] not applicable
 
 ### C8. Inspection
 

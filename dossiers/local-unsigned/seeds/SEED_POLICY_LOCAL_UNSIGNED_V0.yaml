@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_POLICY_LOCAL_UNSIGNED_V0"
   "lane": "platform_policy"
   "generated_from": "platform::CHECKLIST_LOCAL_UNSIGNED_V0"
-  "checklist_sha256": "e9de280d7921142b24fcc293e0fbf0d8f6a100f46fb4caf1cc03d457061a534f"
+  "checklist_sha256": "c776b16c3bee5df584ca3e8e2a94ea050eb4839186a0fd59a8b7f4dd37f56d3f"
   "items":
     "A-1":
       "question": "Which facilities does the platform use?"
@@ -14,7 +14,7 @@ seed:
       "decided": true
       "requires": []
       "answers":
-        "interaction boundary": false
+        "interaction boundary": true
         "inspection read surface": true
         "transformation": true
         "federation": false
@@ -81,10 +81,10 @@ seed:
       "decided": true
       "requires": []
       "answers":
-        "accepted": false
-        "refused": false
+        "accepted": true
+        "refused": true
         "invalid": false
-        "unavailable": false
+        "unavailable": true
     "A-5":
       "question": "Which projections does a snapshot carry?"
       "type": "any"
@@ -196,9 +196,9 @@ seed:
       "decided": true
       "requires": []
       "answers":
-        "yes": false
+        "yes": true
         "no": false
-        "not applicable": true
+        "not applicable": false
     "A-14":
       "question": "Does the platform govern each protocol binding as an artifact?"
       "type": "one"
@@ -208,9 +208,9 @@ seed:
       "decided": true
       "requires": []
       "answers":
-        "yes": false
+        "yes": true
         "no": false
-        "not applicable": true
+        "not applicable": false
     "A-15":
       "question": "What proves the genesis claim?"
       "type": "any"
