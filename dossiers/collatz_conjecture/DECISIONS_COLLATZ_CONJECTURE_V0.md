@@ -290,4 +290,18 @@ here. `designer_said` holds the designer's own words, as given.
   confirmed_by: the collatz designer
   confirmation: explicit
   worker: Claude, model claude-opus-5-5
+- question: B-2
+  answer_digest: 8c0d3cfc56679c4ec261603dc2830ab2b70c57b548d9f0b2c575db0367be7541
+  designer_said: >-
+    a concern of the platform owner, no rules of its own. Chose "Rules under the owner": its checks stay, under the platform owner's authority, and none can override a platform rule.
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: B-3
+  answer_digest: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  designer_said: >-
+    nothing, it reads no other domain
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
 ```
