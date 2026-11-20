@@ -76,7 +76,15 @@ Newest entry first. Read it before you start work, and update it before you stop
    leaves, from 413); the evidence change `23aa17cd…`; Collatz's policy `340745e9…` (88 leaves);
    its behavior `d5c2f0f7…` (98 leaves). Parity 38 (one case only an invariant could show is
    gone), baseline 14, acceptance 5, CEL 51, census 325.
-   Next is step 6, the derivation record and the three completeness measures. Slice 2 closes
+   Step 6 is done. `tools/derivation.py` regenerates both domain lanes into a scratch folder,
+   refuses an element that differs, one no generator wrote and one missing, and writes
+   `dossiers/collatz_conjecture/DERIVATION_COLLATZ_CONJECTURE_V0.json`. The record is provenance,
+   so it sits beside the ledger, not in `evidence/` (`3e` §2). It reports Collatz as not complete:
+   declaration 19 of 21 (P-4 open, M-1 not asked), derivation 12 of 12 with P-4 and M-1 blocking,
+   conformance 0 of 2 components and 0 of 24 cases. `tools/derivation_cases.py` passes 4 of 4.
+   Owed: the generators read the binding from the registry, not from the sealed baseline through
+   the inspector, so the record lists no inspector read yet. Next is step 7, cases into run cases
+   and planted defects. Slice 2 closes
    after step 7; steps 8 to 10 (conformance, execution, a delta) move to the next slice.
 4. Parked: how to split repositories by concern. `pgc-ri2-conformance` in Architecture Part VII
    predates "every domain is a domain", and may become `pgc-ri2-domains`, the home of each

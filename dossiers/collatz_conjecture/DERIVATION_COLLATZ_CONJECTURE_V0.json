@@ -1,0 +1,305 @@
+{
+ "blocked": [
+  {
+   "question": "P-4",
+   "seeds": "requests to the platform lanes",
+   "waits_on": "the collatz designer",
+   "why": "open"
+  },
+  {
+   "question": "M-1",
+   "seeds": "DBRB",
+   "waits_on": "an answer",
+   "why": "unanswered"
+  }
+ ],
+ "decisions": {
+  "file": "dossiers/collatz_conjecture/DECISIONS_COLLATZ_CONJECTURE_V0.md",
+  "sha256": "1d3f1552232075e2f46a59709dda1c295b423ef4529502e1e16552bc799f12a5"
+ },
+ "domain": "collatz_conjecture",
+ "elements": [
+  {
+   "answers": [
+    {
+     "digest": "5bdabe0cad0a88c1f1e487f42e86884266eb388900eede46e252be022450b270",
+     "question": "B-4"
+    }
+   ],
+   "file": "registry/domain-behavior/ACTOR/DBAC_COLLATZ_USER_V0.md",
+   "governed_by": [
+    "collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0"
+   ],
+   "identity": "collatz_conjecture::DBAC_COLLATZ_USER_V0",
+   "kind": "actor",
+   "sha256": "f2903ed404ceacbf121a9fbcdf32be4ae45abd275a08a8b597bd49b76a63c4dd"
+  },
+  {
+   "answers": [
+    {
+     "digest": "3c534d148fd139ad083dd8ffd772da698d94a7912d3b1c49ea60972f650ade55",
+     "question": "C-3"
+    }
+   ],
+   "file": "registry/domain-behavior/CAPABILITY_CONTRACT/DBCC_APPEND_THE_RUN_V0.md",
+   "governed_by": [
+    "collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0"
+   ],
+   "identity": "collatz_conjecture::DBCC_APPEND_THE_RUN_V0",
+   "kind": "capability_contract",
+   "sha256": "b783fc2b6674371714a81373c49393b75e2510af0318b3f3b6f3f5b59ac4d054"
+  },
+  {
+   "answers": [
+    {
+     "digest": "e9f7ef39f6d7cf7b9a3909a15fa38823b8417d20c511b03e37177e41f6f2163c",
+     "question": "O-1"
+    },
+    {
+     "digest": "a22f85b462c5fa57a806aef51e600457bcc9d02d3f7c94ca0fdc5878edf23b4d",
+     "question": "O-2"
+    },
+    {
+     "digest": "ce363a278e30c51b96cb282db90a37cbcde25207e4b52211683e86866d2bbedf",
+     "question": "O-2"
+    }
+   ],
+   "file": "registry/domain-behavior/CAPABILITY_CONTRACT/DBCC_CHECK_COMPUTE_SEQUENCE_V0.md",
+   "governed_by": [
+    "collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0"
+   ],
+   "identity": "collatz_conjecture::DBCC_CHECK_COMPUTE_SEQUENCE_V0",
+   "kind": "capability_contract",
+   "sha256": "1e3a6257d5aeb06f5880eb4dae9f7090c4acd113cb4e38731096eb65e3d856e9"
+  },
+  {
+   "answers": [
+    {
+     "digest": "745a45047426dedd9a8d59a443de1340e29c99f1012d75831bf0d69480ae5c02",
+     "question": "C-2"
+    }
+   ],
+   "file": "registry/domain-behavior/CAPABILITY_CONTRACT/DBCC_WORK_OUT_THE_SEQUENCE_V0.md",
+   "governed_by": [
+    "collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0"
+   ],
+   "identity": "collatz_conjecture::DBCC_WORK_OUT_THE_SEQUENCE_V0",
+   "kind": "capability_contract",
+   "sha256": "cd06bd82cf2aa3c35bb1d1ffd1b45e783f6c265f59c33a4a1c05444e37a767ba"
+  },
+  {
+   "answers": [
+    {
+     "digest": "3c534d148fd139ad083dd8ffd772da698d94a7912d3b1c49ea60972f650ade55",
+     "question": "C-3"
+    }
+   ],
+   "file": "registry/domain-behavior/DOMAIN_CAPABILITY_SIDE_EFFECT/DBCS_APPEND_THE_RUN_V0.md",
+   "governed_by": [
+    "collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0"
+   ],
+   "identity": "collatz_conjecture::DBCS_APPEND_THE_RUN_V0",
+   "kind": "domain_capability_side_effect",
+   "sha256": "01844d6c7a4f5d4fe5b363e0bda78672a47197f91fa2aab74d5a2c009ed6c83f"
+  },
+  {
+   "answers": [
+    {
+     "digest": "745a45047426dedd9a8d59a443de1340e29c99f1012d75831bf0d69480ae5c02",
+     "question": "C-2"
+    }
+   ],
+   "file": "registry/domain-behavior/DOMAIN_CAPABILITY_TRANSFORM/DBCT_WORK_OUT_THE_SEQUENCE_V0.md",
+   "governed_by": [
+    "collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0"
+   ],
+   "identity": "collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE_V0",
+   "kind": "domain_capability_transform",
+   "sha256": "fa159b783b285b6c87d3ac92631054364ab3c5d0678452a3d67135150e3b81a8"
+  },
+  {
+   "answers": [
+    {
+     "digest": "e9f7ef39f6d7cf7b9a3909a15fa38823b8417d20c511b03e37177e41f6f2163c",
+     "question": "O-1"
+    }
+   ],
+   "file": "registry/domain-behavior/INTENT/DBIN_COMPUTE_SEQUENCE_V0.md",
+   "governed_by": [
+    "collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0"
+   ],
+   "identity": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "kind": "intent",
+   "sha256": "984d8f161bdba3c62159fc46b56ebd6c4fc49d3396d4d1ebaaf513af28552ef9"
+  },
+  {
+   "answers": [
+    {
+     "digest": "febbbd95bbba313fd3b8395815436229aadacf38c20c099649a5b8e57fb6fc94",
+     "question": "B-6"
+    },
+    {
+     "digest": "d077b7943657ef53d69d6059546c020a52fc5e4fc590df02f24908c0a177f67c",
+     "question": "P-3"
+    },
+    {
+     "digest": "e9f7ef39f6d7cf7b9a3909a15fa38823b8417d20c511b03e37177e41f6f2163c",
+     "question": "O-1"
+    }
+   ],
+   "file": "registry/domain-behavior/TRANSPORT_EGRESS/DBTE_COMPUTE_SEQUENCE_V0.md",
+   "governed_by": [
+    "collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0"
+   ],
+   "identity": "collatz_conjecture::DBTE_COMPUTE_SEQUENCE_V0",
+   "kind": "transport_egress",
+   "sha256": "596e7cb6fb87ab17de59faa2a260d26d30fe55beb6a83ed8de9252675e90d4ea"
+  },
+  {
+   "answers": [
+    {
+     "digest": "efdfcb954f42120c6dd5d35e4de735aea6cba7b61f4c3da078cf193e2a492939",
+     "question": "B-5"
+    },
+    {
+     "digest": "febbbd95bbba313fd3b8395815436229aadacf38c20c099649a5b8e57fb6fc94",
+     "question": "B-6"
+    },
+    {
+     "digest": "d077b7943657ef53d69d6059546c020a52fc5e4fc590df02f24908c0a177f67c",
+     "question": "P-3"
+    },
+    {
+     "digest": "e9f7ef39f6d7cf7b9a3909a15fa38823b8417d20c511b03e37177e41f6f2163c",
+     "question": "O-1"
+    }
+   ],
+   "file": "registry/domain-behavior/TRANSPORT_INGRESS/DBTI_COMPUTE_SEQUENCE_V0.md",
+   "governed_by": [
+    "collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0"
+   ],
+   "identity": "collatz_conjecture::DBTI_COMPUTE_SEQUENCE_V0",
+   "kind": "transport_ingress",
+   "sha256": "bf40642caa1df4dd689d385005db64659f57997d4658a787e8ca2ec9528dde37"
+  },
+  {
+   "answers": [
+    {
+     "digest": "e9f7ef39f6d7cf7b9a3909a15fa38823b8417d20c511b03e37177e41f6f2163c",
+     "question": "O-1"
+    },
+    {
+     "digest": "3c534d148fd139ad083dd8ffd772da698d94a7912d3b1c49ea60972f650ade55",
+     "question": "C-3"
+    }
+   ],
+   "file": "registry/domain-behavior/WORKFLOW/DBWF_COMPUTE_SEQUENCE_V0.md",
+   "governed_by": [
+    "collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0"
+   ],
+   "identity": "collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0",
+   "kind": "workflow",
+   "sha256": "fc14223eee0ecc93d5ccc1b9471ea27661cc4d726911fd3eeaf2d3b0b87e9cc7"
+  },
+  {
+   "answers": [
+    {
+     "digest": "4676ef1b8c2f146e0d5fd7b59e4dcc13ade5873e2ee64bec72788a097b025a04",
+     "question": "O-2"
+    }
+   ],
+   "file": "registry/domain-policy/DOMAIN_CONSTITUTION/DPCN_COLLATZ_CONJECTURE_V0.md",
+   "governed_by": [
+    "collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0"
+   ],
+   "identity": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0",
+   "kind": "domain_constitution",
+   "sha256": "6fd9c282846bfd546d5dceaa23897fc3b22aacc6d62094372371de90a67c7264"
+  },
+  {
+   "answers": [
+    {
+     "digest": "81ed20c3895c5c6993480245073464c0a1576002da4ef4301d6b59194aa16482",
+     "question": "P-1"
+    },
+    {
+     "digest": "ada0b43e8d9793c44e4e859df47d2a09c851bc4b46133623e9a3594f8a98ab63",
+     "question": "P-2"
+    },
+    {
+     "digest": "7db64420957589144b5eeb5d4a8c5c3b93e626244a17fe2447db3f5e1bb2ba79",
+     "question": "B-2"
+    },
+    {
+     "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+     "question": "B-3"
+    }
+   ],
+   "file": "registry/domain-policy/DOMAIN_PROFILE/DPNP_COLLATZ_CONJECTURE_V0.md",
+   "governed_by": [
+    "platform::PPNP_LOCAL_UNSIGNED_V0"
+   ],
+   "identity": "collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0",
+   "kind": "domain_profile",
+   "sha256": "f998cc29bbac59c0f9a8803706688bb0587f70faa3b34db8e856eaf8d136d2d9"
+  }
+ ],
+ "generators": [
+  {
+   "sha256": "977cae9448ddfa3d2e1aa645b24cc235b1038c7cf9858c5ad7d76c25e5971f1a",
+   "tool": "tools/generate_policy.py"
+  },
+  {
+   "sha256": "cc4b6cab2ca46db37c57405f5bb731ef22ba280c78302a442fe658f520e30bd1",
+   "tool": "tools/generate_behavior.py"
+  }
+ ],
+ "inspector_reads": [],
+ "ledger": {
+  "file": "dossiers/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md",
+  "identity": "collatz_conjecture::LEDGER_COLLATZ_CONJECTURE_V0",
+  "sha256": "a8d1a1e27960f3810c5c319e34a362330c2d3aac28f6ef7d23b33db9a5539d48"
+ },
+ "measures": {
+  "conformance": {
+   "cases": 24,
+   "cases_pass": 0,
+   "components_conform": 0,
+   "full": false,
+   "of": 2
+  },
+  "declaration": {
+   "answered": 19,
+   "full": false,
+   "of": 21,
+   "open": [
+    "P-4"
+   ],
+   "unanswered": [
+    "P-4",
+    "M-1"
+   ]
+  },
+  "derivation": {
+   "blocked": [
+    "P-4",
+    "M-1"
+   ],
+   "full": false,
+   "match_regeneration": 12,
+   "of": 12
+  }
+ },
+ "reads": [
+  {
+   "file": "registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED_V0.md",
+   "identity": "platform::PBBD_LOCAL_UNSIGNED_V0",
+   "sha256": "67c5b87aa31e25dbcb8afc672e747e530789e3778515ec9550dec3e258285e61"
+  }
+ ],
+ "record": "derivation",
+ "template": {
+  "file": "dossiers/LEDGER_TEMPLATE_V0.md",
+  "sha256": "afba804a393fe7b4266337c2a7b08e1c40e78baa48451229d969ef9d68454073"
+ }
+}

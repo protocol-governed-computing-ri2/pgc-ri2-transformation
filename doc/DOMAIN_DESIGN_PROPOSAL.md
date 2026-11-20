@@ -384,14 +384,26 @@ baseline itself. A design built on a stale answer fails there.
 
 ### The derivation record
 
-The machine writes one record for each run. For each generated element, it holds:
+**`tools/derivation.py` regenerates both domain lanes into a scratch folder and compares each
+element with the registry, byte for byte.** It refuses an element that differs from its
+regeneration, an element no generator wrote, and an element the registry lacks. Then it writes
+one record, `dossiers/<domain>/DERIVATION_<DOMAIN>_V0.json`. The record is provenance, not
+evidence (`3e` §2, §7): it says where each element came from, and decides nothing. So it sits
+beside the ledger, not in `evidence/`. It holds no time, and the same inputs give the same bytes.
 
-- the element's identity and digest;
-- the answers it came from, each by its place in the ledger and the ledger's digest;
-- the doctrine requirements it cites;
-- the baseline snapshot's identity, and each inspector read asked with the digest of its answer;
-- the generator's identity and version;
-- the open questions that block it, for an element the machine left out.
+For each generated element, the record holds:
+
+- the element's identity, kind, file and sha256;
+- the answers it came from, each by its question and the digest of its answer;
+- what governs it, from its envelope;
+
+and, once for the run:
+
+- the ledger's identity, and the sha256 of the ledger, the decision log and the template;
+- each generator and each platform artifact it read, by sha256;
+- each inspector read, with the digest of its answer. The generators read the binding from the
+  registry today, so this list is empty until they read the sealed baseline instead;
+- each question that blocks an element, with what it would seed and who it waits on.
 
 ### Three measures of completeness
 
@@ -405,6 +417,11 @@ are full.**
 | **Conformance** | Does the code meet its contracts, and do the cases hold? | Every component passes conformance, and every case passes its run |
 
 RI-1's "100% construction" measured derivation only.
+
+Collatz today: declaration 19 of 21 (P-4 open, M-1 not yet asked); derivation 12 of 12 elements
+match their regeneration, with P-4 and M-1 blocking; conformance 0 of 2 components and 0 of 24
+cases, because conformance and runs arrive in the next slice. Collatz is not complete, and the
+machine says so.
 
 ## 7. A change is a delta against a pinned predecessor
 
