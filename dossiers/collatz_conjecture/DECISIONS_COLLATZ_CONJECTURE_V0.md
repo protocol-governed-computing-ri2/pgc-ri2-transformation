@@ -994,4 +994,12 @@ here. `designer_said` holds the designer's own words, as given.
   confirmed_by: the collatz designer
   confirmation: explicit
   worker: Claude, model claude-opus-5-5
+- question: O-1
+  entry: {operation: compute sequence}
+  answer_digest: b36870c89d314bf9de58edae4cb374658afa5e0bcf187d3379e74b1dd913c248
+  designer_said: >-
+    Confirmed that compute sequence computes, and names no thing: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
 ```

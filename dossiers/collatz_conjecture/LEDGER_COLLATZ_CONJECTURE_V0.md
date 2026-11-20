@@ -125,9 +125,10 @@ fields: `operation`, `public_name`, `result_classes`, each outcome with its resu
 
 ### O-1 · operation · What does the domain do when asked?
 `many` · seeds `DBIN`, `DBWF`, `DBCC` · traces `6c` §5 (its workflows), `3a`
-fields: `operation`, `inputs` as name and type, `outcomes`, `routes`, each with `when` in CEL and `to`
+fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on; `creates`; `may_change`; `keeps`; `inputs` as name and type; `outcomes`; `routes`, each with `when` in CEL and `to`
 ```yaml
 - operation: compute sequence
+  does: compute
   inputs:
     start: {type: text, required: true, means: what the person typed as the start}
     step budget: {type: text, required: false, when_empty: "1000", means: what the person typed as the step budget}
