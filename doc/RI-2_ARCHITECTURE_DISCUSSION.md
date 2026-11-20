@@ -569,13 +569,14 @@ We create a repository when a slice first needs it.
 
 1. **A content repository reads another only through a sealed snapshot.** A domain reads what the
    platform offers from its baseline, through the inspector, and never from the platform's files.
-   A proposal already names its baseline by identity. The domain generators still read the
-   platform's interaction binding from its file, and must read it from the baseline before the
-   split.
-2. **Tools hold no content.** Each tool takes the folders it works on as arguments. Each content
-   repository keeps its own cases and planted defects, and runs the tools on them. Parity, the
-   baseline cases and the acceptance cases keep their planted defects in `pgc-ri2-platforms`; the
-   Collatz cases for the case check and the derivation check stay with Collatz.
+   A proposal already names its baseline by identity. The domain generators read the claimed
+   profile and the interaction binding from the baseline (`tools/baseline.py`), and the derivation
+   record lists each read with the digest of its answer.
+2. **Tools hold no content.** Each tool takes the folders and case files it works on as
+   arguments. Each content repository keeps its own cases and planted defects, as JSON case files,
+   and runs the tools on them. `tools/plant.py` applies a case's steps. Parity, the baseline cases
+   and the acceptance cases read the platform's case files, with a frozen domain fixture for the
+   two cases about domain policy. The ledger, case and derivation defects read the domain's.
 3. **A platform and a domain share a folder shape, and stay different things.** Each has a
    definition a person owns (a checklist or a ledger), the artifacts made from it, proposals and
    cases. The standard keeps them apart: a platform has a platform profile (`6a`) and the platform
@@ -597,13 +598,15 @@ Everything below lives in `pgc-ri2-transformation` today.
 | `registry/domain-policy/`, `registry/domain-behavior/` | `pgc-ri2-domains/collatz_conjecture/registry/` |
 | `dossiers/collatz_conjecture/` | `pgc-ri2-domains/collatz_conjecture/` |
 | `proposals/COLLATZ_CONJECTURE_*.yaml` | `pgc-ri2-domains/collatz_conjecture/proposals/` |
-| The planted defects written inside `tools/parity.py`, `tools/baseline_cases.py` and `tools/acceptance_cases.py` | Case files in `pgc-ri2-platforms/local-unsigned/cases/`, which the tools read |
-| The Collatz anchors inside `tools/case_defects.py` and `tools/derivation_cases.py` | Case files in `pgc-ri2-domains/collatz_conjecture/cases/` |
+| `dossiers/local-unsigned/cases/`: the parity, baseline and acceptance cases, and the domain fixture | `pgc-ri2-platforms/local-unsigned/cases/` |
+| `dossiers/collatz_conjecture/cases/`: the ledger, case and derivation defects | `pgc-ri2-domains/collatz_conjecture/cases/` |
 | `dossiers/LEDGER_TEMPLATE_V0.md`, `dossiers/CAPABILITY_MAP_V0.md` | Stay, in `pgc-ri2-transformation/catalogs/` |
 
 Each new repository starts on `dev/1` with its files as they are. Their history stays in
-`pgc-ri2-transformation`'s log. Before the move, the domain generators read the platform binding
-from the baseline (§21, rule 1), so no tool reads across repositories.
+`pgc-ri2-transformation`'s log. Both prerequisites hold: the domain generators read the platform
+from the baseline (§21, rule 1), and the planted defects sit in case files beside their content
+(§21, rule 2). So no tool reads across repositories, and the move changes only the paths the
+runbook passes.
 
 ---
 

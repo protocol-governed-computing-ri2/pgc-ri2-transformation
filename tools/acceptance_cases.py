@@ -1,11 +1,21 @@
 """Test acceptance against the claimed profile on forged snapshots.
 
-Run: python3 -I tools/acceptance_cases.py <path-to-construct>
+Run: python3 -I tools/acceptance_cases.py <construct> <genesis-proposal> <cases.json>
 
-The tool seals the frozen genesis into a temporary folder. It then forges snapshots from it: it
-changes or removes a leaf and recomputes every digest, the store index and the root, so identity,
-integrity and totality all hold. Only the checks against the claimed profile can refuse such a
-snapshot. Each case names the text the refusal must carry. The tool exits 1 when any case fails.
+The tool seals the genesis into a temporary folder. It then forges snapshots from it, one per case
+in the platform's case file: it changes or removes a leaf and recomputes every digest, the store
+index and the root, so identity, integrity and totality all hold. Only the checks against the
+claimed profile can refuse such a snapshot. A case's `forge` is one step:
+
+| `do` | Fields | Does |
+|---|---|---|
+| `drop_projection` | `name` | Removes the projection and its leaf |
+| `insert` | `leaf`, `at`, `index`, `value` | Inserts `value` into the list at `at` |
+| `append` | `leaf`, `at`, `value` | Appends `value` to the list at `at` |
+| `remove` | `leaf`, `at`, `key` | Removes `key` from the mapping at `at` |
+
+`at` is a path of keys. A mapping in the path picks the list item whose fields match it. Each case
+names the text acceptance must print. The tool exits 1 when any case fails.
 """
 from __future__ import annotations
 
@@ -18,9 +28,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
-GENESIS = "proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml"
-PROFILE = "artifacts/platform/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED_V0.json"
 
 
 def canonical(value) -> bytes:
@@ -75,62 +82,61 @@ def drop_projection(snap: Path, name: str) -> None:
     (snap / "projections" / f"{name}.json").unlink()
 
 
-def add_role(v: dict) -> None:
-    v["declaration"]["roles"].insert(0, "coordinator")
+def walk(value, at: list):
+    for k in at:
+        value = next(i for i in value if all(i.get(f) == v for f, v in k.items())) if isinstance(k, dict) else value[k]
+    return value
 
 
-def drop_gap(v: dict) -> None:
-    row = next(r for r in v["declaration"]["enforcement"] if r["requirement"] == "EX-11")
-    del row["gap"]
+def forge(snap: Path, step: dict) -> None:
+    if step["do"] == "drop_projection":
+        drop_projection(snap, step["name"])
+        return
+    f = snap / step["leaf"]
+    value = json.loads(f.read_bytes())
+    target = walk(value, step["at"])
+    if step["do"] == "insert":
+        target.insert(step["index"], step["value"])
+    elif step["do"] == "append":
+        target.append(step["value"])
+    elif step["do"] == "remove":
+        del target[step["key"]]
+    else:
+        raise SystemExit(f"unknown forge {step['do']!r}")
+    f.write_bytes(canonical(value))
 
 
-def add_discharge(v: dict) -> None:
-    v["declaration"]["genesis_discharge"]["discharged_by"].append("checker_rederives_closure")
-
-
-# (name, how the forger changes the sealed genesis, the text acceptance must print)
-CASES = [
-    ("the sealed genesis", None, "pending: externality"),
-    ("a projection the profile selects is gone", lambda s: drop_projection(s, "kind_index"),
-     "selects projections the snapshot lacks: kind_index"),
-    ("a placement leaf adds a coordinator", lambda s: change(s / "artifacts/platform/PLACEMENT/PBPL_LOCAL_UNSIGNED_V0.json", add_role),
-     "platform::PPCN_PLATFORM_PROFILE_V0#NP-6"),
-    ("a constitution leaf leaves an obligation without an assertion", lambda s: change(s / "artifacts/platform/PLATFORM_CONSTITUTION/PPCN_EXECUTION_V0.json", drop_gap),
-     "platform::PPCN_ENFORCEMENT_V0#EN-1"),
-    ("the profile names a discharge acceptance cannot perform", lambda s: change(s / PROFILE, add_discharge),
-     "checker_rederives_closure, which this acceptance cannot perform"),
-]
-
-
-def main(binary: str) -> int:
+def main(binary: str, genesis: Path, cases_file: Path) -> int:
     binary = str(Path(binary).resolve())
+    cases = json.loads(cases_file.read_text())
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
         store = Path(tmp)
-        sealed = subprocess.run([binary, GENESIS, "--seal", str(store / "sealed"), "--evidence", str(store / "evidence")],
-                                cwd=REPO, capture_output=True, text=True)
+        sealed = subprocess.run([binary, str(genesis.resolve()), "--seal", str(store / "sealed"), "--evidence", str(store / "evidence")],
+                                capture_output=True, text=True)
         base = store / "sealed" / re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
         for f in sorted(base.rglob("*.json")):
             if canonical(json.loads(f.read_bytes())) != f.read_bytes():
                 print(f"this forger's canonical form differs from construction's on {f.relative_to(base)}")
                 return 1
-        for i, (name, forge, expected) in enumerate(CASES):
+        for i, case in enumerate(cases):
+            name, step, expected = case["name"], case["forge"], case["expect"]
             snap = base
-            if forge:
+            if step:
                 snap = store / f"forged{i}" / "x"
                 shutil.copytree(base, snap)
-                forge(snap)
+                forge(snap, step)
                 snap = reseal(snap)
             out = subprocess.run([binary, "--accept", str(snap)], capture_output=True, text=True)
             said = (out.stdout + out.stderr).strip()
-            ok = expected in said and (out.returncode == 0) == (forge is None)
+            ok = expected in said and (out.returncode == 0) == (step is None)
             print(f"{'ok  ' if ok else 'FAIL'} {name}")
             if not ok:
                 failed += 1
                 print(f"     expected: {expected}\n     {said}")
-    print(f"\n{len(CASES)} cases, {failed} failed")
+    print(f"\n{len(cases)} cases, {failed} failed")
     return 1 if failed else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1]) if len(sys.argv) == 2 else 2)
+    sys.exit(main(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])) if len(sys.argv) == 4 else 2)

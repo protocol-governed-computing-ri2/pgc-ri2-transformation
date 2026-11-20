@@ -1,0 +1,54 @@
+[
+ {
+  "name": "the clean registry",
+  "steps": [],
+  "expect": null
+ },
+ {
+  "name": "an element edited by hand",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "registry/domain-behavior/ACTOR/DBAC_COLLATZ_USER_V0.md",
+    "old": "  identified_by: declared_name",
+    "new": "  identified_by: verified_credential"
+   }
+  ],
+  "expect": "DBAC_COLLATZ_USER_V0.md differs from its regeneration"
+ },
+ {
+  "name": "an element nobody generated",
+  "steps": [
+   {
+    "do": "copy",
+    "file": "registry/domain-behavior/ACTOR/DBAC_COLLATZ_USER_V0.md",
+    "to": "registry/domain-behavior/ACTOR/DBAC_COLLATZ_ADMIN_V0.md",
+    "old": "DBAC_COLLATZ_USER_V0",
+    "new": "DBAC_COLLATZ_ADMIN_V0"
+   }
+  ],
+  "expect": "DBAC_COLLATZ_ADMIN_V0.md has no generator behind it"
+ },
+ {
+  "name": "an element the registry lacks",
+  "steps": [
+   {
+    "do": "delete",
+    "file": "registry/domain-behavior/ACTOR/DBAC_COLLATZ_USER_V0.md"
+   }
+  ],
+  "expect": "DBAC_COLLATZ_USER_V0.md is missing"
+ },
+ {
+  "name": "run cases edited by hand",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "dossier/CASES_COLLATZ_CONJECTURE_V0.json",
+    "old": "\"start\": \"27\"",
+    "new": "\"start\": \"28\""
+   }
+  ],
+  "expect": "CASES_COLLATZ_CONJECTURE_V0.json differs from its regeneration"
+ }
+]

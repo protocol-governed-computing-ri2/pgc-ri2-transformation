@@ -1,14 +1,17 @@
-"""Plant one defect at a time in a copy of the registry, and check that `tools/derivation.py`
-refuses each one for the right reason. The clean copy must pass.
+"""Plant one defect at a time in a copy of a domain's registry and dossier, and check that
+`tools/derivation.py` refuses each one for the right reason. The clean copy must pass.
 
-    python3 -I tools/derivation_cases.py <template> <ledger> <decisions> <profile>
+    python3 -I tools/derivation_cases.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <cases.json>
 
-Uses only the Python standard library.
+The case file belongs to the domain. Each case lists steps (`tools/plant.py`) whose files start with
+`registry/` or `dossier/`, the folder that holds the ledger, and the text the refusal must hold, or
+nothing for a case that must pass. Uses only the Python standard library.
 """
 
 from __future__ import annotations
 
 import io
+import json
 import shutil
 import sys
 import tempfile
@@ -17,65 +20,35 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import derivation  # noqa: E402
-
-BINDING = "platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED_V0.md"
-DBAC = "domain-behavior/ACTOR/DBAC_COLLATZ_USER_V0.md"
-
-
-def edit(reg: Path) -> None:
-    f = reg / DBAC
-    f.write_text(f.read_text().replace("  identified_by: declared_name", "  identified_by: verified_credential"))
-
-
-def stray(reg: Path) -> None:
-    text = (reg / DBAC).read_text().replace("DBAC_COLLATZ_USER_V0", "DBAC_COLLATZ_ADMIN_V0")
-    (reg / "domain-behavior/ACTOR/DBAC_COLLATZ_ADMIN_V0.md").write_text(text)
-
-
-def missing(reg: Path) -> None:
-    (reg / DBAC).unlink()
-
-
-def cases_edited(reg: Path) -> None:
-    f = next((reg.parent / "dossier").glob("CASES_*.json"))
-    f.write_text(f.read_text().replace('"start": "27"', '"start": "28"'))
-
-
-# (name, plant, the text the refusal must hold, or None for the clean copy)
-CASES = [
-    ("the clean registry", None, None),
-    ("an element edited by hand", edit, "DBAC_COLLATZ_USER_V0.md differs from its regeneration"),
-    ("an element nobody generated", stray, "DBAC_COLLATZ_ADMIN_V0.md has no generator behind it"),
-    ("an element the registry lacks", missing, "DBAC_COLLATZ_USER_V0.md is missing"),
-    ("run cases edited by hand", cases_edited, "CASES_COLLATZ_CONJECTURE_V0.json differs from its regeneration"),
-]
+import plant  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 5:
+    if len(argv) != 8:
         print(__doc__)
         return 1
-    template, led, dec, profile = argv[1:]
+    template, led, dec, registry, inspect, base, cases_file = (argv[1], Path(argv[2]), Path(argv[3]), Path(argv[4]),
+                                                                 argv[5], argv[6], Path(argv[7]))
+    cases = json.loads(cases_file.read_text())
     failed = 0
-    for name, plant, expect in CASES:
+    for case in cases:
         with tempfile.TemporaryDirectory() as tmp:
-            reg = Path(tmp) / "registry"
-            shutil.copytree(Path(__file__).parent.parent / "registry", reg)
-            dossier = Path(tmp) / "dossier"
-            shutil.copytree(Path(led).parent, dossier)
-            if plant:
-                plant(reg)
+            root = Path(tmp)
+            shutil.copytree(registry, root / "registry")
+            shutil.copytree(led.parent, root / "dossier")
+            for step in case["steps"]:
+                plant.apply(step, lambda f: root / f)
             out = io.StringIO()
             with redirect_stdout(out):
-                code = derivation.main(["derivation", template, str(dossier / Path(led).name), str(dossier / Path(dec).name), str(reg), profile,
-                                        str(reg / BINDING), str(Path(tmp) / "record.json")])
-            said = out.getvalue()
+                code = derivation.main(["derivation", template, str(root / "dossier" / led.name), str(root / "dossier" / dec.name),
+                                        str(root / "registry"), inspect, base, str(root / "record.json")])
+            said, expect = out.getvalue(), case["expect"]
             ok = code == 0 if expect is None else (code == 1 and expect in said)
             failed += not ok
-            print(f"{'ok  ' if ok else 'FAIL'} {name}")
+            print(f"{'ok  ' if ok else 'FAIL'} {case['name']}")
             if not ok:
                 print("     " + said.replace("\n", "\n     "))
-    print(f"\n{len(CASES)} cases, {failed} failed")
+    print(f"\n{len(cases)} cases, {failed} failed")
     return 1 if failed else 0
 
 

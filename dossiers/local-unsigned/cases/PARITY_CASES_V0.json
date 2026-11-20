@@ -1,0 +1,566 @@
+[
+ {
+  "name": "clean genesis",
+  "steps": [],
+  "expect": null
+ },
+ {
+  "name": "requester supplies a rule",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPAD_V0.md",
+    "old": "{role: rule, sources: [policy]}",
+    "new": "{role: rule, sources: [policy, requester]}"
+   }
+  ],
+  "expect": {
+   "file": "PPAD_V0.md",
+   "requirement": "EN-2"
+  }
+ },
+ {
+  "name": "role listed twice",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPAD_V0.md",
+    "old": "{role: proposal_content, sources: [requester]}",
+    "new": "{role: rule, sources: [policy]}"
+   }
+  ],
+  "expect": {
+   "file": "PPAD_V0.md",
+   "requirement": "EN-2"
+  }
+ },
+ {
+  "name": "record field listed twice",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPEC_V0.md",
+    "old": "    - {field: consequence, class: determinative, in: every_record}",
+    "new": "    - {field: record_type, class: determinative, in: every_record}"
+   }
+  ],
+  "expect": {
+   "file": "PPEC_V0.md",
+   "requirement": "EN-2"
+  }
+ },
+ {
+  "name": "record type not listed",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPEC_V0.md",
+    "old": "record_types: [transformation, construction, acceptance, execution, derivation]",
+    "new": "record_types: [construction]"
+   }
+  ],
+  "expect": {
+   "file": "PPEC_V0.md",
+   "requirement": "EN-2"
+  }
+ },
+ {
+  "name": "determinative field made observational",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPEC_V0.md",
+    "old": "{field: consequence, class: determinative",
+    "new": "{field: consequence, class: observational"
+   }
+  ],
+  "expect": {
+   "file": "PPEC_V0.md",
+   "requirement": "EV-5"
+  }
+ },
+ {
+  "name": "trace field not defined",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPKC_PLACEMENT_V0.md",
+    "old": "  trace_fields: [provenance]",
+    "new": "  trace_fields: [provenance, origin]"
+   }
+  ],
+  "expect": {
+   "file": "PPKC_PLACEMENT_V0.md",
+   "requirement": "EN-2"
+  }
+ },
+ {
+  "name": "refusal row without observation",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPCN_KIND_VOCABULARY_V0.md",
+    "old": "refuses_when: version_raised_without_semantic_change, evidence: observational",
+    "new": "refuses_when: version_raised_without_semantic_change, evidence: structural"
+   }
+  ],
+  "expect": {
+   "file": "PPCN_KIND_VOCABULARY_V0.md",
+   "requirement": "EN-5"
+  }
+ },
+ {
+  "name": "property with observation only",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPCN_EXECUTION_V0.md",
+    "old": "checked: execution, evidence: structural, gap: pending, reason: \"waits for execution\"}",
+    "new": "checked: execution, evidence: observational, gap: pending, reason: \"waits for execution\"}"
+   }
+  ],
+  "expect": {
+   "file": "PPCN_EXECUTION_V0.md",
+   "requirement": "EN-5"
+  }
+ },
+ {
+  "name": "property names a condition",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPCN_EXECUTION_V0.md",
+    "old": "checked: execution, evidence: structural, gap: pending, reason: \"waits for execution\"}",
+    "new": "checked: execution, refuses_when: run_started_by_event, evidence: structural, gap: pending, reason: \"waits for execution\"}"
+   }
+  ],
+  "expect": {
+   "file": "PPCN_EXECUTION_V0.md",
+   "requirement": "EN-5"
+  }
+ },
+ {
+  "name": "obligation without assertion",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPCN_EXECUTION_V0.md",
+    "old": "checked: execution, evidence: structural, gap: pending, reason: \"waits for execution\"}",
+    "new": "checked: execution, evidence: structural, reason: \"waits for execution\"}"
+   }
+  ],
+  "expect": {
+   "file": "PPCN_EXECUTION_V0.md",
+   "requirement": "EN-1"
+  }
+ },
+ {
+  "name": "read surface reach unstated",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPNP_LOCAL_UNSIGNED_V0.md",
+    "old": "reach: local_read_tool_on_same_host",
+    "new": "reach: not_applicable"
+   },
+   {
+    "do": "replace",
+    "file": "platform-policy/PPNP_LOCAL_UNSIGNED_V0.md",
+    "old": "facilities: [interaction_boundary, inspection_read_surface, transformation]",
+    "new": "facilities: [inspection_read_surface, transformation]"
+   }
+  ],
+  "expect": {
+   "file": "PPNP_LOCAL_UNSIGNED_V0.md",
+   "requirement": "IN-15"
+  }
+ },
+ {
+  "name": "projection contract misnamed",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPPJ_KIND_INDEX_V0.md",
+    "old": "projection: kind_index",
+    "new": "projection: identity_index"
+   }
+  ],
+  "expect": {
+   "file": "PPPJ_KIND_INDEX_V0.md",
+   "requirement": "PJ-3"
+  }
+ },
+ {
+  "name": "vocabulary names a missing contract",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPKV_V0.md",
+    "old": "{kind: placement, contract: platform::PPKC_PLACEMENT_V0}",
+    "new": "{kind: placement, contract: platform::PPKC_NOPE_V0}"
+   }
+  ],
+  "expect": {
+   "file": "PPKV_V0.md",
+   "requirement": "ID-14"
+  }
+ },
+ {
+  "name": "authority constitutes itself",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPAU_PLATFORM_V0.md",
+    "old": "  constituted_by: platform::PPAU_OWNER_V0",
+    "new": "  constituted_by: platform::PPAU_PLATFORM_V0"
+   }
+  ],
+  "expect": {
+   "file": "PPAU_PLATFORM_V0.md",
+   "requirement": "CA-2"
+  }
+ },
+ {
+  "name": "superseded identity still named",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPCN_EXECUTION_V0.md",
+    "old": "    accepted_by: [platform_architect]",
+    "new": "    accepted_by: [platform_architect]\n    supersedes: platform::PPCN_CLOSURE_AUTHORITY_V0"
+   }
+  ],
+  "expect": {
+   "file": "PPKC_AUTHORITY_V0.md",
+   "requirement": "SU-1"
+  }
+ },
+ {
+  "name": "placement adds a coordinator",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-behavior/PBPL_LOCAL_UNSIGNED_V0.md",
+    "old": "  roles: [worker, evidence_store]",
+    "new": "  roles: [coordinator, worker, evidence_store]"
+   }
+  ],
+  "expect": {
+   "file": "PBPL_LOCAL_UNSIGNED_V0.md",
+   "requirement": "NP-6"
+  }
+ },
+ {
+  "name": "governance read removed",
+  "steps": [
+   {
+    "do": "delete",
+    "file": "platform-behavior/PBRO_GOVERNANCE_OF_V0.md"
+   }
+  ],
+  "expect": {
+   "file": "PBRO_ARTIFACTS_BY_KIND_V0.md",
+   "requirement": "IN-6"
+  }
+ },
+ {
+  "name": "no read about a named artifact",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-behavior/PBRO_ARTIFACT_BY_IDENTITY_V0.md",
+    "old": "    identity: {required: true, holds: identity}",
+    "new": "    kind: {required: true, holds: kind}"
+   }
+  ],
+  "expect": {
+   "file": "PBRO_ARTIFACT_BY_IDENTITY_V0.md",
+   "requirement": "IN-6"
+  }
+ },
+ {
+  "name": "restart rule without attempts",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-behavior/PBRC_LOCAL_UNSIGNED_V0.md",
+    "old": "  attempts: not_recorded",
+    "new": "  attempts: resume"
+   }
+  ],
+  "expect": {
+   "file": "PBRC_LOCAL_UNSIGNED_V0.md",
+   "requirement": "EN-2"
+  }
+ },
+ {
+  "name": "an effect that does nothing",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-behavior/PBEF_LOCAL_UNSIGNED_V0.md",
+    "old": "  effects: none",
+    "new": "  effects:\n    observing: false"
+   }
+  ],
+  "expect": {
+   "file": "PBEF_LOCAL_UNSIGNED_V0.md",
+   "requirement": "EN-2"
+  }
+ },
+ {
+  "name": "an ungoverned outside change",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-behavior/PBEF_LOCAL_UNSIGNED_V0.md",
+    "old": "  effects: none",
+    "new": "  effects:\n    observing: true\n    mutating: allowed"
+   }
+  ],
+  "expect": {
+   "file": "PBEF_LOCAL_UNSIGNED_V0.md",
+   "requirement": "EN-2"
+  }
+ },
+ {
+  "name": "behavior claims genesis",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-behavior/PBST_LOCAL_UNSIGNED_V0.md",
+    "old": "    governed_by: [platform::PPNP_LOCAL_UNSIGNED_V0]",
+    "new": "    governed_by: genesis"
+   }
+  ],
+  "expect": {
+   "file": "PBST_LOCAL_UNSIGNED_V0.md",
+   "requirement": "KV-10"
+  }
+ },
+ {
+  "name": "unknown kind",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-behavior/PBST_LOCAL_UNSIGNED_V0.md",
+    "old": "  kind: state_and_storage",
+    "new": "  kind: storage"
+   }
+  ],
+  "expect": {
+   "file": "PBST_LOCAL_UNSIGNED_V0.md",
+   "requirement": "KV-2"
+  }
+ },
+ {
+  "name": "unresolved reference",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-behavior/PBRO_ARTIFACTS_BY_KIND_V0.md",
+    "old": "reads: [platform::PPPJ_KIND_INDEX_V0]",
+    "new": "reads: [platform::PPPJ_MISSING_V0]"
+   }
+  ],
+  "expect": {
+   "file": "PBRO_ARTIFACTS_BY_KIND_V0.md",
+   "requirement": "ID-14"
+  }
+ },
+ {
+  "name": "read of a behavior artifact",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-behavior/PBRO_ARTIFACTS_BY_KIND_V0.md",
+    "old": "reads: [platform::PPPJ_KIND_INDEX_V0]",
+    "new": "reads: [platform::PBST_LOCAL_UNSIGNED_V0]"
+   }
+  ],
+  "expect": {
+   "file": "PBRO_ARTIFACTS_BY_KIND_V0.md",
+   "requirement": "GO-5"
+  }
+ },
+ {
+  "name": "undeclared declaration field",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-behavior/PBBG_LOCAL_UNSIGNED_V0.md",
+    "old": "  budgets: none",
+    "new": "  budgets: none\n  limit: 5"
+   }
+  ],
+  "expect": {
+   "file": "PBBG_LOCAL_UNSIGNED_V0.md",
+   "requirement": "MB-11"
+  }
+ },
+ {
+  "name": "bytes differ from the proposal",
+  "steps": [
+   {
+    "do": "after_draft",
+    "file": "platform-behavior/PBUP_LOCAL_UNSIGNED_V0.md",
+    "old": "  switch: stop_and_switch",
+    "new": "  switch: each_node_accepts_and_switches"
+   }
+  ],
+  "expect": {
+   "file": "PBUP_LOCAL_UNSIGNED_V0.md",
+   "requirement": "GC-4"
+  }
+ },
+ {
+  "name": "two files declare one identity",
+  "steps": [
+   {
+    "do": "copy",
+    "file": "platform-behavior/PBUP_LOCAL_UNSIGNED_V0.md",
+    "to": "platform-behavior/PBUP_COPY.md",
+    "old": "# PBUP",
+    "new": "# PBUP copy,"
+   }
+  ],
+  "expect": {
+   "file": "PBUP_COPY.md",
+   "requirement": "ID-4"
+  }
+ },
+ {
+  "name": "policy artifact among candidates",
+  "steps": [
+   {
+    "do": "copy",
+    "file": "platform-policy/PPPJ_KIND_INDEX_V0.md",
+    "to": "platform-behavior/PPPJ_EXTRA_V0.md",
+    "old": "PPPJ_KIND_INDEX_V0",
+    "new": "PPPJ_EXTRA_V0"
+   }
+  ],
+  "expect": {
+   "file": "PPPJ_EXTRA_V0.md",
+   "requirement": "SN-7"
+  }
+ },
+ {
+  "name": "authority without jurisdiction",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPAU_PLATFORM_V0.md",
+    "old": "      - placement\n",
+    "new": ""
+   }
+  ],
+  "expect": {
+   "file": "PBPL_LOCAL_UNSIGNED_V0.md",
+   "requirement": "CA-11"
+  }
+ },
+ {
+  "name": "governed by an operational artifact",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-behavior/PBPL_LOCAL_UNSIGNED_V0.md",
+    "old": "      - platform::PPEP_LOCAL_UNSIGNED_V0",
+    "new": "      - platform::PBST_LOCAL_UNSIGNED_V0"
+   }
+  ],
+  "expect": {
+   "file": "PBPL_LOCAL_UNSIGNED_V0.md",
+   "requirement": "GO-6"
+  }
+ },
+ {
+  "name": "selected projection without a contract",
+  "steps": [
+   {
+    "do": "delete",
+    "file": "platform-policy/PPPJ_STORE_INDEX_V0.md"
+   }
+  ],
+  "expect": {
+   "file": "PPNP_LOCAL_UNSIGNED_V0.md",
+   "requirement": "PJ-1"
+  }
+ },
+ {
+  "name": "two authorities claim one decision",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPAU_OWNER_V0.md",
+    "old": "decisions: [accept_profile_change, constitute_authority]",
+    "new": "decisions: [accept_profile_change, constitute_authority, accept_platform_policy_change]"
+   }
+  ],
+  "expect": {
+   "file": "PPAU_OWNER_V0.md",
+   "requirement": "CA-3"
+  }
+ },
+ {
+  "name": "profile authority governs a candidate",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-behavior/PBPL_LOCAL_UNSIGNED_V0.md",
+    "old": "    authority: platform::PPAU_PLATFORM_V0",
+    "new": "    authority: platform::PPAU_OWNER_V0"
+   }
+  ],
+  "expect": {
+   "file": "PPNP_LOCAL_UNSIGNED_V0.md",
+   "requirement": "CA-4"
+  }
+ },
+ {
+  "name": "vocabulary lists a kind twice",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPKV_V0.md",
+    "old": "    - {kind: budget, code: PBBG, lane: platform_behavior, governance_assertion: required, category: normative, provenance_values: [authored]}",
+    "new": "    - {kind: budget, code: PBBG, lane: platform_behavior, governance_assertion: required, category: normative, provenance_values: [authored]}\n    - {kind: budget, code: PBBG, lane: platform_behavior, governance_assertion: required, category: normative, provenance_values: [authored]}"
+   }
+  ],
+  "expect": {
+   "file": "PPKV_V0.md",
+   "requirement": "KV-3"
+  }
+ },
+ {
+  "name": "row names a condition nothing evaluates",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPCN_KIND_VOCABULARY_V0.md",
+    "old": "refuses_when: version_raised_without_semantic_change, evidence: observational",
+    "new": "refuses_when: version_raised_quietly, evidence: observational"
+   }
+  ],
+  "expect": {
+   "file": "PPCN_KIND_VOCABULARY_V0.md",
+   "requirement": "EN-11"
+  }
+ },
+ {
+  "name": "constitution redefines a built-in condition",
+  "steps": [
+   {
+    "do": "replace",
+    "file": "platform-policy/PPCN_KIND_VOCABULARY_V0.md",
+    "old": "    - condition: vocabulary_and_registry_disagree\n      over: closure",
+    "new": "    - condition: kind_absent_or_unregistered\n      over: closure"
+   }
+  ],
+  "expect": {
+   "file": "PPCN_KIND_VOCABULARY_V0.md",
+   "requirement": "EN-11"
+  }
+ }
+]

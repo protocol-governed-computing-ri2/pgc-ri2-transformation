@@ -1,4 +1,5 @@
 {
+ "baseline": "4436c3fea6953b35e42ed48cf84cf3b425c3fee9c3b0ad523bed98a5ee16975f",
  "blocked": [
   {
    "question": "P-4",
@@ -252,11 +253,11 @@
  ],
  "generators": [
   {
-   "sha256": "977cae9448ddfa3d2e1aa645b24cc235b1038c7cf9858c5ad7d76c25e5971f1a",
+   "sha256": "31712ac24758d7abbd7ec8a789bcac93523590f321be55eeddef545c31d287dd",
    "tool": "tools/generate_policy.py"
   },
   {
-   "sha256": "cc4b6cab2ca46db37c57405f5bb731ef22ba280c78302a442fe658f520e30bd1",
+   "sha256": "1106e2170ed8ae6c6560013c63e2233b6e0b4ba8edb336b2773536e8c72fd879",
    "tool": "tools/generate_behavior.py"
   },
   {
@@ -264,7 +265,27 @@
    "tool": "tools/generate_cases.py"
   }
  ],
- "inspector_reads": [],
+ "inspector_reads": [
+  {
+   "answer_sha256": "19f8204a431180505763dcc53916b162a7763f8bef9a40a57020fde7969d5a19",
+   "inputs": {},
+   "read": "platform::PBRO_SNAPSHOT_SELF_V0"
+  },
+  {
+   "answer_sha256": "a78844825137f0e1cc41ec1ab210269513b4b7fce99cfa49da7a83410ca1f818",
+   "inputs": {
+    "kind": "interaction_binding"
+   },
+   "read": "platform::PBRO_ARTIFACTS_BY_KIND_V0"
+  },
+  {
+   "answer_sha256": "1b7f979e843866e040f2d625a75976ace78182cada2a95512ec1cb426c0153dc",
+   "inputs": {
+    "identity": "platform::PBBD_LOCAL_UNSIGNED_V0"
+   },
+   "read": "platform::PBRO_ARTIFACT_BY_IDENTITY_V0"
+  }
+ ],
  "ledger": {
   "file": "dossiers/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md",
   "identity": "collatz_conjecture::LEDGER_COLLATZ_CONJECTURE_V0",
@@ -300,13 +321,6 @@
    "of": 12
   }
  },
- "reads": [
-  {
-   "file": "registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED_V0.md",
-   "identity": "platform::PBBD_LOCAL_UNSIGNED_V0",
-   "sha256": "67c5b87aa31e25dbcb8afc672e747e530789e3778515ec9550dec3e258285e61"
-  }
- ],
  "record": "derivation",
  "template": {
   "file": "dossiers/LEDGER_TEMPLATE_V0.md",

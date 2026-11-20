@@ -1,6 +1,6 @@
 """Generate a domain's policy lane from its ledger: the domain profile and the domain constitution.
 
-    python3 -I tools/generate_policy.py <template> <ledger> <decisions> <registry> <profile>
+    python3 -I tools/generate_policy.py <template> <ledger> <decisions> <registry> <inspect> <baseline>
 
 It checks the ledger first (tools/ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-policy/:
@@ -11,7 +11,9 @@ Then it writes, under <registry>/domain-policy/:
   force, and a refusal names it by constitution and requirement, as in
   `collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1`.
 
-<profile> is the platform profile that judges the domain profile. Each rule's requirement is the
+<baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
+(`tools/baseline.py`). The profile the baseline claims judges the domain profile. Each rule's
+requirement is the
 domain's prefix, the initials of its name, and the rule's place in O-2: CC-1 for collatz_conjecture.
 The same ledger always gives the same bytes. Nobody edits what it writes. Uses only the Python
 standard library.
@@ -27,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import ledger  # noqa: E402
+from baseline import Baseline  # noqa: E402
 
 TOOL = "tools/generate_policy.py"
 
@@ -75,11 +78,12 @@ identity: `{identity}`
 """
 
 
-def main(argv: list[str]) -> int:
-    if len(argv) != 6:
+def main(argv: list[str], baseline: Baseline | None = None) -> int:
+    if len(argv) != 7:
         print(__doc__)
         return 1
-    template, led, dec, registry, profile = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4]), argv[5]
+    template, led, dec, registry = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4])
+    baseline = baseline or Baseline(Path(argv[5]), Path(argv[6]))
     out = io.StringIO()
     with redirect_stdout(out):
         clean = ledger.check(template, led, dec) == 0
@@ -88,6 +92,7 @@ def main(argv: list[str]) -> int:
         print("refused: the ledger does not check clean, so nothing is generated")
         return 1
 
+    profile = baseline.profile()
     qs = ledger.questions(led)
     a = {qid: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for qid, v in qs.items()}
     answered = {qid: v for qid, v in a.items() if v is not None}

@@ -100,6 +100,14 @@ Newest entry first. Read it before you start work, and update it before you stop
    `pgc-ri2-platform-capabilities` and the per-domain repositories; `pgc-ri2-conformance` becomes
    the checker alone. The move waits for two things: the domain generators read the platform
    binding from the baseline, and the planted defects leave the tools for case files (§22).
+   Both prerequisites are done. `tools/baseline.py` asks the sealed genesis through the inspector,
+   and both generators read the claimed profile and the one interaction binding from it; the
+   derivation record lists the three reads with their answer digests. The planted defects moved
+   to JSON case files: `dossiers/local-unsigned/cases/` (parity 38, baseline 14, acceptance 5, and
+   a frozen domain fixture) and `dossiers/collatz_conjecture/cases/` (ledger 11, case 6,
+   derivation 5). `tools/plant.py` applies their steps. Every generated element and the run cases
+   came out byte-identical. Next: create `pgc-ri2-platforms` and `pgc-ri2-domains` on GitHub,
+   then move the folders (§22).
 
 ## SOTU Handoff — 2026-11-19 · the domain ledger
 

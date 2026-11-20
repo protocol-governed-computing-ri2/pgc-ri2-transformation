@@ -1,6 +1,6 @@
 """Write a domain's derivation record, and report its three measures of completeness.
 
-    python3 -I tools/derivation.py <template> <ledger> <decisions> <registry> <profile> <binding> <record.json>
+    python3 -I tools/derivation.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <record.json>
 
 The tool regenerates both of the domain's lanes from its ledger into a scratch folder, with
 `tools/generate_policy.py` and `tools/generate_behavior.py`, and compares each element with the
@@ -12,8 +12,8 @@ the machine proves it.
 
 The record is provenance, not evidence (`3e` §2, §7): it says where each element came from, and
 decides nothing. For each element it holds the identity, kind, file and sha256, the answers it came
-from, and what governs it. It names the ledger, the decision log, the template, each generator and
-each platform artifact read, by sha256. It lists what the machine left out and the question that
+from, and what governs it. It names the ledger, the decision log, the template and each generator by
+sha256, and the baseline snapshot with each inspector read the generators asked of it. It lists what the machine left out and the question that
 blocks it. It holds no time, so the same inputs always give the same bytes.
 
 The three measures, each on its own (`doc/DOMAIN_DESIGN_PROPOSAL.md` §6):
@@ -43,6 +43,7 @@ import generate_behavior  # noqa: E402
 import generate_cases  # noqa: E402
 import generate_policy  # noqa: E402
 import ledger  # noqa: E402
+from baseline import Baseline  # noqa: E402
 
 GENERATORS = {"tools/generate_policy.py": generate_policy, "tools/generate_behavior.py": generate_behavior,
               "tools/generate_cases.py": generate_cases}
@@ -92,8 +93,8 @@ def main(argv: list[str]) -> int:
     if len(argv) != 8:
         print(__doc__)
         return 1
-    template, led, dec, registry, profile, binding, out = (Path(argv[1]), Path(argv[2]), Path(argv[3]),
-                                                           Path(argv[4]), argv[5], Path(argv[6]), Path(argv[7]))
+    template, led, dec, registry, out = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[7])
+    baseline = Baseline(Path(argv[5]), Path(argv[6]))
     code, report = quiet(ledger.check, template, led, dec)
     if code != 0:
         print(report)
@@ -107,9 +108,9 @@ def main(argv: list[str]) -> int:
     # derivation: regenerate into a scratch registry, and compare
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp)
-        for tool, args in (("tools/generate_policy.py", [str(scratch), profile]),
-                           ("tools/generate_behavior.py", [str(scratch), str(binding)])):
-            code, said = quiet(GENERATORS[tool].main, [tool, str(template), str(led), str(dec), *args])
+        for tool in ("tools/generate_policy.py", "tools/generate_behavior.py"):
+            code, said = quiet(GENERATORS[tool].main, [tool, str(template), str(led), str(dec), str(scratch),
+                                                       argv[5], argv[6]], baseline)
             if code != 0:
                 print(said)
                 print(f"refused: {tool} refused the ledger")
@@ -173,9 +174,8 @@ def main(argv: list[str]) -> int:
         "decisions": {"file": str(dec), "sha256": sha(dec)},
         "template": {"file": str(template), "sha256": sha(template)},
         "generators": [{"tool": t, "sha256": sha(HERE.parent / t)} for t in GENERATORS],
-        "reads": [{"identity": re.search(r"^  identity: (\S+)$", binding.read_text(), re.M).group(1),
-                   "file": str(binding), "sha256": sha(binding)}],
-        "inspector_reads": [],
+        "baseline": baseline.identity,
+        "inspector_reads": baseline.asked,
         "elements": elements,
         "cases": {"file": str(cases_file), "sha256": sha(cases_file), "run_cases": cases,
                   "against_a_planted_defect": sum(c["runs_against"] == "a planted defect" for c in run_cases)},

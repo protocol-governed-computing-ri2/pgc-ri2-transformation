@@ -1,13 +1,13 @@
 """Generate a domain's behavior lane from its ledger.
 
-    python3 -I tools/generate_behavior.py <template> <ledger> <decisions> <registry> <binding>
+    python3 -I tools/generate_behavior.py <template> <ledger> <decisions> <registry> <inspect> <baseline>
 
 It checks the ledger first (tools/ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-behavior/, one artifact per kind the ledger calls for:
 
 | Kind | From |
 |---|---|
-| `DBAC` actor | B-4, and how the platform's binding <binding> identifies a caller |
+| `DBAC` actor | B-4, and how the baseline's interaction binding identifies a caller |
 | `DBIN` intent | O-1 |
 | `DBTI` ingress | B-5, B-6, P-3, O-1 |
 | `DBTE` egress | B-6, P-3, O-1 |
@@ -16,7 +16,9 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 | `DBCT` transform | C-2 |
 | `DBCS` side effect | C-3 |
 
-It writes no `DBEV` while O-4 is empty, and no `DBRB`: a runtime binding names a component, which
+<baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
+(`tools/baseline.py`). The generator reads the platform only from there: the one interaction binding
+the baseline holds. It writes no `DBEV` while O-4 is empty, and no `DBRB`: a runtime binding names a component, which
 arrives with conformance. The same ledger always gives the same bytes. Nobody edits what it writes.
 Uses only the Python standard library.
 """
@@ -31,6 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import ledger  # noqa: E402
+from baseline import Baseline  # noqa: E402
 
 TOOL = "tools/generate_behavior.py"
 
@@ -50,11 +53,12 @@ def refuse(why: str) -> int:
     return 1
 
 
-def main(argv: list[str]) -> int:
-    if len(argv) != 6:
+def main(argv: list[str], baseline: Baseline | None = None) -> int:
+    if len(argv) != 7:
         print(__doc__)
         return 1
-    template, led, dec, registry, binding = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[5])
+    template, led, dec, registry = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4])
+    baseline = baseline or Baseline(Path(argv[5]), Path(argv[6]))
     out = io.StringIO()
     with redirect_stdout(out):
         clean = ledger.check(template, led, dec) == 0
@@ -69,7 +73,7 @@ def main(argv: list[str]) -> int:
     authority = a["B-2"]["concern"]["of"]
     profile = f"{ns}::DPNP_{ns.upper()}_V0"
     owner = word(a["B-1"]["owner"])
-    identifies = re.search(r"actor_identity: (\w+)", binding.read_text()).group(1)
+    identifies = baseline.declaration(baseline.only("interaction_binding"))["actor_identity"]
     identified_by = {"declared_by_caller": "declared_name", "verified_credential_at_adapter": "verified_credential"}[identifies]
     terms = {t["term"]: t["means"] for t in a["T-1"]}
 
