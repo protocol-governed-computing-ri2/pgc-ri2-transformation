@@ -406,4 +406,27 @@ here. `designer_said` holds the designer's own words, as given.
   confirmed_by: the collatz designer
   confirmation: explicit
   worker: Claude, model claude-opus-5-5
+- question: C-2
+  entry: {by: work out the sequence}
+  answer_digest: 4f5718a7e0a7b48e9352e61d2ba9d5e40aa5329f355933df45b8647ef1d5004d
+  designer_said: >-
+    the sequence and its largest value. Confirmed the computation, its name, its four ways to stop, and that it reads nothing but the start and the step budget: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: C-1
+  answer_digest: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  designer_said: >-
+    yes, it remembers nothing
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: C-3
+  entry: {effect: append to the result log}
+  answer_digest: 6e6c66837ce4faa32ad7b62657890c3a4d15737d47c559b350c47c43886316c5
+  designer_said: >-
+    Output only. start, step budget, sequence and largest value; no time. Confirmed the restated effect, choosing "Record 1000" for an empty step budget and "The number 7" for a start typed with spaces.
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
 ```

@@ -264,21 +264,36 @@ fields: `when`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps
 `many` · seeds `DBCS` · traces `6c` §5 (its stores), DP-7, `3a` §6.2
 fields: `state`, `identity`, `fields`, `lifecycle`, `written_by`
 ```yaml
-~
+[]
 ```
 
 ### C-2 · computation · Which values does the domain work out?
 `many` · seeds `DBCT` · traces `6c` §5 (its capabilities), `3d`
 fields: `value`, `by`, `from`, `budget`, `outcomes`
 ```yaml
-~
+- value: [sequence, largest value]
+  by: work out the sequence
+  from: [start, step budget]
+  reads_only: its inputs
+  budget: {default_steps: 1000, request_may_set: true, maximum_steps: unlimited}
+  outcomes: [reaches 1, step budget runs out, loop detected, number too large]
 ```
 
 ### C-3 · effect · What does the domain write out that it never reads back?
 `many` · seeds `DBCS` · traces `6c` §6 (its effects are enumerable), CP-8
 fields: `effect`, `by`, `after`, `writes`, `mode`, `removed_by`
 ```yaml
-~
+- effect: append to the result log
+  by: append the run
+  after: shows the sequence
+  writes:
+    start: the whole number used, after trimming spaces
+    step budget: the budget used, 1000 when left empty
+    sequence: the sequence
+    largest value: its largest value
+  reads: nothing, not even the clock
+  mode: append only, repeats included; never changes or removes an entry
+  removed_by: a person, by hand
 ```
 
 ## M. Asked by the machine
@@ -320,12 +335,7 @@ fields: `asks`, `waits_on`, `blocks`
 `many` · seeds nothing · traces `industry`
 fields: `said`, the designer's own words; `for`, the question it waits for. The worker tells the designer when it parks an item, and brings it back when that question comes up.
 ```yaml
-- said: Output only
-  for: C-3
 - said: >-
     Any one can review the result log as part of its output data/collatz_conjecture/
   for: M-1
-- said: >-
-    I forgot to talk about displaying results and persisting them to exercise DBCS/DBCT capability.
-  for: C-2
 ```
