@@ -36,12 +36,18 @@ def missing(reg: Path) -> None:
     (reg / DBAC).unlink()
 
 
+def cases_edited(reg: Path) -> None:
+    f = next((reg.parent / "dossier").glob("CASES_*.json"))
+    f.write_text(f.read_text().replace('"start": "27"', '"start": "28"'))
+
+
 # (name, plant, the text the refusal must hold, or None for the clean copy)
 CASES = [
     ("the clean registry", None, None),
     ("an element edited by hand", edit, "DBAC_COLLATZ_USER_V0.md differs from its regeneration"),
     ("an element nobody generated", stray, "DBAC_COLLATZ_ADMIN_V0.md has no generator behind it"),
     ("an element the registry lacks", missing, "DBAC_COLLATZ_USER_V0.md is missing"),
+    ("run cases edited by hand", cases_edited, "CASES_COLLATZ_CONJECTURE_V0.json differs from its regeneration"),
 ]
 
 
@@ -55,11 +61,13 @@ def main(argv: list[str]) -> int:
         with tempfile.TemporaryDirectory() as tmp:
             reg = Path(tmp) / "registry"
             shutil.copytree(Path(__file__).parent.parent / "registry", reg)
+            dossier = Path(tmp) / "dossier"
+            shutil.copytree(Path(led).parent, dossier)
             if plant:
                 plant(reg)
             out = io.StringIO()
             with redirect_stdout(out):
-                code = derivation.main(["derivation", template, led, dec, str(reg), profile,
+                code = derivation.main(["derivation", template, str(dossier / Path(led).name), str(dossier / Path(dec).name), str(reg), profile,
                                         str(reg / BINDING), str(Path(tmp) / "record.json")])
             said = out.getvalue()
             ok = code == 0 if expect is None else (code == 1 and expect in said)

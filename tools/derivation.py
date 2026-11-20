@@ -4,9 +4,10 @@
 
 The tool regenerates both of the domain's lanes from its ledger into a scratch folder, with
 `tools/generate_policy.py` and `tools/generate_behavior.py`, and compares each element with the
-registry byte for byte. It refuses, and writes no record, when the ledger does not check clean,
-when an element in the registry differs from its regeneration, or when an element in the
-domain's namespace has no generator behind it. Nobody edits a generated element, and this is where
+registry byte for byte. It regenerates the run cases with `tools/generate_cases.py` and compares
+them with the file beside the ledger the same way. It refuses, and writes no record, when the
+ledger does not check clean, when an element or the run cases differ from their regeneration, or
+when an element in the domain's namespace has no generator behind it. Nobody edits a generated element, and this is where
 the machine proves it.
 
 The record is provenance, not evidence (`3e` §2, §7): it says where each element came from, and
@@ -39,10 +40,12 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 import check_lanes  # noqa: E402
 import generate_behavior  # noqa: E402
+import generate_cases  # noqa: E402
 import generate_policy  # noqa: E402
 import ledger  # noqa: E402
 
-GENERATORS = {"tools/generate_policy.py": generate_policy, "tools/generate_behavior.py": generate_behavior}
+GENERATORS = {"tools/generate_policy.py": generate_policy, "tools/generate_behavior.py": generate_behavior,
+              "tools/generate_cases.py": generate_cases}
 LANES = ("domain-policy", "domain-behavior")
 NEEDS_COMPONENT = ("domain_capability_transform", "domain_capability_side_effect")
 
@@ -112,6 +115,14 @@ def main(argv: list[str]) -> int:
                 print(f"refused: {tool} refused the ledger")
                 return 1
         regenerated = {rel: f.read_bytes() for rel, f in files_in(scratch, ns).items()}
+        cases_file = led.parent / f"CASES_{ns.upper()}_V0.json"
+        code, said = quiet(generate_cases.main, ["tools/generate_cases.py", str(template), str(led), str(dec),
+                                                  str(registry), str(scratch / "cases.json")])
+        if code != 0:
+            print(said)
+            print("refused: tools/generate_cases.py refused the cases")
+            return 1
+        cases_bytes = (scratch / "cases.json").read_bytes()
     present = files_in(registry, ns)
     wrong = []
     for rel, data in regenerated.items():
@@ -122,6 +133,10 @@ def main(argv: list[str]) -> int:
     for rel in present:
         if rel not in regenerated:
             wrong.append(f"registry/{rel} has no generator behind it")
+    if not cases_file.is_file():
+        wrong.append(f"{cases_file} is missing: generate it")
+    elif cases_file.read_bytes() != cases_bytes:
+        wrong.append(f"{cases_file} differs from its regeneration")
     if wrong:
         print("refused: the registry holds what the ledger does not generate")
         print("\n".join(f"  {w}" for w in wrong))
@@ -141,7 +156,8 @@ def main(argv: list[str]) -> int:
     unanswered = [q for q in asked if a[q] is None]
     open_items = [q for item in (a.get("X-1") or []) for q in item["blocks"]]
     components = [e["identity"] for e in elements if e["kind"] in NEEDS_COMPONENT]
-    cases = len(a.get("O-5") or [])
+    run_cases = json.loads(cases_bytes)["run_cases"]
+    cases = len(run_cases)
     measures = {
         "declaration": {"answered": len(asked) - len(unanswered), "of": len(asked), "unanswered": unanswered,
                         "open": open_items, "full": not unanswered and not open_items},
@@ -161,6 +177,8 @@ def main(argv: list[str]) -> int:
                    "file": str(binding), "sha256": sha(binding)}],
         "inspector_reads": [],
         "elements": elements,
+        "cases": {"file": str(cases_file), "sha256": sha(cases_file), "run_cases": cases,
+                  "against_a_planted_defect": sum(c["runs_against"] == "a planted defect" for c in run_cases)},
         "blocked": blocked,
         "measures": measures,
     }

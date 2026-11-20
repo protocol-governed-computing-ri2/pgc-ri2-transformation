@@ -1,0 +1,835 @@
+{
+ "domain": "collatz_conjecture",
+ "from": {
+  "ledger": "collatz_conjecture::LEDGER_COLLATZ_CONJECTURE_V0",
+  "question": "O-5",
+  "tool": "tools/generate_cases.py"
+ },
+ "planted_defects": [
+  {
+   "for_case": 9,
+   "in": "collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE_V0",
+   "kind": "capability_outcome",
+   "makes": "the sequence returns to a number it has already seen",
+   "outcome": "loop_detected"
+  },
+  {
+   "in": "collatz_conjecture::DBTI_COMPUTE_SEQUENCE_V0#authorization",
+   "killed_by": [
+    21,
+    22,
+    23,
+    24
+   ],
+   "kind": "rule_removed"
+  },
+  {
+   "in": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1",
+   "killed_by": [
+    2,
+    5,
+    6,
+    7,
+    8,
+    15,
+    16,
+    17,
+    18
+   ],
+   "kind": "rule_removed"
+  },
+  {
+   "in": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-2",
+   "killed_by": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "kind": "rule_removed"
+  }
+ ],
+ "rule_coverage": [
+  {
+   "holds_in": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "refuses_in": [
+    21,
+    22,
+    23,
+    24
+   ],
+   "rule": "collatz_conjecture::DBTI_COMPUTE_SEQUENCE_V0#authorization"
+  },
+  {
+   "holds_in": [
+    1,
+    3,
+    4,
+    10,
+    11,
+    12,
+    13,
+    14,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "refuses_in": [
+    2,
+    5,
+    6,
+    7,
+    8,
+    15,
+    16,
+    17,
+    18
+   ],
+   "rule": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1"
+  },
+  {
+   "holds_in": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "refuses_in": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "rule": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-2"
+  }
+ ],
+ "run_cases": [
+  {
+   "answer": {
+    "digest": "cbc3161b3f00f204df913ad5a581f2d01a26b408232430f188cf7d8e8b4c51f4",
+    "item": 1,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 1,
+   "expect": {
+    "gives": [
+     7,
+     22,
+     11,
+     34,
+     17,
+     52,
+     26,
+     13,
+     40,
+     20,
+     10,
+     5,
+     16,
+     8,
+     4,
+     2,
+     1
+    ],
+    "keeps": "the run, appended to the result log",
+    "outcome": "shows_the_sequence",
+    "result_class": "accepted",
+    "shows": {
+     "graph": "the sequence, marking the largest, 52"
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "7",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": null
+  },
+  {
+   "answer": {
+    "digest": "7d83ee053f7ab8e4c61368099490131d6125c7339ce04e5f39cbee61af86b03f",
+    "item": 2,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 2,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "message": "Enter a positive integer."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "0",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1"
+  },
+  {
+   "answer": {
+    "digest": "2f0d92b3581e86d0d5f1abe40918960ad1fe9efe6adcc653232a091ad0704aca",
+    "item": 3,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 3,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "stopped_by_the_step_budget",
+    "result_class": "accepted",
+    "shows": {
+     "graph": "the 51 numbers so far, marking the largest, 1780",
+     "last number": 566,
+     "note": "the step budget of 50 was reached"
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "27",
+    "step_budget": "50"
+   },
+   "runs_against": "the component",
+   "stops_at": null
+  },
+  {
+   "answer": {
+    "digest": "5350d205ed0d3b51a422ea2629aabd702edbdfcd3699d8285c7f5ab5ed2bf238",
+    "item": 4,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 4,
+   "expect": {
+    "gives": [
+     1
+    ],
+    "keeps": "the run, appended to the result log",
+    "outcome": "shows_the_sequence",
+    "result_class": "accepted",
+    "shows": {
+     "graph": "one point, marking the largest, 1"
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "1",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": null
+  },
+  {
+   "answer": {
+    "digest": "74fd0a689b57f535e7b48dd72c35022e2a7382ca87d7688ecaa3e1ef20c2784b",
+    "item": 5,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 5,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "message": "Enter a positive integer."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "-3",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1"
+  },
+  {
+   "answer": {
+    "digest": "3865df2f97fc336e74923e2ff7759756342b16d7e59c452b576afea7231ced18",
+    "item": 6,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 6,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "message": "Enter a positive integer."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "7.5",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1"
+  },
+  {
+   "answer": {
+    "digest": "66736fe9f647f7df460cd90b1db537235a7977d6a3a2f8d4a4e9af4bc50a480a",
+    "item": 7,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 7,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "message": "Enter a positive integer."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "abc",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1"
+  },
+  {
+   "answer": {
+    "digest": "17b3448c93207f06e4245f8178702c3afb2f78483c37f7259f7787a9e3d2955f",
+    "item": 8,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 8,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "message": "Enter a positive integer."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1"
+  },
+  {
+   "answer": {
+    "digest": "05eca800b78523d23e028607383a1c049870e183690e9d7e9cd0d1cd49ee8e02",
+    "item": 9,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 9,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "stopped_by_a_loop",
+    "result_class": "accepted",
+    "shows": {
+     "note": "Loop detected."
+    }
+   },
+   "given": "the sequence returns to a number it has already seen",
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": null,
+    "step_budget": null
+   },
+   "runs_against": "a planted defect",
+   "stops_at": null
+  },
+  {
+   "answer": {
+    "digest": "dbd20e479dc12da88a2bfd8e258aaefb03a1c8814a02c9345a8fe7c34a333958",
+    "item": 10,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 10,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "message": "Enter a positive integer."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "7",
+    "step_budget": "0"
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-2"
+  },
+  {
+   "answer": {
+    "digest": "026739d81c3bde30f53f3c7299b158c34f8284296293097168c5597fbca8e0c2",
+    "item": 11,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 11,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "message": "Enter a positive integer."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "7",
+    "step_budget": "-5"
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-2"
+  },
+  {
+   "answer": {
+    "digest": "652471a122e487d3945bc1be2865ad27d9a15e9426657c42263013acfaa5d008",
+    "item": 12,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 12,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "message": "Enter a positive integer."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "7",
+    "step_budget": "7.5"
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-2"
+  },
+  {
+   "answer": {
+    "digest": "31cb5c99ff2b7baeddd51773dff606a55c233a7b693995abd2360f55365c821d",
+    "item": 13,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 13,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "message": "Enter a positive integer."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "7",
+    "step_budget": "abc"
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-2"
+  },
+  {
+   "answer": {
+    "digest": "38d1a94153cb16b0b643fc1e23cb7cb64c455e400313f990a687c18b93b82660",
+    "item": 14,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 14,
+   "expect": {
+    "gives": [
+     7,
+     22,
+     11,
+     34,
+     17,
+     52,
+     26,
+     13,
+     40,
+     20,
+     10,
+     5,
+     16,
+     8,
+     4,
+     2,
+     1
+    ],
+    "keeps": "the run, appended to the result log",
+    "outcome": "shows_the_sequence",
+    "result_class": "accepted",
+    "shows": {
+     "graph": "the sequence, marking the largest, 52"
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": " 7 ",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": null
+  },
+  {
+   "answer": {
+    "digest": "8f33238d6bac06970d410a2b6f4b1bda956202d1908694dacc87e55d0cd6102a",
+    "item": 15,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 15,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "message": "Enter a positive integer."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "007",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1"
+  },
+  {
+   "answer": {
+    "digest": "2df84df80f86468a43495f3b5b3e711f80ecf86a2cd603b1ac1f7501a28a58c1",
+    "item": 16,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 16,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "message": "Enter a positive integer."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "+7",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1"
+  },
+  {
+   "answer": {
+    "digest": "8a040ecb052366960be6845e7f0543418e73d014b4c151d572d0cbdaf4884208",
+    "item": 17,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 17,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "message": "Enter a positive integer."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "7,000",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1"
+  },
+  {
+   "answer": {
+    "digest": "f868d3b39edf238ea3afb319825ea4ef2d13b6498014da83d95ba1ce418283a6",
+    "item": 18,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 18,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "message": "Enter a positive integer."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "1e3",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1"
+  },
+  {
+   "answer": {
+    "digest": "e5de23cf8e0d990c3a553ca79e933c4bca4869200b89b06f5d12335aa43e8251",
+    "item": 19,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 19,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "stopped_number_too_large",
+    "result_class": "accepted",
+    "shows": {
+     "last number": 9007199254740991,
+     "note": "Number too large to continue."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "9007199254740991",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": null
+  },
+  {
+   "answer": {
+    "digest": "5b40b80c3e9a725d35a307606b7e363be315e2c6818d1f3796472c9d4edb19af",
+    "item": 20,
+    "question": "O-5"
+   },
+   "caller": "collatz user",
+   "case": 20,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "stopped_number_too_large",
+    "result_class": "accepted",
+    "shows": {
+     "note": "Number too large to continue."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "100000000000000000000",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": null
+  },
+  {
+   "answer": {
+    "digest": "8425eafe57abab47f22787ea302084c994b26e886e2662ecf6d8d8a5821e5d4d",
+    "item": 21,
+    "question": "O-5"
+   },
+   "caller": "someone else",
+   "case": 21,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "note": "Not authorized."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "7",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DBTI_COMPUTE_SEQUENCE_V0#authorization"
+  },
+  {
+   "answer": {
+    "digest": "25101d8be79eef73232ff4077bc80d6555f8e6f0e558d666e9cdb2492a5521ab",
+    "item": 22,
+    "question": "O-5"
+   },
+   "caller": "",
+   "case": 22,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "note": "Not authorized."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "7",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DBTI_COMPUTE_SEQUENCE_V0#authorization"
+  },
+  {
+   "answer": {
+    "digest": "1c0447309a40cb50bc21318d3d8443cde3235d25165b41e5f43aaec8f7f06b66",
+    "item": 23,
+    "question": "O-5"
+   },
+   "caller": "Collatz User",
+   "case": 23,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "note": "Not authorized."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "7",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DBTI_COMPUTE_SEQUENCE_V0#authorization"
+  },
+  {
+   "answer": {
+    "digest": "8d113a1b509fe78bac9a27a000136dc9c45360e244dd636e3d1a1fc9fb873d98",
+    "item": 24,
+    "question": "O-5"
+   },
+   "caller": " collatz user ",
+   "case": 24,
+   "expect": {
+    "gives": null,
+    "keeps": "nothing",
+    "outcome": "refused",
+    "result_class": "refused",
+    "shows": {
+     "note": "Not authorized."
+    }
+   },
+   "given": null,
+   "intent": "collatz_conjecture::DBIN_COMPUTE_SEQUENCE_V0",
+   "public_name": "collatz.sequence",
+   "request": {
+    "start": "7",
+    "step_budget": ""
+   },
+   "runs_against": "the component",
+   "stops_at": "collatz_conjecture::DBTI_COMPUTE_SEQUENCE_V0#authorization"
+  }
+ ]
+}

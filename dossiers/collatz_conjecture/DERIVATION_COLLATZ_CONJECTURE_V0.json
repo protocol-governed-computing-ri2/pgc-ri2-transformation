@@ -13,6 +13,12 @@
    "why": "unanswered"
   }
  ],
+ "cases": {
+  "against_a_planted_defect": 1,
+  "file": "dossiers/collatz_conjecture/CASES_COLLATZ_CONJECTURE_V0.json",
+  "run_cases": 24,
+  "sha256": "8dddbeb0f141457859bc0bc47f08df83640476c183782ba7515cde73493fe1a7"
+ },
  "decisions": {
   "file": "dossiers/collatz_conjecture/DECISIONS_COLLATZ_CONJECTURE_V0.md",
   "sha256": "1d3f1552232075e2f46a59709dda1c295b423ef4529502e1e16552bc799f12a5"
@@ -252,6 +258,10 @@
   {
    "sha256": "cc4b6cab2ca46db37c57405f5bb731ef22ba280c78302a442fe658f520e30bd1",
    "tool": "tools/generate_behavior.py"
+  },
+  {
+   "sha256": "1ac408cb5f1d14022fae033267de32f23663294dce532ec2c65c7872b53e56fd",
+   "tool": "tools/generate_cases.py"
   }
  ],
  "inspector_reads": [],
