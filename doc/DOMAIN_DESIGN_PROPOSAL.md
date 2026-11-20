@@ -169,6 +169,7 @@ The ledger keeps three things apart:
 
 | Question | Part | Asks | Shape |
 |---|---|---|---|
+| `problem` | — | The problem the domain solves, in the designer's own words | Prose, written first |
 | `purpose` | — | What the domain is for, and what it leaves out | Prose, stated once |
 | `owner` | — | Who decides the ledger | A name |
 | `authority_claim` | — | Whether the domain is an authority, or a concern of one | `authority` with its basis, or `concern` with the authority it serves |
@@ -195,33 +196,89 @@ operations or capabilities. The machine follows every reference from them, gener
 depends on the open question, and lists each blocked element in the derivation record. The
 completeness report counts the open question as open.
 
-### Making a ledger
+### Authoring a ledger
+
+**The designer decides, a worker helps, and the machine determines.** Three roles take part:
+
+| Role | Who | Does |
+|---|---|---|
+| **Designer** | A domain expert, an analyst or a team | Supplies the purpose, the cases, the rules and every other decision. The owner accepts what the designer decides |
+| **Worker** | A person, a local model or a frontier model | Asks questions, records answers in the ledger's shapes, drafts CEL, and points out gaps and contradictions. It decides nothing |
+| **Machine** | PGC's tools and construction | Checks the ledger, asks the inspector, generates both lanes and reports completeness. It never edits the ledger |
+
+**A worker may help find out what the designer means. It never decides what the designer means.**
+When a designer says "an account can be suspended", a worker may ask who suspends it, whether it
+can come back, and what a suspended account may still do. It writes down only what the designer
+answers.
 
 **Every ledger starts as a copy of one template**, `dossiers/LEDGER_TEMPLATE_V0.md`. The template
 lists every question above, in a fixed order, and traces each to the standard. The machine copies
-it and fills in only the domain's name and identity. So the questions never depend on the domain,
-or on who answers them: a person, a team or an assistant gets the same questions. The template
-works like the checklist: changing a question makes a new version, and every ledger moves to it.
+it and fills in only the domain's name and identity. So every domain gets the same questions,
+whoever answers them. The template works like the checklist: changing a question makes a new
+version, and every ledger moves to it.
 
 The ledger is Markdown, so it reads well on its own. Each question has a heading, a line of facts,
 its fields, and one fenced `yaml` block for the answer. The rest of the file holds headings and
 fact lines only, and every word of prose sits inside an answer. An answer of `~` is undecided, and
-`[]` means none. `dossiers/collatz/LEDGER_COLLATZ_V0.md` is a whole ledger.
+`[]` means none. `dossiers/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md` is a whole ledger.
 
-| Step | Who | Does |
+#### Three states of a decision
+
+| State | Where it lives | What the machine does with it |
 |---|---|---|
-| 1 | Machine | Copies the template into a new ledger, every answer `~` |
-| 2 | Owner | Writes the cases first, then the rest of the answers |
-| 3 | Machine | Checks the ledger: its questions against the template, each answer's shape, the terms, the references, and the names and types each CEL expression reads. It lists every problem and writes nothing |
-| 4 | Machine | Asks the inspector what the baseline offers. Where the baseline leaves a choice, it reports a `binding` question and stops |
-| 5 | Owner | Answers, or lists the question as `open`, and the machine checks again |
-| 6 | Machine | Generates both lanes, the reading views, the derivation record and the three measures |
-| 7 | Owner | Reads the views, and makes every change in the ledger |
-| 8 | Person | Writes each component, and runs conformance |
-| 9 | Machine | Construction admits or refuses the proposal, seals it, and runs the cases |
+| **Confirmed** | The ledger, with an entry in the decision log | Generates from it |
+| **Proposed** | The worker's working notes | Ignores it. A proposal never enters the ledger |
+| **Open** | The ledger, as `~` or an `open` entry | Generates nothing that depends on it |
 
-**The owner writes only the ledger, and the machine writes only everything else.** The machine
-never writes into a ledger, even to ask a question.
+**Only the designer's explicit confirmation turns a proposal into a decision.** "That sounds
+reasonable" confirms nothing. The worker restates the decision in plain words, and the designer
+answers yes or corrects it.
+
+#### The decision log
+
+Each ledger has a decision log beside it, `DECISIONS_<DOMAIN>_V0.md`. The worker adds one entry for
+each confirmed answer, or for each item of a list answer:
+
+```yaml
+- question: O-2
+  entry: {applies_to: compute sequence, holds: "start > 0"}
+  answer_digest: <digest of the answer's canonical form>
+  designer_said: "The start must be a positive whole number."
+  confirmed_by: the collatz designer
+  worker: <who recorded it>
+```
+
+**The machine refuses a ledger answer with no confirmed entry in the log.** So the rule "a worker
+invents no decision" is a check the machine runs, not a promise a worker makes. The log names the
+worker for the record, and the worker's name changes nothing the machine decides. The owner accepts
+each version of the ledger with one more entry, naming the ledger's digest.
+
+#### Stages, across as many sessions as the designer needs
+
+A ledger fills gradually. Each stage may take its own session, and the ledger stays valid between
+them, because every unanswered question is `~`.
+
+| Stage | The designer decides | The worker |
+|---|---|---|
+| 0. Discover | First the problem, in the designer's own words. Then the purpose, what the domain leaves out, its terms, and what must never happen | Asks for the problem first and assumes nothing beyond it, even for a well-known domain. Summarizes in business words, and gets the summary confirmed. It shows no catalog yet |
+| 1. Cases | Examples: a state, a request, an outcome and why. Successes, refusals, edges, unauthorized calls | Looks for missing cases, and never turns an example into a rule unasked |
+| 2. Boundary | Actors, authority claim, who may call what and when, the outcomes a caller sees, other domains it reads | Translates each decision into its question's shape |
+| 3. Operations | Inputs, outcomes, rules, routes and events | Drafts each rule's CEL, explains it back in business words, and records it once confirmed |
+| 4. Capabilities | What the domain remembers, and what it works out, with budgets | Proposes `DBCT` or `DBCS` by observable effect. The machine checks the label |
+| 5. Bindings | Each `binding` question the machine reports | Records the answer, or an `open` entry. It never picks a default |
+
+The machine checks after every stage. It lists each problem, and the designer resolves it in the
+next session. The machine also requires each rule to have one case where it holds and one where it
+refuses, so a mistranslated rule shows up as a failing case.
+
+#### Changing an existing domain
+
+Most design work changes a domain that already runs. A change starts from the current ledger, not
+the template. The designer says what should change. The machine lists the answers the change
+touches and every element that depends on them. The worker asks only about those, and writes the
+change as a delta (§7). Each changed answer needs its own confirmed entry in the log.
+
+`doc/LEDGER_WORKER_PROTOCOL.md` gives any worker, human or model, the rules for one session.
 
 ### Rules in CEL
 
@@ -370,7 +427,7 @@ each component against its contract, and writes an evidence record named by its 
 Collatz is a good first test. It remembers nothing, so it needs no `DBCS`. And it needs repetition
 with no known bound, which RI-1's blocks never met.
 
-The ledger below shows the answers only. `dossiers/collatz/LEDGER_COLLATZ_V0.md` holds them in the
+The ledger below shows the answers only. `dossiers/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md` holds them in the
 template's form.
 
 ```yaml
@@ -451,8 +508,11 @@ Slice 2 builds steps 1 to 10:
 1. **The domain kinds.** The ten domain-behavior kinds and their contracts. For domain policy: the
    constitution and its generated invariant (proposed `DPCN` and `DPIV`), the domain's authority
    (`DPAU`), and the domain profile (`6c`, code to decide).
-2. **The ledger template and its checker.** Each question's shape in the field language, the
-   template check, the term check, reference resolution, and open-question propagation.
+2. **The ledger template, its checker and the decision log.** Each question's shape in the field
+   language, the template check, the term check, reference resolution, open-question
+   propagation, and the check that every answer has a confirmed entry. Then a dry run on paper:
+   one RI-1 domain that keeps state, such as the book catalog, taken through the stages to test
+   the questions. Nothing is built from it.
 3. **Rules in CEL.** Typed inputs, the evaluation budget, and one evaluator crate shared by
    construction and runtime.
 4. **The policy route.** Rule answers into constitution rows, through the invariant compiler.
@@ -466,7 +526,10 @@ Slice 2 builds steps 1 to 10:
 10. **A change to Collatz as a delta** against its pinned predecessor.
 
 Later slices take a domain that keeps state, with its own `DBCS`, and then an RI-1 domain carried
-over through its ledger.
+over through its ledger. They also run the neutrality test: one designer and one domain, with a
+person, a local model and a frontier model as workers. The workers may ask different questions.
+The test passes when all three reach the same ledger and log, and no worker added a decision the
+designer did not confirm.
 
 ## 13. Decisions
 
@@ -487,6 +550,9 @@ over through its ledger.
    every open question as open.
 4. **Every freedom of the code is accounted for.** A component does only what its contract states,
    and conformance checks it.
+5. **No worker decides.** A worker of any strength asks, records and translates. Only a confirmed
+   designer decision enters the ledger, and the machine checks each one. A stronger worker may
+   find more gaps, and it gains no authority by finding them.
 
 ## 15. Open questions
 

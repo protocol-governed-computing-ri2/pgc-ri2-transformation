@@ -42,6 +42,13 @@ fields: `applies_to`, `holds` in CEL, `refuses_with`, `reason`
 
 ## G. The domain
 
+### G-0 · problem · What problem does the domain solve, in the designer's own words?
+`value` · seeds the reading views · traces `industry`
+fields: `statement`. The designer writes it first. A worker may copyedit it only with the designer's confirmation, and asks every later question from it.
+```yaml
+~
+```
+
 ### G-1 · purpose · What is the domain for, and what does it leave out?
 `value` · seeds the domain profile · traces `6c` §5 (its subjects)
 fields: `for`, `leaves_out`

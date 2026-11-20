@@ -20,7 +20,7 @@ Newest entry first. Read it before you start work, and update it before you stop
 
 ### State
 - `doc/DOMAIN_DESIGN_PROPOSAL.md` holds the design, reconciled with an expert review.
-- `dossiers/collatz/LEDGER_COLLATZ_V0.md` answers every question. Collatz is a concern of the
+- `dossiers/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md` answers every question. Collatz is a concern of the
   platform owner's authority.
 - Nothing is built yet for slice 2.
 

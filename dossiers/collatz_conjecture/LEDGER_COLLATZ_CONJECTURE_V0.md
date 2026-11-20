@@ -1,14 +1,28 @@
-# LEDGER_COLLATZ_V0
+# LEDGER_COLLATZ_CONJECTURE_V0
 
-identity: `collatz::LEDGER_COLLATZ_V0` · template `platform::LEDGER_TEMPLATE_V0`
+identity: `collatz_conjecture::LEDGER_COLLATZ_CONJECTURE_V0` · template `platform::LEDGER_TEMPLATE_V0`
 
 ## G. The domain
+
+### G-0 · problem · What problem does the domain solve, in the designer's own words?
+`value` · seeds the reading views · traces `industry`
+fields: `statement`. The designer writes it first. A worker may copyedit it only with the designer's confirmation, and asks every later question from it.
+```yaml
+statement: >-
+  I want a new domain, collatz_conjecture. The Collatz conjecture says that any positive whole
+  number reaches 1 if you repeat one step: halve it when it is even, or triple it and add 1 when it
+  is odd. I want a simple web page where I enter a whole number, and the domain validates it. The
+  page lets me cap the number of steps. The domain must never loop forever.
+```
 
 ### G-1 · purpose · What is the domain for, and what does it leave out?
 `value` · seeds the domain profile · traces `6c` §5 (its subjects)
 fields: `for`, `leaves_out`
 ```yaml
-for: Works out the Collatz sequence of a positive whole number, within a step budget.
+for: >-
+  Works out the Collatz sequence of a positive whole number, within a step budget. A person enters
+  a number on an interactive web page. The domain checks the number, and the page shows either the
+  sequence or why the number was turned away.
 leaves_out: Proving that every sequence reaches 1, and remembering past answers.
 ```
 
@@ -31,9 +45,10 @@ concern:
 `many` · seeds the names in every kind · traces `industry`
 fields: `term`, `means`
 ```yaml
-- {term: start, means: the whole number a request names}
-- {term: sequence, means: the numbers from the start to 1, each the Collatz step of the one before}
-- {term: step budget, means: the most steps one request may take}
+- {term: start, means: the whole number a person enters}
+- {term: sequence, means: the numbers from the start down to 1, each one step after the one before}
+- {term: step, means: one use of the Collatz rule, which halves an even number, and triples an odd number and adds 1}
+- {term: step budget, means: "the most steps one request may take. A person may enter any step budget, with no upper limit. When they leave it empty, the step budget is 1000"}
 ```
 
 ### G-5 · depends_on · Which other domains does it read, through what they declare?
@@ -112,7 +127,6 @@ fields: `when`, `given` for a state, `request`, `then`, and `gives` or `because`
 - {when: compute sequence, request: {start: 6}, then: finished, gives: [6, 3, 10, 5, 16, 8, 4, 2, 1]}
 - {when: compute sequence, request: {start: 0}, then: refused, because: the start is not a positive whole number}
 - {when: compute sequence, request: {start: 27, step_budget: 50}, then: unfinished, because: 27 takes 111 steps}
-- {when: compute sequence, request: {start: 6, step_budget: 2000}, then: refused, because: a request cannot raise the step budget}
 ```
 
 ## C. Capabilities
@@ -131,7 +145,7 @@ fields: `value`, `by`, `from`, `budget`, `outcomes`
 - value: sequence
   by: collatz_sequence
   from: [start]
-  budget: {maximum_steps: 1000, request_may_lower: true}
+  budget: {default_steps: 1000, request_may_set: true, maximum_steps: unlimited}
   outcomes: [finished, unfinished]
 ```
 
