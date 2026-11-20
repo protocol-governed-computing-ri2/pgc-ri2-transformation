@@ -160,6 +160,13 @@ fields: `value`, `by`, `from`, `budget`, `outcomes`
 ~
 ```
 
+### C-3 · effect · What does the domain write out that it never reads back?
+`many` · seeds `DBCS` · traces `6c` §6 (its effects are enumerable), CP-8
+fields: `effect`, `by`, `after`, `writes`, `mode`, `removed_by`
+```yaml
+~
+```
+
 ## M. Asked by the machine
 
 ### M-1 · binding · Where does a capability run, or keep its state?

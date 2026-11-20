@@ -143,7 +143,7 @@ when a different person owns it, or when it changes on its own rhythm.
 |---|---|---|
 | **Boundary**: who reaches the domain, and how | The actors; what authorizes each one for each operation; the public operations; the outcomes a caller can see | `DBAC`, `DBTI`, `DBTE` |
 | **Operations**: what the domain does when asked | Each operation's inputs and outcomes; its rules and routes, in CEL; what it announces; its cases | `DBIN`, `DBWF`, `DBEV`; the domain-policy constitution and its invariants; the run cases and planted defects |
-| **Capabilities**: what the domain remembers and what it works out | Its state: fields, identity and lifecycle states. Its computations: inputs, outputs, outcomes and budget | `DBCS` contracts for its state; `DBCT` contracts for its computations |
+| **Capabilities**: what the domain remembers, works out and writes out | Its state: fields, identity and lifecycle states. Its computations: inputs, outputs, outcomes and budget. Its effects: what it writes out and never reads back | `DBCS` contracts for its state and its effects; `DBCT` contracts for its computations |
 | *No part* | Nothing, unless the baseline leaves a choice | `DBCC`, built from blocks; `DBRB`, the bindings and storage layout |
 
 **People write one kind of content outside the ledger: the code behind each `DBCT` and `DBCS`.** A
@@ -185,6 +185,7 @@ The ledger keeps three things apart:
 | `case` | Operations | Given a state, a request gives an outcome, for a reason | Domain words; written first |
 | `state` | Capabilities | What the domain remembers: fields, identity, lifecycle states, and which operation moves between them | Closed shape |
 | `computation` | Capabilities | A value the domain works out: inputs, outputs, outcomes and budget | Closed shape |
+| `effect` | Capabilities | What the domain writes out and never reads back, such as an append-only log | Closed shape |
 | `binding` | — | Where a capability runs or keeps its state, when the baseline offers more than one place | Asked by the machine only |
 | `open` | any | A question not yet answered | `asks`, `waits_on`, `blocks` |
 

@@ -136,6 +136,8 @@ fields: `when`, `given` for a state, `request`, `then`, and `gives` or `because`
 - when: a person enters a number
   request: {start: 0}
   then: refused
+  shows: {message: Enter a positive integer.}
+  keeps: nothing
   because: 0 is not a positive whole number
 - when: a person enters a number
   request: {start: 27, step budget: 50}
@@ -143,6 +145,68 @@ fields: `when`, `given` for a state, `request`, `then`, and `gives` or `because`
   shows: {note: the step budget of 50 was reached, last number: 566, graph: "the 51 numbers so far, marking the largest, 1780"}
   keeps: nothing
   because: 27 needs 111 steps to reach 1
+- when: a person enters a number
+  request: {start: 1}
+  then: shows the sequence
+  gives: [1]
+  shows: {graph: "one point, marking the largest, 1"}
+  keeps: the run, appended to the result log
+  because: 1 is already 1, so the sequence takes no steps
+- when: a person enters a number
+  request: {start: "-3"}
+  then: refused
+  shows: {message: Enter a positive integer.}
+  keeps: nothing
+  because: the entry is not a positive whole number
+- when: a person enters a number
+  request: {start: "7.5"}
+  then: refused
+  shows: {message: Enter a positive integer.}
+  keeps: nothing
+  because: the entry is not a positive whole number
+- when: a person enters a number
+  request: {start: abc}
+  then: refused
+  shows: {message: Enter a positive integer.}
+  keeps: nothing
+  because: the entry is not a positive whole number
+- when: a person enters a number
+  request: {start: ""}
+  then: refused
+  shows: {message: Enter a positive integer.}
+  keeps: nothing
+  because: the entry is not a positive whole number
+- when: a person enters a number
+  given: the sequence returns to a number it has already seen
+  request: {start: a start whose sequence loops}
+  then: stopped by a loop
+  shows: {note: Loop detected.}
+  keeps: nothing
+  because: no real start is known to loop, so the run tests this case with a planted defect
+- when: a person enters a number
+  request: {start: 7, step budget: 0}
+  then: refused
+  shows: {message: Enter a positive integer.}
+  keeps: nothing
+  because: the step budget is not a positive whole number
+- when: a person enters a number
+  request: {start: 7, step budget: -5}
+  then: refused
+  shows: {message: Enter a positive integer.}
+  keeps: nothing
+  because: the step budget is not a positive whole number
+- when: a person enters a number
+  request: {start: 7, step budget: "7.5"}
+  then: refused
+  shows: {message: Enter a positive integer.}
+  keeps: nothing
+  because: the step budget is not a positive whole number
+- when: a person enters a number
+  request: {start: 7, step budget: abc}
+  then: refused
+  shows: {message: Enter a positive integer.}
+  keeps: nothing
+  because: the step budget is not a positive whole number
 ```
 
 ## C. Capabilities
@@ -165,6 +229,13 @@ fields: `value`, `by`, `from`, `budget`, `outcomes`
   outcomes: [finished, unfinished]
 ```
 
+### C-3 · effect · What does the domain write out that it never reads back?
+`many` · seeds `DBCS` · traces `6c` §6 (its effects are enumerable), CP-8
+fields: `effect`, `by`, `after`, `writes`, `mode`, `removed_by`
+```yaml
+~
+```
+
 ## M. Asked by the machine
 
 ### M-1 · binding · Where does a capability run, or keep its state?
@@ -180,5 +251,11 @@ fields: `capability`, `place`. Answer only when the machine asks. `[]` means it 
 `many` · seeds nothing, and refuses what it blocks · traces `industry`
 fields: `asks`, `waits_on`, `blocks`
 ```yaml
-[]
+- asks: >-
+    The designer accepts any start, and stops with a note when a number grows too large. Still to
+    decide: the note's words; whether the page shows anything besides the note, and whether anything
+    is kept; and whether a start already above 9,007,199,254,740,991 gets the same note or "Enter a
+    positive integer."
+  waits_on: the collatz designer
+  blocks: [the case for a number that grows too large, the rule for the largest number]
 ```
