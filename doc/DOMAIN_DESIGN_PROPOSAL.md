@@ -295,7 +295,7 @@ any stage, the first time the designer uses it.
 
 The machine checks after every stage. It lists each problem, and the designer resolves it in the
 next session. The machine also requires each rule to have one case where it holds and one where it
-refuses, so a mistranslated rule shows up as a failing case.
+refuses, so a mistranslated rule shows up as a failing case (`tools/generate_cases.py`).
 
 #### Changing an existing domain
 
@@ -375,6 +375,13 @@ proposal against the baseline ──► construction ──► sealed snapshot �
 - **Doctrine lives in the policy lanes.** RI-1 kept a separate doctrine file. In RI-2 those rules
   are platform and domain constitutions with their conditions, so construction already applies
   them, and every generated element cites the requirement behind it.
+- **Cases become run cases and planted defects.** `tools/generate_cases.py` evaluates each case's
+  request against the generated rules and the ingress's authorization, both in CEL, before any
+  component exists. A case that expects a refusal must be refused with the message it shows, and
+  any other case must pass every rule. Each rule must hold in one case, refuse in another, and
+  change some case when removed. A case with a `given` in a domain that remembers nothing runs
+  against a planted defect in the capability whose outcome it expects. The tool writes
+  `dossiers/<domain>/CASES_<DOMAIN>_V0.json`, which conformance and the run read next slice.
 - **Every generated element regenerates to identical bytes.** Construction refuses an element with
   no answer behind it, and an element that differs from its regeneration. So nobody edits one.
 
@@ -578,6 +585,6 @@ designer did not confirm.
 3. **The domain profile's code** (`6c`).
 4. **Whether the ledger enters the snapshot.** As a leaf, the ledger travels with what it
    produced, and a consolidation becomes a change proposal that alters only the ledger leaf.
-   Outside it, the ledger stays in `pgc-ri2-transformation`, the snapshot holds only what
+   Outside it, the ledger stays in `pgc-ri2-domains`, the snapshot holds only what
    construction judges, and the derivation record links the two by digest. Consolidation then
    never touches the snapshot. The leaning is outside.

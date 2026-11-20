@@ -196,17 +196,18 @@ compile and run it.**
 | D3 | One determination contract serves every activity (Part III) | Slice 1 |
 | D4 | Each rule names how conformance proves it, using the standard's four discharge classes: observational, structural, comparative and derivational (`7a` §7) | Slice 1 |
 | D5 | The snapshot identity covers every part of the snapshot, as a Merkle tree (The Spine) | Slice 1 |
-| D6 | Execution reads a sealed, complete execution plan | Slice 2 |
+| D6 | Execution reads a sealed, complete execution plan | Slice 3 |
 | D7 | Every capability runs as an isolated WebAssembly component | Slice 1 |
-| D8 | Local governed state commits whole. External effects follow a declared protocol | Slice 2 |
-| D9 | Interaction, inspection and external effects each pass through their own port | Slice 2 |
+| D8 | Local governed state commits whole. External effects follow a declared protocol | Slice 3 |
+| D9 | Interaction, inspection and external effects each pass through their own port | Slice 3 |
 | D10 | Conformance is a purpose that a set of domains serves, with fixtures and an independent checker. The set can change, and there can be several | Later |
 | D11 | A tool generates each invariant from one row of its constitution's decision table. Replaced by D16 | Slice 1 |
 | D12 | Constitutions state every rule that spans artifacts as data, in a subset of CEL. Each reader holds one evaluator and no rule (`doc/CONDITION_LANGUAGE.md`) | Slice 1 |
 | D13 | A domain owner answers one ledger, copied from one template, and a machine generates both domain lanes from it. Nobody edits a generated element (`doc/DOMAIN_DESIGN_PROPOSAL.md`) | Slice 2 |
-| D14 | A domain changes by a delta against a pinned predecessor ledger. Once sealed, a chain of deltas may be consolidated into one ledger that regenerates identical bytes | Slice 2 |
+| D14 | A domain changes by a delta against a pinned predecessor ledger. Once sealed, a chain of deltas may be consolidated into one ledger that regenerates identical bytes | Slice 3 |
 | D15 | A domain arrives policy first. Its policy is a change judged by the platform's policy, and its behavior a later change judged by its sealed policy. A change never carries platform policy, nor domain policy beside the behavior it judges. The domains authority, which the owner constitutes, governs every domain kind | Slice 2 |
 | D16 | Each rule is one row of its constitution: the requirement is the obligation, and the row's condition is its assertion (`2f` §3, §4.1). No invariant artifact exists. A refusal names the row as `<constitution>#<requirement>` (`doc/CONSTITUTION_ROWS.md`) | Slice 2 |
+| D17 | Repositories follow the people who do the work. `pgc-ri2-platforms` holds every platform and `pgc-ri2-domains` every domain, each in its own folder. `pgc-ri2-transformation` holds the neutral tools, the shared catalogs and the documents. A content repository reads another only through a sealed snapshot (Part VII) | Slice 3 |
 
 ### 3. Requirements the slices must meet
 
@@ -219,8 +220,8 @@ compile and run it.**
 | Transformation preserves content across phases | TR-11 | With the generator, when a second platform needs it |
 | Construction checks that both sides of a governance relation agree | GS-2 | Slice 1 |
 | An environment profile exists | `6b` | Slice 1 |
-| A structural check verifies the execution tables | EX-5, EX-14 | Slice 2 |
-| A refusal leaves nothing behind, by design | SM-7, AI-8 | Slice 2 |
+| A structural check verifies the execution tables | EX-5, EX-14 | Slice 3 |
+| A refusal leaves nothing behind, by design | SM-7, AI-8 | Slice 3 |
 | A domain profile exists | `6c` | Slice 2 |
 | Each read declares its class, and read policy decides every read | IN-4, IN-12 | Later |
 | Every rule is seen refusing | EN-5 | Parking lot item P2 |
@@ -294,6 +295,8 @@ the design and the order slice 2 builds it in.
 
 **It carries bad content too.** Each domain-lane rule has a breaking case that construction or
 execution must refuse. A suite of good cases alone proves only the happy path.
+`tools/generate_cases.py` checks every case against the generated rules before any component
+exists, and requires each rule to hold in one case, refuse in another, and be missed when removed.
 
 **Every domain is a domain.** RI-2 gives no domain a special role in its design. A domain's
 README states its purpose. Testing conformance is one such purpose, and a set of domains serves it.
@@ -534,25 +537,73 @@ for it.
 
 ## Part VII — Repositories
 
-### 20. One role per repository
+### 20. Repositories follow the people who do the work
 
-Each repository has one role. Once a lane has content of its own, its authored set moves to its own
-repository, because a lane is an authority and an authority boundary is a repository boundary.
-Every name starts with `pgc-ri2-`.
+**Each repository serves one group of people, and each content repository holds the artifacts of
+the authorities those people answer to.** The platform architect and the owner work in
+`pgc-ri2-platforms`, under the platform authority and the owner. Domain designers and domain
+developers work in `pgc-ri2-domains`, under the domains authority. Tool builders work in
+`pgc-ri2-transformation`, and machine builders in the machine repositories. Two lanes that share
+an authority share a repository: platform policy and platform behavior, and domain policy and
+domain behavior. Every name starts with `pgc-ri2-`.
 
-| Repository | Role | Holds |
+| Repository | Who works there | Holds |
 |---|---|---|
-| `pgc-ri2-transformation` | Human side and development documents | This architecture and the session handoff (`doc/`), the dossiers (`dossiers/`), the authored set until the lane repositories exist (`registry/`), the seed tool, and the transformation engine |
-| `pgc-ri2-platform-policy` | Behavior, platform policy lane | Profiles, constitutions, the kind vocabulary and contracts, the record field classification and the admissibility table |
-| `pgc-ri2-platform-behavior` | Behavior, platform behavior lane | Structures, schemas, surface contracts, reserved vocabulary, `PBCT` and `PBCS` declarations |
-| `pgc-ri2-snapshot` | Implementation, shared | How artifacts become a snapshot and how anyone reads one, in two crates. The format crate holds the canonical form, the digest, the layout and acceptance checks 1 to 5, with `SPECIFICATION.md` fixing each byte for byte. The inspector answers the snapshot's declared reads on the command line and in a local web page. It holds no snapshot. The determination record's format arrives with execution, in the repository that writes evidence |
-| `pgc-ri2-construction` | Implementation, machine side | Admission, resolution, rule checking, sealing and acceptance |
-| `pgc-ri2-platform-capabilities` | Implementation | The source of the WebAssembly components behind `PBCT` and `PBCS` |
-| `pgc-ri2-conformance` | Conformance | The planted bad content and the acceptance checks |
-| `.github` | Workspace | Only what applies to every repository |
+| `pgc-ri2-platforms` | The platform architect and the owner | One folder per platform: its checklist and seeds, its registry (platform policy and platform behavior), its genesis and change proposals, its planted defects, and from slice 3 the source of its `PBCT` and `PBCS` components |
+| `pgc-ri2-domains` | Domain designers and domain developers | One folder per domain: its ledger and decision log, its generated registry (domain policy and domain behavior), its proposals, run cases and derivation record, and from slice 3 the source of its `DBCT` and `DBCS` components (spine rule 8) |
+| `pgc-ri2-transformation` | Tool builders | The tools every platform and domain uses: the seed tool, the ledger checker, the generators, the derivation tool, the condition language and the checker that construction must match, each with its own tests. The shared catalogs: the ledger template, the checklist items and the capability map. The documents about building RI-2 (`doc/`): this architecture, the session handoff and the design papers |
+| `pgc-ri2-snapshot` | Machine builders | How artifacts become a snapshot and how anyone reads one, in two crates. The format crate holds the canonical form, the digest, the layout and acceptance checks 1 to 5, with `SPECIFICATION.md` fixing each byte for byte. The inspector answers the snapshot's declared reads on the command line and in a local web page. It holds no snapshot |
+| `pgc-ri2-construction` | Machine builders | Admission, resolution, rule checking, sealing and acceptance |
+| `pgc-ri2-execution` | Machine builders | From slice 3: runs a sealed snapshot's workflows through the interaction boundary, and writes evidence |
+| `pgc-ri2-conformance` | Machine builders | From slice 3: the independent conformance checker (D10). It holds no content: each platform and domain keeps its own cases |
+| `.github` | Everyone | Only what applies to every repository: the runbook |
 
-We create a repository when a slice first needs it. `pgc-ri2-execution` arrives with slice 2,
-together with the first domain's lane and capability repositories.
+**The rule scales with the authorities.** Today every domain is a concern of the domains
+authority, so one repository holds them all. A domain that claims an authority of its own, or
+that a different team owns, moves to a repository of its own. The same holds for a platform whose
+owner becomes a separate party: its profile then moves to the owner's repository.
+
+We create a repository when a slice first needs it.
+
+### 21. Rules across repositories
+
+1. **A content repository reads another only through a sealed snapshot.** A domain reads what the
+   platform offers from its baseline, through the inspector, and never from the platform's files.
+   A proposal already names its baseline by identity. The domain generators still read the
+   platform's interaction binding from its file, and must read it from the baseline before the
+   split.
+2. **Tools hold no content.** Each tool takes the folders it works on as arguments. Each content
+   repository keeps its own cases and planted defects, and runs the tools on them. Parity, the
+   baseline cases and the acceptance cases keep their planted defects in `pgc-ri2-platforms`; the
+   Collatz cases for the case check and the derivation check stay with Collatz.
+3. **A platform and a domain share a folder shape, and stay different things.** Each has a
+   definition a person owns (a checklist or a ledger), the artifacts made from it, proposals and
+   cases. The standard keeps them apart: a platform has a platform profile (`6a`) and the platform
+   lanes, and a domain has a domain profile (`6c`) and the domain lanes. The platform is the parent
+   in governance only: its sealed snapshot is each domain's baseline, and the owner constitutes the
+   domains authority.
+4. **The produced set stays outside every repository**, in `snapshots/` and `evidence/` at the
+   workspace's top (The Spine).
+
+### 22. What moves where
+
+Everything below lives in `pgc-ri2-transformation` today.
+
+| Today | Moves to |
+|---|---|
+| `registry/platform-policy/`, `registry/platform-behavior/` | `pgc-ri2-platforms/local-unsigned/registry/` |
+| `dossiers/local-unsigned/`, `dossiers/signed-federated/` | `pgc-ri2-platforms/<platform>/` |
+| `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml`, `proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml` | `pgc-ri2-platforms/local-unsigned/proposals/` |
+| `registry/domain-policy/`, `registry/domain-behavior/` | `pgc-ri2-domains/collatz_conjecture/registry/` |
+| `dossiers/collatz_conjecture/` | `pgc-ri2-domains/collatz_conjecture/` |
+| `proposals/COLLATZ_CONJECTURE_*.yaml` | `pgc-ri2-domains/collatz_conjecture/proposals/` |
+| The planted defects written inside `tools/parity.py`, `tools/baseline_cases.py` and `tools/acceptance_cases.py` | Case files in `pgc-ri2-platforms/local-unsigned/cases/`, which the tools read |
+| The Collatz anchors inside `tools/case_defects.py` and `tools/derivation_cases.py` | Case files in `pgc-ri2-domains/collatz_conjecture/cases/` |
+| `dossiers/LEDGER_TEMPLATE_V0.md`, `dossiers/CAPABILITY_MAP_V0.md` | Stay, in `pgc-ri2-transformation/catalogs/` |
+
+Each new repository starts on `dev/1` with its files as they are. Their history stays in
+`pgc-ri2-transformation`'s log. Before the move, the domain generators read the platform binding
+from the baseline (§21, rule 1), so no tool reads across repositories.
 
 ---
 
@@ -580,7 +631,7 @@ together with the first domain's lane and capability repositories.
 The parking lot holds ideas we take up when the work reaches them. We then keep, adapt, defer or
 drop each one, and the disposition column records which.
 
-### 21. High value, direct fit
+### 23. High value, direct fit
 
 | # | Idea | What it gives RI-2 | Disposition |
 |---|---|---|---|
@@ -593,7 +644,7 @@ drop each one, and the disposition column records which.
 | P7 | **Prose and formatting change no identity.** Editing prose or reformatting leaves every digest unchanged | A test the canonical form must pass | Open |
 | P23 | **A shared catalog with coherence rules.** A catalog holds the items, the answers to choose from, and rules that tie answers together, such as "if C4-1 is yes then B-8 is crash-recovery". Each checklist names the catalog version it answers and keeps the full list, so it stays readable on its own. The seed tool refuses a checklist whose items differ from its catalog, and refuses one that breaks a rule, quoting the rule. A coherence rule that repeats a policy invariant cites the invariant instead of copying it. Changing a rule makes a new catalog version | Every new checklist starts coherent, and rules change in one place | Open |
 
-### 22. Valuable, more work
+### 24. Valuable, more work
 
 | # | Idea | What it gives RI-2 | Disposition |
 |---|---|---|---|
@@ -607,7 +658,7 @@ drop each one, and the disposition column records which.
 | P15 | **Declared gate acceptors.** Each gate names who may accept at it: a human role, an independent worker or a quorum | No single human bottleneck, and no unnamed acceptor | Open |
 | P16 | **Demonstrations as artifacts.** The harness works out which demonstrations apply from the snapshot. Every demonstration proves it can fail | Conformance becomes a product, not a set of scripts | Open |
 
-### 23. Later or optional
+### 25. Later or optional
 
 | # | Idea | What it gives RI-2 | Disposition |
 |---|---|---|---|

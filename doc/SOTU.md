@@ -83,12 +83,23 @@ Newest entry first. Read it before you start work, and update it before you stop
    declaration 19 of 21 (P-4 open, M-1 not asked), derivation 12 of 12 with P-4 and M-1 blocking,
    conformance 0 of 2 components and 0 of 24 cases. `tools/derivation_cases.py` passes 4 of 4.
    Owed: the generators read the binding from the registry, not from the sealed baseline through
-   the inspector, so the record lists no inspector read yet. Next is step 7, cases into run cases
-   and planted defects. Slice 2 closes
-   after step 7; steps 8 to 10 (conformance, execution, a delta) move to the next slice.
-4. Parked: how to split repositories by concern. `pgc-ri2-conformance` in Architecture Part VII
-   predates "every domain is a domain", and may become `pgc-ri2-domains`, the home of each
-   domain's ledger, log and generated lanes. Today they live in `pgc-ri2-transformation`.
+   the inspector, so the record lists no inspector read yet. Step 7 is done. `tools/generate_cases.py` checks each
+   of the 24 cases against the generated rules and the ingress's authorization, both evaluated in
+   CEL, and writes `dossiers/collatz_conjecture/CASES_COLLATZ_CONJECTURE_V0.json`: 24 run cases,
+   one of them (the loop) against a planted defect in the transform, and a removal defect for each
+   of the three rules. CC-1 holds in 14 cases and refuses in 9; CC-2 holds in 19 and refuses in 4;
+   the authorization holds in 19 and refuses in 4. `tools/case_defects.py` plants 5 mistranslated
+   rules and the tool refuses each. The derivation record now covers the run cases too.
+   **Slice 2 is complete** and ready to close (runbook §9). Steps 8 to 10 (conformance, execution
+   and the HTTP adapter, a delta) are slice 3, with D6, D8, D9 and D14.
+4. Decided after the slice closed (D17, Architecture Part VII): repositories follow the people
+   who do the work. `pgc-ri2-platforms` holds every platform, `pgc-ri2-domains` every domain, each
+   in its own folder with its registry, proposals and cases. `pgc-ri2-transformation` keeps the
+   neutral tools, the shared catalogs and `doc/`. A content repository reads another only through
+   a sealed snapshot. The plan replaces `pgc-ri2-platform-policy`, `pgc-ri2-platform-behavior`,
+   `pgc-ri2-platform-capabilities` and the per-domain repositories; `pgc-ri2-conformance` becomes
+   the checker alone. The move waits for two things: the domain generators read the platform
+   binding from the baseline, and the planted defects leave the tools for case files (§22).
 
 ## SOTU Handoff — 2026-11-19 · the domain ledger
 

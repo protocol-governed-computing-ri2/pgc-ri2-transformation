@@ -8,7 +8,7 @@ readable artifacts, and transformation turns those definitions into seeds for th
 | `doc/` | About building RI-2: the architecture and the session handoff |
 | `dossiers/<system>/` | What one system requires: its checklist, which a designer owns and edits |
 | `dossiers/<system>/seeds/` | Generated from that checklist: one seed per lane, and a deployment file for configuration, which stays out of the snapshot. Nobody edits them |
-| `registry/<lane>/<KIND>/` | The authored set: each artifact a person accepts, in the folder of its lane and its kind, such as `registry/platform-policy/PLATFORM_CONSTITUTION/`. Each lane moves to its own repository later |
+| `registry/<lane>/<KIND>/` | The authored set: each artifact a person accepts, in the folder of its lane and its kind, such as `registry/platform-policy/PLATFORM_CONSTITUTION/`. The platform lanes move to `pgc-ri2-platforms`, and the domain lanes to `pgc-ri2-domains` (Architecture §22) |
 | `tools/checklist_seeds.py` | Generates a checklist's seeds. It uses only the Python standard library |
 
 Regenerate a checklist's seeds from this repository's root:
