@@ -47,8 +47,8 @@ may never do the reverse.
 | `subject_ref` | Determinative | What was decided about (EV-17) |
 | `input_ref` | Determinative | What was proposed |
 | `closure` | Determinative | Each governing element and its authority |
-| `rules_supplied` | Determinative | Each invariant the closure supplied |
-| `results` | Determinative | What each invariant found |
+| `rules_supplied` | Determinative | Each row the closure supplied, by constitution and requirement |
+| `results` | Determinative | What each row found |
 | `resulting_state` | Determinative | What the consequence allowed |
 | `captured_inputs` | Determinative | Each captured input record the decision read (EV-18) |
 | `path` | Determinative | Execution only: each step, its outcome, and the continuation it chose (EV-1, EV-19) |
@@ -60,8 +60,8 @@ may never do the reverse.
 names where the rule runs, and the condition the checker reports when it refuses. A row with no
 condition names its gap instead: `pending` when a later activity or slice refuses it,
 `by_construction` when construction's own code makes it hold, and `not_platform` when it binds
-the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
-requirement: the row for EV-1 gives `platform::PPIV_EV_1_V0`. Read each requirement
+the standard. A refusal names the row by its constitution and requirement:
+`platform::PPCN_EVIDENCE_V0#EV-1`. Read each requirement
 in part `3e` of the standard, at the revision this constitution names.
 
 ## Conditions it defines
@@ -103,8 +103,8 @@ declaration:
             subject_ref: {required: true, holds: word}
             input_ref: {required: true, holds: word}
             closure: {required: true, holds: list, of: mapping, fields: {element: {required: true, holds: identity}, authority: {required: true, holds: word}}}
-            rules_supplied: {required: true, holds: list, of: identity}
-            results: {required: true, holds: list, of: mapping, fields: {invariant: {required: true, holds: identity}, result: {required: true, holds: one_of, values: [holds, violated]}, violations: {required: true, holds: list, of: word}}}
+            rules_supplied: {required: true, holds: list, of: word}
+            results: {required: true, holds: list, of: mapping, fields: {rule: {required: true, holds: word}, result: {required: true, holds: one_of, values: [holds, violated]}, violations: {required: true, holds: list, of: word}}}
             resulting_state: {required: true, holds: word}
             captured_inputs: {required: true, holds: list, of: identity}
             path: {required: false, holds: list, of: mapping, fields: {step: {required: true, holds: word}, outcome: {required: true, holds: word}, continuation: {required: true, holds: word}}}
@@ -130,7 +130,7 @@ declaration:
     - {requirement: EV-9, title: "an attestation is a claim, never a proof", checked: acceptance, evidence: structural, gap: pending, reason: "Slice 1 has no attestation"}
     - {requirement: EV-10, title: "an attestation names who, what and which property", checked: acceptance, evidence: structural, gap: pending, reason: "Slice 1 has no attestation"}
     - {requirement: EV-11, title: "construction adds no meaning and no authority", checked: construction.throughout, evidence: derivational, gap: pending, reason: "Slice 1 has no attestation"}
-    - {requirement: EV-12, title: "every produced element names its source", checked: construction.throughout, evidence: derivational, gap: pending, reason: "A condition is still to write. Refuse a generated invariant without provenance. The contract states this only in prose today"}
+    - {requirement: EV-12, title: "every produced element names its source", checked: construction.throughout, evidence: derivational, gap: pending, reason: "A condition is still to write. Refuse a generated artifact without provenance. The contract states this only in prose today"}
     - {requirement: EV-13, title: "evidence, attestation and provenance grant nothing", checked: construction.throughout, evidence: structural, gap: pending, reason: "A condition is still to write. Same as GC-8"}
     - {requirement: EV-14, title: "evidence, attestation and provenance grant nothing", checked: construction.throughout, evidence: structural, gap: pending, reason: "A condition is still to write. Same as GC-8"}
     - {requirement: EV-15, title: "four identities stay apart", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "Snapshot, record and actor identities take different forms"}

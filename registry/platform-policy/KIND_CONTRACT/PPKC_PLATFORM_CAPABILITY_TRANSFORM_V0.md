@@ -44,8 +44,8 @@ that answers a field, where one does, is in brackets.
 ## Rules within the declaration
 
 **A transform calls only transforms.** The field definition of `calls` points only at
-`platform_capability_transform`, so no chain of calls can reach a side effect. The invariant
-`platform::PPIV_CP_7_V0` refuses a transform that calls anything else.
+`platform_capability_transform`, so no chain of calls can reach a side effect. The row
+`platform::PPCN_CAPABILITY_V0#CP-7` refuses a transform that calls anything else.
 
 **Each outcome appears once**, because `outcomes` is `unique` by outcome.
 

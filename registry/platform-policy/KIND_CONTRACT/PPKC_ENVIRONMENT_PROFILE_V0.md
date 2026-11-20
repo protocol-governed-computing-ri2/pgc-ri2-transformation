@@ -52,7 +52,7 @@ that answers each field is in brackets.
 
 **`serves` is the only reference field.** It must resolve exactly, to an admitted
 `platform_profile`, and that profile must name this environment profile in its `refers_to`
-(GS-2). `platform::PPIV_GS_2_V0` refuses both profiles
+(GS-2). `platform::PPCN_GOVERNANCE_V0#GS-2` refuses both profiles
 when they disagree. `provenance` is a trace field. Construction records it without resolving it.
 
 ## Versions

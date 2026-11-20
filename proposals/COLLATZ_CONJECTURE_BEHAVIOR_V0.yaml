@@ -1,6 +1,6 @@
 # Drafted by tools/draft_proposal.py. The proposer reviews it before construction reads it.
 proposal: COLLATZ_CONJECTURE_BEHAVIOR_V0
-baseline: 17d38bc0b7ae567286ac6af9d32e3c6ac4f2768544a01d86e65bccaa2340b68e
+baseline: 340745e9623f16c24f40db939c54c08b79eae595df7582fb86ace796a2ffa510
 proposed_by: domain_designer
 closure:
   claimed_profile: platform::PPNP_LOCAL_UNSIGNED_V0

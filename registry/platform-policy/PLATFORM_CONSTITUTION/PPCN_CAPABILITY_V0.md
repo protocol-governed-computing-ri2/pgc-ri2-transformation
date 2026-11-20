@@ -40,8 +40,8 @@ contract's whole outcome set.
 names where the rule runs, and the condition the checker reports when it refuses. A row with no
 condition names its gap instead: `pending` when a later activity or slice refuses it,
 `by_construction` when construction's own code makes it hold, and `not_platform` when it binds
-the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
-requirement: the row for CP-1 gives `platform::PPIV_CP_1_V0`. Read each requirement
+the standard. A refusal names the row by its constitution and requirement:
+`platform::PPCN_CAPABILITY_V0#CP-1`. Read each requirement
 in part `3d` of the standard, at the revision this constitution names.
 
 ## Machine block

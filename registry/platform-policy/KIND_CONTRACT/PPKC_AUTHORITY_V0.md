@@ -44,15 +44,15 @@ include the artifact's kind.
 
 ## Rules that span artifacts
 
-Four invariants of `platform::PPCN_CLOSURE_AUTHORITY_V0` check what the field definitions alone
+Four rows of `platform::PPCN_CLOSURE_AUTHORITY_V0` check what the field definitions alone
 cannot show:
 
 1. **Exactly one authority is constituted at genesis, and no authority constitutes itself**
-   (`platform::PPIV_CA_2_V0`).
-2. **No two authorities claim the same decision** (`platform::PPIV_CA_3_V0`).
-3. **An artifact's authority governs its kind** (`platform::PPIV_CA_11_V0`).
+   (`platform::PPCN_CLOSURE_AUTHORITY_V0#CA-2`).
+2. **No two authorities claim the same decision** (`platform::PPCN_CLOSURE_AUTHORITY_V0#CA-3`).
+3. **An artifact's authority governs its kind** (`platform::PPCN_CLOSURE_AUTHORITY_V0#CA-11`).
 4. **The profile's authority governs none of the candidates the profile judges**
-   (`platform::PPIV_CA_4_V0`).
+   (`platform::PPCN_CLOSURE_AUTHORITY_V0#CA-4`).
 
 ## References
 

@@ -79,8 +79,9 @@ def add_role(v: dict) -> None:
     v["declaration"]["roles"].insert(0, "coordinator")
 
 
-def cite_other(v: dict) -> None:
-    v["declaration"]["requirement"] = ["EX-12"]
+def drop_gap(v: dict) -> None:
+    row = next(r for r in v["declaration"]["enforcement"] if r["requirement"] == "EX-11")
+    del row["gap"]
 
 
 def add_discharge(v: dict) -> None:
@@ -93,9 +94,9 @@ CASES = [
     ("a projection the profile selects is gone", lambda s: drop_projection(s, "kind_index"),
      "selects projections the snapshot lacks: kind_index"),
     ("a placement leaf adds a coordinator", lambda s: change(s / "artifacts/platform/PLACEMENT/PBPL_LOCAL_UNSIGNED_V0.json", add_role),
-     "platform::PPIV_NP_6_V0"),
-    ("an invariant leaf leaves an obligation uncited", lambda s: change(s / "artifacts/platform/PLATFORM_INVARIANT/PPIV_EX_11_V0.json", cite_other),
-     "platform::PPIV_EN_1_V0"),
+     "platform::PPCN_PLATFORM_PROFILE_V0#NP-6"),
+    ("a constitution leaf leaves an obligation without an assertion", lambda s: change(s / "artifacts/platform/PLATFORM_CONSTITUTION/PPCN_EXECUTION_V0.json", drop_gap),
+     "platform::PPCN_ENFORCEMENT_V0#EN-1"),
     ("the profile names a discharge acceptance cannot perform", lambda s: change(s / PROFILE, add_discharge),
      "checker_rederives_closure, which this acceptance cannot perform"),
 ]

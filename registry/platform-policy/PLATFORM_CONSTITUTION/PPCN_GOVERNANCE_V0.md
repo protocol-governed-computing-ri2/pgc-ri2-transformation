@@ -35,8 +35,8 @@ admit.
 names where the rule runs, and the condition the checker reports when it refuses. A row with no
 condition names its gap instead: `pending` when a later activity or slice refuses it,
 `by_construction` when construction's own code makes it hold, and `not_platform` when it binds
-the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
-requirement: the row for GS-1 gives `platform::PPIV_GS_1_V0`. Read each requirement
+the standard. A refusal names the row by its constitution and requirement:
+`platform::PPCN_GOVERNANCE_V0#GS-1`. Read each requirement
 in part `2a` of the standard, at the revision this constitution names.
 
 ## Conditions it defines
@@ -46,8 +46,6 @@ The checker evaluates the condition, and refuses where it finds a violation.
 
 | Condition | Refuses |
 |---|---|
-| `governing_relation_ends_disagree` | A constitution decides a requirement that none of its invariants cites |
-| `governing_relation_ends_disagree` | An invariant cites a requirement its constitution does not decide |
 | `governing_relation_ends_disagree` | An environment profile serves a profile that refers to another |
 | `governing_relation_ends_disagree` | A profile refers to an environment profile that serves another |
 | `governing_relation_ends_disagree` | A kind contract is for a kind the registry binds to another contract |
@@ -80,25 +78,6 @@ declaration:
     - {requirement: GS-8, title: "rules compose by dominance, in any order", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "Findings are sorted, and any finding refuses. Test: shuffle the candidates and get the same report"}
     - {requirement: GS-9, title: "authority, ownership, scope and concern stay apart", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "Same as GO-10"}
   conditions:
-    - condition: governing_relation_ends_disagree
-      over: closure
-      kind: platform_constitution
-      each: 'as_list(get(x, "declaration.enforcement")).map(r, r.requirement)'
-      check: 'artifacts("platform_invariant").exists(i, get(i, "declaration.constitution") == x.envelope.identity && it in as_list(get(i, "declaration.requirement")))'
-      at: declaration.enforcement
-      says: 'x.envelope.identity + " decides " + it + ", and none of its invariants cites it"'
-    - condition: governing_relation_ends_disagree
-      over: closure
-      kind: platform_invariant
-      when: 'x.declaration.constitution in admitted'
-      let:
-        - name: decided
-          value: 'as_list(get(admitted[x.declaration.constitution], "declaration.enforcement")).map(r, r.requirement)'
-      each: 'x.declaration.requirement'
-      check: 'it in decided'
-      blame: '[x.declaration.constitution, x.envelope.identity]'
-      at: declaration
-      says: 'x.envelope.identity + " cites " + it + ", which " + x.declaration.constitution + " does not decide"'
     - condition: governing_relation_ends_disagree
       over: closure
       kind: environment_profile

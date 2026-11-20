@@ -1,7 +1,7 @@
 """Check every lane artifact against the machine-block definition and its kind contract.
 
 This tool stands in for construction until the Rust construction exists. It reads a proposal,
-checks each artifact the proposal lists, and names the invariant behind each refusal. It reads no
+checks each artifact the proposal lists, and names the rule behind each refusal. It reads no
 file the proposal leaves out, so nothing enters by discovery (GC-4).
 
 A proposal has two parts. The closure is the policy that judges: the claimed profile and every
@@ -13,10 +13,11 @@ carries the policy that judges it (SN-7). The rules live in the artifacts, not h
   - the one constitution whose `defines` holds `machine_block` defines the machine block;
   - the vocabulary lists the kinds and names each kind's contract;
   - each kind contract defines its declaration;
-  - each invariant names the condition it refuses, in `refuses_when`.
+  - each constitution row names the condition it refuses, in `refuses_when`.
 
-The tool detects a condition, then finds every invariant whose `refuses_when` names it. When no
-invariant names a condition, the tool reports a gap: a rule the authored set still has to write.
+The tool detects a condition, then finds every row whose `refuses_when` names it. It names a row by
+its constitution and requirement, as in `platform::PPCN_ONTOLOGY_V0#GO-5`. When no row names a
+condition, the tool reports a gap: a rule the authored set still has to write.
 
 Construction's index holds admitted artifacts only. So after a round of checks the tool drops each
 refused artifact from the index and checks again, until a round refuses nothing new. An artifact
@@ -288,7 +289,7 @@ def fits_mapping(value: dict, fields: dict, path: str, run: Run, found: list) ->
 # ---------- naming the condition ----------
 
 def condition(kind: str, path: str) -> str:
-    """Name the condition a finding shows. Invariants refuse conditions by these names."""
+    """Name the condition a finding shows. Constitution rows refuse conditions by these names."""
     if kind == "unresolved":
         return "reference_has_no_exact_match_in_index"
     if path in ("block.envelope.identity",) and kind in ("missing", "misfit"):
@@ -432,19 +433,19 @@ def settle(files: list, blocks: dict, early: dict, base_index: dict, policy_allo
     while True:
         late = check_round(group, admitted, known, policy_allowed)
         if late is None:
-            # Name the invariant behind each reason, from the invariants admitted so far (EN-12).
-            by = invariants_by_condition(admitted)
+            # Name the row behind each reason, from the constitutions admitted so far (EN-12).
+            by = rows_by_condition(admitted)
             reasons = []
             for anchor in (MACHINE_BLOCK, VOCABULARY):
                 f = file_of.get(anchor)
                 for cond, path, detail in sorted(early[f] + last.get(f, [])) if f else [("", "", "no admitted artifact declares it")]:
-                    named = f"{by.get(cond, 'GAP: no admitted invariant')} · " if cond else ""
+                    named = f"{by.get(cond, 'GAP: no admitted row')} · " if cond else ""
                     reasons.append(f"{anchor} · {named}{cond} {path}: {detail}")
             reasons.append("")
             reasons.append("The first round found these refusals, before they spread:")
             for f in files:
                 for cond, path, detail in sorted(early[f] + first.get(f, [])):
-                    reasons.append(f"  {f.name} · {by.get(cond, 'GAP: no admitted invariant')} · {cond} {path}: {detail}")
+                    reasons.append(f"  {f.name} · {by.get(cond, 'GAP: no admitted row')} · {cond} {path}: {detail}")
             return None, reasons
         if not first:
             first = late
@@ -513,20 +514,26 @@ def report(title: str, files: list, refusals: dict, refused_by: dict, gaps: set)
             inv = refused_by.get(cond)
             if inv is None:
                 gaps.add(cond)
-            print(f"            {inv or 'GAP: no admitted invariant'} · {cond}")
+            print(f"            {inv or 'GAP: no admitted row'} · {cond}")
             print(f"              {path}: {detail}")
     return sum(bool(r) for r in refusals.values())
 
 
-def invariants_by_condition(index: dict) -> dict:
-    """Each condition, with every invariant that names it, sorted and joined by ", ". Several
-    invariants may name one condition, and a refusal under it violates each of them. An invariant
-    with a title shows it beside its identity."""
+CONSTITUTIONS = ("platform_constitution", "domain_constitution")
+
+
+def rows_by_condition(index: dict) -> dict:
+    """Each condition, with every constitution row that names it, sorted and joined by ", ". Several
+    rows may name one condition, and a refusal under it violates each of them. A row shows as
+    `<constitution>#<requirement>`, with its title beside it."""
     by: dict = {}
     for i, b in index.items():
-        if b["envelope"]["kind"] == "platform_invariant" and "refuses_when" in b["declaration"]:
-            title = b["declaration"].get("title")
-            by.setdefault(b["declaration"]["refuses_when"], []).append(f"{i} ({title})" if title else i)
+        if b["envelope"]["kind"] not in CONSTITUTIONS:
+            continue
+        for row in b["declaration"].get("enforcement") or []:
+            if isinstance(row, dict) and "refuses_when" in row:
+                at = f"{i}#{row['requirement']}"
+                by.setdefault(row["refuses_when"], []).append(f"{at} ({row['title']})" if row.get("title") else at)
     return {c: ", ".join(sorted(ids)) for c, ids in by.items()}
 
 
@@ -566,7 +573,7 @@ def main(proposal: Path) -> int:
     # The conditions constitutions define over the closure (the condition language).
     apply_conditions("closure", closure, list(closure.values()), policy_files, blocks, result)
     refused_policy = report("closure (the policy that judges the proposal)", policy_files, result,
-                            invariants_by_condition(closure), gaps)
+                            rows_by_condition(closure), gaps)
     if refused_policy or profile not in closure or closure[profile]["envelope"]["kind"] != "platform_profile":
         why = f"{refused_policy} closure artifacts refused" if refused_policy else f"{profile} is not an admitted platform profile in the closure"
         print(f"\nclosure failure: {why}.")
@@ -577,10 +584,10 @@ def main(proposal: Path) -> int:
     # The conditions constitutions define over the candidates (the condition language).
     apply_conditions("candidates", index, list(index.values()), candidate_files, blocks, result)
     refused = report("\nproposal (the candidates the closure judges)", candidate_files, result,
-                     invariants_by_condition(closure), gaps)
+                     rows_by_condition(closure), gaps)
     print(f"\nclosure: {len(policy_files)} admitted · proposal: {len(candidate_files)} candidates, {refused} refused")
     if gaps:
-        print("conditions no admitted invariant names:")
+        print("conditions no admitted row names:")
         for g in sorted(gaps):
             print(f"  {g}")
     return 1 if refused or gaps else 0

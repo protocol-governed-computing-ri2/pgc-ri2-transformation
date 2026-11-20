@@ -40,8 +40,8 @@ things can carry it. So construction checks identity first, before any other rul
 names where the rule runs, and the condition the checker reports when it refuses. A row with no
 condition names its gap instead: `pending` when a later activity or slice refuses it,
 `by_construction` when construction's own code makes it hold, and `not_platform` when it binds
-the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
-requirement: the row for ID-1 gives `platform::PPIV_ID_1_V0`. Read each requirement
+the standard. A refusal names the row by its constitution and requirement:
+`platform::PPCN_IDENTITY_V0#ID-1`. Read each requirement
 in part `4c` of the standard, at the revision this constitution names.
 
 ## Machine block

@@ -19,7 +19,7 @@ its own rules.
 ## Identity
 
 **Each kind contract's identity takes the form `platform::PPKC_<NAME>_V<version>`.** `<NAME>` is the
-kind's full name in capitals, such as `PLATFORM_INVARIANT`. The number after `_V` equals the
+kind's full name in capitals, such as `PLATFORM_CONSTITUTION`. The number after `_V` equals the
 `version` in the envelope.
 
 ## Governance
@@ -81,7 +81,7 @@ Two optional entries add a check to a definition:
 ## Rules that span artifacts
 
 Construction checks four rules that reach beyond one field. The field definition of `contract_for`
-checks rule 1. `platform::PPIV_GS_2_V0` checks rules 2 and 3. The `listed_in` entry on
+checks rule 1. `platform::PPCN_GOVERNANCE_V0#GS-2` checks rules 2 and 3. The `listed_in` entry on
 `trace_fields` checks rule 4:
 
 1. **The vocabulary lists the kind.** `contract_for` names a kind in `platform::PPKV_V0`.

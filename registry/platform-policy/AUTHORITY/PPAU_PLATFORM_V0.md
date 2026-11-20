@@ -2,7 +2,7 @@
 
 identity: `platform::PPAU_PLATFORM_V0`
 
-The platform authority decides the platform's rules and behavior: its constitutions, invariants,
+The platform authority decides the platform's rules and behavior: its constitutions,
 contracts and vocabulary, and every platform behavior artifact. The owner constitutes it at genesis.
 It governs everything on the platform side except the profiles that judge the platform, which belong
 to the owner.
@@ -48,7 +48,6 @@ declaration:
       - admissibility_table
       - projection_contract
       - platform_constitution
-      - platform_invariant
       - placement
       - scheduling
       - state_and_storage

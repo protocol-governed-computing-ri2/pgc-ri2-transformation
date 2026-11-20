@@ -44,7 +44,7 @@ Each item has a heading, one line of facts, and its answers:
 
 ## A. Platform policy — the profile
 
-Nobody chooses the platform's constitutions and invariants. The machine selects them. A profile
+Nobody chooses the platform's constitutions. The machine selects them. A profile
 cannot weaken any invariant of the standard (`6a` §4), so every invariant applies. The facilities
 chosen in A-1 decide which parts of the standard apply. Every platform carries one constitution for
 each of these parts: semantic model, architectural invariants, governance standard,
@@ -52,7 +52,7 @@ governance ontology, machine block, kind vocabulary, closure and authority, enfo
 execution model, snapshot, runtime, capability, evidence, construction, projection, identity,
 supersession, inspection, platform profile and environment profile. When A-1 selects the
 interaction boundary or transformation, each adds one more. The first domain adds one for domain
-profiles. Each constitution holds one invariant for each rule the platform enforces. A-23 records
+profiles. Each constitution holds one row for each rule the platform enforces. A-23 records
 any rule beyond the standard.
 
 ### A-1 · Which facilities does the platform use?
@@ -77,7 +77,6 @@ any rule beyond the standard.
 - [x] `PPPJ` projection contract
 - [x] `PPAU` authority
 - [x] `PPCN` constitution
-- [x] `PPIV` invariant
 - [x] `PBPL` placement
 - [x] `PBSC` scheduling
 - [x] `PBST` state and storage
@@ -102,7 +101,6 @@ any rule beyond the standard.
 - [x] `DBTE` transport egress
 - [?] `DPNP` domain profile
 - [?] `DPCN` domain constitution
-- [?] `DPIV` domain invariant
 - [?] `DPAU` domain authority
 
 ### A-3 · Which outcomes may a contract declare?
@@ -287,7 +285,7 @@ any rule beyond the standard.
 
 ### A-23 · Does the platform need a rule beyond the standard?
 
-`open` · seeds `PPCN, PPIV` · traces `6a` §3, §5
+`open` · seeds `PPCN` · traces `6a` §3, §5
 
 - none
 

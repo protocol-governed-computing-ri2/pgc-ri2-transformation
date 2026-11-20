@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_POLICY_SIGNED_FEDERATED_V0"
   "lane": "platform_policy"
   "generated_from": "platform::CHECKLIST_SIGNED_FEDERATED_V0"
-  "checklist_sha256": "ab1a08ffc420fbbdf384d60e7f73c97cabfad75f4e57fdfea2921bac206c247f"
+  "checklist_sha256": "7f597aae4d495128e014bbc862078c0ee2b851b8d31d5671d936861e3f40f7da"
   "items":
     "A-1":
       "question": "Which facilities does the platform use?"
@@ -36,7 +36,6 @@ seed:
         "PPPJ projection contract": true
         "PPAU authority": true
         "PPCN constitution": true
-        "PPIV invariant": true
         "PBPL placement": true
         "PBSC scheduling": true
         "PBST state and storage": true
@@ -61,7 +60,6 @@ seed:
         "DBTE transport egress": true
         "DPNP domain profile": null
         "DPCN domain constitution": null
-        "DPIV domain invariant": null
         "DPAU domain authority": null
     "A-3":
       "question": "Which outcomes may a contract declare?"
@@ -309,7 +307,6 @@ seed:
       "class": "semantic"
       "seeds":
         - "PPCN"
-        - "PPIV"
       "decided": true
       "requires": []
       "answers": []

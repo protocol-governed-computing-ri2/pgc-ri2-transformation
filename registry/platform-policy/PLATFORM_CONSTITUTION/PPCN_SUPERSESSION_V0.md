@@ -41,8 +41,8 @@ identity must stay distinct: when something claimed it, ran under it, or must na
 names where the rule runs, and the condition the checker reports when it refuses. A row with no
 condition names its gap instead: `pending` when a later activity or slice refuses it,
 `by_construction` when construction's own code makes it hold, and `not_platform` when it binds
-the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
-requirement: the row for SU-1 gives `platform::PPIV_SU_1_V0`. Read each requirement
+the standard. A refusal names the row by its constitution and requirement:
+`platform::PPCN_SUPERSESSION_V0#SU-1`. Read each requirement
 in part `4e` of the standard, at the revision this constitution names.
 
 ## Machine block

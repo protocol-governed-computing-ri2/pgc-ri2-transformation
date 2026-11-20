@@ -39,8 +39,8 @@ standard requires no particular kind. The profile chooses them.
 names where the rule runs, and the condition the checker reports when it refuses. A row with no
 condition names its gap instead: `pending` when a later activity or slice refuses it,
 `by_construction` when construction's own code makes it hold, and `not_platform` when it binds
-the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
-requirement: the row for KV-1 gives `platform::PPIV_KV_1_V0`. Read each requirement
+the standard. A refusal names the row by its constitution and requirement:
+`platform::PPCN_KIND_VOCABULARY_V0#KV-1`. Read each requirement
 in part `2d` of the standard, at the revision this constitution names.
 
 Four rows share the unknown-kind condition. An alias, a kind read from a prefix and a missing

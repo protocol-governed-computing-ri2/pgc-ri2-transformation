@@ -84,7 +84,7 @@ proposal:
   A domain's own value sets, such as its states, come from its answers.
 - **The authoring front end separates human content from machine content** (Architecture Part V).
   Every generated field records where it came from, and construction regenerates it and compares.
-- **Invariants are generated from constitution rows**, and nobody edits them. The condition language
+- **Each rule is one constitution row**, and a refusal names the row (D16). The condition language
   states every rule as data.
 
 ## 4. What it takes from spec-driven, policy-based and model-driven design
@@ -348,7 +348,7 @@ domain ledger: problem, boundary, operations, capabilities
    │        each rule reads only typed, declared names
    │ ask:   the inspector answers what the baseline offers; each question and answer is recorded
    ▼
-rule answers ─────────► domain-policy rows ──► generated invariants and conditions
+rule answers ─────────► domain-policy rows ──► conditions
 domain answers ───────► the domain profile, and DPAU for an authority
 boundary answers ─────► DBAC, DBTI, DBTE
 operation answers ────► DBIN, DBWF, DBEV, with DBCC built from blocks
@@ -358,13 +358,12 @@ cases ────────────────► run cases and planted 
 proposal against the baseline ──► construction ──► sealed snapshot ──► run ──► evidence
 ```
 
-- **Domain policy follows the invariant compiler's pattern.** Each `rule` answer becomes a
-  requirement of the domain, such as CC-1. The generated domain constitution decides each one in a
-  row, the rule's CEL becomes the row's condition, and one invariant follows from each row.
-  `tools/generate_policy.py` writes them. It does not reuse `tools/derive_assertions.py`, because a
-  domain invariant reads its requirement from the ledger, not the standard, and its contract is
-  smaller. A domain arrives policy first: its policy is one change, judged by the platform, and its
-  behavior a later change, judged by that policy.
+- **Domain policy follows the platform's pattern.** Each `rule` answer becomes a requirement of the
+  domain, such as CC-1. The generated domain constitution decides each one in a row, and the
+  rule's CEL becomes the row's condition. The row is the rule, and a refusal names it as
+  `collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1`. `tools/generate_policy.py` writes the
+  profile and the constitution. A domain arrives policy first: its policy is one change, judged
+  by the platform, and its behavior a later change, judged by that policy.
 - **Domain behavior is built from blocks.** RI-1's blocks (`check`, `form`, `look up`, `resolve`,
   `read`, `query`, `claim`, `release`, `write`, `change`, `remove`, `record`) each become a step of
   a `DBCC`, realized by one of the domain's own capabilities. An operation becomes a `DBWF` of
@@ -475,7 +474,7 @@ What the machine should generate, and from which questions:
 | `DBTI` and `DBTE` for the web page | P-3, B-6 |
 | `DBAC` for whoever may use the page | B-4, B-5 |
 | `DBIN` and `DBWF`: check the entries, compute, then show the sequence, stop at the step budget, stop at a loop, or refuse | O-1, O-2 |
-| The domain-policy constitution, its rows and their invariants | O-2 |
+| The domain-policy constitution and its rows | O-2 |
 | A `DBCT` that works out the sequence and its largest value within the step budget, and detects a loop | C-2 |
 | A `DBCS` that appends each run that reaches 1 to the result log | P-5, C-3 |
 | `DBCC`, built from blocks | O-1 |
@@ -505,7 +504,7 @@ Slice 2 builds steps 1 to 7, and closes when Collatz is designed, generated and 
 next slice builds steps 8 to 10, which make it run:
 
 1. **The domain kinds.** The ten domain-behavior kinds and their contracts. For domain policy: the
-   constitution and its generated invariant (proposed `DPCN` and `DPIV`), the domain's authority
+   constitution (`DPCN`), the domain's authority
    (`DPAU`), and the domain profile (`6c`, code to decide).
 2. **The ledger template, its checker and the decision log.** Each question's shape in the field
    language, the template check, the term check, reference resolution, open-question
@@ -514,7 +513,7 @@ next slice builds steps 8 to 10, which make it run:
    the questions. Nothing is built from it.
 3. **Rules in CEL.** Typed inputs, the evaluation budget, and one evaluator crate shared by
    construction and runtime.
-4. **The policy route.** Rule answers into constitution rows, through the invariant compiler.
+4. **The policy route.** Rule answers into constitution rows.
 5. **The behavior route.** The generators for each part, the block composer for `DBCC`, and the
    binding work-out.
 6. **The derivation record and the three measures.**

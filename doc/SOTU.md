@@ -17,6 +17,11 @@ Newest entry first. Read it before you start work, and update it before you stop
   `DBCS` gain `realizes`; `DBCC` drops `realized_by`. Ingress names no actor: its authorization
   condition says whom it admits. The genesis holds only the platform lanes; each domain arrives as
   a change.
+- Each rule is one row of its constitution (D16, replaces D11). The row's requirement is the
+  obligation and its condition the assertion, which is what `2f` §3 and §4.1 ask. The 325 platform
+  invariants, the 2 domain invariants, the kinds `PPIV` and `DPIV` and their contracts are gone. A
+  refusal names `<constitution>#<requirement>`, and a record lists rows in `rules_supplied`.
+  `tools/check_rows.py` replaces `tools/derive_assertions.py` and writes no artifact.
 
 ### State
 - Genesis reseals `1c1e75f2…` (386 leaves). The change `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0`
@@ -62,9 +67,15 @@ Newest entry first. Read it before you start work, and update it before you stop
    Step 5 is done. `tools/generate_behavior.py` writes ten behavior artifacts from a clean ledger,
    byte for byte: actor, intent, ingress, egress, three capability contracts, the transform, the
    side effect and the workflow. Construction first refused four under GO-5, so three domain kind
-   contracts changed (see Decisions). Genesis reseals `8ae26d10…` (413 leaves); Collatz's policy
-   seals `17d38bc0…` (417 leaves); its behavior seals `23280ef4…` (427 leaves), all ten admitted.
-   No `DBEV` (O-4 is empty) and no `DBRB` (it waits for conformance).
+   contracts changed (see Decisions). All ten behavior artifacts admitted. No `DBEV` (O-4 is
+   empty) and no `DBRB` (it waits for conformance).
+   Step 5a is done: the fold (D16). The vocabulary holds 34 kinds. Three enforcement conditions
+   now range over rows: `obligation_without_assertion` (EN-1), `row_form_and_evidence_disagree`
+   (EN-5) and `condition_has_no_home` (EN-11). EN-3 and EN-4 became `pending`: nothing yet checks
+   that a condition refuses only what its requirement forbids. Genesis reseals `4436c3fe…` (86
+   leaves, from 413); the evidence change `23aa17cd…`; Collatz's policy `340745e9…` (88 leaves);
+   its behavior `d5c2f0f7…` (98 leaves). Parity 38 (one case only an invariant could show is
+   gone), baseline 14, acceptance 5, CEL 51, census 325.
    Next is step 6, the derivation record and the three completeness measures. Slice 2 closes
    after step 7; steps 8 to 10 (conformance, execution, a delta) move to the next slice.
 4. Parked: how to split repositories by concern. `pgc-ri2-conformance` in Architecture Part VII

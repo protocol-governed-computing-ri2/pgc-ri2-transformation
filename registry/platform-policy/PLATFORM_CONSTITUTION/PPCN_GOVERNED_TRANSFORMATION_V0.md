@@ -41,8 +41,8 @@ read, never asserted. Genesis alone has no baseline, and names a profile it did 
 names where the rule runs, and the condition the checker reports when it refuses. A row with no
 condition names its gap instead: `pending` when a later activity or slice refuses it,
 `by_construction` when construction's own code makes it hold, and `not_platform` when it binds
-the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
-requirement: the row for TR-1 gives `platform::PPIV_TR_1_V0`. Read each requirement
+the standard. A refusal names the row by its constitution and requirement:
+`platform::PPCN_GOVERNED_TRANSFORMATION_V0#TR-1`. Read each requirement
 in part `4d` of the standard, at the revision this constitution names.
 
 ## Machine block
@@ -65,7 +65,7 @@ declaration:
     - {requirement: TR-1, title: "a dossier records a change and never joins the system", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
     - {requirement: TR-2, title: "governed content lives in declared registers", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
     - {requirement: TR-3, title: "phase rules are declared data, and every one runs", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
-    - {requirement: TR-3a, title: "every refusal invariant can actually refuse", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "The planted-defect suite. Test: every condition has at least one planted defect"}
+    - {requirement: TR-3a, title: "every refusal row can actually refuse", checked: construction.throughout, evidence: structural, gap: by_construction, proof: "test to write", reason: "The planted-defect suite. Test: every condition has at least one planted defect"}
     - {requirement: TR-4, title: "phase rules are declared data, and every one runs", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
     - {requirement: TR-5, title: "governed content lives in declared registers", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}
     - {requirement: TR-5a, title: "governed content lives in declared registers", checked: transformation, evidence: structural, gap: pending, reason: "waits for transformation"}

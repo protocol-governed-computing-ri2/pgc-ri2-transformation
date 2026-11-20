@@ -23,8 +23,8 @@ another part also states, and a row's reason names that part where it matters.
 names where the rule runs, and the condition the checker reports when it refuses. A row with no
 condition names its gap instead: `pending` when a later activity or slice refuses it,
 `by_construction` when construction's own code makes it hold, and `not_platform` when it binds
-the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
-requirement: the row for AI-1 gives `platform::PPIV_AI_1_V0`. Read each requirement
+the standard. A refusal names the row by its constitution and requirement:
+`platform::PPCN_ARCHITECTURAL_INVARIANTS_V0#AI-1`. Read each requirement
 in part `1c` of the standard, at the revision this constitution names.
 
 ## Machine block

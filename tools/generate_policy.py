@@ -1,5 +1,4 @@
-"""Generate a domain's policy lane from its ledger: the domain profile, the domain constitution, and
-one domain invariant per rule.
+"""Generate a domain's policy lane from its ledger: the domain profile and the domain constitution.
 
     python3 -I tools/generate_policy.py <template> <ledger> <decisions> <registry> <profile>
 
@@ -8,8 +7,9 @@ Then it writes, under <registry>/domain-policy/:
 
 - DOMAIN_PROFILE/DPNP_<DOMAIN>_V0.md, from P-1, P-2, B-2 and B-3;
 - DOMAIN_CONSTITUTION/DPCN_<DOMAIN>_V0.md, one row and one condition per rule of O-2. It restates
-  O-2 by digest, so a change elsewhere in the ledger leaves it as it is;
-- DOMAIN_INVARIANT/DPIV_<PREFIX>_<N>_V0.md, one per row.
+  O-2 by digest, so a change elsewhere in the ledger leaves it as it is. Each row is the rule in
+  force, and a refusal names it by constitution and requirement, as in
+  `collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1`.
 
 <profile> is the platform profile that judges the domain profile. Each rule's requirement is the
 domain's prefix, the initials of its name, and the rule's place in O-2: CC-1 for collatz_conjecture.
@@ -141,9 +141,9 @@ It leaves out: {a["P-2"].get("leaves_out", "nothing stated")}
          ("Governed by", f"`{profile}`"), ("From", f"`{led_id}`, questions P-1, P-2, B-2 and B-3")],
         body, block)))
 
-    # the domain constitution and its invariants
+    # the domain constitution: one row and one condition per rule
     dpcn = f"{ns}::DPCN_{name}_V0"
-    rows, conds, invariants = [], [], []
+    rows, conds = [], []
     for n, rule in enumerate(a["O-2"] or [], 1):
         req = f"{prefix}-{n}"
         op = rule["applies_to"]
@@ -155,21 +155,6 @@ It leaves out: {a["P-2"].get("leaves_out", "nothing stated")}
       operation: {word(op)}
       check: {q(rule["holds"])}
       says: {q("'" + rule["refuses_with"] + "'")}""")
-        ivid = f"{ns}::DPIV_{prefix}_{n}_V0"
-        iblock = envelope(ivid, "domain_invariant", authority, dpcn, owner) + f"""
-declaration:
-  constitution: {dpcn}
-  requirement: [{req}]
-  checked: execution
-  refuses_when: {cond}
-  title: {q(title)}"""
-        invariants.append((base / "DOMAIN_INVARIANT" / f"DPIV_{prefix}_{n}_V0.md", page(
-            f"DPIV_{prefix}_{n}_V0 — {title}", ivid,
-            f"This invariant asserts rule {req} of `{dpcn}`: `{rule['holds']}`. When it fails, the "
-            f"request is refused with \"{rule['refuses_with']}\"",
-            [("Kind", "`domain_invariant`, code `DPIV`"), ("Lane", "Domain policy"), ("Constitution", f"`{dpcn}`"),
-             ("Requirement", req), ("Checked", "`execution`, against each request"), ("Refused when", f"`{cond}`")],
-            "", iblock)))
     if not rows:
         print("refused: the ledger states no rule, so there is no constitution to generate")
         return 1
@@ -201,7 +186,6 @@ condition runs against each request, and refuses it when the check fails.
         [("Kind", "`domain_constitution`, code `DPCN`"), ("Lane", "Domain policy"), ("Authority", f"`{authority}`"),
          ("Governed by", f"`{dpnp}`"), ("Restates", f"`{led_id}`, question O-2")],
         body, block)))
-    written += invariants
 
     for path, text in written:
         path.parent.mkdir(parents=True, exist_ok=True)

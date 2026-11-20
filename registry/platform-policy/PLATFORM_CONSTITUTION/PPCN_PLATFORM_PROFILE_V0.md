@@ -23,7 +23,7 @@ the system that claims it. It narrows the family and never widens it.
 
 **A profile decides every item its claims need**, and decides each one itself.
 
-**A profile's own obligations are enforced**, each by an invariant that can refuse.
+**A profile's own obligations are enforced**, each by a row that can refuse.
 
 **A profile is written outside the system that claims it.** A change to its obligations takes a
 new identity, and a derived profile names its base.
@@ -34,8 +34,8 @@ new identity, and a derived profile names its base.
 names where the rule runs, and the condition the checker reports when it refuses. A row with no
 condition names its gap instead: `pending` when a later activity or slice refuses it,
 `by_construction` when construction's own code makes it hold, and `not_platform` when it binds
-the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
-requirement: the row for NP-1 gives `platform::PPIV_NP_1_V0`. Read each requirement
+the standard. A refusal names the row by its constitution and requirement:
+`platform::PPCN_PLATFORM_PROFILE_V0#NP-1`. Read each requirement
 in part `6a` of the standard, at the revision this constitution names.
 
 ## Machine block

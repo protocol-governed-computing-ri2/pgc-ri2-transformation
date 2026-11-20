@@ -34,7 +34,7 @@ determination leaves evidence a stranger can check.
 
 **Genesis meets its own rules and the profile it claims.** It is exempt from nothing.
 
-Most of these rules already have an invariant in another constitution. The table names where each
+Most of these rules already have a row in another constitution. The table names where each
 one lives.
 
 ## How each requirement is enforced
@@ -43,8 +43,8 @@ one lives.
 names where the rule runs, and the condition the checker reports when it refuses. A row with no
 condition names its gap instead: `pending` when a later activity or slice refuses it,
 `by_construction` when construction's own code makes it hold, and `not_platform` when it binds
-the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
-requirement: the row for SM-1 gives `platform::PPIV_SM_1_V0`. Read each requirement
+the standard. A refusal names the row by its constitution and requirement:
+`platform::PPCN_SEMANTIC_MODEL_V0#SM-1`. Read each requirement
 in part `1b` of the standard, at the revision this constitution names.
 
 ## Machine block

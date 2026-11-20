@@ -91,7 +91,29 @@ declaration:
       of: mapping
       fields:
         requirement: {required: true, holds: standard_requirement_id}
-        checked: {required: true, holds: word}
+        checked:
+          required: true
+          holds: one_of
+          values:
+            - construction.reading
+            - construction.admission
+            - construction.classification
+            - construction.declaration
+            - construction.normalization
+            - construction.resolution
+            - construction.composition
+            - construction.determination
+            - construction.structure
+            - construction.projection
+            - construction.materialization
+            - construction.verification
+            - construction.attestation
+            - construction.throughout
+            - sealing
+            - acceptance
+            - execution
+            - transformation
+            - inspection
         refuses_when: {required: false, holds: word}
         evidence: {required: true, holds: one_of, values: [observational, structural, comparative, derivational]}
         gap: {required: false, holds: one_of, values: [pending, by_construction]}

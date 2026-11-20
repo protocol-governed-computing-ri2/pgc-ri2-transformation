@@ -99,7 +99,7 @@ same way.
 | Admissible kinds | `platform::PPKV_V0` |
 | Record field classification | `platform::PPEC_V0` |
 | Where values may come from | `platform::PPAD_V0` |
-| Constitutions and invariants | The facilities above select them: one constitution for each part of the standard the platform needs, and one invariant for each rule it enforces |
+| Constitutions | The facilities above select them: one constitution for each part of the standard the platform needs, with one row for each rule it enforces |
 
 ## What the platform's policy restates
 

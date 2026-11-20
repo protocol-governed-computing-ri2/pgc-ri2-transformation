@@ -8,7 +8,7 @@ a small subset of the Common Expression Language (CEL). Every expression it acce
 
 | Field | Required | Holds |
 |---|---|---|
-| `condition` | Yes | The condition the checker reports. An invariant's `refuses_when` names it |
+| `condition` | Yes | The condition the checker reports. A row's `refuses_when` names it |
 | `over` | Yes | When it runs: `block` on each block in every round of admission, `closure` once over the admitted closure, `candidates` once over the admitted candidates |
 | `kind` | No | The kind of artifact it ranges over. Without it, a `block` condition ranges over every block |
 | `let` | No | Named expressions, evaluated in order. Each may use the ones before it |

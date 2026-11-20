@@ -34,35 +34,36 @@ The declaration holds exactly these fields. Construction refuses any other field
 | Field | Required | What it holds |
 |---|---|---|
 | `restates` | Yes | The part of the standard this constitution covers, such as `4c` |
-| `applies_to` | Yes | The lanes whose artifacts its rules govern, as a stated set: at least one of `platform_policy`, `platform_behavior`, `domain_policy` and `domain_behavior`. A scope is never "everything" (CA-7). Each invariant's `checked` says when its rule runs |
-| `defines` | No | Structures its invariants check, written in the field language of `platform::PPKC_KIND_CONTRACT_V0`. Most constitutions leave it out |
+| `applies_to` | Yes | The lanes whose artifacts its rules govern, as a stated set: at least one of `platform_policy`, `platform_behavior`, `domain_policy` and `domain_behavior`. A scope is never "everything" (CA-7). Each row's `checked` says when its rule runs |
+| `defines` | No | Structures its conditions check, written in the field language of `platform::PPKC_KIND_CONTRACT_V0`. Most constitutions leave it out |
 | `standard_revision` | Yes | The revision of the standard this constitution restates, such as `"06749db"` |
-| `enforcement` | Yes | One decision for each requirement of the restated part. A tool generates the invariants from these decisions. See below |
+| `enforcement` | Yes | One row for each requirement of the restated part. Each row is the rule in force for its requirement. See below |
 
 **`defines` lets a rule check a structure without hiding it in code.** The machine-block
-constitution uses it to spell out the envelope. An invariant that checks the envelope reads the
+constitution uses it to spell out the envelope. A condition that checks the envelope reads the
 definition there. Construction checks each definition with the same rules it uses for kind
 contracts, so every definition is closed.
 
 **`enforcement` makes coverage checkable.** Each row's requirement is an obligation of this
-constitution. Construction refuses a constitution whose row no admitted invariant cites (EN-1). A
-gap is a finding, never a weaker form of governance (`2f` §4.1).
+constitution, and the row's condition is its assertion. Construction refuses a row that names
+neither a condition nor a gap (EN-1). A gap is a finding, never a weaker form of governance
+(`2f` §4.1).
 
 ## The decision table
 
 **`enforcement` holds one row for each requirement of the restated part.** A person writes each
-row. `tools/derive_assertions.py` reads the rows and the standard at `standard_revision`, and writes
-one invariant for each row, named after its requirement: the row for `KV-8` gives
-`platform::PPIV_KV_8_V0`. The generated invariants are derived (GO-9). Nobody edits them.
+row. `tools/check_rows.py` checks the rows against the standard at `standard_revision`, and
+writes a reading view that joins each row with the standard's text. A refusal names a row by its
+constitution and requirement: `platform::PPCN_KIND_VOCABULARY_V0#KV-8`.
 
 | Column | Required | What it holds |
 |---|---|---|
 | `requirement` | Yes | The requirement the row decides, such as `KV-8` |
-| `checked` | Yes | Where the rule runs, from the list in `platform::PPKC_PLATFORM_INVARIANT_V0` |
-| `refuses_when` | For a refusal | The condition the checker reports when it refuses. Several rows may name one condition, and a refusal then violates each of their invariants |
+| `checked` | Yes | Where the rule runs, from the list in the machine block below |
+| `refuses_when` | For a refusal | The condition the checker reports when it refuses. Several rows may name one condition, and a refusal then violates each of those rows |
 | `evidence` | Yes | The evidence class: `observational` for a refusal, otherwise `structural`, `comparative` or `derivational` |
 | `gap` | For a property | Why no condition refuses it: `pending`, when a later activity or a later slice will refuse it; `by_construction`, when construction's own code makes it hold and a test of construction proves it; or `not_platform`, when the requirement binds the standard rather than a platform |
-| `title` | No | A few words that say what the requirement asks, shown beside the invariant's identity in reports |
+| `title` | No | A few words that say what the requirement asks, shown beside the row in reports |
 | `proof` | For `by_construction` | What proves the row: the test of construction that would fail if the requirement broke, or `test to write` while none exists |
 | `reason` | No | Why the row is decided this way, in one or two sentences |
 
@@ -83,13 +84,8 @@ other requirements' rows.
 
 ## References
 
-**The declaration holds no reference field.** The governing relation between a constitution and
-its invariants has two perspectives (GS-2). The constitution's rows hold one: the row for KV-8 stands
-for `platform::PPIV_KV_8_V0`. Each invariant's `constitution` holds the other. The standard lets one
-perspective be derived from the other (`2a` §3.2), so the constitution lists no invariants.
-Construction refuses a row that no invariant of this constitution cites, and an invariant whose
-constitution decides none of its requirements. The invariant `platform::PPIV_GS_2_V0` does the
-refusing.
+**The declaration holds no reference field.** Each rule lives in its own constitution's row, so
+no other artifact cites it, and no second perspective can disagree with it.
 
 ## Versions
 
@@ -145,7 +141,29 @@ declaration:
       of: mapping
       fields:
         requirement: {required: true, holds: standard_requirement_id}
-        checked: {required: true, holds: word}
+        checked:
+          required: true
+          holds: one_of
+          values:
+            - construction.reading
+            - construction.admission
+            - construction.classification
+            - construction.declaration
+            - construction.normalization
+            - construction.resolution
+            - construction.composition
+            - construction.determination
+            - construction.structure
+            - construction.projection
+            - construction.materialization
+            - construction.verification
+            - construction.attestation
+            - construction.throughout
+            - sealing
+            - acceptance
+            - execution
+            - transformation
+            - inspection
         refuses_when: {required: false, holds: word}
         evidence: {required: true, holds: one_of, values: [observational, structural, comparative, derivational]}
         gap: {required: false, holds: one_of, values: [pending, by_construction, not_platform]}

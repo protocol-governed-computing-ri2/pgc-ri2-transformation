@@ -4,7 +4,7 @@ Usage: python3 -I tools/baseline_cases.py <path-to-construct-binary>
 
 The tool copies `registry/` to a scratch folder, seals the genesis there, and then judges each
 change below against that snapshot. Each case names what construction must do: admit, or refuse
-under a named invariant or with a named reason. An admitted change is sealed, and its successor
+under a named row or with a named reason. An admitted change is sealed, and its successor
 must pass acceptance. The Python checker reads genesis only, so these cases have one reader.
 It exits 1 when any case ends otherwise.
 """
@@ -97,17 +97,17 @@ declaration:
 # (name, setup(reg) -> candidate files, expected). expected is "admitted" or a text the report holds.
 CASES = [
     ("a new version that changes something", lambda reg: [successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")])], "admitted"),
-    ("a baseline artifact listed again", lambda reg: [reg / PBEV], "platform::PPIV_ID_4_V0"),
-    ("a baseline artifact changed in place", lambda reg: [edit(reg / PBEV, "  protection: none", "  protection: hash_chain")], "platform::PPIV_ID_5_V0"),
-    ("a new version that changes nothing", lambda reg: [successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [])], "platform::PPIV_KV_8_V0"),
+    ("a baseline artifact listed again", lambda reg: [reg / PBEV], "platform::PPCN_IDENTITY_V0#ID-4"),
+    ("a baseline artifact changed in place", lambda reg: [edit(reg / PBEV, "  protection: none", "  protection: hash_chain")], "platform::PPCN_IDENTITY_V0#ID-5"),
+    ("a new version that changes nothing", lambda reg: [successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [])], "platform::PPCN_KIND_VOCABULARY_V0#KV-8"),
     ("a candidate that still names the superseded artifact", lambda reg: [
         successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")]),
         successor(reg, "platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED_V0.md", "PBBG_LOCAL_UNSIGNED_V1", [("**No capability carries a budget.**", "**No capability carries a budget**, as `platform::PBEV_LOCAL_UNSIGNED_V0` also records."), ("  budgets: none", "  budgets: deterministic_with_routable_exhaustion")]),
-    ], "platform::PPIV_SU_1_V0"),
-    ("a supersession of an identity the baseline lacks", lambda reg: [edit(successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")]), "supersedes: platform::PBEV_LOCAL_UNSIGNED_V0", "supersedes: platform::PBEV_NOPE_V0")], "platform::PPIV_ID_14_V0"),
+    ], "platform::PPCN_SUPERSESSION_V0#SU-1"),
+    ("a supersession of an identity the baseline lacks", lambda reg: [edit(successor(reg, PBEV, "PBEV_LOCAL_UNSIGNED_V1", [("  protection: none", "  protection: hash_chain")]), "supersedes: platform::PBEV_LOCAL_UNSIGNED_V0", "supersedes: platform::PBEV_NOPE_V0")], "platform::PPCN_IDENTITY_V0#ID-14"),
     ("a domain's policy alone, after genesis", domain_policy, "admitted"),
     ("a domain's policy with the behavior it judges", with_domain_behavior, "which judges the domain behavior this proposal also carries"),
-    ("a policy artifact after genesis", lambda reg: [successor(reg, "platform-policy/PLATFORM_INVARIANT/PPIV_EX_11_V0.md", "PPIV_EX_11_V1", [("  requirement: [EX-11]", "  requirement: [EX-11, EX-13]")])], "platform::PPIV_SN_7_V0"),
+    ("a policy artifact after genesis", lambda reg: [successor(reg, "platform-policy/PLATFORM_CONSTITUTION/PPCN_EXECUTION_V0.md", "PPCN_EXECUTION_V1", [('reason: "waits for execution"}', 'reason: "waits for the execution slice"}')])], "platform::PPCN_SNAPSHOT_V0#SN-7"),
 ]
 
 # Cases about the proposal itself: (name, how the proposal or the snapshot store is spoiled, reason).

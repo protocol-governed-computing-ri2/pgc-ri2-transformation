@@ -45,7 +45,6 @@ names the artifacts that govern it.
 | `projection_contract` | `PPPJ` | Platform policy | Contractual | What one projection carries, from what source, and how | Not at genesis |
 | `authority` | `PPAU` | Platform policy | Normative | One authority: who it is, what created it, and what it alone may decide | Not at genesis |
 | `platform_constitution` | `PPCN` | Platform policy | Normative | A group of platform rules from one part of the standard | Not at genesis |
-| `platform_invariant` | `PPIV` | Platform policy | Normative | One platform rule, with evidence that it can refuse | Not at genesis |
 | `placement` | `PBPL` | Platform behavior | Operational | Where work runs and where evidence lives | Yes |
 | `scheduling` | `PBSC` | Platform behavior | Operational | When and in what order work runs | Yes |
 | `state_and_storage` | `PBST` | Platform behavior | Operational | How the platform holds and stores state | Yes |
@@ -70,7 +69,6 @@ names the artifacts that govern it.
 | `transport_egress` | `DBTE` | Domain behavior | Contractual | How a result goes out through the interaction boundary | Yes |
 | `domain_profile` | `DPNP` | Domain policy | Normative | What a domain is, what it owns, and whether it claims authority | Yes |
 | `domain_constitution` | `DPCN` | Domain policy | Normative | A domain's rules, one row per rule of its ledger | Yes |
-| `domain_invariant` | `DPIV` | Domain policy | Normative | One domain rule, generated from a constitution row | Yes |
 | `domain_authority` | `DPAU` | Domain policy | Normative | A domain's own authority, when it claims one | Yes |
 
 ## The categories
@@ -89,9 +87,9 @@ machine block below.
 | Participatory | Who acts | Definitional, normative | No | Takes part through an operational element |
 | Evidential | What occurred | Definitional, operational, participatory, evidential | No | Produced by a run |
 
-**Most kinds are authored: people write and accept each artifact.** Platform invariants and every
-domain kind are derived. A tool generates each one, from a constitution row or from a domain's
-ledger, and nobody edits it. Produced elements, such as projections and records, are not artifact
+**Most kinds are authored: people write and accept each artifact.** Every domain kind is derived.
+A tool generates each one from a domain's ledger, and nobody edits it. A rule is no kind of its
+own: it is a row of its constitution. Produced elements, such as projections and records, are not artifact
 kinds. They carry their own provenance.
 
 ## The registry
@@ -129,7 +127,6 @@ declaration:
     - {kind: projection_contract, code: PPPJ, lane: platform_policy, governance_assertion: genesis_may_omit, category: contractual, provenance_values: [authored]}
     - {kind: authority, code: PPAU, lane: platform_policy, governance_assertion: genesis_may_omit, category: normative, provenance_values: [authored]}
     - {kind: platform_constitution, code: PPCN, lane: platform_policy, governance_assertion: genesis_may_omit, category: normative, provenance_values: [authored]}
-    - {kind: platform_invariant, code: PPIV, lane: platform_policy, governance_assertion: genesis_may_omit, category: normative, provenance_values: [derived]}
     - {kind: placement, code: PBPL, lane: platform_behavior, governance_assertion: required, category: operational, provenance_values: [authored]}
     - {kind: scheduling, code: PBSC, lane: platform_behavior, governance_assertion: required, category: operational, provenance_values: [authored]}
     - {kind: state_and_storage, code: PBST, lane: platform_behavior, governance_assertion: required, category: operational, provenance_values: [authored]}
@@ -154,7 +151,6 @@ declaration:
     - {kind: transport_egress, code: DBTE, lane: domain_behavior, governance_assertion: required, category: contractual, provenance_values: [derived]}
     - {kind: domain_profile, code: DPNP, lane: domain_policy, governance_assertion: required, category: normative, provenance_values: [derived]}
     - {kind: domain_constitution, code: DPCN, lane: domain_policy, governance_assertion: required, category: normative, provenance_values: [derived]}
-    - {kind: domain_invariant, code: DPIV, lane: domain_policy, governance_assertion: required, category: normative, provenance_values: [derived]}
     - {kind: domain_authority, code: DPAU, lane: domain_policy, governance_assertion: required, category: normative, provenance_values: [derived]}
   categories:
     - {category: definitional, may_reference: [definitional], grants_authority: no_authority, runs: not_executable}
@@ -173,7 +169,6 @@ declaration:
     - {kind: projection_contract, contract: platform::PPKC_PROJECTION_CONTRACT_V0}
     - {kind: authority, contract: platform::PPKC_AUTHORITY_V0}
     - {kind: platform_constitution, contract: platform::PPKC_PLATFORM_CONSTITUTION_V0}
-    - {kind: platform_invariant, contract: platform::PPKC_PLATFORM_INVARIANT_V0}
     - {kind: placement, contract: platform::PPKC_PLACEMENT_V0}
     - {kind: scheduling, contract: platform::PPKC_SCHEDULING_V0}
     - {kind: state_and_storage, contract: platform::PPKC_STATE_AND_STORAGE_V0}
@@ -198,7 +193,6 @@ declaration:
     - {kind: domain_capability_side_effect, contract: platform::PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT_V0}
     - {kind: domain_profile, contract: platform::PPKC_DOMAIN_PROFILE_V0}
     - {kind: domain_constitution, contract: platform::PPKC_DOMAIN_CONSTITUTION_V0}
-    - {kind: domain_invariant, contract: platform::PPKC_DOMAIN_INVARIANT_V0}
     - {kind: domain_authority, contract: platform::PPKC_DOMAIN_AUTHORITY_V0}
   pending_contract_admits: nothing
   provenance:

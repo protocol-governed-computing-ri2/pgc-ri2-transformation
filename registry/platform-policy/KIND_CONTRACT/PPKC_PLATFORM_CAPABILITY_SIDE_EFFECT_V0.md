@@ -45,7 +45,7 @@ that answers a field, where one does, is in brackets.
 
 **A side effect touches only declared stores.** Each `touches` entry names a store that the
 state-and-storage artifact it points at declares. Construction checks this rule once the first
-side effect is written, under an invariant written with it.
+side effect is written, under a row written with it.
 
 **Each outcome appears once**, because `outcomes` is `unique` by outcome.
 

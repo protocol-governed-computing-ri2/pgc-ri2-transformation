@@ -29,7 +29,7 @@ block says the same thing. The folder for each artifact is `registry/<lane>/<KIN
 
 Read each constitution's "What it holds", then its rows beside its reading view in `views/`, which
 shows each requirement's text. Each row decides one requirement: the condition that refuses a
-violation, or its gap. A tool generates the 299 invariants from the rows, so nobody reviews them.
+violation, or its gap. Each row is the rule itself (D16).
 
 - [ ] `PPCN_ARCHITECTURAL_INVARIANTS_V0`
 - [ ] `PPCN_CAPABILITY_V0`

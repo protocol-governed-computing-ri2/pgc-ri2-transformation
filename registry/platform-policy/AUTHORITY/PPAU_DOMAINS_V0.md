@@ -2,8 +2,8 @@
 
 identity: `platform::PPAU_DOMAINS_V0`
 
-The domains authority decides each domain's policy and behavior: its profile, constitution and
-invariants, and every artifact its ledger generates. The owner constitutes it at genesis. It stands
+The domains authority decides each domain's policy and behavior: its profile and constitution, and
+every artifact its ledger generates. The owner constitutes it at genesis. It stands
 beside the platform authority and governs nothing on the platform side, so platform rules and
 domain rules each have one authority.
 
@@ -47,7 +47,6 @@ declaration:
     subjects:
       - domain_profile
       - domain_constitution
-      - domain_invariant
       - domain_authority
       - actor
       - intent

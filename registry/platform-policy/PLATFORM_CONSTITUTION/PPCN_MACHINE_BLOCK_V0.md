@@ -34,7 +34,7 @@ in the same field language that kind contracts use. Construction checks every bl
 **The envelope names the kind once, and the kind vocabulary `platform::PPKV_V0` must list it.** The
 platform refuses an unlisted kind. It never works out a kind from a name, a prefix, a folder or the
 shape of the declaration. The envelope writes the kind as its full name, such as
-`platform_invariant`. The four-letter code that starts an identity, such as `PPIV`, is a naming
+`platform_constitution`. The four-letter code that starts an identity, such as `PPCN`, is a naming
 pattern, not the kind.
 
 **Each field has one owner.** This constitution owns the envelope fields. Each kind owns its
@@ -82,8 +82,8 @@ only places identity in the envelope.
 names where the rule runs, and the condition the checker reports when it refuses. A row with no
 condition names its gap instead: `pending` when a later activity or slice refuses it,
 `by_construction` when construction's own code makes it hold, and `not_platform` when it binds
-the standard. `tools/derive_assertions.py` turns each row into one invariant, named after its
-requirement: the row for MB-1 gives `platform::PPIV_MB_1_V0`. Read each requirement
+the standard. A refusal names the row by its constitution and requirement:
+`platform::PPCN_MACHINE_BLOCK_V0#MB-1`. Read each requirement
 in part `2c` of the standard, at the revision this constitution names.
 
 ## Conditions it defines

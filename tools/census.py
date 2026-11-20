@@ -48,7 +48,7 @@ def document_map(spec_dir: Path) -> dict[str, tuple[str, str, int]]:
 
 
 def main(spec_dir: Path, proposal: Path) -> int:
-    lanes, derive = load("check_lanes"), load("derive_assertions")
+    lanes, rows = load("check_lanes"), load("check_rows")
     wrong: list[str] = []
     docs = document_map(spec_dir)
     reqs: dict[str, list[str]] = {}
@@ -57,7 +57,7 @@ def main(spec_dir: Path, proposal: Path) -> int:
         if len(files) != 1:
             wrong.append(f"{code}: the map lists it, and {len(files)} files carry its code")
             continue
-        found = list(derive.requirements_of(files[0]))
+        found = list(rows.requirements_of(files[0]))
         base = {int(re.match(rf"{prefix}-(\d+)", r).group(1)) for r in found if r.startswith(prefix + "-")}
         stray = [r for r in found if not re.fullmatch(rf"{prefix}-\d+[a-z]?", r)]
         if base != set(range(1, last + 1)) or stray:

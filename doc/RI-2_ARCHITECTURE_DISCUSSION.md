@@ -18,7 +18,7 @@ wrong, whatever it gains.
 
 | Set | Holds | Owner |
 |---|---|---|
-| **Authored set** | The behavior of record, for the platform and for every business domain, and the policy that judges it: profiles, constitutions, invariants and domain policy. Each lane writes its part in its own family (The Spine) | People |
+| **Authored set** | The behavior of record, for the platform and for every business domain, and the policy that judges it: profiles, constitutions and domain policy. Each lane writes its part in its own family (The Spine) | People |
 | **Implementation** | The code behind each declared capability, built as WebAssembly components by default | People, following the declarations |
 | **Produced set** | The snapshot, its projections, and the evidence of every decision | Machines. Nobody edits it |
 
@@ -55,7 +55,7 @@ it. Authoritative artifacts are the only bridge between the two sides.
 HUMAN SIDE — one transformation engine, four lanes, one shared semantic model
 
                     Behavior lane                  Policy lane
-   Platform    platform artifacts           profiles, constitutions, invariants
+   Platform    platform artifacts           profiles, constitutions
    Domain      the nine domain families     domain policy, domain profiles
                          │                               │
                          └───────────────┬───────────────┘
@@ -70,7 +70,7 @@ MACHINE SIDE — mechanized and worker-neutral
 | Lane | Owner | Decides | Produces |
 |---|---|---|---|
 | **Platform behavior** | Platform designer | How nodes are organized and federated, containers and orchestration, the failure model, performance, scaling, environments | Platform artifacts |
-| **Platform policy** | Platform authority | What every platform under it must satisfy | Platform profiles (`6a`), environment profiles (`6b`), constitutions, invariants |
+| **Platform policy** | Platform authority | What every platform under it must satisfy | Platform profiles (`6a`), environment profiles (`6b`), constitutions |
 | **Domain behavior** | Application developer | What a business system does | The nine domain families (Part IV) |
 | **Domain policy** | Business authority | The rules that limit business behavior, such as caps and thresholds | Domain policy artifacts and domain profiles (`6c`) |
 
@@ -194,18 +194,19 @@ compile and run it.**
 | D1 | A machine computes identity over the canonical content. Prose and formatting change no identity | Slice 1 |
 | D2 | Construction resolves each reference by looking its identity up in an index. It never locates by path, searches or falls back (ID-14) | Slice 1 |
 | D3 | One determination contract serves every activity (Part III) | Slice 1 |
-| D4 | Each invariant names how conformance proves it, using the standard's four discharge classes: observational, structural, comparative and derivational (`7a` §7) | Slice 1 |
+| D4 | Each rule names how conformance proves it, using the standard's four discharge classes: observational, structural, comparative and derivational (`7a` §7) | Slice 1 |
 | D5 | The snapshot identity covers every part of the snapshot, as a Merkle tree (The Spine) | Slice 1 |
 | D6 | Execution reads a sealed, complete execution plan | Slice 2 |
 | D7 | Every capability runs as an isolated WebAssembly component | Slice 1 |
 | D8 | Local governed state commits whole. External effects follow a declared protocol | Slice 2 |
 | D9 | Interaction, inspection and external effects each pass through their own port | Slice 2 |
 | D10 | Conformance is a purpose that a set of domains serves, with fixtures and an independent checker. The set can change, and there can be several | Later |
-| D11 | A tool generates each invariant from one row of its constitution's decision table. People write the row, and nobody edits the invariant (Part VI, `doc/INVARIANT_COMPILER.md`) | Slice 1 |
+| D11 | A tool generates each invariant from one row of its constitution's decision table. Replaced by D16 | Slice 1 |
 | D12 | Constitutions state every rule that spans artifacts as data, in a subset of CEL. Each reader holds one evaluator and no rule (`doc/CONDITION_LANGUAGE.md`) | Slice 1 |
 | D13 | A domain owner answers one ledger, copied from one template, and a machine generates both domain lanes from it. Nobody edits a generated element (`doc/DOMAIN_DESIGN_PROPOSAL.md`) | Slice 2 |
 | D14 | A domain changes by a delta against a pinned predecessor ledger. Once sealed, a chain of deltas may be consolidated into one ledger that regenerates identical bytes | Slice 2 |
 | D15 | A domain arrives policy first. Its policy is a change judged by the platform's policy, and its behavior a later change judged by its sealed policy. A change never carries platform policy, nor domain policy beside the behavior it judges. The domains authority, which the owner constitutes, governs every domain kind | Slice 2 |
+| D16 | Each rule is one row of its constitution: the requirement is the obligation, and the row's condition is its assertion (`2f` §3, §4.1). No invariant artifact exists. A refusal names the row as `<constitution>#<requirement>` (`doc/CONSTITUTION_ROWS.md`) | Slice 2 |
 
 ### 3. Requirements the slices must meet
 
@@ -242,8 +243,7 @@ Slice 1 builds the platform from the human side to a sealed genesis snapshot. It
 content.
 
 1. **Platform policy lane.** People write the platform profile, the environment profile and the
-   constitutions, through transformation. A tool generates the invariants from the constitutions'
-   rows (D11).
+   constitutions, through transformation. Each constitution row is one rule (D16).
 2. **Platform behavior lane.** People write the platform artifacts, through transformation:
    structures, schemas, surface contracts, and the `PBCT` and `PBCS` declarations.
 3. **Implementation.** The capability implementer builds the components behind `PBCT` and `PBCS`.
@@ -277,7 +277,7 @@ Slice 1 runs nothing, but two checks still validate it.
 | **Admission and refusal** | Construction admits the authored set, and refuses a planted set of bad content with a refusal record for each |
 | **Acceptance against the profile** | Genesis meets the profile it claims (SM-11) |
 
-Slice 1 closes when genesis refuses every planted defect and names the right invariant for each.
+Slice 1 closes when genesis refuses every planted defect and names the right rule for each.
 
 ### 7. Slice 2 — domain implementation
 
@@ -416,7 +416,7 @@ mixes two lanes' concerns.
 |---|---|---|
 | Structure: layers, configuration, storage layout | Platform behavior | Domain behavior, inside `DBRB` |
 | Vocabulary: declared terms and outcomes | Platform behavior | Built from declared outcomes (Part V) |
-| Constitutions and invariants | Platform policy | Domain policy, where a business authority owns the rule |
+| Constitutions | Platform policy | Domain policy, where a business authority owns the rule |
 | Capability transforms and side effects | `PBCT`, `PBCS` | `DBCT`, `DBCS` |
 
 ### 15. Platform capabilities and domain capabilities
@@ -438,7 +438,7 @@ artifact's name, as in `blockchain::DBWF_CREATE_WALLET_V1`.
 
 | Lane | Prefix | Codes |
 |---|---|---|
-| Platform policy | `PP` | `PPNP` platform profile, including its trust root and read policy · `PPEP` environment profile · `PPKV` kind vocabulary · `PPKC` kind contract · `PPEC` record field classification · `PPAD` admissibility table · `PPPJ` projection contract · `PPAU` authority · `PPCN` constitution · `PPIV` invariant |
+| Platform policy | `PP` | `PPNP` platform profile, including its trust root and read policy · `PPEP` environment profile · `PPKV` kind vocabulary · `PPKC` kind contract · `PPEC` record field classification · `PPAD` admissibility table · `PPPJ` projection contract · `PPAU` authority · `PPCN` constitution |
 | Platform behavior | `PB` | `PBPL` placement · `PBSC` scheduling · `PBST` state and storage · `PBRC` recovery · `PBCT` platform capability transform · `PBCS` platform capability side effect · `PBEF` external effects · `PBBD` interaction binding · `PBRO` read operation · `PBEV` evidence · `PBBG` budget · `PBUP` change and versioning |
 | Domain policy | `DP` | Not fixed yet |
 | Domain behavior | `DB` | The ten of §13 |
@@ -481,7 +481,7 @@ The **authoring front end** shows the author which content takes human judgment 
 machine can generate. It writes the lane family files, and it decides who writes each field.
 
 - **Human content** carries judgment. Examples: who may act (`DBAC`), workflow structure and outcome
-  routing (`DBWF`), what an event means (`DBEV`), and invariants.
+  routing (`DBWF`), what an event means (`DBEV`), and rules.
 - **Machine content** follows from that judgment. Candidates: transport contracts built from intents
   and workflows (`DBTI`, `DBTE`), runtime bindings (`DBRB`), vocabulary entries collected from
   declared outcomes, the routine parts of capability contracts, and the capabilities and read
@@ -519,14 +519,14 @@ for it.
    and its decision table holds one row per requirement. A row names the condition that refuses a
    violation, or its gap: `pending` (a later activity or slice refuses it), `by_construction`
    (construction's own code makes it hold, and a test proves it) or `not_platform` (it binds the
-   standard). A tool generates one invariant per row, with provenance and no text from the
-   standard. Every condition has one home: construction's own steps, or exactly one constitution.
+   standard). The row is the rule: a refusal names it by constitution and requirement (D16).
+   Every condition has one home: construction's own steps, or exactly one constitution.
    The profile names each document no constitution restates, with a reason, so every requirement
    of the standard sits in exactly one place.
-5. **It proves each invariant.** Each invariant names its discharge classes (D4) and ships the
-   evidence of parking lot item P2. An invariant that says something *cannot* happen needs
+5. **It proves each rule.** Each row names its evidence class (D4) and ships the evidence of
+   parking lot item P2. A rule that says something *cannot* happen needs
    structural evidence. Watching one refusal proves only what happened, never what cannot happen
-   (`7a` §7.5). An invariant takes one of two forms. A **refusal** names a condition construction
+   (`7a` §7.5). A row takes one of two forms. A **refusal** names a condition construction
    refuses, and observation proves it. A **property** says how construction itself behaves, such as
    "it never runs a component", and structure, comparison or re-derivation proves it.
 
@@ -543,7 +543,7 @@ Every name starts with `pgc-ri2-`.
 | Repository | Role | Holds |
 |---|---|---|
 | `pgc-ri2-transformation` | Human side and development documents | This architecture and the session handoff (`doc/`), the dossiers (`dossiers/`), the authored set until the lane repositories exist (`registry/`), the seed tool, and the transformation engine |
-| `pgc-ri2-platform-policy` | Behavior, platform policy lane | Profiles, constitutions, invariants, the kind vocabulary and contracts, the record field classification and the admissibility table |
+| `pgc-ri2-platform-policy` | Behavior, platform policy lane | Profiles, constitutions, the kind vocabulary and contracts, the record field classification and the admissibility table |
 | `pgc-ri2-platform-behavior` | Behavior, platform behavior lane | Structures, schemas, surface contracts, reserved vocabulary, `PBCT` and `PBCS` declarations |
 | `pgc-ri2-snapshot` | Implementation, shared | How artifacts become a snapshot and how anyone reads one, in two crates. The format crate holds the canonical form, the digest, the layout and acceptance checks 1 to 5, with `SPECIFICATION.md` fixing each byte for byte. The inspector answers the snapshot's declared reads on the command line and in a local web page. It holds no snapshot. The determination record's format arrives with execution, in the repository that writes evidence |
 | `pgc-ri2-construction` | Implementation, machine side | Admission, resolution, rule checking, sealing and acceptance |
