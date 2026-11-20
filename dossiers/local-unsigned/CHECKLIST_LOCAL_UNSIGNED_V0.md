@@ -542,16 +542,16 @@ set with what a proposal lists. Any difference is a finding.
 
 `any` · seeds `PBEF` · requires A-1 · traces D8
 
-- [x] none
+- [ ] none
 - [ ] observing
-- [ ] mutating
+- [x] mutating
 
 #### C6-2 · How does the platform govern an effect that changes the outside world?
 
 `one` · seeds `PBEF` · requires C6-1 · traces P11
 
-- [x] not allowed
-- [ ] intent, receipt and reconcile
+- [ ] not allowed
+- [x] intent, receipt and reconcile
 
 ### C7. Interaction boundary
 

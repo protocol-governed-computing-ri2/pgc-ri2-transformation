@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_BEHAVIOR_LOCAL_UNSIGNED_V0"
   "lane": "platform_behavior"
   "generated_from": "platform::CHECKLIST_LOCAL_UNSIGNED_V0"
-  "checklist_sha256": "2bf5c96f0a10ab2835246364d144029b9b3a5479c8b7a50374369b91ecdad6b6"
+  "checklist_sha256": "9dcf164cf330b6a57d987d1e0536e6a8f19d1e1c307d0cc71f9e40bf28d1658f"
   "items":
     "B-10":
       "question": "Which facts about the environment may affect a result?"
@@ -186,9 +186,9 @@ seed:
       "requires":
         - "A-1"
       "answers":
-        "none": true
+        "none": false
         "observing": false
-        "mutating": false
+        "mutating": true
     "C6-2":
       "question": "How does the platform govern an effect that changes the outside world?"
       "type": "one"
@@ -199,8 +199,8 @@ seed:
       "requires":
         - "C6-1"
       "answers":
-        "not allowed": true
-        "intent, receipt and reconcile": false
+        "not allowed": false
+        "intent, receipt and reconcile": true
     "C7-1":
       "question": "Which protocols connect to the boundary?"
       "type": "any"

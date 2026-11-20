@@ -24,8 +24,12 @@ Newest entry first. Read it before you start work, and update it before you stop
   confirmed; 20 cases; 60-odd log entries. P-3 and B-4 to B-6 are now unblocked.
 
 ### Next
-1. Settle a conflict: the platform allows no external effects (C6-1, `PBEF`), but the Collatz
-   result log writes files. Either the platform allows it, or the log becomes governed state.
+1. Owed, decided: the platform allows mutating external effects under intent, receipt and
+   reconcile (C6-1, C6-2), so the Collatz result log stays files with hand cleanup. The checklist
+   and seeds hold the decision. `PBEF`, the implied `PBCS_MUTATE_EXTERNAL_V0`, its WebAssembly
+   component and its intent and receipt store arrive together with execution, in one reseal.
+   Until then `tools/implied_set.py` reports the capability as missing, and the sealed genesis
+   stays as it is.
 2. Finish Boundary for Collatz: the interface (P-3), actors, authorization, public operation.
    Define the missing terms: result log, largest value, loop, number too large. P-4 stays open.
 3. Step 1: the domain kinds and the `6c` constitution, then reseal. Fix the vocabulary's prose
