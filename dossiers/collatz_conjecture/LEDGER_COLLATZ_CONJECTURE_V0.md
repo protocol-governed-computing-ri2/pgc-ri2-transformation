@@ -10,14 +10,19 @@ identity: `collatz_conjecture::LEDGER_COLLATZ_CONJECTURE_V0` · template `platfo
 `value` · seeds the domain profile · traces `6c` §10, DP-6
 fields: `change`, either `new` or `existing`; `name`, suggested for a new domain
 ```yaml
-~
+change: new
+name: collatz_conjecture
 ```
 
 ### P-2 · problem · What functional problem does the domain solve, in the designer's own words?
 `value` · seeds the domain profile and the reading views · traces `6c` §5 (its subjects)
 fields: `statement`, `leaves_out`. A worker may copyedit the statement only with the designer's confirmation, and asks every later question from it.
 ```yaml
-~
+statement: >-
+  The Collatz conjecture says that any positive whole number reaches 1 if you repeat one step:
+  halve it when it is even, or triple it and add 1 when it is odd. The domain works out the
+  sequence of a positive whole number within a step budget, and must never loop forever.
+leaves_out: Proving that every sequence reaches 1.
 ```
 
 ### P-3 · interface · How does the end user interact with the domain?
@@ -40,7 +45,10 @@ fields: `need`, such as a console log for troubleshooting; `for`; `kept`
 `many` · seeds `DBCS` · traces `6c` §5 (its stores), §6
 fields: `need`, `keeps`, `reviewed_by`, `removed_by`
 ```yaml
-~
+- need: a result log for support staff
+  keeps: each run that reaches 1, with its start, step budget, sequence and largest value
+  reviewed_by: anyone
+  removed_by: a person, by hand
 ```
 
 ## B. Boundary
@@ -329,6 +337,11 @@ fields: `asks`, `waits_on`, `blocks`
     the platform add the interaction boundary, or does the page wait?
   waits_on: the platform architect
   blocks: [P-3, B-4, B-5, B-6]
+- asks: >-
+    What do support staff need from the platform to run the domain, such as a console log for
+    troubleshooting: what it records, and how long it is kept?
+  waits_on: the collatz designer
+  blocks: [P-4]
 ```
 
 ### X-2 · parked · What did the designer say that belongs to a later question?

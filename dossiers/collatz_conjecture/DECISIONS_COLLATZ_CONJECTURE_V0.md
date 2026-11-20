@@ -429,4 +429,65 @@ here. `designer_said` holds the designer's own words, as given.
   confirmed_by: the collatz designer
   confirmation: explicit
   worker: Claude, model claude-opus-5-5
+- question: P-1
+  answer_digest: 81ed20c3895c5c6993480245073464c0a1576002da4ef4301d6b59194aa16482
+  designer_said: >-
+    Confirmed the restated answer in its new place: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: P-2
+  answer_digest: ada0b43e8d9793c44e4e859df47d2a09c851bc4b46133623e9a3594f8a98ab63
+  designer_said: >-
+    Confirmed the restated answer in its new place: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: P-5
+  entry: {need: a result log for support staff}
+  answer_digest: 3f5886485f00cc268408710090f398a0979443506dfe4ca6717d0f7cdb99e3ed
+  designer_said: >-
+    Confirmed the restated answer in its new place: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: B-1
+  answer_digest: 58683c33e27fbc056cfb0eb8fd4c73e029cc70da5065f933a1d53532146449cc
+  designer_said: >-
+    Confirmed the owner under its new question: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: T-1
+  entry: {term: start}
+  answer_digest: 790a65e3ed0455aab14d17719e59781a54561cf224d12d3ca0fbb35669400f62
+  designer_said: >-
+    Confirmed the four terms under their new question: "Yes, confirm all four".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: T-1
+  entry: {term: sequence}
+  answer_digest: ecee333ff504e163d6e819dff2abbd2fb67b66fae3b4b8ea5994e1dacc1f4bb5
+  designer_said: >-
+    Confirmed the four terms under their new question: "Yes, confirm all four".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: T-1
+  entry: {term: step}
+  answer_digest: be56b409e377ba42b42d19165aeb50a05a1f3f4693259ab22fae6d26f72753a1
+  designer_said: >-
+    Confirmed the four terms under their new question: "Yes, confirm all four".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: T-1
+  entry: {term: step budget}
+  answer_digest: 38ca194f3b623331665af54cfb62848cc1d3ada1cee4af00e2549bbf7c63bcda
+  designer_said: >-
+    Confirmed the four terms under their new question: "Yes, confirm all four".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
 ```
