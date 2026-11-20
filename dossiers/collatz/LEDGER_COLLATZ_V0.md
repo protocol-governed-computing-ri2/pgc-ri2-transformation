@@ -1,0 +1,154 @@
+# LEDGER_COLLATZ_V0
+
+identity: `collatz::LEDGER_COLLATZ_V0` · template `platform::LEDGER_TEMPLATE_V0`
+
+## G. The domain
+
+### G-1 · purpose · What is the domain for, and what does it leave out?
+`value` · seeds the domain profile · traces `6c` §5 (its subjects)
+fields: `for`, `leaves_out`
+```yaml
+for: Works out the Collatz sequence of a positive whole number, within a step budget.
+leaves_out: Proving that every sequence reaches 1, and remembering past answers.
+```
+
+### G-2 · owner · Who decides this ledger?
+`value` · seeds the domain profile · traces `6c` §3
+fields: `owner`
+```yaml
+owner: the collatz owner
+```
+
+### G-3 · authority_claim · Is the domain an authority, or a concern of one?
+`one` · seeds the domain profile, and `DPAU` for an authority · traces `6c` §4, §5, DP-3, DP-4
+answers: `authority`, with its `basis`; or `concern`, with the authority it is a concern `of`
+```yaml
+concern:
+  of: platform::PPAU_OWNER_V0
+```
+
+### G-4 · terms · What does each term the domain uses mean?
+`many` · seeds the names in every kind · traces `industry`
+fields: `term`, `means`
+```yaml
+- {term: start, means: the whole number a request names}
+- {term: sequence, means: the numbers from the start to 1, each the Collatz step of the one before}
+- {term: step budget, means: the most steps one request may take}
+```
+
+### G-5 · depends_on · Which other domains does it read, through what they declare?
+`many` · seeds the domain profile · traces `6c` §7, DP-8
+fields: `domain`, `surface`
+```yaml
+[]
+```
+
+## B. Boundary
+
+### B-1 · actor · Who may call the domain, and how does the platform identify them?
+`many` · seeds `DBAC` · traces `6c` §5 (its boundary exposure), `5a`
+fields: `actor`, `identified_by`
+```yaml
+- {actor: anyone, identified_by: nothing}
+```
+
+### B-2 · authorization · Which actors may call each operation, and when?
+`many` · seeds `DBAC`, `DBTI` · traces `2e`, `6c` §5
+fields: `operation`, `actors`, `when` in CEL, `reason`
+```yaml
+- {operation: compute sequence, actors: [anyone], when: "true", reason: the sequence is public and computing it changes nothing}
+```
+
+### B-3 · public_operation · Which operations are offered from outside?
+`many` · seeds `DBTI`, `DBTE` · traces `6c` §5 (its boundary exposure), `5a`
+fields: `operation`, `public_name`, `outcomes`
+```yaml
+- {operation: compute sequence, public_name: collatz.sequence, outcomes: [finished, unfinished, refused]}
+```
+
+## O. Operations
+
+### O-1 · operation · What does the domain do when asked?
+`many` · seeds `DBIN`, `DBWF`, `DBCC` · traces `6c` §5 (its workflows), `3a`
+fields: `operation`, `inputs` as name and type, `outcomes`, `routes`, each with `when` in CEL and `to`
+```yaml
+- operation: compute sequence
+  inputs: {start: whole_number}
+  outcomes: [finished, unfinished, refused]
+  routes: []
+```
+
+### O-2 · rule · What must an operation meet?
+`many` · seeds `DPCN` · traces `6c` §5 (its governance), DP-2
+fields: `applies_to`, `holds` in CEL, `refuses_with`, `reason`
+```yaml
+- applies_to: compute sequence
+  holds: "start > 0"
+  refuses_with: the start is not a positive whole number
+- applies_to: compute sequence
+  holds: "start <= 1000000"
+  refuses_with: the start is larger than this domain accepts
+  reason: the domain keeps every answer within reach of its step budget
+```
+
+### O-3 · table · Which named tables do the rules look up?
+`many` · seeds `DPCN` · traces `6c` §5 (its governance)
+fields: `table`, `columns`, `rows`
+```yaml
+[]
+```
+
+### O-4 · announces · Which events does each operation announce?
+`many` · seeds `DBEV` · traces `3a` §8
+fields: `operation`, `event`, `carries`
+```yaml
+[]
+```
+
+### O-5 · case · Given a state, which outcome does a request give, and why?
+`many` · seeds the run cases and planted defects · traces `industry`
+fields: `when`, `given` for a state, `request`, `then`, and `gives` or `because`
+```yaml
+- {when: compute sequence, request: {start: 6}, then: finished, gives: [6, 3, 10, 5, 16, 8, 4, 2, 1]}
+- {when: compute sequence, request: {start: 0}, then: refused, because: the start is not a positive whole number}
+- {when: compute sequence, request: {start: 27, step_budget: 50}, then: unfinished, because: 27 takes 111 steps}
+- {when: compute sequence, request: {start: 6, step_budget: 2000}, then: refused, because: a request cannot raise the step budget}
+```
+
+## C. Capabilities
+
+### C-1 · state · What does the domain remember?
+`many` · seeds `DBCS` · traces `6c` §5 (its stores), DP-7, `3a` §6.2
+fields: `state`, `identity`, `fields`, `lifecycle`, `written_by`
+```yaml
+[]
+```
+
+### C-2 · computation · Which values does the domain work out?
+`many` · seeds `DBCT` · traces `6c` §5 (its capabilities), `3d`
+fields: `value`, `by`, `from`, `budget`, `outcomes`
+```yaml
+- value: sequence
+  by: collatz_sequence
+  from: [start]
+  budget: {maximum_steps: 1000, request_may_lower: true}
+  outcomes: [finished, unfinished]
+```
+
+## M. Asked by the machine
+
+### M-1 · binding · Where does a capability run, or keep its state?
+`many` · seeds `DBRB` · traces `3d`
+fields: `capability`, `place`. Answer only when the machine asks. `[]` means it has not asked.
+```yaml
+[]
+```
+
+## X. Open
+
+### X-1 · open · Which questions wait on someone?
+`many` · seeds nothing, and refuses what it blocks · traces `industry`
+fields: `asks`, `waits_on`, `blocks`
+```yaml
+[]
+```

@@ -155,8 +155,10 @@ generated whole. A rule that needs an argument carries it in its own `reason`.
 
 The ledger keeps three things apart:
 
-- **The owner** decides the ledger. The owner's authority becomes the domain's `DPAU`. Owning a
-  domain grants no right to call it.
+- **The owner** decides the ledger. Owning a domain grants no right to call it.
+- **The authority claim** states whether the domain is an authority or a concern of one, as the
+  standard requires of every domain profile (DP-4). Only a domain that claims authority gets a
+  `DPAU`, and it must pass the authority test (DP-3). A concern names the authority it serves.
 - **An actor** is whoever calls a public operation. Each actor becomes a `DBAC`, with the way the
   platform identifies it.
 - **An authorization** names an operation, the actors it admits, and a CEL condition over the
@@ -168,8 +170,10 @@ The ledger keeps three things apart:
 | Question | Part | Asks | Shape |
 |---|---|---|---|
 | `purpose` | — | What the domain is for, and what it leaves out | Prose, stated once |
-| `owner` | — | Who decides the ledger, under which authority | An authority |
+| `owner` | — | Who decides the ledger | A name |
+| `authority_claim` | — | Whether the domain is an authority, or a concern of one | `authority` with its basis, or `concern` with the authority it serves |
 | `terms` | — | Every term the domain uses, defined once | Term and meaning |
+| `depends_on` | — | Which other domains it reads, through what they declare | Domain and surface |
 | `actor` | Boundary | Who may call, and how the platform identifies them | Closed shape |
 | `authorization` | Boundary | Which actors an operation admits, and when | `operation`, `actors`, `when` in CEL, `reason` |
 | `public_operation` | Boundary | The operations offered from outside, their public names, and the outcomes a caller sees | Closed shape |
@@ -190,6 +194,34 @@ checker refuses a term the ledger has not defined, so the ledger keeps one name 
 operations or capabilities. The machine follows every reference from them, generates nothing that
 depends on the open question, and lists each blocked element in the derivation record. The
 completeness report counts the open question as open.
+
+### Making a ledger
+
+**Every ledger starts as a copy of one template**, `dossiers/LEDGER_TEMPLATE_V0.md`. The template
+lists every question above, in a fixed order, and traces each to the standard. The machine copies
+it and fills in only the domain's name and identity. So the questions never depend on the domain,
+or on who answers them: a person, a team or an assistant gets the same questions. The template
+works like the checklist: changing a question makes a new version, and every ledger moves to it.
+
+The ledger is Markdown, so it reads well on its own. Each question has a heading, a line of facts,
+its fields, and one fenced `yaml` block for the answer. The rest of the file holds headings and
+fact lines only, and every word of prose sits inside an answer. An answer of `~` is undecided, and
+`[]` means none. `dossiers/collatz/LEDGER_COLLATZ_V0.md` is a whole ledger.
+
+| Step | Who | Does |
+|---|---|---|
+| 1 | Machine | Copies the template into a new ledger, every answer `~` |
+| 2 | Owner | Writes the cases first, then the rest of the answers |
+| 3 | Machine | Checks the ledger: its questions against the template, each answer's shape, the terms, the references, and the names and types each CEL expression reads. It lists every problem and writes nothing |
+| 4 | Machine | Asks the inspector what the baseline offers. Where the baseline leaves a choice, it reports a `binding` question and stops |
+| 5 | Owner | Answers, or lists the question as `open`, and the machine checks again |
+| 6 | Machine | Generates both lanes, the reading views, the derivation record and the three measures |
+| 7 | Owner | Reads the views, and makes every change in the ledger |
+| 8 | Person | Writes each component, and runs conformance |
+| 9 | Machine | Construction admits or refuses the proposal, seals it, and runs the cases |
+
+**The owner writes only the ledger, and the machine writes only everything else.** The machine
+never writes into a ledger, even to ask a question.
 
 ### Rules in CEL
 
@@ -234,7 +266,8 @@ domain ledger: boundary, operations, capabilities
    │ ask:   the inspector answers what the baseline offers; each question and answer is recorded
    ▼
 rule answers ─────────► domain-policy rows ──► generated invariants and conditions
-boundary answers ─────► DPAU, DBAC, DBTI, DBTE
+domain answers ───────► the domain profile, and DPAU for an authority
+boundary answers ─────► DBAC, DBTI, DBTE
 operation answers ────► DBIN, DBWF, DBEV, with DBCC built from blocks
 capability answers ───► DBCS and DBCT contracts, and DBRB
 cases ────────────────► run cases and planted defects
@@ -337,9 +370,13 @@ each component against its contract, and writes an evidence record named by its 
 Collatz is a good first test. It remembers nothing, so it needs no `DBCS`. And it needs repetition
 with no known bound, which RI-1's blocks never met.
 
+The ledger below shows the answers only. `dossiers/collatz/LEDGER_COLLATZ_V0.md` holds them in the
+template's form.
+
 ```yaml
 purpose: Works out the Collatz sequence of a positive whole number, within a step budget.
-owner: {authority: collatz owner}
+owner: the collatz owner
+authority_claim: {concern: {of: platform::PPAU_OWNER_V0}}
 terms:
   - {term: start, means: the whole number a request names}
   - {term: sequence, means: the numbers from the start to 1, each the Collatz step of the one before}
@@ -379,7 +416,7 @@ What the machine works out from it:
 
 | Generated | From |
 |---|---|
-| `DPAU_COLLATZ_OWNER_V0` | The owner |
+| The domain profile: Collatz is a concern of the platform owner's authority, and reads no other domain. No `DPAU` | The owner, the authority claim and `depends_on` |
 | `DBAC_ANYONE_V0`, `DBTI_COLLATZ_SEQUENCE_V0`, `DBTE_COLLATZ_SEQUENCE_V0` | The boundary |
 | The request input `step_budget`, optional, and a rule refusing a value above 1000 | The budget, which lets a request lower it |
 | `DBIN_COMPUTE_SEQUENCE_V0`; `DBWF_COMPUTE_SEQUENCE_V0`: check the start and the budget, compute, then end `finished`, `unfinished` or `refused` | The operation and its rules |
@@ -414,8 +451,8 @@ Slice 2 builds steps 1 to 10:
 1. **The domain kinds.** The ten domain-behavior kinds and their contracts. For domain policy: the
    constitution and its generated invariant (proposed `DPCN` and `DPIV`), the domain's authority
    (`DPAU`), and the domain profile (`6c`, code to decide).
-2. **The ledger's catalog and checker.** Each question's shape in the field language, the term
-   check, reference resolution, and open-question propagation.
+2. **The ledger template and its checker.** Each question's shape in the field language, the
+   template check, the term check, reference resolution, and open-question propagation.
 3. **Rules in CEL.** Typed inputs, the evaluation budget, and one evaluator crate shared by
    construction and runtime.
 4. **The policy route.** Rule answers into constitution rows, through the invariant compiler.
