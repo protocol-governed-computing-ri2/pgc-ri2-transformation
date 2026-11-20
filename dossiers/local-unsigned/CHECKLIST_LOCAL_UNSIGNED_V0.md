@@ -571,6 +571,15 @@ set with what a proposal lists. Any difference is a finding.
 - [ ] verified credential at the adapter
 - [ ] not applicable
 
+#### C7-3 · Who can reach the boundary?
+
+`one` · seeds `PBBD` · requires A-1 · traces `5a`, `industry`
+
+- [x] this host only
+- [ ] the local network
+- [ ] anyone
+- [ ] not applicable
+
 ### C8. Inspection
 
 The map selects the read operations the same way, from the facilities (A-1) and the projections

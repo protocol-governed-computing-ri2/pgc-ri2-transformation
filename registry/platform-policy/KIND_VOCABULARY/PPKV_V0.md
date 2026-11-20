@@ -184,7 +184,7 @@ declaration:
     - {kind: platform_capability_transform, contract: platform::PPKC_PLATFORM_CAPABILITY_TRANSFORM_V0}
     - {kind: platform_capability_side_effect, contract: platform::PPKC_PLATFORM_CAPABILITY_SIDE_EFFECT_V0}
     - {kind: external_effects, contract: platform::PPKC_EXTERNAL_EFFECTS_V0}
-    - {kind: interaction_binding, contract: pending}
+    - {kind: interaction_binding, contract: platform::PPKC_INTERACTION_BINDING_V0}
     - {kind: read_operation, contract: platform::PPKC_READ_OPERATION_V0}
     - {kind: platform_evidence, contract: platform::PPKC_PLATFORM_EVIDENCE_V0}
     - {kind: budget, contract: platform::PPKC_BUDGET_V0}

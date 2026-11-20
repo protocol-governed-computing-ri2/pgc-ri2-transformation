@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_POLICY_LOCAL_UNSIGNED_V0"
   "lane": "platform_policy"
   "generated_from": "platform::CHECKLIST_LOCAL_UNSIGNED_V0"
-  "checklist_sha256": "c776b16c3bee5df584ca3e8e2a94ea050eb4839186a0fd59a8b7f4dd37f56d3f"
+  "checklist_sha256": "2bf5c96f0a10ab2835246364d144029b9b3a5479c8b7a50374369b91ecdad6b6"
   "items":
     "A-1":
       "question": "Which facilities does the platform use?"

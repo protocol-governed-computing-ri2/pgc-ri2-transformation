@@ -82,9 +82,8 @@ constitution restates, with a reason. The census checks both against the standar
 
 | Place | Requirements |
 |---|---|
-| Restated by the 21 constitutions | 299 |
+| Restated by the 22 constitutions | 314 |
 | Left out as `specification_subject` (1a) | 8 |
-| Left out as `facility_not_selected` (5a) | 15 |
 | Left out as `domain_side` (6c) | 11 |
 | Left out as `conformance_subject` (7a, 7b) | 31 |
 | **Total, in 26 documents** | **364** |
@@ -112,8 +111,8 @@ who catches a violation:
 | Row | Who catches it | Rows |
 |---|---|---|
 | Refusal | Construction refuses it under a named condition | 79 |
-| `pending` | A later activity or slice. 14 of these need only a condition written now | 127 |
-| `by_construction` | Construction's own code, proved by the test the row names. 23 name `test to write` | 89 |
+| `pending` | A later activity or slice. 14 of these need only a condition written now | 141 |
+| `by_construction` | Construction's own code, proved by the test the row names. 24 name `test to write` | 90 |
 | `not_platform` | Nobody: it binds the standard | 4 |
 
 ## Decisions

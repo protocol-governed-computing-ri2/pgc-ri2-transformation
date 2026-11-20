@@ -332,12 +332,6 @@ fields: `term`, `means`. The worker adds a term when the designer first uses it,
 fields: `asks`, `waits_on`, `blocks`
 ```yaml
 - asks: >-
-    The designer wants a web page where a person enters a number and starts a run. The genesis
-    platform offers no interaction boundary (checklist A-1), only the inspection read surface. Does
-    the platform add the interaction boundary, or does the page wait?
-  waits_on: the platform architect
-  blocks: [P-3, B-4, B-5, B-6]
-- asks: >-
     What do support staff need from the platform to run the domain, such as a console log for
     troubleshooting: what it records, and how long it is kept?
   waits_on: the collatz designer

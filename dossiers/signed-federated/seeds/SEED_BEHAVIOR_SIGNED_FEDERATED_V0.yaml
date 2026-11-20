@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_BEHAVIOR_SIGNED_FEDERATED_V0"
   "lane": "platform_behavior"
   "generated_from": "platform::CHECKLIST_SIGNED_FEDERATED_V0"
-  "checklist_sha256": "ddc93ae0fd1d387261c48688091c258abbe73e8cc0ac8c56b57a7888984ea27b"
+  "checklist_sha256": "3b85cc2823cc4020a919a800011bcbbaef1781b700e1dafae5f160e6a915b269"
   "items":
     "B-10":
       "question": "Which facts about the environment may affect a result?"
@@ -227,6 +227,20 @@ seed:
         "declared by caller": true
         "verified credential at the adapter": false
         "not applicable": false
+    "C7-3":
+      "question": "Who can reach the boundary?"
+      "type": "one"
+      "class": "semantic"
+      "seeds":
+        - "PBBD"
+      "decided": false
+      "requires":
+        - "A-1"
+      "answers":
+        "this host only": null
+        "the local network": null
+        "anyone": null
+        "not applicable": null
     "C8-2":
       "question": "Does each read declare its class?"
       "type": "one"

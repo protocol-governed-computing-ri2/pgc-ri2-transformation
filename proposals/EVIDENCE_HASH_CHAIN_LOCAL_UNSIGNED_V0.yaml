@@ -1,6 +1,6 @@
 # Drafted by tools/draft_proposal.py. The proposer reviews it before construction reads it.
 proposal: EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0
-baseline: 5baa320e872a8637aeaa7bdc44bf3294f299fef9387710b640e15705f11aaa2e
+baseline: 1c1e75f2d16335d8b38b468be4f27fb17e71823737410fbb791310ba31a7f8e6
 proposed_by: platform_architect
 closure:
   claimed_profile: platform::PPNP_LOCAL_UNSIGNED_V0

@@ -17,10 +17,10 @@ signing key, and keeps its evidence on that machine. The profile sets rules. It 
 
 ## What the platform offers
 
-**The platform offers inspection and transformation. It has no interaction boundary and joins no
-federation.** The first platform has one job: to show that we can build it, seal it, accept it and
-inspect it. Nothing outside the machine sends it requests yet, so an interaction boundary would
-serve no one. (A-1)
+**The platform offers an interaction boundary, inspection and transformation. It joins no
+federation.** The platform shows that we can build it, seal it, accept it and inspect it. Its
+first domain takes requests from a web page, so the platform accepts requests through an
+interaction boundary. (A-1)
 
 **The platform requires two domains: platform and inspection.** A platform must answer questions
 about itself, so it needs inspection from the start. It supports transformation without requiring
@@ -32,8 +32,12 @@ it. The conformance domain arrives later, as a governed change. (A-18)
 tells the caller something different: it worked, a rule said no, the request did not apply, or
 something broke. (A-3)
 
-**The platform returns no result classes,** because it has no interaction boundary. For the same
-reason, it governs no interaction forms and no protocol bindings. (A-4, A-13, A-14)
+**The interaction boundary returns three result classes: accepted, refused and unavailable.** A
+request is admitted and runs, a rule turns it down, or the platform cannot serve it. (A-4)
+
+**The platform governs every interaction form and every protocol binding as an artifact.** Each
+one is admitted and sealed like any other, so nothing about the boundary arrives from outside the
+snapshot. (A-13, A-14)
 
 ## What a snapshot carries
 
@@ -99,11 +103,10 @@ same way.
 
 ## What the platform's policy restates
 
-**The platform's constitutions restate 21 of the standard's 26 documents with requirements.** The
-profile leaves out five, each for a recorded reason. The conceptual model (`1a`) binds the
+**The platform's constitutions restate 22 of the standard's 26 documents with requirements.** The
+profile leaves out four, each for a recorded reason. The conceptual model (`1a`) binds the
 standard's own documents. The semantic model (`1b`) stays, because most of its requirements bind
-determinations. The interaction boundary (`5a`) governs a facility this platform does not select.
-Domain profiles (`6c`) belong to the domain lanes. The conformance documents (`7a` and `7b`) bind
+determinations. Domain profiles (`6c`) belong to the domain lanes. The conformance documents (`7a` and `7b`) bind
 conformance claims. `tools/census.py` checks that every requirement belongs to exactly one place.
 
 ## Machine block
@@ -121,14 +124,14 @@ envelope:
     externality: pending_second_acceptor
 declaration:
   derives_from: none
-  facilities: [inspection_read_surface, transformation]
+  facilities: [interaction_boundary, inspection_read_surface, transformation]
   domains:
     required: [platform, inspection]
     excluded: []
   outcomes: [succeeded, refused, not_applicable, failed]
-  result_classes: []
-  interaction_forms_governed: not_applicable
-  protocol_bindings_governed: not_applicable
+  result_classes: [accepted, refused, unavailable]
+  interaction_forms_governed: yes_governed
+  protocol_bindings_governed: yes_governed
   projections: [canonical_form, kind_index, identity_index, store_index]
   namespaces:
     form: "<namespace>::<IDENTITY>"
@@ -162,7 +165,6 @@ declaration:
     revision: "06749db"
     not_restated:
       - {part: 1a, reason: specification_subject}
-      - {part: 5a, reason: facility_not_selected}
       - {part: 6c, reason: domain_side}
       - {part: 7a, reason: conformance_subject}
       - {part: 7b, reason: conformance_subject}

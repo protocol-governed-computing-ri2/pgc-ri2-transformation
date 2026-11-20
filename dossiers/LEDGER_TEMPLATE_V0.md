@@ -8,6 +8,10 @@ questions in the same order, whoever answers them. The domain owner answers each
 replacing its `~` with an answer. A machine reads the answers and writes both domain lanes. Nobody
 edits what the machine writes.
 
+The ledger has four parts, in the order a designer answers them: the problem, the boundary, the
+operations and the capabilities. The problem is stated in business words. Each later part
+translates it into the shapes the machine reads.
+
 ## How to read a question
 
 Each question has a heading, one line of facts, the fields an answer holds, and its answer:
@@ -34,73 +38,92 @@ fields: `applies_to`, `holds` in CEL, `refuses_with`, `reason`
 
 1. Every question stays in every ledger, answered or not.
 2. A ledger holds headings, fact lines and answers. All prose goes inside the answers, in fields
-   such as `for`, `means`, `reason` and `because`.
+   such as `statement`, `means`, `reason` and `because`.
 3. The machine refuses a ledger whose questions differ from this template's.
-4. The machine refuses a term that G-4 does not define.
+4. The machine refuses a term that T-1 does not define.
 5. The same ledger always gives the same lanes.
 6. Changing a question makes a new version of this template, and every ledger moves to it.
+7. The machine generates nothing from an open question (X-1) or a parked item (X-2).
 
-## G. The domain
+## P. Problem
 
-### G-0 · problem · What problem does the domain solve, in the designer's own words?
-`value` · seeds the reading views · traces `industry`
-fields: `statement`. The designer writes it first. A worker may copyedit it only with the designer's confirmation, and asks every later question from it.
+### Front office: the end user's view
+
+### P-1 · domain · Is this a new domain or a change to an existing one, and what is it called?
+`value` · seeds the domain profile · traces `6c` §10, DP-6
+fields: `change`, either `new` or `existing`; `name`, suggested for a new domain
 ```yaml
 ~
 ```
 
-### G-1 · purpose · What is the domain for, and what does it leave out?
-`value` · seeds the domain profile · traces `6c` §5 (its subjects)
-fields: `for`, `leaves_out`
+### P-2 · problem · What functional problem does the domain solve, in the designer's own words?
+`value` · seeds the domain profile and the reading views · traces `6c` §5 (its subjects)
+fields: `statement`, `leaves_out`. A worker may copyedit the statement only with the designer's confirmation, and asks every later question from it.
 ```yaml
 ~
 ```
 
-### G-2 · owner · Who decides this ledger?
-`value` · seeds the domain profile · traces `6c` §3
-fields: `owner`
+### P-3 · interface · How does the end user interact with the domain?
+`many` · seeds `DBTI`, `DBTE` · traces `6c` §5 (its boundary exposure), `5a`
+fields: `through`, such as a web page; `enters`; `sees`; `updates`; `messages`
 ```yaml
 ~
 ```
 
-### G-3 · authority_claim · Is the domain an authority, or a concern of one?
-`one` · seeds the domain profile, and `DPAU` for an authority · traces `6c` §4, §5, DP-3, DP-4
-answers: `authority`, with its `basis`; or `concern`, with the authority it is a concern `of`
+### Back office: the support staff's view
+
+### P-4 · platform_support · What do support staff need from the platform to run the domain?
+`many` · seeds requests to the platform lanes · traces `3e`, `industry`
+fields: `need`, such as a console log for troubleshooting; `for`; `kept`
 ```yaml
 ~
 ```
 
-### G-4 · terms · What does each term the domain uses mean?
-`many` · seeds the names in every kind · traces `industry`
-fields: `term`, `means`
-```yaml
-~
-```
-
-### G-5 · depends_on · Which other domains does it read, through what they declare?
-`many` · seeds the domain profile · traces `6c` §7, DP-8
-fields: `domain`, `surface`
+### P-5 · application_support · What does the domain keep or do for support staff that the end user never sees?
+`many` · seeds `DBCS` · traces `6c` §5 (its stores), §6
+fields: `need`, `keeps`, `reviewed_by`, `removed_by`
 ```yaml
 ~
 ```
 
 ## B. Boundary
 
-### B-1 · actor · Who may call the domain, and how does the platform identify them?
+### B-1 · owner · Who decides this ledger?
+`value` · seeds the domain profile · traces `6c` §3
+fields: `owner`
+```yaml
+~
+```
+
+### B-2 · authority_claim · Is the domain an authority, or a concern of one?
+`one` · seeds the domain profile, and `DPAU` for an authority · traces `6c` §4, §5, DP-3, DP-4
+answers: `authority`, with its `basis`; or `concern`, with the authority it is a concern `of`
+```yaml
+~
+```
+
+### B-3 · depends_on · Which other domains does it read, through what they declare?
+`many` · seeds the domain profile · traces `6c` §7, DP-8
+fields: `domain`, `surface`
+```yaml
+~
+```
+
+### B-4 · actor · Who may call the domain, and how does the platform identify them?
 `many` · seeds `DBAC` · traces `6c` §5 (its boundary exposure), `5a`
 fields: `actor`, `identified_by`
 ```yaml
 ~
 ```
 
-### B-2 · authorization · Which actors may call each operation, and when?
+### B-5 · authorization · Which actors may call each operation, and when?
 `many` · seeds `DBAC`, `DBTI` · traces `2e`, `6c` §5
 fields: `operation`, `actors`, `when` in CEL, `reason`
 ```yaml
 ~
 ```
 
-### B-3 · public_operation · Which operations are offered from outside?
+### B-6 · public_operation · Which operations are offered from outside?
 `many` · seeds `DBTI`, `DBTE` · traces `6c` §5 (its boundary exposure), `5a`
 fields: `operation`, `public_name`, `outcomes`
 ```yaml
@@ -139,7 +162,7 @@ fields: `operation`, `event`, `carries`
 
 ### O-5 · case · Given a state, which outcome does a request give, and why?
 `many` · seeds the run cases and planted defects · traces `industry`
-fields: `when`, `given` for a state, `request`, `then`, and `gives` or `because`
+fields: `when`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps`, `because`. Asked right after the problem.
 ```yaml
 ~
 ```
@@ -176,11 +199,27 @@ fields: `capability`, `place`. Answer only when the machine asks. `[]` means it 
 ~
 ```
 
-## X. Open
+## T. Terms
+
+### T-1 · terms · What does each term the domain uses mean?
+`many` · seeds the names in every kind · traces `industry`
+fields: `term`, `means`. The worker adds a term when the designer first uses it, and the designer confirms its meaning.
+```yaml
+~
+```
+
+## X. Open and parked
 
 ### X-1 · open · Which questions wait on someone?
 `many` · seeds nothing, and refuses what it blocks · traces `industry`
 fields: `asks`, `waits_on`, `blocks`
+```yaml
+~
+```
+
+### X-2 · parked · What did the designer say that belongs to a later question?
+`many` · seeds nothing · traces `industry`
+fields: `said`, the designer's own words; `for`, the question it waits for. The worker tells the designer when it parks an item, and brings it back when that question comes up.
 ```yaml
 ~
 ```

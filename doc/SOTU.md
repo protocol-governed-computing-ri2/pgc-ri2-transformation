@@ -2,11 +2,40 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-20 · the interaction boundary, and the first ledger sessions
+
+### Decisions
+- The ledger has four parts: problem, boundary, operations and capabilities. The problem splits
+  into a front office, the end user's view, and a back office, what support staff need.
+- The worker parks anything the designer says early (X-2), and brings it back at its question.
+  Log entries match answers by question and digest together.
+- The platform selects the interaction boundary: HTTP, callers declare who they are, reach is this
+  host only (127.0.0.1), and the result classes are accepted, refused and unavailable. Interaction
+  forms and protocol bindings are governed artifacts. New checklist item C7-3, undecided in
+  `signed-federated`.
+
+### State
+- Genesis reseals `1c1e75f2…` (386 leaves). The change `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0`
+  seals `354820b5…` on top. Parity 39 of 39, baseline 12 of 12, acceptance 5 of 5.
+- `PPCN_INTERACTION_BOUNDARY_V0` restates `5a`: 14 rows pending, IB-15 `by_construction`. 22
+  constitutions restate 314 requirements. New: `PPKC_INTERACTION_BINDING_V0`,
+  `PBBD_LOCAL_UNSIGNED_V0`.
+- The `collatz_conjecture` ledger: problem, boundary (part), operations and capabilities
+  confirmed; 20 cases; 60-odd log entries. P-3 and B-4 to B-6 are now unblocked.
+
+### Next
+1. Settle a conflict: the platform allows no external effects (C6-1, `PBEF`), but the Collatz
+   result log writes files. Either the platform allows it, or the log becomes governed state.
+2. Finish Boundary for Collatz: the interface (P-3), actors, authorization, public operation.
+   Define the missing terms: result log, largest value, loop, number too large. P-4 stays open.
+3. Step 1: the domain kinds and the `6c` constitution, then reseal. Fix the vocabulary's prose
+   table and `PPIV`'s provenance there.
+
 ## SOTU Handoff — 2026-11-19 · the domain ledger
 
 ### Decisions
 - A domain owner answers one ledger, and a machine generates both domain lanes from it
-  (Architecture D13). The ledger has three parts: boundary, operations and capabilities. Every
+  (Architecture D13). The ledger has four parts: problem, boundary, operations and capabilities. Every
   rule is one question, answered in CEL. A rule only refuses, and an operation's routes choose.
 - Every ledger starts as a copy of `dossiers/LEDGER_TEMPLATE_V0.md`, so every domain gets the same
   questions, whoever answers them. Each question traces to the standard, mostly `6c` §5.
