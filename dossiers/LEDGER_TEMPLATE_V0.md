@@ -125,7 +125,7 @@ fields: `operation`, `actors`, `when` in CEL, `refuses_with`, `keeps`, `checked`
 
 ### B-6 · public_operation · Which operations are offered from outside?
 `many` · seeds `DBTI`, `DBTE` · traces `6c` §5 (its boundary exposure), `5a`
-fields: `operation`, `public_name`, `outcomes`
+fields: `operation`, `public_name`, `result_classes`, each outcome with its result class
 ```yaml
 ~
 ```
@@ -178,14 +178,14 @@ fields: `state`, `identity`, `fields`, `lifecycle`, `written_by`
 
 ### C-2 · computation · Which values does the domain work out?
 `many` · seeds `DBCT` · traces `6c` §5 (its capabilities), `3d`
-fields: `value`, `by`, `from`, `budget`, `outcomes`
+fields: `value`, `by`, `from`, `reads_only`, `budget`, `outcomes`
 ```yaml
 ~
 ```
 
 ### C-3 · effect · What does the domain write out that it never reads back?
 `many` · seeds `DBCS` · traces `6c` §6 (its effects are enumerable), CP-8
-fields: `effect`, `by`, `after`, `writes`, `mode`, `removed_by`
+fields: `effect`, `by`, `after`, `writes`, `reads`, `mode`, `removed_by`
 ```yaml
 ~
 ```

@@ -110,7 +110,7 @@ fields: `operation`, `actors`, `when` in CEL, `refuses_with`, `keeps`, `checked`
 
 ### B-6 · public_operation · Which operations are offered from outside?
 `many` · seeds `DBTI`, `DBTE` · traces `6c` §5 (its boundary exposure), `5a`
-fields: `operation`, `public_name`, `outcomes`
+fields: `operation`, `public_name`, `result_classes`, each outcome with its result class
 ```yaml
 - operation: compute sequence
   result_classes:
@@ -119,7 +119,6 @@ fields: `operation`, `public_name`, `outcomes`
     stopped by a loop: accepted
     stopped, number too large: accepted
     refused: refused
-    the platform cannot serve the request: unavailable
 ```
 
 ## O. Operations
@@ -166,7 +165,7 @@ fields: `operation`, `event`, `carries`
 `many` · seeds the run cases and planted defects · traces `industry`
 fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps`, `because`. Asked right after the problem.
 ```yaml
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: 7}
   then: shows the sequence
@@ -174,21 +173,21 @@ fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `show
   shows: {graph: "the sequence, marking the largest, 52"}
   keeps: the run, appended to the result log
   because: 7 reaches 1 in 16 steps, within the default step budget of 1000
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: 0}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: 0 is not a positive whole number
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: 27, step budget: 50}
   then: stopped by the step budget
   shows: {note: the step budget of 50 was reached, last number: 566, graph: "the 51 numbers so far, marking the largest, 1780"}
   keeps: nothing
   because: 27 needs 111 steps to reach 1
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: 1}
   then: shows the sequence
@@ -196,35 +195,35 @@ fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `show
   shows: {graph: "one point, marking the largest, 1"}
   keeps: the run, appended to the result log
   because: 1 is already 1, so the sequence takes no steps
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: "-3"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the entry is not a positive whole number
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: "7.5"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the entry is not a positive whole number
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: abc}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the entry is not a positive whole number
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: ""}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the entry is not a positive whole number
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   given: the sequence returns to a number it has already seen
   request: {start: a start whose sequence loops}
@@ -232,35 +231,35 @@ fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `show
   shows: {note: Loop detected.}
   keeps: nothing
   because: no real start is known to loop, so the run tests this case with a planted defect
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: 7, step budget: 0}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the step budget is not a positive whole number
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: 7, step budget: -5}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the step budget is not a positive whole number
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: 7, step budget: "7.5"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the step budget is not a positive whole number
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: 7, step budget: abc}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the step budget is not a positive whole number
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: " 7 "}
   then: shows the sequence
@@ -268,70 +267,70 @@ fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `show
   shows: {graph: "the sequence, marking the largest, 52"}
   keeps: the run, appended to the result log
   because: spaces at either end are trimmed
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: "007"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the start must be plain digits that do not begin with 0
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: "+7"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the start must be plain digits that do not begin with 0
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: "7,000"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the start must be plain digits that do not begin with 0
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: "1e3"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the start must be plain digits that do not begin with 0
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: "9007199254740991"}
   then: "stopped, number too large"
   shows: {note: Number too large to continue., last number: 9007199254740991}
   keeps: nothing
   because: the start is odd, and its first step would pass 9,007,199,254,740,991
-- when: a person enters a number
+- when: compute sequence
   caller: collatz user
   request: {start: "100000000000000000000"}
   then: "stopped, number too large"
   shows: {note: Number too large to continue.}
   keeps: nothing
   because: the start is already past 9,007,199,254,740,991, so no run starts
-- when: a person enters a number
+- when: compute sequence
   caller: someone else
   request: {start: "7"}
   then: refused
   shows: {note: Not authorized.}
   keeps: nothing
   because: only the exact name collatz user may run compute sequence, and the name is checked first
-- when: a person enters a number
+- when: compute sequence
   caller: ""
   request: {start: "7"}
   then: refused
   shows: {note: Not authorized.}
   keeps: nothing
   because: only the exact name collatz user may run compute sequence, and the name is checked first
-- when: a person enters a number
+- when: compute sequence
   caller: Collatz User
   request: {start: "7"}
   then: refused
   shows: {note: Not authorized.}
   keeps: nothing
   because: only the exact name collatz user may run compute sequence, and the name is checked first
-- when: a person enters a number
+- when: compute sequence
   caller: " collatz user "
   request: {start: "7"}
   then: refused
@@ -351,7 +350,7 @@ fields: `state`, `identity`, `fields`, `lifecycle`, `written_by`
 
 ### C-2 · computation · Which values does the domain work out?
 `many` · seeds `DBCT` · traces `6c` §5 (its capabilities), `3d`
-fields: `value`, `by`, `from`, `budget`, `outcomes`
+fields: `value`, `by`, `from`, `reads_only`, `budget`, `outcomes`
 ```yaml
 - value: [sequence, largest value]
   by: work out the sequence
@@ -363,7 +362,7 @@ fields: `value`, `by`, `from`, `budget`, `outcomes`
 
 ### C-3 · effect · What does the domain write out that it never reads back?
 `many` · seeds `DBCS` · traces `6c` §6 (its effects are enumerable), CP-8
-fields: `effect`, `by`, `after`, `writes`, `mode`, `removed_by`
+fields: `effect`, `by`, `after`, `writes`, `reads`, `mode`, `removed_by`
 ```yaml
 - effect: append to the result log
   by: append the run
@@ -394,14 +393,15 @@ fields: `capability`, `place`. Answer only when the machine asks. `[]` means it 
 fields: `term`, `means`. The worker adds a term when the designer first uses it, and the designer confirms its meaning.
 ```yaml
 - {term: start, means: the whole number a person enters}
-- {term: sequence, means: the numbers from the start down to 1, each one step after the one before}
-- {term: step, means: one use of the Collatz rule, which halves an even number, and triples an odd number and adds 1}
+- {term: sequence, means: "the numbers from the start down to 1, each one step after the one before"}
+- {term: step, means: "one use of the Collatz rule, which halves an even number, and triples an odd number and adds 1"}
 - {term: step budget, means: "the most steps one request may take. A person may enter any step budget, with no upper limit. When they leave it empty, the step budget is 1000"}
 - {term: collatz user, means: "the only actor who may run compute sequence: a person who types exactly collatz user in the page's name field"}
 - {term: result log, means: "the record of each run that reaches 1, kept for support staff, append only, and cleaned up by hand"}
 - {term: largest value, means: "the biggest number in a sequence. The graph marks it"}
 - {term: loop, means: a sequence that comes back to a number it has already seen}
 - {term: number too large, means: "a number above 9,007,199,254,740,991, the largest whole number the platform holds"}
+- {term: name, means: "the name a person declares in the page's name field. Only collatz user, exactly, may run compute sequence"}
 ```
 
 ## X. Open and parked

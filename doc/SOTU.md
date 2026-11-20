@@ -36,7 +36,11 @@ Newest entry first. Read it before you start work, and update it before you stop
    vocabulary at 36 kinds with `PPIV` and every domain kind derived, and `PPCN_DOMAIN_PROFILE_V0`
    restating `6c` (DP-4, DP-9 and DP-11 refuse; the rest wait for a domain). Genesis reseals
    `0684f482…` (412 leaves), the change `e440032e…`. 23 constitutions restate 325 requirements.
-   Parity 39, baseline 12, acceptance 5. Next is step 2, the ledger checker. Slice 2 closes after
+   Parity 39, baseline 12, acceptance 5.
+   Step 2 so far: `tools/ledger.py` checks a ledger against its template and its log (template,
+   shape, terms, references, decisions), and digests answers; `tools/ledger_cases.py` plants 10
+   defects and finds each. The Collatz ledger checks clean: 19 of 21 answered, 0 unconfirmed,
+   123 log entries. Still owed in step 2: the paper dry run on an RI-1 domain that keeps state. Slice 2 closes after
    step 7; steps 8 to 10 (conformance, execution, a delta) move to the next slice.
 4. Parked: how to split repositories by concern. `pgc-ri2-conformance` in Architecture Part VII
    predates "every domain is a domain", and may become `pgc-ri2-domains`, the home of each

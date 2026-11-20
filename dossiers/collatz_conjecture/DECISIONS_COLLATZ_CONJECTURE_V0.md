@@ -770,4 +770,228 @@ here. `designer_said` holds the designer's own words, as given.
   confirmed_by: the collatz designer
   confirmation: explicit
   worker: Claude, model claude-opus-5-5
+- question: T-1
+  entry: {term: sequence}
+  answer_digest: a6e0d22efeef0a11f308df8edd6235a8e2b7f6d78b96e0da5f0a2265915ef660
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: T-1
+  entry: {term: step}
+  answer_digest: 0821cf36d55656d58d41c3d177005edf02e58892bbf19dc8a165b46fd6f8d6ce
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: T-1
+  entry: {term: name}
+  answer_digest: 965b369adff8ad0b06276c5459d7d6ebfb543e48a2062424d8a31702fafa1219
+  designer_said: >-
+    Confirmed the drafted meaning of name: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: B-6
+  entry: {operation: compute sequence}
+  answer_digest: 20ad973a4b960b3caf058ee5d1e60cadd26e404024cfbf4cecc3d736255d228f
+  designer_said: >-
+    Confirmed removing the platform's own result from B-6: "Yes, remove it".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 1}
+  answer_digest: cbc3161b3f00f204df913ad5a581f2d01a26b408232430f188cf7d8e8b4c51f4
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 2}
+  answer_digest: 7d83ee053f7ab8e4c61368099490131d6125c7339ce04e5f39cbee61af86b03f
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 3}
+  answer_digest: 2f0d92b3581e86d0d5f1abe40918960ad1fe9efe6adcc653232a091ad0704aca
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 4}
+  answer_digest: 5350d205ed0d3b51a422ea2629aabd702edbdfcd3699d8285c7f5ab5ed2bf238
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 5}
+  answer_digest: 74fd0a689b57f535e7b48dd72c35022e2a7382ca87d7688ecaa3e1ef20c2784b
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 6}
+  answer_digest: 3865df2f97fc336e74923e2ff7759756342b16d7e59c452b576afea7231ced18
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 7}
+  answer_digest: 66736fe9f647f7df460cd90b1db537235a7977d6a3a2f8d4a4e9af4bc50a480a
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 8}
+  answer_digest: 17b3448c93207f06e4245f8178702c3afb2f78483c37f7259f7787a9e3d2955f
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 9}
+  answer_digest: 05eca800b78523d23e028607383a1c049870e183690e9d7e9cd0d1cd49ee8e02
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 10}
+  answer_digest: dbd20e479dc12da88a2bfd8e258aaefb03a1c8814a02c9345a8fe7c34a333958
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 11}
+  answer_digest: 026739d81c3bde30f53f3c7299b158c34f8284296293097168c5597fbca8e0c2
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 12}
+  answer_digest: 652471a122e487d3945bc1be2865ad27d9a15e9426657c42263013acfaa5d008
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 13}
+  answer_digest: 31cb5c99ff2b7baeddd51773dff606a55c233a7b693995abd2360f55365c821d
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 14}
+  answer_digest: 38d1a94153cb16b0b643fc1e23cb7cb64c455e400313f990a687c18b93b82660
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 15}
+  answer_digest: 8f33238d6bac06970d410a2b6f4b1bda956202d1908694dacc87e55d0cd6102a
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 16}
+  answer_digest: 2df84df80f86468a43495f3b5b3e711f80ecf86a2cd603b1ac1f7501a28a58c1
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 17}
+  answer_digest: 8a040ecb052366960be6845e7f0543418e73d014b4c151d572d0cbdaf4884208
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 18}
+  answer_digest: f868d3b39edf238ea3afb319825ea4ef2d13b6498014da83d95ba1ce418283a6
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 19}
+  answer_digest: e5de23cf8e0d990c3a553ca79e933c4bca4869200b89b06f5d12335aa43e8251
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 20}
+  answer_digest: 5b40b80c3e9a725d35a307606b7e363be315e2c6818d1f3796472c9d4edb19af
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 21}
+  answer_digest: 8425eafe57abab47f22787ea302084c994b26e886e2662ecf6d8d8a5821e5d4d
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 22}
+  answer_digest: 25101d8be79eef73232ff4077bc80d6555f8e6f0e558d666e9cdb2492a5521ab
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 23}
+  answer_digest: 1c0447309a40cb50bc21318d3d8443cde3235d25165b41e5f43aaec8f7f06b66
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 24}
+  answer_digest: 8d113a1b509fe78bac9a27a000136dc9c45360e244dd636e3d1a1fc9fb873d98
+  designer_said: >-
+    Confirmed the worker fixes, with the same meaning: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
 ```
