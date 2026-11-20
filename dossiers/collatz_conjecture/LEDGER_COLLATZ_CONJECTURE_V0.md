@@ -12,7 +12,9 @@ statement: >-
   I want a new domain, collatz_conjecture. The Collatz conjecture says that any positive whole
   number reaches 1 if you repeat one step: halve it when it is even, or triple it and add 1 when it
   is odd. I want a simple web page where I enter a whole number, and the domain validates it. The
-  page lets me cap the number of steps. The domain must never loop forever.
+  page lets me cap the number of steps. The domain must never loop forever. After a run, the page
+  shows the sequence and a graph of it marking its largest value, and the domain keeps the
+  sequence.
 ```
 
 ### G-1 · purpose · What is the domain for, and what does it leave out?
@@ -23,7 +25,7 @@ for: >-
   Works out the Collatz sequence of a positive whole number, within a step budget. A person enters
   a number on an interactive web page. The domain checks the number, and the page shows either the
   sequence or why the number was turned away.
-leaves_out: Proving that every sequence reaches 1, and remembering past answers.
+leaves_out: Proving that every sequence reaches 1.
 ```
 
 ### G-2 · owner · Who decides this ledger?
@@ -124,9 +126,23 @@ fields: `operation`, `event`, `carries`
 `many` · seeds the run cases and planted defects · traces `industry`
 fields: `when`, `given` for a state, `request`, `then`, and `gives` or `because`
 ```yaml
-- {when: compute sequence, request: {start: 6}, then: finished, gives: [6, 3, 10, 5, 16, 8, 4, 2, 1]}
-- {when: compute sequence, request: {start: 0}, then: refused, because: the start is not a positive whole number}
-- {when: compute sequence, request: {start: 27, step_budget: 50}, then: unfinished, because: 27 takes 111 steps}
+- when: a person enters a number
+  request: {start: 7}
+  then: shows the sequence
+  gives: [7, 22, 11, 34, 17, 52, 26, 13, 40, 20, 10, 5, 16, 8, 4, 2, 1]
+  shows: {graph: "the sequence, marking the largest, 52"}
+  keeps: the run, appended to the result log
+  because: 7 reaches 1 in 16 steps, within the default step budget of 1000
+- when: a person enters a number
+  request: {start: 0}
+  then: refused
+  because: 0 is not a positive whole number
+- when: a person enters a number
+  request: {start: 27, step budget: 50}
+  then: stopped by the step budget
+  shows: {note: the step budget of 50 was reached, last number: 566, graph: "the 51 numbers so far, marking the largest, 1780"}
+  keeps: nothing
+  because: 27 needs 111 steps to reach 1
 ```
 
 ## C. Capabilities

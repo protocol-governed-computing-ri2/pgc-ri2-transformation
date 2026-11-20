@@ -68,4 +68,66 @@ here. `designer_said` holds the designer's own words, as given.
   confirmed_by: the collatz designer
   confirmation: explicit
   worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {request: {start: 7}}
+  answer_digest: d91c7e5a15f2f40bb135f45eba1a9b067f303b03674791faf59fee4da5c25bfe
+  designer_said: >-
+    7 shows the sequence. Confirmed the restated case, with the sequence the step gives: "Yes,
+    confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {request: {start: 0}}
+  answer_digest: a538b0ccdc36988c28c7b94c95d8a401151d5676a8061f2b056d47cf96ea563a
+  designer_said: >-
+    0 is refused. Confirmed the restated case, which gives the reason as 0 is not a positive whole
+    number: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: G-0
+  answer_digest: a923fb45515b381d3eb77d5b31be66260ef38ef3f081bc2eabe2ad1523db3ffb
+  designer_said: >-
+    I forgot to talk about displaying results and persisting them to exercise DBCS/DBCT capability.
+    Display and persist follwing items after completion of a run Integer sequence. Display only a
+    graph of sequence with max and min values. Confirmed the added sentence: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: G-1
+  answer_digest: a6645b8415dba4e578932eba2daec01d1afd13fa426903899cd8b70f26523803
+  designer_said: >-
+    Same words as the G-0 entry above. Confirmed removing "remembering past answers" from what the
+    domain leaves out: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: G-0
+  answer_digest: 1e97deec29ff82db2962b85f32578a16d97fb0ba95bf48f17c1a648797c40b96
+  designer_said: >-
+    Chose "Mark largest only" for the graph, because a run that reaches 1 always has 1 as its
+    smallest value. Confirmed changing G-0 to "a graph of it marking its largest value": "Yes,
+    change G-0".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {request: {start: 27, step budget: 50}}
+  answer_digest: 304e1eb616dbe67b72075f068e255c963d7f3c238f2e3169ad353b96b7fa0b15
+  designer_said: >-
+    27 with cap 50 stops. Chose "Note + last number" for what the page shows, "Don't keep it" for a
+    run the step budget stops, and "Graph too" on the restated case.
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {request: {start: 7}}
+  answer_digest: 4d2385bc3d85940564ab10f44ec719801fa66bb2de30c8147b70d75f10ada576
+  designer_said: >-
+    Confirmed case 1 updated with the graph marking the largest value, 52, and the run appended to
+    the result log: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
 ```
