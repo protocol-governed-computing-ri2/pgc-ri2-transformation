@@ -13,6 +13,10 @@ Newest entry first. Read it before you start work, and update it before you stop
   host only (127.0.0.1), and the result classes are accepted, refused and unavailable. Interaction
   forms and protocol bindings are governed artifacts. New checklist item C7-3, undecided in
   `signed-federated`.
+- An operational artifact names the contract it realizes, never the reverse (GO-5). `DBCT` and
+  `DBCS` gain `realizes`; `DBCC` drops `realized_by`. Ingress names no actor: its authorization
+  condition says whom it admits. The genesis holds only the platform lanes; each domain arrives as
+  a change.
 
 ### State
 - Genesis reseals `1c1e75f2…` (386 leaves). The change `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0`
@@ -54,9 +58,15 @@ Newest entry first. Read it before you start work, and update it before you stop
    is now a concern of it (B-2 reconfirmed). `tools/generate_policy.py` writes `DPNP`, `DPCN` (two
    rows, two CEL conditions) and `DPIV_CC_1`, `DPIV_CC_2` from a clean ledger, byte for byte.
    Construction now admits domain policy in a change that carries no domain behavior: a domain
-   arrives policy first. Genesis `42254e83…` (413 leaves); Collatz's policy seals `28a6ac58…`
-   (417 leaves). Parity 39, baseline 14, acceptance 5, CEL 51. Next is step 5, the behavior route. Slice 2 closes after
-   step 7; steps 8 to 10 (conformance, execution, a delta) move to the next slice.
+   arrives policy first. Parity 39, baseline 14, acceptance 5, CEL 51.
+   Step 5 is done. `tools/generate_behavior.py` writes ten behavior artifacts from a clean ledger,
+   byte for byte: actor, intent, ingress, egress, three capability contracts, the transform, the
+   side effect and the workflow. Construction first refused four under GO-5, so three domain kind
+   contracts changed (see Decisions). Genesis reseals `8ae26d10…` (413 leaves); Collatz's policy
+   seals `17d38bc0…` (417 leaves); its behavior seals `23280ef4…` (427 leaves), all ten admitted.
+   No `DBEV` (O-4 is empty) and no `DBRB` (it waits for conformance).
+   Next is step 6, the derivation record and the three completeness measures. Slice 2 closes
+   after step 7; steps 8 to 10 (conformance, execution, a delta) move to the next slice.
 4. Parked: how to split repositories by concern. `pgc-ri2-conformance` in Architecture Part VII
    predates "every domain is a domain", and may become `pgc-ri2-domains`, the home of each
    domain's ledger, log and generated lanes. Today they live in `pgc-ri2-transformation`.

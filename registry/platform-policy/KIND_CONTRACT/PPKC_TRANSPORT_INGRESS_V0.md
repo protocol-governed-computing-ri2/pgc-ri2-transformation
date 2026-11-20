@@ -34,8 +34,7 @@ question that answers each field is in brackets.
 |---|---|---|
 | `operation_identity` | Yes | The public name the boundary resolves (B-6) |
 | `intent` | Yes | The intent it admits a request into (O-1) |
-| `actors` | Yes | The actors it admits (B-4, B-5) |
-| `authorization` | Yes | The CEL condition over the actor and the request, the refusal note, and when it is checked (B-5) |
+| `authorization` | Yes | The CEL condition over the actor and the request, the refusal note, and when it is checked. The condition names the actors it admits: a contract never refers to a participant (B-5) |
 | `normalization` | Yes | How each entry the caller sent becomes an input of the intent (P-3, O-1) |
 | `provenance` | Yes | The ledger and the confirmed answers it came from, each by question and digest. A trace field |
 
@@ -77,7 +76,6 @@ declaration:
   fields:
     operation_identity: {required: true, holds: word}
     intent: {required: true, holds: reference, to_kind: intent}
-    actors: {required: true, holds: list, min_items: 1, of: reference, to_kind: actor}
     authorization:
       required: true
       holds: mapping

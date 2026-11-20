@@ -1,12 +1,12 @@
 # Drafted by tools/draft_proposal.py. The proposer reviews it before construction reads it.
 proposal: COLLATZ_CONJECTURE_POLICY_V0
-baseline: 42254e83b90f72049ee94dfe7ee3e3703338fb9b3510a00aceb602c9eb2182c2
+baseline: 8ae26d10d7acc871324141c6839365e01f5401a00127fbca551ad824802cf6e7
 proposed_by: domain_designer
 closure:
   claimed_profile: platform::PPNP_LOCAL_UNSIGNED_V0
   policy:
 candidates:
-  - {identity: collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0, file: ../registry/domain-policy/DOMAIN_CONSTITUTION/DPCN_COLLATZ_CONJECTURE_V0.md, sha256: fffa416336ad5243a51ccadfb5ae29a20cfea7d39e116b0b1be16b719a7d89f3}
+  - {identity: collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0, file: ../registry/domain-policy/DOMAIN_CONSTITUTION/DPCN_COLLATZ_CONJECTURE_V0.md, sha256: 6fd9c282846bfd546d5dceaa23897fc3b22aacc6d62094372371de90a67c7264}
   - {identity: collatz_conjecture::DPIV_CC_1_V0, file: ../registry/domain-policy/DOMAIN_INVARIANT/DPIV_CC_1_V0.md, sha256: 53cda8e548cd011bccacc607ba6cbc2179601c755a585222a232ae889d6a4e9a}
   - {identity: collatz_conjecture::DPIV_CC_2_V0, file: ../registry/domain-policy/DOMAIN_INVARIANT/DPIV_CC_2_V0.md, sha256: 5abbcda44bd67788415e9f98d76be848e8d702788eb7b4c4046fe4d27a0f3b33}
   - {identity: collatz_conjecture::DPNP_COLLATZ_CONJECTURE_V0, file: ../registry/domain-policy/DOMAIN_PROFILE/DPNP_COLLATZ_CONJECTURE_V0.md, sha256: f998cc29bbac59c0f9a8803706688bb0587f70faa3b34db8e856eaf8d136d2d9}

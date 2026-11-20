@@ -38,7 +38,7 @@ envelope:
 declaration:
   restates:
     ledger: collatz_conjecture::LEDGER_COLLATZ_CONJECTURE_V0
-    digest: f8f6c657bb4b4a395ffe378ca27c8f395d0159b5d8d5c3e94156b053dc629039
+    digest: 4676ef1b8c2f146e0d5fd7b59e4dcc13ade5873e2ee64bec72788a097b025a04
   applies_to: [domain_behavior]
   enforcement:
     - {requirement: CC-1, title: "compute sequence, rule 1", checked: execution, refuses_when: compute_sequence_rule_1, evidence: observational}

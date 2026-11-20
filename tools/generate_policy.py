@@ -7,7 +7,8 @@ It checks the ledger first (tools/ledger.py) and writes nothing unless the ledge
 Then it writes, under <registry>/domain-policy/:
 
 - DOMAIN_PROFILE/DPNP_<DOMAIN>_V0.md, from P-1, P-2, B-2 and B-3;
-- DOMAIN_CONSTITUTION/DPCN_<DOMAIN>_V0.md, one row and one condition per rule of O-2;
+- DOMAIN_CONSTITUTION/DPCN_<DOMAIN>_V0.md, one row and one condition per rule of O-2. It restates
+  O-2 by digest, so a change elsewhere in the ledger leaves it as it is;
 - DOMAIN_INVARIANT/DPIV_<PREFIX>_<N>_V0.md, one per row.
 
 <profile> is the platform profile that judges the domain profile. Each rule's requirement is the
@@ -176,7 +177,7 @@ declaration:
 declaration:
   restates:
     ledger: {led_id}
-    digest: {ledger.digest(answered)}
+    digest: {ledger.digest(answered["O-2"])}
   applies_to: [domain_behavior]
   enforcement:
 {chr(10).join(rows)}

@@ -134,7 +134,7 @@ fields: `operation`, `public_name`, `result_classes`, each outcome with its resu
 
 ### O-1 · operation · What does the domain do when asked?
 `many` · seeds `DBIN`, `DBWF`, `DBCC` · traces `6c` §5 (its workflows), `3a`
-fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on; `creates`; `may_change`; `keeps`; `inputs` as name and type; `outcomes`; `routes`, each with `when` in CEL and `to`
+fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on; `creates`; `may_change`; `keeps`; `inputs` as name and type; `outcomes`; `ends`, each capability outcome and the operation outcome it ends with; `routes`, each with `when` in CEL and `to`
 ```yaml
 ~
 ```
@@ -178,14 +178,14 @@ fields: `state`, `identity`, `fields`, `lifecycle`, `written_by`
 
 ### C-2 · computation · Which values does the domain work out?
 `many` · seeds `DBCT` · traces `6c` §5 (its capabilities), `3d`
-fields: `value`, `by`, `from`, `reads_only`, `budget`, `outcomes`
+fields: `value`, `types`, each value's type; `by`, `from`, `reads_only`, `budget`, `outcomes`
 ```yaml
 ~
 ```
 
 ### C-3 · effect · What does the domain write out that it never reads back?
 `many` · seeds `DBCS` · traces `6c` §6 (its effects are enumerable), CP-8
-fields: `effect`, `by`, `after`, `writes`, `reads`, `mode`, `removed_by`
+fields: `effect`, `by`, `after`, `writes`, each field with its `type` and what it `means`; `reads`, `mode`, `removed_by`, `when_it_fails`
 ```yaml
 ~
 ```

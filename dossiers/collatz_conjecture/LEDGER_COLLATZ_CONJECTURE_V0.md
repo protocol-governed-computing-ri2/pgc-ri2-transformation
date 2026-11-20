@@ -36,6 +36,7 @@ fields: `through`, such as a web page; `enters`; `sees`; `updates`; `messages`
     step budget: optional, and 1000 when left empty
   sees:
     reaches 1: the sequence, and a graph marking its largest value
+    append fails: "the sequence and its graph, with the note: Result not saved."
     step budget runs out: the step budget reached, the last number, and a graph of the numbers so far
     loop detected: Loop detected.
     number too large: Number too large to continue., and the last number when a run started
@@ -113,6 +114,7 @@ fields: `operation`, `actors`, `when` in CEL, `refuses_with`, `keeps`, `checked`
 fields: `operation`, `public_name`, `result_classes`, each outcome with its result class
 ```yaml
 - operation: compute sequence
+  public_name: collatz.sequence
   result_classes:
     shows the sequence: accepted
     stopped by the step budget: accepted
@@ -125,7 +127,7 @@ fields: `operation`, `public_name`, `result_classes`, each outcome with its resu
 
 ### O-1 · operation · What does the domain do when asked?
 `many` · seeds `DBIN`, `DBWF`, `DBCC` · traces `6c` §5 (its workflows), `3a`
-fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on; `creates`; `may_change`; `keeps`; `inputs` as name and type; `outcomes`; `routes`, each with `when` in CEL and `to`
+fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on; `creates`; `may_change`; `keeps`; `inputs` as name and type; `outcomes`; `ends`, each capability outcome and the operation outcome it ends with; `routes`, each with `when` in CEL and `to`
 ```yaml
 - operation: compute sequence
   does: compute
@@ -133,6 +135,11 @@ fields: `operation`, `does`, one of create, change, read, query or compute; `thi
     start: {type: text, required: true, means: what the person typed as the start}
     step budget: {type: text, required: false, when_empty: "1000", means: what the person typed as the step budget}
   outcomes: [shows the sequence, stopped by the step budget, stopped by a loop, "stopped, number too large", refused]
+  ends:
+    reaches 1: append the run, then shows the sequence
+    step budget runs out: stopped by the step budget
+    loop detected: stopped by a loop
+    number too large: stopped, number too large
   routes: []
 ```
 
@@ -351,9 +358,10 @@ fields: `state`, `identity`, `fields`, `lifecycle`, `written_by`
 
 ### C-2 · computation · Which values does the domain work out?
 `many` · seeds `DBCT` · traces `6c` §5 (its capabilities), `3d`
-fields: `value`, `by`, `from`, `reads_only`, `budget`, `outcomes`
+fields: `value`, `types`, each value's type; `by`, `from`, `reads_only`, `budget`, `outcomes`
 ```yaml
 - value: [sequence, largest value]
+  types: {sequence: list of whole_number, largest value: whole_number}
   by: work out the sequence
   from: [start, step budget]
   reads_only: its inputs
@@ -363,19 +371,20 @@ fields: `value`, `by`, `from`, `reads_only`, `budget`, `outcomes`
 
 ### C-3 · effect · What does the domain write out that it never reads back?
 `many` · seeds `DBCS` · traces `6c` §6 (its effects are enumerable), CP-8
-fields: `effect`, `by`, `after`, `writes`, `reads`, `mode`, `removed_by`
+fields: `effect`, `by`, `after`, `writes`, each field with its `type` and what it `means`; `reads`, `mode`, `removed_by`, `when_it_fails`
 ```yaml
 - effect: append to the result log
   by: append the run
   after: shows the sequence
   writes:
-    start: the whole number used, after trimming spaces
-    step budget: the budget used, 1000 when left empty
-    sequence: the sequence
-    largest value: its largest value
+    start: {type: whole_number, means: "the whole number used, after trimming spaces"}
+    step budget: {type: whole_number, means: "the budget used, 1000 when left empty"}
+    sequence: {type: list of whole_number, means: the sequence}
+    largest value: {type: whole_number, means: its largest value}
   reads: nothing, not even the clock
   mode: append only, repeats included; never changes or removes an entry
   removed_by: a person, by hand
+  when_it_fails: {outcome: shows the sequence, shows: Result not saved.}
 ```
 
 ## M. Asked by the machine
@@ -416,9 +425,6 @@ fields: `asks`, `waits_on`, `blocks`
     troubleshooting: what it records, and how long it is kept?
   waits_on: the collatz designer
   blocks: [P-4]
-- asks: What name does the outside world use for compute sequence, such as collatz.sequence?
-  waits_on: the collatz designer
-  blocks: [the public name in B-6]
 ```
 
 ### X-2 · parked · What did the designer say that belongs to a later question?

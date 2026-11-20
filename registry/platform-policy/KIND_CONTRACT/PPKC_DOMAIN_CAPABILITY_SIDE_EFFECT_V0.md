@@ -32,6 +32,7 @@ question that answers each field is in brackets.
 
 | Field | Required | What it holds |
 |---|---|---|
+| `realizes` | Yes | The capability contract it realizes (C-3). An operational artifact names the contract, never the reverse |
 | `inputs` | Yes | Each input (C-1, C-3) |
 | `outcomes` | Yes | Its closed set of outcomes (C-3) |
 | `effect` | Yes | The store it reads or writes, or the external effect and its mode (C-1, C-3) |
@@ -80,6 +81,7 @@ declaration:
   governance_assertion: required
   after_genesis_governed_by: domain_profile
   fields:
+    realizes: {required: true, holds: reference, to_kind: capability_contract}
     inputs: {required: true, holds: field_definitions}
     outcomes:
       required: true

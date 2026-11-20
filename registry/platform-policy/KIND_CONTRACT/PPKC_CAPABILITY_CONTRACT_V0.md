@@ -34,7 +34,6 @@ question that answers each field is in brackets.
 |---|---|---|
 | `inputs` | Yes | Each input, in the field language (O-1) |
 | `blocks` | Yes | The blocks it runs, in order (O-1) |
-| `realized_by` | No | The transform or side effect that realizes it (C-2, C-3) |
 | `outcomes` | Yes | Its closed set of outcomes, each with its outputs (O-1, C-2) |
 | `provenance` | Yes | The ledger and the confirmed answers it came from, each by question and digest. A trace field |
 
@@ -76,7 +75,6 @@ declaration:
   fields:
     inputs: {required: true, holds: field_definitions}
     blocks: {required: true, holds: list, min_items: 1, of: one_of, values: [check, form, look_up, resolve, read, query, claim, release, write, change, remove, record]}
-    realized_by: {required: false, holds: reference, to_kind: [domain_capability_transform, domain_capability_side_effect]}
     outcomes:
       required: true
       holds: list

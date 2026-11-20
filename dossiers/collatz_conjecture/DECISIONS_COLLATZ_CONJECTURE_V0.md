@@ -1009,4 +1009,50 @@ here. `designer_said` holds the designer's own words, as given.
   confirmed_by: the collatz designer
   confirmation: explicit
   worker: Claude, model claude-opus-5-5
+- question: B-6
+  entry: {operation: compute sequence}
+  answer_digest: febbbd95bbba313fd3b8395815436229aadacf38c20c099649a5b8e57fb6fc94
+  designer_said: >-
+    Chose collatz.sequence as the public name.
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: C-3
+  entry: {effect: append to the result log}
+  answer_digest: 127b5981793c54f1447192356e69e84e913b33f6229f6a1ce13a97ab262b5c3c
+  designer_said: >-
+    Chose "Sequence + note" for a failed append: show the sequence and graph as usual, with the note Result not saved.; the outcome stays shows the sequence.
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: P-3
+  entry: {through: a web page on this machine}
+  answer_digest: d077b7943657ef53d69d6059546c020a52fc5e4fc590df02f24908c0a177f67c
+  designer_said: >-
+    Chose "Sequence + note" for a failed append, which the page shows.
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-1
+  entry: {operation: compute sequence}
+  answer_digest: e9f7ef39f6d7cf7b9a3909a15fa38823b8417d20c511b03e37177e41f6f2163c
+  designer_said: >-
+    Confirmed the routing from each computation outcome to the operation outcome, recorded as ends: "Yes, confirm both".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: C-2
+  answer_digest: 745a45047426dedd9a8d59a443de1340e29c99f1012d75831bf0d69480ae5c02
+  designer_said: >-
+    Confirmed the types: start, step budget and largest value are whole numbers; the sequence is a list of whole numbers: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: C-3
+  answer_digest: 3c534d148fd139ad083dd8ffd772da698d94a7912d3b1c49ea60972f650ade55
+  designer_said: >-
+    Confirmed the types: start, step budget and largest value are whole numbers; the sequence is a list of whole numbers: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
 ```
