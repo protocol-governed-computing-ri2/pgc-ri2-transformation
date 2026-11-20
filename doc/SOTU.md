@@ -2,6 +2,33 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-19 · the domain ledger
+
+### Decisions
+- A domain owner answers one ledger, and a machine generates both domain lanes from it
+  (Architecture D13). The ledger has three parts: boundary, operations and capabilities. Every
+  rule is one question, answered in CEL. A rule only refuses, and an operation's routes choose.
+- Every ledger starts as a copy of `dossiers/LEDGER_TEMPLATE_V0.md`, so every domain gets the same
+  questions, whoever answers them. Each question traces to the standard, mostly `6c` §5.
+- The ledger is the complete source. The domain-policy constitution is generated whole.
+- A `DBCT` reads only its inputs and gets no host imports. Every other effect is a `DBCS`.
+- The machine reports three measures of completeness apart: declaration, derivation and
+  conformance.
+- A change is a delta against a pinned predecessor (D14). Once sealed, a chain may be consolidated.
+- The domain kinds arrive by reopening and resealing the genesis, not as a change proposal. A
+  formal change waits until one domain has run end to end.
+
+### State
+- `doc/DOMAIN_DESIGN_PROPOSAL.md` holds the design, reconciled with an expert review.
+- `dossiers/collatz/LEDGER_COLLATZ_V0.md` answers every question. Collatz is a concern of the
+  platform owner's authority.
+- Nothing is built yet for slice 2.
+
+### Next
+1. Step 1 of the proposal's build order: the domain kinds, their contracts and vocabulary, and the
+   constitution for `6c`. Then reseal the genesis.
+2. Then steps 2 to 10.
+
 ## SOTU Handoff — 2026-11-19 · the snapshot inspector
 
 ### Decisions

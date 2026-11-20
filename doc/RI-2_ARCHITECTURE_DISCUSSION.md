@@ -203,6 +203,8 @@ compile and run it.**
 | D10 | Conformance is a purpose that a set of domains serves, with fixtures and an independent checker. The set can change, and there can be several | Later |
 | D11 | A tool generates each invariant from one row of its constitution's decision table. People write the row, and nobody edits the invariant (Part VI, `doc/INVARIANT_COMPILER.md`) | Slice 1 |
 | D12 | Constitutions state every rule that spans artifacts as data, in a subset of CEL. Each reader holds one evaluator and no rule (`doc/CONDITION_LANGUAGE.md`) | Slice 1 |
+| D13 | A domain owner answers one ledger, copied from one template, and a machine generates both domain lanes from it. Nobody edits a generated element (`doc/DOMAIN_DESIGN_PROPOSAL.md`) | Slice 2 |
+| D14 | A domain changes by a delta against a pinned predecessor ledger. Once sealed, a chain of deltas may be consolidated into one ledger that regenerates identical bytes | Slice 2 |
 
 ### 3. Requirements the slices must meet
 
@@ -283,6 +285,10 @@ Slice 2 builds the first domain and runs it on the genesis platform. The first d
 change against the genesis baseline. Construction admits and seals it, execution runs it, and each
 run writes evidence. Under rule 8 of the spine, the domain owns its own `DBCT` and `DBCS`. Slice 2
 builds only the execution this domain needs.
+
+**The domain owner writes one ledger** (D13). Its template asks every domain the same questions,
+and a machine generates both domain lanes from the answers. `doc/DOMAIN_DESIGN_PROPOSAL.md` gives
+the design and the order slice 2 builds it in.
 
 **It carries bad content too.** Each domain-lane rule has a breaking case that construction or
 execution must refuse. A suite of good cases alone proves only the happy path.
