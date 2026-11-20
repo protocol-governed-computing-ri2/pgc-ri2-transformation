@@ -94,28 +94,38 @@ fields: `operation`, `public_name`, `outcomes`
 `many` · seeds `DBIN`, `DBWF`, `DBCC` · traces `6c` §5 (its workflows), `3a`
 fields: `operation`, `inputs` as name and type, `outcomes`, `routes`, each with `when` in CEL and `to`
 ```yaml
-~
+- operation: compute sequence
+  inputs:
+    start: {type: text, required: true, means: what the person typed as the start}
+    step budget: {type: text, required: false, when_empty: "1000", means: what the person typed as the step budget}
+  outcomes: [shows the sequence, stopped by the step budget, stopped by a loop, "stopped, number too large", refused]
+  routes: []
 ```
 
 ### O-2 · rule · What must an operation meet?
 `many` · seeds `DPCN` · traces `6c` §5 (its governance), DP-2
 fields: `applies_to`, `holds` in CEL, `refuses_with`, `reason`
 ```yaml
-~
+- applies_to: compute sequence
+  holds: "start.matches('^ *[1-9][0-9]* *$')"
+  refuses_with: Enter a positive integer.
+- applies_to: compute sequence
+  holds: "step_budget.matches('^ *$') || step_budget.matches('^ *[1-9][0-9]* *$')"
+  refuses_with: Enter a positive integer.
 ```
 
 ### O-3 · table · Which named tables do the rules look up?
 `many` · seeds `DPCN` · traces `6c` §5 (its governance)
 fields: `table`, `columns`, `rows`
 ```yaml
-~
+[]
 ```
 
 ### O-4 · announces · Which events does each operation announce?
 `many` · seeds `DBEV` · traces `3a` §8
 fields: `operation`, `event`, `carries`
 ```yaml
-~
+[]
 ```
 
 ### O-5 · case · Given a state, which outcome does a request give, and why?
@@ -203,6 +213,49 @@ fields: `when`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the step budget is not a positive whole number
+- when: a person enters a number
+  request: {start: " 7 "}
+  then: shows the sequence
+  gives: [7, 22, 11, 34, 17, 52, 26, 13, 40, 20, 10, 5, 16, 8, 4, 2, 1]
+  shows: {graph: "the sequence, marking the largest, 52"}
+  keeps: the run, appended to the result log
+  because: spaces at either end are trimmed
+- when: a person enters a number
+  request: {start: "007"}
+  then: refused
+  shows: {message: Enter a positive integer.}
+  keeps: nothing
+  because: the start must be plain digits that do not begin with 0
+- when: a person enters a number
+  request: {start: "+7"}
+  then: refused
+  shows: {message: Enter a positive integer.}
+  keeps: nothing
+  because: the start must be plain digits that do not begin with 0
+- when: a person enters a number
+  request: {start: "7,000"}
+  then: refused
+  shows: {message: Enter a positive integer.}
+  keeps: nothing
+  because: the start must be plain digits that do not begin with 0
+- when: a person enters a number
+  request: {start: "1e3"}
+  then: refused
+  shows: {message: Enter a positive integer.}
+  keeps: nothing
+  because: the start must be plain digits that do not begin with 0
+- when: a person enters a number
+  request: {start: "9007199254740991"}
+  then: "stopped, number too large"
+  shows: {note: Number too large to continue., last number: 9007199254740991}
+  keeps: nothing
+  because: the start is odd, and its first step would pass 9,007,199,254,740,991
+- when: a person enters a number
+  request: {start: "100000000000000000000"}
+  then: "stopped, number too large"
+  shows: {note: Number too large to continue.}
+  keeps: nothing
+  because: the start is already past 9,007,199,254,740,991, so no run starts
 ```
 
 ## C. Capabilities
@@ -256,13 +309,6 @@ fields: `term`, `means`. The worker adds a term when the designer first uses it,
 fields: `asks`, `waits_on`, `blocks`
 ```yaml
 - asks: >-
-    The designer accepts any start, and stops with a note when a number grows too large. Still to
-    decide: the note's words; whether the page shows anything besides the note, and whether anything
-    is kept; and whether a start already above 9,007,199,254,740,991 gets the same note or "Enter a
-    positive integer."
-  waits_on: the collatz designer
-  blocks: [the case for a number that grows too large, the rule for the largest number]
-- asks: >-
     The designer wants a web page where a person enters a number and starts a run. The genesis
     platform offers no interaction boundary (checklist A-1), only the inspection read surface. Does
     the platform add the interaction boundary, or does the page wait?
@@ -274,8 +320,6 @@ fields: `asks`, `waits_on`, `blocks`
 `many` · seeds nothing · traces `industry`
 fields: `said`, the designer's own words; `for`, the question it waits for. The worker tells the designer when it parks an item, and brings it back when that question comes up.
 ```yaml
-- said: accept any start, stop with a note if too large
-  for: O-2
 - said: Output only
   for: C-3
 - said: >-

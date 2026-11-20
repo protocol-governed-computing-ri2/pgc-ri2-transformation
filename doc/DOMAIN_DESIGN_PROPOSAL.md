@@ -133,18 +133,26 @@ subset, and the refusal the operation gives when the condition fails. A rule onl
 operation chooses between paths through its routes**, each guarded by its own CEL condition. The
 other questions describe structure, and keep closed shapes.
 
-### The ledger's three parts
+### The ledger's four parts
 
-The ledger has three parts, following the execution path. Each part generates its own kinds. A
-small domain keeps all three parts in one file. A larger domain may give each part its own file
-when a different person owns it, or when it changes on its own rhythm.
+The ledger has four parts, in the order a designer answers them. The problem comes first, in
+business words. Each later part translates it, follows the execution path, and generates its own
+kinds. A small domain keeps all four parts in one file. A larger domain may give each part its own
+file when a different person owns it, or when it changes on its own rhythm.
 
-| Part | The owner answers | The machine generates |
+| Part | The designer answers | The machine generates |
 |---|---|---|
-| **Boundary**: who reaches the domain, and how | The actors; what authorizes each one for each operation; the public operations; the outcomes a caller can see | `DBAC`, `DBTI`, `DBTE` |
+| **Problem, front office**: the end user's view | A new domain or a change to a named one; the functional problem; how the end user interacts, and what they see, enter and update. Nothing else | The domain profile, and the reading views; through the boundary, `DBTI` and `DBTE` |
+| **Problem, back office**: the support staff's view | What support staff need from the platform, such as a console log; what the domain keeps for them that the end user never sees | Requests to the platform lanes; `DBCS` contracts |
+| **Boundary**: who reaches the domain, and how | The owner and the authority claim; the domains it reads; the actors; what authorizes each one for each operation; the public operations | `DBAC`, `DBTI`, `DBTE`; `DPAU` for an authority |
 | **Operations**: what the domain does when asked | Each operation's inputs and outcomes; its rules and routes, in CEL; what it announces; its cases | `DBIN`, `DBWF`, `DBEV`; the domain-policy constitution and its invariants; the run cases and planted defects |
 | **Capabilities**: what the domain remembers, works out and writes out | Its state: fields, identity and lifecycle states. Its computations: inputs, outputs, outcomes and budget. Its effects: what it writes out and never reads back | `DBCS` contracts for its state and its effects; `DBCT` contracts for its computations |
 | *No part* | Nothing, unless the baseline leaves a choice | `DBCC`, built from blocks; `DBRB`, the bindings and storage layout |
+
+Two lists sit beside the parts. **The terms** grow as the designer speaks: the worker adds each
+term the first time the designer uses it, and the designer confirms its meaning. **The open and
+parked items** hold what waits: a question nobody has answered yet, or something the designer said
+that belongs to a later question.
 
 **People write one kind of content outside the ledger: the code behind each `DBCT` and `DBCS`.** A
 person writes each as a WebAssembly component, to the contract the machine generated, and the
@@ -169,12 +177,14 @@ The ledger keeps three things apart:
 
 | Question | Part | Asks | Shape |
 |---|---|---|---|
-| `problem` | — | The problem the domain solves, in the designer's own words | Prose, written first |
-| `purpose` | — | What the domain is for, and what it leaves out | Prose, stated once |
-| `owner` | — | Who decides the ledger | A name |
-| `authority_claim` | — | Whether the domain is an authority, or a concern of one | `authority` with its basis, or `concern` with the authority it serves |
-| `terms` | — | Every term the domain uses, defined once | Term and meaning |
-| `depends_on` | — | Which other domains it reads, through what they declare | Domain and surface |
+| `domain` | Problem, front office | A new domain or a change to an existing one, and its name | `new` or `existing`, and a name |
+| `problem` | Problem, front office | The functional problem, in the designer's own words, and what it leaves out | Prose, written first |
+| `interface` | Problem, front office | How the end user interacts: through what, and what they see, enter and update | Closed shape |
+| `platform_support` | Problem, back office | What support staff need from the platform, such as a console log for troubleshooting | Closed shape |
+| `application_support` | Problem, back office | What the domain keeps or does for support staff that the end user never sees | Closed shape |
+| `owner` | Boundary | Who decides the ledger | A name |
+| `authority_claim` | Boundary | Whether the domain is an authority, or a concern of one | `authority` with its basis, or `concern` with the authority it serves |
+| `depends_on` | Boundary | Which other domains it reads, through what they declare | Domain and surface |
 | `actor` | Boundary | Who may call, and how the platform identifies them | Closed shape |
 | `authorization` | Boundary | Which actors an operation admits, and when | `operation`, `actors`, `when` in CEL, `reason` |
 | `public_operation` | Boundary | The operations offered from outside, their public names, and the outcomes a caller sees | Closed shape |
@@ -182,12 +192,14 @@ The ledger keeps three things apart:
 | `rule` | Operations | A condition an operation must meet | `applies_to`, `holds` in CEL, `refuses_with`, `reason` |
 | `table` | Operations | A named table of cases a rule looks up | Rows |
 | `announces` | Operations | The events an operation announces, and what each carries | Closed shape |
-| `case` | Operations | Given a state, a request gives an outcome, for a reason | Domain words; written first |
+| `case` | Operations | Given a state, a request gives an outcome, for a reason | Domain words; asked right after the problem |
 | `state` | Capabilities | What the domain remembers: fields, identity, lifecycle states, and which operation moves between them | Closed shape |
 | `computation` | Capabilities | A value the domain works out: inputs, outputs, outcomes and budget | Closed shape |
 | `effect` | Capabilities | What the domain writes out and never reads back, such as an append-only log | Closed shape |
 | `binding` | — | Where a capability runs or keeps its state, when the baseline offers more than one place | Asked by the machine only |
-| `open` | any | A question not yet answered | `asks`, `waits_on`, `blocks` |
+| `terms` | — | Every term the domain uses, defined once | Term and meaning, added as the designer speaks |
+| `open` | — | A question not yet answered | `asks`, `waits_on`, `blocks` |
+| `parked` | — | Something the designer said that belongs to a later question | The designer's words, and the question it waits for |
 
 The catalog is PGC-owned. Each question names the requirement of the standard it serves. The
 checker refuses a term the ledger has not defined, so the ledger keeps one name for one thing.
@@ -230,6 +242,7 @@ fact lines only, and every word of prose sits inside an answer. An answer of `~`
 | **Confirmed** | The ledger, with an entry in the decision log | Generates from it |
 | **Proposed** | The worker's working notes | Ignores it. A proposal never enters the ledger |
 | **Open** | The ledger, as `~` or an `open` entry | Generates nothing that depends on it |
+| **Parked** | The ledger, as a `parked` entry with the designer's words | Generates nothing from it until the worker brings it back at its question |
 
 **Only the designer's explicit confirmation turns a proposal into a decision.** "That sounds
 reasonable" confirms nothing. The worker restates the decision in plain words, and the designer
@@ -254,6 +267,11 @@ invents no decision" is a check the machine runs, not a promise a worker makes. 
 worker for the record, and the worker's name changes nothing the machine decides. The owner accepts
 each version of the ledger with one more entry, naming the ledger's digest.
 
+**The log only grows.** A changed answer gets a new entry, and the old entry stays as history. The
+machine matches an answer to its entry by question and digest together. Two questions may hold the
+same answer, such as `[]`, and each needs its own confirmation. An answer that moves to another
+question needs a new entry.
+
 #### Stages, across as many sessions as the designer needs
 
 A ledger fills gradually. Each stage may take its own session, and the ledger stays valid between
@@ -261,12 +279,19 @@ them, because every unanswered question is `~`.
 
 | Stage | The designer decides | The worker |
 |---|---|---|
-| 0. Discover | First the problem, in the designer's own words. Then the purpose, what the domain leaves out, its terms, and what must never happen | Asks for the problem first and assumes nothing beyond it, even for a well-known domain. Summarizes in business words, and gets the summary confirmed. It shows no catalog yet |
-| 1. Cases | Examples: a state, a request, an outcome and why. Successes, refusals, edges, unauthorized calls | Looks for missing cases, and never turns an example into a rule unasked |
-| 2. Boundary | Actors, authority claim, who may call what and when, the outcomes a caller sees, other domains it reads | Translates each decision into its question's shape |
-| 3. Operations | Inputs, outcomes, rules, routes and events | Drafts each rule's CEL, explains it back in business words, and records it once confirmed |
-| 4. Capabilities | What the domain remembers, and what it works out, with budgets | Proposes `DBCT` or `DBCS` by observable effect. The machine checks the label |
-| 5. Bindings | Each `binding` question the machine reports | Records the answer, or an `open` entry. It never picks a default |
+| 0. Problem, front office | A new domain or a change, its name, the functional problem in their own words, and how the end user interacts | Asks for the problem first, and assumes nothing beyond it, even for a well-known domain. Asks nothing else in this stage |
+| 1. Problem, back office | What support staff need from the platform, and what the domain keeps for them | Keeps the end user's view out of it |
+| 2. Cases | Examples: a state, a request, what the end user sees and what is kept, and why. Successes, refusals, edges | Looks for missing cases, asks open questions, and never turns an example into a rule unasked |
+| 3. Boundary | Owner, authority claim, other domains it reads, actors, who may call what and when | Translates each decision into its question's shape |
+| 4. Operations | Inputs, outcomes, rules, routes and events | Drafts each rule's CEL, explains it back in business words, and records it once confirmed |
+| 5. Capabilities | What the domain remembers, works out and writes out, with budgets | Proposes `DBCT` or `DBCS` by observable effect. The machine checks the label |
+| 6. Bindings | Each `binding` question the machine reports | Records the answer, or an `open` entry. It never picks a default |
+
+**The worker parks whatever arrives early.** When the designer says something that belongs to a
+later stage, the worker records the designer's words as a `parked` item, names the question it
+waits for, and tells the designer it will come back then. So the current stage stays on its
+subject, and nothing the designer said is lost. Terms are the exception: the worker adds a term in
+any stage, the first time the designer uses it.
 
 The machine checks after every stage. It lists each problem, and the designer resolves it in the
 next session. The machine also requires each rule to have one case where it holds and one where it
@@ -318,7 +343,7 @@ that refuses any value above the maximum, because a request cannot widen a rule.
 ## 6. What the machine works out
 
 ```text
-domain ledger: boundary, operations, capabilities
+domain ledger: problem, boundary, operations, capabilities
    │ check: each answer fits its shape; each term is defined; each reference resolves;
    │        each rule reads only typed, declared names
    │ ask:   the inspector answers what the baseline offers; each question and answer is recorded
@@ -425,68 +450,38 @@ each component against its contract, and writes an evidence record named by its 
 
 ## 10. Collatz, as the first domain
 
-Collatz is a good first test. It remembers nothing, so it needs no `DBCS`. And it needs repetition
-with no known bound, which RI-1's blocks never met.
+The first domain is `collatz_conjecture`. Its ledger is
+`dossiers/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md`, with its decision log beside it.
+The ledger is the only source of what the designer decided. This section says why the domain is a
+good first test, and what the machine should generate from it.
 
-The ledger below shows the answers only. `dossiers/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md` holds them in the
-template's form.
+It is small, and it still reaches every part:
 
-```yaml
-purpose: Works out the Collatz sequence of a positive whole number, within a step budget.
-owner: the collatz owner
-authority_claim: {concern: {of: platform::PPAU_OWNER_V0}}
-terms:
-  - {term: start, means: the whole number a request names}
-  - {term: sequence, means: the numbers from the start to 1, each the Collatz step of the one before}
-  - {term: step budget, means: the most steps one request may take}
-boundary:
-  actor:
-    - {actor: anyone, identified_by: nothing}
-  authorization:
-    - {operation: compute sequence, actors: [anyone], when: "true", reason: the sequence is public and computing it changes nothing}
-  public_operation:
-    - {operation: compute sequence, public_name: collatz.sequence, outcomes: [finished, unfinished, refused]}
-operations:
-  operation:
-    - {operation: compute sequence, inputs: {start: whole_number}, outcomes: [finished, unfinished, refused]}
-  rule:
-    - {applies_to: compute sequence, holds: "start > 0", refuses_with: the start is not a positive whole number}
-    - {applies_to: compute sequence, holds: "start <= 1000000", refuses_with: the start is larger than this domain accepts, reason: the domain keeps every answer within reach of its step budget}
-  case:
-    - {when: compute sequence, request: {start: 6}, then: finished, gives: [6, 3, 10, 5, 16, 8, 4, 2, 1]}
-    - {when: compute sequence, request: {start: 0}, then: refused, because: the start is not a positive whole number}
-    - {when: compute sequence, request: {start: 27, step_budget: 50}, then: unfinished, because: 27 takes 111 steps}
-    - {when: compute sequence, request: {start: 6, step_budget: 2000}, then: refused, because: a request cannot raise the step budget}
-capabilities:
-  state: []
-  computation:
-    - value: sequence
-      by: collatz_sequence
-      from: [start]
-      budget: {maximum_steps: 1000, request_may_lower: true}
-      outcomes: [finished, unfinished]
-```
+- **A web page** where a person enters a number and a step cap, and sees the sequence and a graph.
+  That gives the interface and the boundary real work.
+- **Repetition with no known bound.** A computation repeats the step inside a step budget, and
+  guards against a loop. RI-1's blocks never met this.
+- **An append-only result log** that the domain writes and never reads back. That is a side effect,
+  so the domain needs its own `DBCS` beside its `DBCT`.
+- **Refusals with one message**, so rules and cases come in pairs.
 
-One vocabulary runs through it: `finished`, `unfinished` and `refused`. The authorization states
-openly that anyone may call, and why.
-
-What the machine works out from it:
+What the machine should generate, and from which questions:
 
 | Generated | From |
 |---|---|
-| The domain profile: Collatz is a concern of the platform owner's authority, and reads no other domain. No `DPAU` | The owner, the authority claim and `depends_on` |
-| `DBAC_ANYONE_V0`, `DBTI_COLLATZ_SEQUENCE_V0`, `DBTE_COLLATZ_SEQUENCE_V0` | The boundary |
-| The request input `step_budget`, optional, and a rule refusing a value above 1000 | The budget, which lets a request lower it |
-| `DBIN_COMPUTE_SEQUENCE_V0`; `DBWF_COMPUTE_SEQUENCE_V0`: check the start and the budget, compute, then end `finished`, `unfinished` or `refused` | The operation and its rules |
-| `DPCN_COLLATZ_V0` with three rows, and their invariants | The two rules and the budget rule |
-| `DBCC_COMPUTE_SEQUENCE_V0`, built from `check` and `form` | The operation's steps |
-| `DBCT_COLLATZ_SEQUENCE_V0`: no imports, deterministic, budget 1000 | The computation |
-| `DBRB` binding the component's digest. No `binding` question: Collatz keeps no state, and its component is its own | The computation and the baseline |
-| Four run cases and their planted defects | The cases |
+| The domain profile | P-1, B-1, B-2, B-3 |
+| `DBTI` and `DBTE` for the web page | P-3, B-6 |
+| `DBAC` for whoever may use the page | B-4, B-5 |
+| `DBIN` and `DBWF`: check the entries, compute, then show the sequence, stop at the step budget, stop at a loop, or refuse | O-1, O-2 |
+| The domain-policy constitution, its rows and their invariants | O-2 |
+| A `DBCT` that works out the sequence and its largest value within the step budget, and detects a loop | C-2 |
+| A `DBCS` that appends each run that reaches 1 to the result log | P-5, C-3 |
+| `DBCC`, built from blocks | O-1 |
+| `DBRB`, with a `binding` question for the log's folder when the baseline offers more than one place | M-1 |
+| Run cases and planted defects, including one for the loop | O-5 |
 
-A person writes one thing by hand: the `collatz_sequence` component, which repeats the step and
-reports `unfinished` when the budget runs out. Until it passes conformance, Collatz is full on
-declaration and derivation, and open on conformance.
+People write two components by hand: the computation, and the append to the result log. Until both
+pass conformance, the domain is open on conformance.
 
 ## 11. What RI-2 keeps from RI-1, and what it leaves
 

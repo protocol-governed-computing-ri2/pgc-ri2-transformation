@@ -304,4 +304,106 @@ here. `designer_said` holds the designer's own words, as given.
   confirmed_by: the collatz designer
   confirmation: explicit
   worker: Claude, model claude-opus-5-5
+- question: O-1
+  entry: {operation: compute sequence}
+  answer_digest: 92c50645ca3a14c9564f049e31ec9ead0b398b7ed4f6c738702a69f4ec9559ba
+  designer_said: >-
+    compute sequence. Confirmed the inputs as typed text, checked by the domain's rules; the four outcome names; and one path with no other paths: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-2
+  entry: {applies_to: compute sequence, rule: 1}
+  answer_digest: a22f85b462c5fa57a806aef51e600457bcc9d02d3f7c94ca0fdc5878edf23b4d
+  designer_said: >-
+    trim spaces, otherwise plain digits, no leading zero. Confirmed rule 1 as explained back: "Confirm, add cases".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {request: {start: " 7 "}}
+  answer_digest: 6055fe2a28620dff8a5a2b61030c560611a02f4b17824cc0a00f54b0492589c2
+  designer_said: >-
+    trim spaces, otherwise plain digits, no leading zero. Confirmed adding this entry as a case: "Confirm, add cases".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {request: {start: "007"}}
+  answer_digest: 314aa0809050476c4d1e322dd27d74fb8d705930f7654732148084060e44a6a1
+  designer_said: >-
+    trim spaces, otherwise plain digits, no leading zero. Confirmed adding this entry as a case: "Confirm, add cases".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {request: {start: "+7"}}
+  answer_digest: 2298b623bdc1315f88edc811fde0076bdbd20e61a34c47e4386a3949fb98b266
+  designer_said: >-
+    trim spaces, otherwise plain digits, no leading zero. Confirmed adding this entry as a case: "Confirm, add cases".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {request: {start: "7,000"}}
+  answer_digest: b5e9f7ed81d97a67561d78763ffd880f81a17c30c41f6fc1e8ee10380dc5f8ff
+  designer_said: >-
+    trim spaces, otherwise plain digits, no leading zero. Confirmed adding this entry as a case: "Confirm, add cases".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {request: {start: "1e3"}}
+  answer_digest: fcf311eec45eb66b28b8548c20b1a53b9b5a97e686f5aa1e8e61521914909aa8
+  designer_said: >-
+    trim spaces, otherwise plain digits, no leading zero. Confirmed adding this entry as a case: "Confirm, add cases".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-2
+  entry: {applies_to: compute sequence, rule: 2}
+  answer_digest: ce363a278e30c51b96cb282db90a37cbcde25207e4b52211683e86866d2bbedf
+  designer_said: >-
+    Confirmed rule 2 as explained back, with a budget of only spaces counting as empty: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-1
+  entry: {operation: compute sequence}
+  answer_digest: 6664a2c5a493f0692fba43683701727545e1adbbc01e3156365828295c2ab168
+  designer_said: >-
+    Number too large to continue. Show the note and last number, keep nothing. Same note for a start already too large, keep nothing. Confirmed the fifth outcome and cases 19 and 20: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {request: {start: "9007199254740991"}}
+  answer_digest: e0e7b5ff7075e2d78d4540b86ed5fad3086b4419c8dc7e3699d78a6f8a9de2a5
+  designer_said: >-
+    Number too large to continue. Show the note and last number, keep nothing. Same note for a start already too large, keep nothing. Confirmed the fifth outcome and cases 19 and 20: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {request: {start: "100000000000000000000"}}
+  answer_digest: 3e482333745b0cdb856af77c1d4c39029ac21d66cc63e60b00100516166627b7
+  designer_said: >-
+    Number too large to continue. Show the note and last number, keep nothing. Same note for a start already too large, keep nothing. Confirmed the fifth outcome and cases 19 and 20: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-3
+  answer_digest: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  designer_said: >-
+    no tables; announce nothing
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-4
+  answer_digest: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  designer_said: >-
+    no tables; announce nothing
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
 ```
