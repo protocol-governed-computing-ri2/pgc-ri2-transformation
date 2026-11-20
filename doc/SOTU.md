@@ -43,8 +43,12 @@ Newest entry first. Read it before you start work, and update it before you stop
    124 log entries. The paper dry run on RI-1's book catalog (`doc/LEDGER_DRY_RUN.md`) found the
    template weak on state. The operation question now asks what it does (create, change, read,
    query or compute) and to which thing. Reads and queries, relations, identity rules and what
-   follows a change of identity wait for the first domain that keeps state. Step 2 is done; next is
-   step 3, rules in CEL. Slice 2 closes after
+   follows a change of identity wait for the first domain that keeps state. Step 2 is done.
+   Step 3 is done: both readers gain `matches`, with a pattern subset of RE2 they implement
+   themselves, and a budget of 1,000,000 steps per evaluation. `pgc-ri2-construction/tests/
+   cel_cases.txt` holds 51 shared cases; `cargo test` and `tools/cel_cases.py` both pass them. The
+   ledger checker checks types: `matches` only on text. The evaluator moves to its own crate, and
+   snapshots record its identity, when execution arrives. Next is step 4, the policy route. Slice 2 closes after
    step 7; steps 8 to 10 (conformance, execution, a delta) move to the next slice.
 4. Parked: how to split repositories by concern. `pgc-ri2-conformance` in Architecture Part VII
    predates "every domain is a domain", and may become `pgc-ri2-domains`, the home of each

@@ -10,6 +10,9 @@ subset. It uses only the Python standard library.
 
 Every rule is valid CEL. The subset pins one rule of its own: `&&` and `||` evaluate left to right
 and stop early, and any other error stops the checker as a fault. An error never passes a rule.
+
+`matches` accepts a pattern subset of RE2, which `pattern()` defines. One evaluation runs at most
+BUDGET steps. An evaluation that runs out faults.
 """
 from __future__ import annotations
 
@@ -20,6 +23,101 @@ IDENT = re.compile(r"^[a-z_]+::[A-Z0-9_]+$")
 
 class Fault(Exception):
     """An expression could not be evaluated. The checker stops: an error never passes a rule."""
+
+
+# ---------- the evaluation budget ----------
+
+BUDGET = 1_000_000
+_steps = [0]
+
+
+# ---------- the pattern subset of `matches` ----------
+#
+# A pattern is a search, as in RE2: it matches when it matches anywhere in the text, unless `^` and
+# `$` anchor it. The subset holds literal characters, `.`, classes `[...]` with ranges and `[^...]`,
+# and the quantifiers `*`, `+` and `?`. Every pattern it accepts is valid RE2 with the same meaning.
+# Any other syntax faults.
+
+SPECIAL = set("\\()|{}")
+
+
+def pattern(p: str):
+    anchored_start, anchored_end = p.startswith("^"), p.endswith("$") and not p.endswith("\\$")
+    body = p[1 if anchored_start else 0: len(p) - 1 if anchored_end else len(p)]
+    items, i = [], 0
+    while i < len(body):
+        c = body[i]
+        if c in SPECIAL or c in "^$":
+            raise Fault(f"the pattern {p!r} uses {c!r}, which the pattern subset leaves out")
+        if c in "*+?":
+            raise Fault(f"the pattern {p!r} has a quantifier with nothing before it")
+        if c == "[":
+            j = body.find("]", i + 2)
+            if j < 0:
+                raise Fault(f"the pattern {p!r} leaves a class open")
+            inner = body[i + 1:j]
+            negate = inner.startswith("^")
+            inner = inner[1:] if negate else inner
+            ranges, k = [], 0
+            while k < len(inner):
+                if inner[k] in SPECIAL or inner[k] in "[":
+                    raise Fault(f"the pattern {p!r} uses {inner[k]!r} in a class, which the subset leaves out")
+                if k + 2 < len(inner) and inner[k + 1] == "-":
+                    ranges.append((inner[k], inner[k + 2]))
+                    k += 3
+                else:
+                    ranges.append((inner[k], inner[k]))
+                    k += 1
+            atom = ("class", negate, ranges)
+            i = j + 1
+        elif c == ".":
+            atom, i = ("any",), i + 1
+        else:
+            atom, i = ("char", c), i + 1
+        quant = ""
+        if i < len(body) and body[i] in "*+?":
+            quant, i = body[i], i + 1
+        items.append((atom, quant))
+    return anchored_start, anchored_end, items
+
+
+def _one(atom, ch: str) -> bool:
+    if atom[0] == "any":
+        return ch != "\n"
+    if atom[0] == "char":
+        return ch == atom[1]
+    inside = any(lo <= ch <= hi for lo, hi in atom[2])
+    return inside != atom[1]
+
+
+def _match_at(items, k: int, text: str, pos: int, anchored_end: bool) -> bool:
+    if k == len(items):
+        return pos == len(text) or not anchored_end
+    atom, quant = items[k]
+    if quant == "":
+        return pos < len(text) and _one(atom, text[pos]) and _match_at(items, k + 1, text, pos + 1, anchored_end)
+    if quant == "?":
+        if pos < len(text) and _one(atom, text[pos]) and _match_at(items, k + 1, text, pos + 1, anchored_end):
+            return True
+        return _match_at(items, k + 1, text, pos, anchored_end)
+    end = pos
+    while end < len(text) and _one(atom, text[end]):
+        end += 1
+    low = pos + (1 if quant == "+" else 0)
+    for stop in range(end, low - 1, -1):
+        if _match_at(items, k + 1, text, stop, anchored_end):
+            return True
+    return False
+
+
+def matches(text, p) -> bool:
+    if not isinstance(text, str):
+        raise Fault(f"matches() needs text, found {text_of(text)[:40]}")
+    if not isinstance(p, str):
+        raise Fault(f"matches() needs a text pattern, found {text_of(p)[:40]}")
+    anchored_start, anchored_end, items = pattern(p)
+    starts = [0] if anchored_start else range(len(text) + 1)
+    return any(_match_at(items, 0, text, s, anchored_end) for s in starts)
 
 
 # ---------- reading an expression ----------
@@ -230,6 +328,7 @@ def helpers(env: dict) -> dict:
         "flatten": lambda items: [x for v in items for x in (v if isinstance(v, list) else [v])],
         "upper": lambda s: s.upper(),
         "starts_with": lambda s, p: isinstance(s, str) and s.startswith(p),
+        "matches": matches,
         "identity_name": lambda i: re.sub(r"_V\d+$", "", i.split("::", 1)[1].split("_", 1)[1]),
         "references": references,
         "artifacts": lambda kind: [b for b in env["admitted"].values() if b["envelope"]["kind"] == kind],
@@ -237,6 +336,9 @@ def helpers(env: dict) -> dict:
 
 
 def evaluate(node, env: dict, fns: dict):
+    _steps[0] += 1
+    if _steps[0] > BUDGET:
+        raise Fault(f"the evaluation ran past its budget of {BUDGET} steps")
     op = node[0]
     if op == "lit":
         return node[1]
@@ -346,6 +448,7 @@ def apply(rules: list, subjects: list, env: dict) -> list:
         for x in subjects:
             if "kind" in rule and get(x, "envelope.kind") != rule["kind"]:
                 continue
+            _steps[0] = 0
             scope = {**env, "x": x}
             try:
                 for binding in rule.get("let", []):

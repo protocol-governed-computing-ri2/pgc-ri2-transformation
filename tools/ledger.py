@@ -9,6 +9,7 @@
 - shape: each answer fits its question's mark (`value`, `one` or `many`) and names only its fields;
 - terms: every input, request entry, written field and CEL name is a term the ledger defines;
 - references: every operation, outcome and actor an answer names is one the ledger declares;
+- types: a rule calls `matches` only on an input whose type is text;
 - decisions: every answer has a confirmed entry in the log, matched by question and digest.
 
 It exits 0 when it finds nothing, and 1 otherwise. It writes nothing.
@@ -298,6 +299,11 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
         inputs = {n.replace(" ", "_") for n in (operations.get(i.get("applies_to"), {}).get("inputs") or {})}
         for n in cel_names(str(i.get("holds", ""))) - inputs:
             found.append(("references", "O-2", f"the rule reads {n!r}, which is not an input of {i.get('applies_to')!r}"))
+        types = {n.replace(" ", "_"): (d or {}).get("type") if isinstance(d, dict) else None
+                 for n, d in (operations.get(i.get("applies_to"), {}).get("inputs") or {}).items()}
+        for n in re.findall(r"(?<![.\w])([A-Za-z_]\w*)\.matches\(", str(i.get("holds", ""))):
+            if n in types and types[n] != "text":
+                found.append(("types", "O-2", f"the rule calls matches() on {n!r}, whose type is {types[n]!r}, not text"))
     for i in answer("B-5"):
         operation("B-5", "operation", i.get("operation"))
         for a in i.get("actors") or []:
@@ -335,7 +341,7 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
                 found.append(("decisions", qid, f"{where} has no confirmed entry ({digest(item)[:12]}…)"))
 
     # report
-    for kind in ("template", "shape", "terms", "references", "decisions"):
+    for kind in ("template", "shape", "terms", "references", "types", "decisions"):
         rows = [f for f in found if f[0] == kind]
         print(f"{kind}: {len(rows)} finding{'s' if len(rows) != 1 else ''}")
         seen: dict = {}

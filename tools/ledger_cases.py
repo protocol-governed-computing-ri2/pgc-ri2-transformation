@@ -29,6 +29,7 @@ CASES = [
     ("rule reads an undeclared input", "ledger", "start.matches('^ *[1-9][0-9]* *$')", "begin.matches('^ *[1-9][0-9]* *$')", "references"),
     ("case names an undeclared outcome", "ledger", "  then: shows the sequence\n  gives: [1]", "  then: finished\n  gives: [1]", "references"),
     ("authorization names an undeclared actor", "ledger", "  actors: [collatz user]", "  actors: [admin]", "references"),
+    ("rule matches an input that is not text", "ledger", "    start: {type: text", "    start: {type: whole_number", "types"),
     ("every log entry only implied", "decisions", "confirmation: explicit", "confirmation: implied", "decisions"),
 ]
 

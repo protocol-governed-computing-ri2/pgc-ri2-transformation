@@ -44,11 +44,52 @@ a small subset of the Common Expression Language (CEL). Every expression it acce
   absent, `lookup(list, key, value, field)` reads the last entry whose `key` equals `value`, `keys`,
   `values`, `as_list`, `join`, `sorted`, `distinct`, `duplicates`, `count`, `flatten`, `upper`,
   `starts_with`, `identity_name`, `references(declaration, skip)` and `artifacts(kind)`.
+- **Matching text:** `text.matches(pattern)`, with a pattern from the subset below.
 
-## Two rules of its own
+## Three rules of its own
 
 - **`&&` and `||` evaluate left to right, and stop early.** CEL lets an error on one side be
   absorbed by the other. This subset never needs that.
 - **Any other error stops the checker as a fault.** A missing field, a wrong type or an unknown
   name never passes a check. A condition reads a block that may be malformed through `get`, which
   gives `null` instead of an error.
+- **One evaluation runs at most 1,000,000 steps.** Each part of an expression the evaluator reaches
+  is one step. An evaluation that runs out faults, so no rule can run forever. Construction counts
+  afresh for each subject a condition ranges over.
+
+## The pattern subset
+
+**`matches` searches the text for the pattern, as RE2 does.** A pattern matches anywhere in the
+text, unless `^` anchors its start and `$` its end. It holds:
+
+| Part | Means |
+|---|---|
+| A character | That character |
+| `.` | Any character but a new line |
+| `[a-z0-9]`, `[^0-9]` | One character in, or not in, the listed characters and ranges |
+| `*`, `+`, `?` after a part | Zero or more, one or more, zero or one of it |
+
+Every pattern the subset accepts is valid RE2 with the same meaning. Any other syntax, such as
+groups, alternation, counts in braces or a backslash, faults. Both readers implement the subset
+themselves, with no regular expression library, so they cannot drift apart.
+
+`matches` takes text on both sides. Anything else faults.
+
+## Domain rules
+
+**A domain's rules use the same language.** The worker writes each rule in the ledger's `rule`
+question, and the ledger checker (`tools/ledger.py`) checks it before anything is generated:
+
+- **Typed inputs.** A rule reads only inputs its operation declares, and calls `matches` only on an
+  input whose type is text. An authorization reads only the actor.
+- **One evaluator.** A domain rule runs at construction, against its cases, and later at run time,
+  against each request. Both use the evaluator construction holds today. When execution arrives,
+  that evaluator moves into a crate of its own, which construction and the runtime share, and each
+  snapshot records the evaluator's identity.
+
+## The shared cases
+
+`pgc-ri2-construction/tests/cel_cases.txt` holds the cases both readers must agree on: the
+Collatz rules, the pattern subset, faults and the budget. `cargo test` runs them through the Rust
+reader, and `python3 -I tools/cel_cases.py ../pgc-ri2-construction/tests/cel_cases.txt` through the
+Python one.
