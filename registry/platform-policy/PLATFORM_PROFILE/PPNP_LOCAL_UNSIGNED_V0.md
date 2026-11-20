@@ -103,10 +103,11 @@ same way.
 
 ## What the platform's policy restates
 
-**The platform's constitutions restate 22 of the standard's 26 documents with requirements.** The
-profile leaves out four, each for a recorded reason. The conceptual model (`1a`) binds the
+**The platform's constitutions restate 23 of the standard's 26 documents with requirements.** The
+profile leaves out three, each for a recorded reason. The conceptual model (`1a`) binds the
 standard's own documents. The semantic model (`1b`) stays, because most of its requirements bind
-determinations. Domain profiles (`6c`) belong to the domain lanes. The conformance documents (`7a` and `7b`) bind
+determinations. Domain profiles (`6c`) state what every domain accepts, so the platform restates
+them for all its domains. The conformance documents (`7a` and `7b`) bind
 conformance claims. `tools/census.py` checks that every requirement belongs to exactly one place.
 
 ## Machine block
@@ -165,7 +166,6 @@ declaration:
     revision: "06749db"
     not_restated:
       - {part: 1a, reason: specification_subject}
-      - {part: 6c, reason: domain_side}
       - {part: 7a, reason: conformance_subject}
       - {part: 7b, reason: conformance_subject}
   provenance:

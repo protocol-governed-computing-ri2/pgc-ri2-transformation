@@ -29,7 +29,19 @@ leaves_out: Proving that every sequence reaches 1.
 `many` · seeds `DBTI`, `DBTE` · traces `6c` §5 (its boundary exposure), `5a`
 fields: `through`, such as a web page; `enters`; `sees`; `updates`; `messages`
 ```yaml
-~
+- through: a web page on this machine
+  enters:
+    name: required, declared and taken on trust
+    start: required
+    step budget: optional, and 1000 when left empty
+  sees:
+    reaches 1: the sequence, and a graph marking its largest value
+    step budget runs out: the step budget reached, the last number, and a graph of the numbers so far
+    loop detected: Loop detected.
+    number too large: Number too large to continue., and the last number when a run started
+    bad entry: Enter a positive integer.
+    not a collatz user: Not authorized.
+  updates: nothing
 ```
 
 ### Back office: the support staff's view
@@ -79,21 +91,35 @@ fields: `domain`, `surface`
 `many` · seeds `DBAC` · traces `6c` §5 (its boundary exposure), `5a`
 fields: `actor`, `identified_by`
 ```yaml
-~
+- actor: collatz user
+  identified_by: the name a person declares in the page's name field, taken on trust
 ```
 
 ### B-5 · authorization · Which actors may call each operation, and when?
 `many` · seeds `DBAC`, `DBTI` · traces `2e`, `6c` §5
-fields: `operation`, `actors`, `when` in CEL, `reason`
+fields: `operation`, `actors`, `when` in CEL, `refuses_with`, `keeps`, `checked`, `reason`
 ```yaml
-~
+- operation: compute sequence
+  actors: [collatz user]
+  when: "actor.name == 'collatz user'"
+  refuses_with: Not authorized.
+  keeps: nothing
+  checked: before the entries
+  reason: it exercises a security feature
 ```
 
 ### B-6 · public_operation · Which operations are offered from outside?
 `many` · seeds `DBTI`, `DBTE` · traces `6c` §5 (its boundary exposure), `5a`
 fields: `operation`, `public_name`, `outcomes`
 ```yaml
-~
+- operation: compute sequence
+  result_classes:
+    shows the sequence: accepted
+    stopped by the step budget: accepted
+    stopped by a loop: accepted
+    stopped, number too large: accepted
+    refused: refused
+    the platform cannot serve the request: unavailable
 ```
 
 ## O. Operations
@@ -138,9 +164,10 @@ fields: `operation`, `event`, `carries`
 
 ### O-5 · case · Given a state, which outcome does a request give, and why?
 `many` · seeds the run cases and planted defects · traces `industry`
-fields: `when`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps`, `because`. Asked right after the problem.
+fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps`, `because`. Asked right after the problem.
 ```yaml
 - when: a person enters a number
+  caller: collatz user
   request: {start: 7}
   then: shows the sequence
   gives: [7, 22, 11, 34, 17, 52, 26, 13, 40, 20, 10, 5, 16, 8, 4, 2, 1]
@@ -148,18 +175,21 @@ fields: `when`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps
   keeps: the run, appended to the result log
   because: 7 reaches 1 in 16 steps, within the default step budget of 1000
 - when: a person enters a number
+  caller: collatz user
   request: {start: 0}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: 0 is not a positive whole number
 - when: a person enters a number
+  caller: collatz user
   request: {start: 27, step budget: 50}
   then: stopped by the step budget
   shows: {note: the step budget of 50 was reached, last number: 566, graph: "the 51 numbers so far, marking the largest, 1780"}
   keeps: nothing
   because: 27 needs 111 steps to reach 1
 - when: a person enters a number
+  caller: collatz user
   request: {start: 1}
   then: shows the sequence
   gives: [1]
@@ -167,30 +197,35 @@ fields: `when`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps
   keeps: the run, appended to the result log
   because: 1 is already 1, so the sequence takes no steps
 - when: a person enters a number
+  caller: collatz user
   request: {start: "-3"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the entry is not a positive whole number
 - when: a person enters a number
+  caller: collatz user
   request: {start: "7.5"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the entry is not a positive whole number
 - when: a person enters a number
+  caller: collatz user
   request: {start: abc}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the entry is not a positive whole number
 - when: a person enters a number
+  caller: collatz user
   request: {start: ""}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the entry is not a positive whole number
 - when: a person enters a number
+  caller: collatz user
   given: the sequence returns to a number it has already seen
   request: {start: a start whose sequence loops}
   then: stopped by a loop
@@ -198,30 +233,35 @@ fields: `when`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps
   keeps: nothing
   because: no real start is known to loop, so the run tests this case with a planted defect
 - when: a person enters a number
+  caller: collatz user
   request: {start: 7, step budget: 0}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the step budget is not a positive whole number
 - when: a person enters a number
+  caller: collatz user
   request: {start: 7, step budget: -5}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the step budget is not a positive whole number
 - when: a person enters a number
+  caller: collatz user
   request: {start: 7, step budget: "7.5"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the step budget is not a positive whole number
 - when: a person enters a number
+  caller: collatz user
   request: {start: 7, step budget: abc}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the step budget is not a positive whole number
 - when: a person enters a number
+  caller: collatz user
   request: {start: " 7 "}
   then: shows the sequence
   gives: [7, 22, 11, 34, 17, 52, 26, 13, 40, 20, 10, 5, 16, 8, 4, 2, 1]
@@ -229,41 +269,75 @@ fields: `when`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps
   keeps: the run, appended to the result log
   because: spaces at either end are trimmed
 - when: a person enters a number
+  caller: collatz user
   request: {start: "007"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the start must be plain digits that do not begin with 0
 - when: a person enters a number
+  caller: collatz user
   request: {start: "+7"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the start must be plain digits that do not begin with 0
 - when: a person enters a number
+  caller: collatz user
   request: {start: "7,000"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the start must be plain digits that do not begin with 0
 - when: a person enters a number
+  caller: collatz user
   request: {start: "1e3"}
   then: refused
   shows: {message: Enter a positive integer.}
   keeps: nothing
   because: the start must be plain digits that do not begin with 0
 - when: a person enters a number
+  caller: collatz user
   request: {start: "9007199254740991"}
   then: "stopped, number too large"
   shows: {note: Number too large to continue., last number: 9007199254740991}
   keeps: nothing
   because: the start is odd, and its first step would pass 9,007,199,254,740,991
 - when: a person enters a number
+  caller: collatz user
   request: {start: "100000000000000000000"}
   then: "stopped, number too large"
   shows: {note: Number too large to continue.}
   keeps: nothing
   because: the start is already past 9,007,199,254,740,991, so no run starts
+- when: a person enters a number
+  caller: someone else
+  request: {start: "7"}
+  then: refused
+  shows: {note: Not authorized.}
+  keeps: nothing
+  because: only the exact name collatz user may run compute sequence, and the name is checked first
+- when: a person enters a number
+  caller: ""
+  request: {start: "7"}
+  then: refused
+  shows: {note: Not authorized.}
+  keeps: nothing
+  because: only the exact name collatz user may run compute sequence, and the name is checked first
+- when: a person enters a number
+  caller: Collatz User
+  request: {start: "7"}
+  then: refused
+  shows: {note: Not authorized.}
+  keeps: nothing
+  because: only the exact name collatz user may run compute sequence, and the name is checked first
+- when: a person enters a number
+  caller: " collatz user "
+  request: {start: "7"}
+  then: refused
+  shows: {note: Not authorized.}
+  keeps: nothing
+  because: only the exact name collatz user may run compute sequence, and the name is checked first
 ```
 
 ## C. Capabilities
@@ -323,6 +397,11 @@ fields: `term`, `means`. The worker adds a term when the designer first uses it,
 - {term: sequence, means: the numbers from the start down to 1, each one step after the one before}
 - {term: step, means: one use of the Collatz rule, which halves an even number, and triples an odd number and adds 1}
 - {term: step budget, means: "the most steps one request may take. A person may enter any step budget, with no upper limit. When they leave it empty, the step budget is 1000"}
+- {term: collatz user, means: "the only actor who may run compute sequence: a person who types exactly collatz user in the page's name field"}
+- {term: result log, means: "the record of each run that reaches 1, kept for support staff, append only, and cleaned up by hand"}
+- {term: largest value, means: "the biggest number in a sequence. The graph marks it"}
+- {term: loop, means: a sequence that comes back to a number it has already seen}
+- {term: number too large, means: "a number above 9,007,199,254,740,991, the largest whole number the platform holds"}
 ```
 
 ## X. Open and parked
@@ -336,6 +415,9 @@ fields: `asks`, `waits_on`, `blocks`
     troubleshooting: what it records, and how long it is kept?
   waits_on: the collatz designer
   blocks: [P-4]
+- asks: What name does the outside world use for compute sequence, such as collatz.sequence?
+  waits_on: the collatz designer
+  blocks: [the public name in B-6]
 ```
 
 ### X-2 · parked · What did the designer say that belongs to a later question?

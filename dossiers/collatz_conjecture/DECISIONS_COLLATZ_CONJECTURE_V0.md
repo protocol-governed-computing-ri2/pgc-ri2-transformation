@@ -490,4 +490,284 @@ here. `designer_said` holds the designer's own words, as given.
   confirmed_by: the collatz designer
   confirmation: explicit
   worker: Claude, model claude-opus-5-5
+- question: P-3
+  entry: {through: a web page on this machine}
+  answer_digest: 9876ee814167cba938596deac0128f641b53c52de73bc98919cb86d006d1d75f
+  designer_said: >-
+    Confirmed the restated interface in its new place: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: P-3
+  entry: {through: a web page on this machine}
+  answer_digest: 79365459ddd87d6bb721ac247740cb431ab11b1e6fd79597ddd122a69b511561
+  designer_said: >-
+    Confirmed the restated interface in its new place: "Yes, confirm". Re-recorded after the worker fixed the shape of enters; the meaning is unchanged.
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: B-4
+  entry: {item: 1}
+  answer_digest: 5bdabe0cad0a88c1f1e487f42e86884266eb388900eede46e252be022450b270
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: B-5
+  entry: {item: 1}
+  answer_digest: efdfcb954f42120c6dd5d35e4de735aea6cba7b61f4c3da078cf193e2a492939
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: P-3
+  entry: {item: 1}
+  answer_digest: 4e42db96c16c0f872e480aa8267fe476bb1c0d9fc8f94b32bf82bd29237494ac
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 1}
+  answer_digest: 5403fe0cee680db98746b62dd6287bfccf24aedc84af6628a73212d5d7c0db07
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 2}
+  answer_digest: e605d823aa9736ca39d5eced6d0a702f3a97b6792a7e7113a56c2379ef2a3078
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 3}
+  answer_digest: d8affa4175877fd017f4c33d08d2d86442b099f07e77ebfe63e3555c053f57bd
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 4}
+  answer_digest: e3255f2c065157a67dad2979b32b53a006fd4407fe9f68de23f0280d0c601178
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 5}
+  answer_digest: df0d1efc909fd954469ed01e883de7d63dfaee815b9103fe8e739169791e3d24
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 6}
+  answer_digest: 7d48e5c30f57b7de1533d19d88f0d9e39bd34a325719050955c3b58e912c2ad4
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 7}
+  answer_digest: d0dd43e24a5b9e4fcdb5b42963189bff1eb3476f23d77ba89e3bb900ce925b98
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 8}
+  answer_digest: 8181047fafea243637a04ceef1539a8fb371eda4010c37917bfaae2ed1d7402c
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 9}
+  answer_digest: b7be3fef7b744c80cf5f1736a62f0d3a2b010322287e25fa7ed4fd918f9c163b
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 10}
+  answer_digest: 24c3c5e5010cd6a632bb52a8d82d119aeaeaac1d1aa122e6a6e38d729e4f37e8
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 11}
+  answer_digest: 9edc1ae6eb752fc93e3a7064c13e9b6172388960c3485c25dea03d161553a7f3
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 12}
+  answer_digest: b744de0521bcfda88ad567044e089219441f1d6324f330df7803f1d4bc28e031
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 13}
+  answer_digest: 19b0a696776427705996575b1135c9a186a6f29c543d373c41ad880ced9b2c0b
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 14}
+  answer_digest: c56f0b3443ce753a540348f9bdfa21462b8a471133b25e8c8ca6929e3857a605
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 15}
+  answer_digest: e510dc44b614feebd3e0756c0530a93f8699eaa541ad108e2c5860147c71acdb
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 16}
+  answer_digest: 518aa1810bc968c16c2f1d6ad03bbf33015b7806e8c4afec6f73132efa584c46
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 17}
+  answer_digest: d788d49d35622c05dc4989d542f80660a96798424d1f97a22b1e7309998b4295
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 18}
+  answer_digest: 53ebd197c8962d5a63c1212de2c03be96f91819a635f6e772dac734daa93618d
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 19}
+  answer_digest: 45992117b9109f6bc4fc7a15ca1e02d96bfd4da1b3f8ffd758bee74116117a79
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 20}
+  answer_digest: 5024ac29228cde645a4cc3ce7ff4e8b1038b0bc776fbb8e52bc474e9262e2c0c
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 21}
+  answer_digest: 8f85f812304b486aaad3149be4d689a5eac3d8b0799824f3105884338a8dcd15
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 22}
+  answer_digest: d529492871ffe5673fe03ee404d84be92f3957ea11737bd0751f1c29d1fe1474
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 23}
+  answer_digest: 4ffab8f47c56b46a030395d3cf1d0f801038e992490f6a054fc40b92e0059474
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: O-5
+  entry: {case: 24}
+  answer_digest: ae637b13c8916c0899058c218af05697bb5da6341f4026873e898905f3ec1a96
+  designer_said: >-
+    collatz user. a name field next to the number. refuse with a note: not authorized, keep nothing. Chose "Exact only" for the name, then confirmed the restated actor, authorization, order, interface update and cases: "Yes, confirm all".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: B-6
+  entry: {operation: compute sequence}
+  answer_digest: 5d7e1efb9661b46eff7cbcedb82b48065c86f53013ec4ecabd4d66ca3ca0b861
+  designer_said: >-
+    Confirmed the mapping of outcomes to result classes, with the public name left open: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: T-1
+  entry: {term: collatz user}
+  answer_digest: 65fb2186a060348d5ec947ac117ad3e7cef1ad75cf35354b67c2640b40258885
+  designer_said: >-
+    Confirmed the drafted meaning: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: T-1
+  entry: {term: result log}
+  answer_digest: 2856de26254b81b5fe51c5c82c10cde232f17e6ba110630b40aa03e8b3be0408
+  designer_said: >-
+    Confirmed the drafted meaning: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: T-1
+  entry: {term: largest value}
+  answer_digest: 607972acb89ccb0bb2153390a00944dc22c0981fe022b7979d94550445be3edc
+  designer_said: >-
+    Confirmed the drafted meaning: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: T-1
+  entry: {term: loop}
+  answer_digest: 00c6988783aaac695e92f24f61855809b7a72c08aaf603473d5f0a031f1978a6
+  designer_said: >-
+    Confirmed the drafted meaning: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
+- question: T-1
+  entry: {term: number too large}
+  answer_digest: 0bac67030ad351e1cc4178e40c82a547e088d3cfacab35b72ee988c598ebca17
+  designer_said: >-
+    Confirmed the drafted meaning: "Yes, confirm".
+  confirmed_by: the collatz designer
+  confirmation: explicit
+  worker: Claude, model claude-opus-5-5
 ```

@@ -63,13 +63,15 @@ names the artifacts that govern it.
 | `workflow` | `DBWF` | Domain behavior | Operational | The order of capability contracts, and where each outcome goes | Yes |
 | `capability_contract` | `DBCC` | Domain behavior | Contractual | One capability's inputs, steps and outcomes | Yes |
 | `domain_capability_transform` | `DBCT` | Domain behavior | Operational | A domain computation that changes nothing, called by a contract | Yes |
+| `domain_capability_side_effect` | `DBCS` | Domain behavior | Operational | A domain effect on its own state or the outside world | Yes |
 | `domain_event` | `DBEV` | Domain behavior | Definitional | A governed fact a workflow announces | Yes |
 | `runtime_binding` | `DBRB` | Domain behavior | Operational | How a workflow connects to storage and runtime resources | Yes |
 | `transport_ingress` | `DBTI` | Domain behavior | Contractual | How a request comes in through the interaction boundary | Yes |
 | `transport_egress` | `DBTE` | Domain behavior | Contractual | How a result goes out through the interaction boundary | Yes |
-
-The list leaves out domain policy kinds, because their codes are not fixed yet. A later version of
-this vocabulary adds them.
+| `domain_profile` | `DPNP` | Domain policy | Normative | What a domain is, what it owns, and whether it claims authority | Yes |
+| `domain_constitution` | `DPCN` | Domain policy | Normative | A domain's rules, one row per rule of its ledger | Yes |
+| `domain_invariant` | `DPIV` | Domain policy | Normative | One domain rule, generated from a constitution row | Yes |
+| `domain_authority` | `DPAU` | Domain policy | Normative | A domain's own authority, when it claims one | Yes |
 
 ## The categories
 
@@ -87,25 +89,15 @@ machine block below.
 | Participatory | Who acts | Definitional, normative | No | Takes part through an operational element |
 | Evidential | What occurred | Definitional, operational, participatory, evidential | No | Produced by a run |
 
-**Every kind here is authored.** People write and accept each artifact. Derived and produced
-elements, such as projections and records, are not artifact kinds. They carry their own provenance.
+**Most kinds are authored: people write and accept each artifact.** Platform invariants and every
+domain kind are derived. A tool generates each one, from a constitution row or from a domain's
+ledger, and nobody edits it. Produced elements, such as projections and records, are not artifact
+kinds. They carry their own provenance.
 
 ## The registry
 
-| Kind | Contract |
-|---|---|
-| `kind_contract` | `platform::PPKC_KIND_CONTRACT_V0` |
-| `kind_vocabulary` | `platform::PPKC_KIND_VOCABULARY_V0` |
-| `platform_profile` | `platform::PPKC_PLATFORM_PROFILE_V0` |
-| `environment_profile` | `platform::PPKC_ENVIRONMENT_PROFILE_V0` |
-| `record_field_classification` | `platform::PPKC_RECORD_FIELD_CLASSIFICATION_V0` |
-| `admissibility_table` | `platform::PPKC_ADMISSIBILITY_TABLE_V0` |
-| `projection_contract` | `platform::PPKC_PROJECTION_CONTRACT_V0` |
-| `authority` | `platform::PPKC_AUTHORITY_V0` |
-| `placement` | `platform::PPKC_PLACEMENT_V0` |
-| `platform_constitution` | `platform::PPKC_PLATFORM_CONSTITUTION_V0` |
-| `platform_invariant` | `platform::PPKC_PLATFORM_INVARIANT_V0` |
-| Every other kind | Pending |
+**Every kind in the vocabulary has a contract**, named `platform::PPKC_<KIND>_V0` after the kind's
+full name in capitals. The machine block below lists each one.
 
 **A kind with a pending contract admits nothing.** The kind exists, but construction refuses every
 artifact of that kind until someone accepts its contract. A missing contract never counts as
@@ -137,7 +129,7 @@ declaration:
     - {kind: projection_contract, code: PPPJ, lane: platform_policy, governance_assertion: genesis_may_omit, category: contractual, provenance_values: [authored]}
     - {kind: authority, code: PPAU, lane: platform_policy, governance_assertion: genesis_may_omit, category: normative, provenance_values: [authored]}
     - {kind: platform_constitution, code: PPCN, lane: platform_policy, governance_assertion: genesis_may_omit, category: normative, provenance_values: [authored]}
-    - {kind: platform_invariant, code: PPIV, lane: platform_policy, governance_assertion: genesis_may_omit, category: normative, provenance_values: [authored]}
+    - {kind: platform_invariant, code: PPIV, lane: platform_policy, governance_assertion: genesis_may_omit, category: normative, provenance_values: [derived]}
     - {kind: placement, code: PBPL, lane: platform_behavior, governance_assertion: required, category: operational, provenance_values: [authored]}
     - {kind: scheduling, code: PBSC, lane: platform_behavior, governance_assertion: required, category: operational, provenance_values: [authored]}
     - {kind: state_and_storage, code: PBST, lane: platform_behavior, governance_assertion: required, category: operational, provenance_values: [authored]}
@@ -150,15 +142,20 @@ declaration:
     - {kind: platform_evidence, code: PBEV, lane: platform_behavior, governance_assertion: required, category: operational, provenance_values: [authored]}
     - {kind: budget, code: PBBG, lane: platform_behavior, governance_assertion: required, category: normative, provenance_values: [authored]}
     - {kind: change_and_versioning, code: PBUP, lane: platform_behavior, governance_assertion: required, category: operational, provenance_values: [authored]}
-    - {kind: actor, code: DBAC, lane: domain_behavior, governance_assertion: required, category: participatory, provenance_values: [authored]}
-    - {kind: intent, code: DBIN, lane: domain_behavior, governance_assertion: required, category: contractual, provenance_values: [authored]}
-    - {kind: workflow, code: DBWF, lane: domain_behavior, governance_assertion: required, category: operational, provenance_values: [authored]}
-    - {kind: capability_contract, code: DBCC, lane: domain_behavior, governance_assertion: required, category: contractual, provenance_values: [authored]}
-    - {kind: domain_capability_transform, code: DBCT, lane: domain_behavior, governance_assertion: required, category: operational, provenance_values: [authored]}
-    - {kind: domain_event, code: DBEV, lane: domain_behavior, governance_assertion: required, category: definitional, provenance_values: [authored]}
-    - {kind: runtime_binding, code: DBRB, lane: domain_behavior, governance_assertion: required, category: operational, provenance_values: [authored]}
-    - {kind: transport_ingress, code: DBTI, lane: domain_behavior, governance_assertion: required, category: contractual, provenance_values: [authored]}
-    - {kind: transport_egress, code: DBTE, lane: domain_behavior, governance_assertion: required, category: contractual, provenance_values: [authored]}
+    - {kind: actor, code: DBAC, lane: domain_behavior, governance_assertion: required, category: participatory, provenance_values: [derived]}
+    - {kind: intent, code: DBIN, lane: domain_behavior, governance_assertion: required, category: contractual, provenance_values: [derived]}
+    - {kind: workflow, code: DBWF, lane: domain_behavior, governance_assertion: required, category: operational, provenance_values: [derived]}
+    - {kind: capability_contract, code: DBCC, lane: domain_behavior, governance_assertion: required, category: contractual, provenance_values: [derived]}
+    - {kind: domain_capability_transform, code: DBCT, lane: domain_behavior, governance_assertion: required, category: operational, provenance_values: [derived]}
+    - {kind: domain_capability_side_effect, code: DBCS, lane: domain_behavior, governance_assertion: required, category: operational, provenance_values: [derived]}
+    - {kind: domain_event, code: DBEV, lane: domain_behavior, governance_assertion: required, category: definitional, provenance_values: [derived]}
+    - {kind: runtime_binding, code: DBRB, lane: domain_behavior, governance_assertion: required, category: operational, provenance_values: [derived]}
+    - {kind: transport_ingress, code: DBTI, lane: domain_behavior, governance_assertion: required, category: contractual, provenance_values: [derived]}
+    - {kind: transport_egress, code: DBTE, lane: domain_behavior, governance_assertion: required, category: contractual, provenance_values: [derived]}
+    - {kind: domain_profile, code: DPNP, lane: domain_policy, governance_assertion: required, category: normative, provenance_values: [derived]}
+    - {kind: domain_constitution, code: DPCN, lane: domain_policy, governance_assertion: required, category: normative, provenance_values: [derived]}
+    - {kind: domain_invariant, code: DPIV, lane: domain_policy, governance_assertion: required, category: normative, provenance_values: [derived]}
+    - {kind: domain_authority, code: DPAU, lane: domain_policy, governance_assertion: required, category: normative, provenance_values: [derived]}
   categories:
     - {category: definitional, may_reference: [definitional], grants_authority: no_authority, runs: not_executable}
     - {category: normative, may_reference: [definitional, normative], grants_authority: grants_authority, runs: not_executable}
@@ -189,15 +186,20 @@ declaration:
     - {kind: platform_evidence, contract: platform::PPKC_PLATFORM_EVIDENCE_V0}
     - {kind: budget, contract: platform::PPKC_BUDGET_V0}
     - {kind: change_and_versioning, contract: platform::PPKC_CHANGE_AND_VERSIONING_V0}
-    - {kind: actor, contract: pending}
-    - {kind: intent, contract: pending}
-    - {kind: workflow, contract: pending}
-    - {kind: capability_contract, contract: pending}
-    - {kind: domain_capability_transform, contract: pending}
-    - {kind: domain_event, contract: pending}
-    - {kind: runtime_binding, contract: pending}
-    - {kind: transport_ingress, contract: pending}
-    - {kind: transport_egress, contract: pending}
+    - {kind: actor, contract: platform::PPKC_ACTOR_V0}
+    - {kind: intent, contract: platform::PPKC_INTENT_V0}
+    - {kind: workflow, contract: platform::PPKC_WORKFLOW_V0}
+    - {kind: capability_contract, contract: platform::PPKC_CAPABILITY_CONTRACT_V0}
+    - {kind: domain_capability_transform, contract: platform::PPKC_DOMAIN_CAPABILITY_TRANSFORM_V0}
+    - {kind: domain_event, contract: platform::PPKC_DOMAIN_EVENT_V0}
+    - {kind: runtime_binding, contract: platform::PPKC_RUNTIME_BINDING_V0}
+    - {kind: transport_ingress, contract: platform::PPKC_TRANSPORT_INGRESS_V0}
+    - {kind: transport_egress, contract: platform::PPKC_TRANSPORT_EGRESS_V0}
+    - {kind: domain_capability_side_effect, contract: platform::PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT_V0}
+    - {kind: domain_profile, contract: platform::PPKC_DOMAIN_PROFILE_V0}
+    - {kind: domain_constitution, contract: platform::PPKC_DOMAIN_CONSTITUTION_V0}
+    - {kind: domain_invariant, contract: platform::PPKC_DOMAIN_INVARIANT_V0}
+    - {kind: domain_authority, contract: platform::PPKC_DOMAIN_AUTHORITY_V0}
   pending_contract_admits: nothing
   provenance:
     seed: platform::SEED_POLICY_LOCAL_UNSIGNED_V0

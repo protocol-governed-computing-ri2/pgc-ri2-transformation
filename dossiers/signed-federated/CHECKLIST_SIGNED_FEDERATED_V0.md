@@ -95,11 +95,15 @@ any rule beyond the standard.
 - [x] `DBWF` workflow
 - [x] `DBCC` capability contract
 - [x] `DBCT` capability transform
+- [?] `DBCS` capability side effect
 - [x] `DBEV` event
 - [x] `DBRB` runtime binding
 - [x] `DBTI` transport ingress
 - [x] `DBTE` transport egress
-- [?] domain policy codes, not yet fixed
+- [?] `DPNP` domain profile
+- [?] `DPCN` domain constitution
+- [?] `DPIV` domain invariant
+- [?] `DPAU` domain authority
 
 ### A-3 · Which outcomes may a contract declare?
 

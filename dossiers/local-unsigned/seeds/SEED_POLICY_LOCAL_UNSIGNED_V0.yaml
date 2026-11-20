@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_POLICY_LOCAL_UNSIGNED_V0"
   "lane": "platform_policy"
   "generated_from": "platform::CHECKLIST_LOCAL_UNSIGNED_V0"
-  "checklist_sha256": "9dcf164cf330b6a57d987d1e0536e6a8f19d1e1c307d0cc71f9e40bf28d1658f"
+  "checklist_sha256": "dba3a77a1655f0dd4c1ede5de53506f7431abb355aa8060c742a495d0041da06"
   "items":
     "A-1":
       "question": "Which facilities does the platform use?"
@@ -24,7 +24,7 @@ seed:
       "class": "semantic"
       "seeds":
         - "PPKV"
-      "decided": false
+      "decided": true
       "requires": []
       "answers":
         "PPNP platform profile": true
@@ -54,11 +54,15 @@ seed:
         "DBWF workflow": true
         "DBCC capability contract": true
         "DBCT capability transform": true
+        "DBCS capability side effect": true
         "DBEV event": true
         "DBRB runtime binding": true
         "DBTI transport ingress": true
         "DBTE transport egress": true
-        "domain policy codes, not yet fixed": null
+        "DPNP domain profile": true
+        "DPCN domain constitution": true
+        "DPIV domain invariant": true
+        "DPAU domain authority": true
     "A-3":
       "question": "Which outcomes may a contract declare?"
       "type": "any"

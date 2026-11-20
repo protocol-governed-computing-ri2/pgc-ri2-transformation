@@ -499,7 +499,8 @@ pass conformance, the domain is open on conformance.
 
 ## 12. What RI-2 builds, in order
 
-Slice 2 builds steps 1 to 10:
+Slice 2 builds steps 1 to 7, and closes when Collatz is designed, generated and sealed. The
+next slice builds steps 8 to 10, which make it run:
 
 1. **The domain kinds.** The ten domain-behavior kinds and their contracts. For domain policy: the
    constitution and its generated invariant (proposed `DPCN` and `DPIV`), the domain's authority

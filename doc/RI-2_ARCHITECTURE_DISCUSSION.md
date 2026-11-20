@@ -280,11 +280,12 @@ Slice 1 closes when genesis refuses every planted defect and names the right inv
 
 ### 7. Slice 2 — domain implementation
 
-Slice 2 builds the first domain and runs it on the genesis platform. The first domain is
-`collatz_conjecture`. It passes through the domain policy and domain behavior lanes as a governed
-change against the genesis baseline. Construction admits and seals it, execution runs it, and each
-run writes evidence. Under rule 8 of the spine, the domain owns its own `DBCT` and `DBCS`. Slice 2
-builds only the execution this domain needs.
+Slice 2 designs the first domain, generates its lanes and seals it on the genesis platform. The
+first domain is `collatz_conjecture`. It passes through the domain policy and domain behavior lanes
+as a governed change against the genesis baseline, and construction admits and seals it. Under
+rule 8 of the spine, the domain owns its own `DBCT` and `DBCS`. Slice 2 closes after step 7 of the
+domain design's build order: the domain is designed, generated and sealed. Running it comes next:
+component conformance, execution and the HTTP adapter belong to the following slice.
 
 **The domain owner writes one ledger** (D13). Its template asks every domain the same questions,
 and a machine generates both domain lanes from the answers. `doc/DOMAIN_DESIGN_PROPOSAL.md` gives

@@ -32,8 +32,15 @@ Newest entry first. Read it before you start work, and update it before you stop
    stays as it is.
 2. Finish Boundary for Collatz: the interface (P-3), actors, authorization, public operation.
    Define the missing terms: result log, largest value, loop, number too large. P-4 stays open.
-3. Step 1: the domain kinds and the `6c` constitution, then reseal. Fix the vocabulary's prose
-   table and `PPIV`'s provenance there.
+3. Done, step 1: 14 domain kind contracts (the component digest lives only in `DBRB`), the
+   vocabulary at 36 kinds with `PPIV` and every domain kind derived, and `PPCN_DOMAIN_PROFILE_V0`
+   restating `6c` (DP-4, DP-9 and DP-11 refuse; the rest wait for a domain). Genesis reseals
+   `0684f482…` (412 leaves), the change `e440032e…`. 23 constitutions restate 325 requirements.
+   Parity 39, baseline 12, acceptance 5. Next is step 2, the ledger checker. Slice 2 closes after
+   step 7; steps 8 to 10 (conformance, execution, a delta) move to the next slice.
+4. Parked: how to split repositories by concern. `pgc-ri2-conformance` in Architecture Part VII
+   predates "every domain is a domain", and may become `pgc-ri2-domains`, the home of each
+   domain's ledger, log and generated lanes. Today they live in `pgc-ri2-transformation`.
 
 ## SOTU Handoff — 2026-11-19 · the domain ledger
 

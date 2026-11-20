@@ -96,11 +96,15 @@ any rule beyond the standard.
 - [x] `DBWF` workflow
 - [x] `DBCC` capability contract
 - [x] `DBCT` capability transform
+- [x] `DBCS` capability side effect
 - [x] `DBEV` event
 - [x] `DBRB` runtime binding
 - [x] `DBTI` transport ingress
 - [x] `DBTE` transport egress
-- [?] domain policy codes, not yet fixed
+- [x] `DPNP` domain profile
+- [x] `DPCN` domain constitution
+- [x] `DPIV` domain invariant
+- [x] `DPAU` domain authority
 
 ### A-3 · Which outcomes may a contract declare?
 
@@ -255,7 +259,8 @@ any rule beyond the standard.
   - [ ] transformation
   - [ ] conformance
 
-> The platform supports transformation without requiring it. The conformance domain arrives in slice 2.
+> The platform supports transformation without requiring it. Other domains, such as
+> `collatz_conjecture`, are neither required nor excluded.
 
 ### A-19 · How does the platform classify record fields?
 

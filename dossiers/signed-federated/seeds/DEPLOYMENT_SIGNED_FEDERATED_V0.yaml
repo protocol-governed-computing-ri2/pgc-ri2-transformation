@@ -3,7 +3,7 @@ deployment:
   "identity": "platform::DEPLOYMENT_SIGNED_FEDERATED_V0"
   "lane": "deployment"
   "generated_from": "platform::CHECKLIST_SIGNED_FEDERATED_V0"
-  "checklist_sha256": "3b85cc2823cc4020a919a800011bcbbaef1781b700e1dafae5f160e6a915b269"
+  "checklist_sha256": "ab1a08ffc420fbbdf384d60e7f73c97cabfad75f4e57fdfea2921bac206c247f"
   "items":
     "C1-5":
       "question": "Which substrate runs the nodes?"

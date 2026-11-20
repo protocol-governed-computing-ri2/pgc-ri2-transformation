@@ -118,7 +118,7 @@ fields: `actor`, `identified_by`
 
 ### B-5 · authorization · Which actors may call each operation, and when?
 `many` · seeds `DBAC`, `DBTI` · traces `2e`, `6c` §5
-fields: `operation`, `actors`, `when` in CEL, `reason`
+fields: `operation`, `actors`, `when` in CEL, `refuses_with`, `keeps`, `checked`, `reason`
 ```yaml
 ~
 ```
@@ -162,7 +162,7 @@ fields: `operation`, `event`, `carries`
 
 ### O-5 · case · Given a state, which outcome does a request give, and why?
 `many` · seeds the run cases and planted defects · traces `industry`
-fields: `when`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps`, `because`. Asked right after the problem.
+fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps`, `because`. Asked right after the problem.
 ```yaml
 ~
 ```

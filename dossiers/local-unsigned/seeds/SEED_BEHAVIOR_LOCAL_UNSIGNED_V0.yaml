@@ -3,7 +3,7 @@ seed:
   "identity": "platform::SEED_BEHAVIOR_LOCAL_UNSIGNED_V0"
   "lane": "platform_behavior"
   "generated_from": "platform::CHECKLIST_LOCAL_UNSIGNED_V0"
-  "checklist_sha256": "9dcf164cf330b6a57d987d1e0536e6a8f19d1e1c307d0cc71f9e40bf28d1658f"
+  "checklist_sha256": "dba3a77a1655f0dd4c1ede5de53506f7431abb355aa8060c742a495d0041da06"
   "items":
     "B-10":
       "question": "Which facts about the environment may affect a result?"
