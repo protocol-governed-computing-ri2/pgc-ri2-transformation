@@ -91,10 +91,31 @@ folders.
    - This needs a `conformance` record type in `PPEC_V0` and `PPCN_EVIDENCE_V0`, which goes into the
      batched platform change above.
 
+### The batched platform change (D19), sealed
+- **The platform architect chose:** a new kind `debug_log` (`PBDL`) for the log; the newest
+  10,000 lines; UTC, ISO 8601, to the millisecond; the operator only reads it; and intents survive
+  a crash in a durable append-only store, so C4-1 stays "no".
+- **Checklists:** both gain section C12, the debug log (C12-1 to C12-4), and `PBDL` in A-2.
+  `local-unsigned` chooses "append only log" in C3-1. `signed-federated` leaves C12 undecided.
+- **Policy:** `PPKV_V0` lists `debug_log` (35 kinds), with `PPKC_DEBUG_LOG_V0` and the platform
+  authority governing it. `PPEC_V0`, its contract and `PPCN_EVIDENCE_V0` add the `conformance`
+  record type.
+- **Behavior:** new `PBDL_LOCAL_UNSIGNED_V0`. `PBEF` now allows mutating effects under intent,
+  receipt and reconcile. `PBST` offers append-only logs and declares the `intents_and_receipts`
+  store.
+- **Left for step 8:** `PBCS_MUTATE_EXTERNAL_V0` must name its component's digest, so it arrives
+  with its component as a behavior change against the genesis, with no reseal. The platform writes
+  the debug log itself, as it writes evidence, so the log implies no capability.
+- **Parity** gains three planted defects (a debug log counted as evidence, one that keeps the
+  caller's name, a store of an unoffered class), and two cases re-anchor on the new `PBEF`.
+- **Sealed:** genesis `9bb1ac48…` (88 leaves), evidence change `5e7719ba…`, Collatz policy
+  `41e8fed9…` (90), Collatz behavior `2d7627c9…` (100). Parity 41, baseline 14, acceptance 5,
+  census, CEL 51; ledger 11, case 6, derivation 5. The generated Collatz elements did not change.
+  `tools/implied_set.py` still reports `PBCS_MUTATE_EXTERNAL_V0` missing, as expected.
+
 ### Next session should start with
-The user confirmed D18 to D20, and P-4 is answered. Design the batched platform change (D19):
-the debug log parked above, the external-effect support, and the `conformance` record type. Start
-with the platform checklist's new items, answered by the platform architect.
+Step 8, component conformance (D20): create `pgc-ri2-conformance` and the shared WebAssembly host,
+then the Collatz transform's component (`DBCT`), and its checks from proposal §9.
 
 ## SOTU Handoff — 2026-11-20 · the interaction boundary, and the first ledger sessions
 
