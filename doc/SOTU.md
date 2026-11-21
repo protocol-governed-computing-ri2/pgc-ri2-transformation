@@ -2,6 +2,31 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-21 · slice 3 closed: execution, and Collatz complete
+
+### What slice 3 delivered
+- **Execution (D20–D25).** `pgc-ri2-execution` holds the wasmi host, the component checks and
+  `run-cases`, and the runtime. Components are core modules with one interface. Side effects reach
+  the world only through `platform::PBCS_MUTATE_EXTERNAL_V0`. The runtime dispatches by address
+  from the snapshot's execution plan.
+- **Governance.** Workflow steps declare their inputs (EX-7, D24). Runtime bindings name the passing
+  check as provenance, and construction never reads evidence (AI-15). The record types are
+  `component_check` and `run_cases`. One condition evaluator, `pgc-ri2-snapshot/crates/conditions`,
+  serves construction and the runtime.
+- **Collatz is complete** on all three measures, on genesis `f31bd77c…`.
+
+### Gate at close: PASSING
+Snapshot and construction tests, execution build. Platform: check_lanes 0 refused, parity 41,
+baseline 14, acceptance 5, census, CEL 51, every constitution's rows, genesis accepted. Collatz:
+ledger 21 of 21, derivation complete, and the committed derivation record's measures reproduce.
+The detailed entries below hold each step.
+
+### Next session should start with
+Choose slice 4. The candidates are the HTTP edge (`crates/http`), which translates names at the
+boundary and judges what a case shows, and recording the evaluator's identity in each snapshot.
+Open items: a derivation case for a hand-edited `run_cases` record; EN-3 and EN-4; 14 rows that
+need only a condition; 25 `by_construction` rows that name `test to write`.
+
 ## SOTU Handoff — 2026-11-20 · slice 2 closed, the repository split, slice 3 begins
 
 ### Changes made
