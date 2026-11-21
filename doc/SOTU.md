@@ -2,6 +2,40 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-21 · slice 3.1: Collatz runs from the web
+
+### What changed
+- **The web edge.** `pgc-ri2-execution/crates/http` builds the `serve` binary. It reconciles state
+  when it starts, listens on `127.0.0.1:7879` only, and offers each operation in the execution plan
+  as a form. A run shows the outcome, the result class, the refusal text, the outputs, a chart of the
+  sequence with its largest value marked, the path, and the execution record. The runtime gained
+  `Snapshot::operations()` for it. Runbook §8c gives the command.
+- **The architecture matches the build.** Slice 3 has its own section (§7a). Part III records the
+  closure choice and the two new record types. Part VIII keeps two open decisions and lists the
+  five the work closed. The domain policy codes are `DPNP` and `DPCN`.
+- **The architecture review.** `doc/ARCHITECTURE_REVIEW.md` lists what to strengthen next: gaps in
+  what runs (R1 to R8), gaps in the design (D1 to D11), and the order to take them in.
+
+### Gate: PASSING
+- **Build and tests.** Snapshot 8 tests pass, and construction 1 test. Execution builds.
+- **Platform.**
+  - `check_lanes` refuses 0 of 16 candidates.
+  - The case suites pass: parity 41, baseline 14, acceptance 5 and CEL 51.
+  - Census places every requirement once. The 23 constitutions check clean.
+  - Genesis `f31bd77c…` is accepted with 93 leaves.
+- **Collatz.**
+  - The ledger has 0 open questions and 137 log entries.
+  - The defect suites pass: ledger 11, case 6, behavior 7 and derivation 7.
+  - Derivation is complete, and the committed record reproduces byte for byte.
+  - `run-cases` passes 24 of 24 on bindings snapshot `dcc761ff…`.
+- **Web.** A run of start 27, sent as an HTTP post, shows the sequence with largest value 9232. It
+  writes the result log, an intent and its receipt, the debug log and one execution record.
+
+### Next session should start with
+Rename the domain's folders for readability. The platform reads names only from inside each
+artifact (ID-1), so every snapshot identity must stay the same. Any identity that changes points to
+a defect. Then take the review's first group: every run leaves a full record (R1, R2, R3, R8, D2).
+
 ## SOTU Handoff — 2026-11-21 · slice 3 closed: execution, and Collatz complete
 
 ### What slice 3 delivered

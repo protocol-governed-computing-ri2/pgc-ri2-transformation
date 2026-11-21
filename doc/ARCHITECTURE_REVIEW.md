@@ -185,11 +185,38 @@ measure to refuse.
 condition. Take EN-3 and EN-4 with parking lot item P2, which ships the breaking fixture for every
 rule.
 
+### D9. The derivation record keeps the template's path
+
+`derivation.py` writes the ledger template's path into the record exactly as the caller typed it.
+The committed record holds a relative path, and runbook §7 sets `T` to an absolute one. So following
+the runbook rewrites the record, though the template's digest is unchanged.
+
+**Proposal.** The record names the template by its declared identity and digest, never by path.
+The tool then writes the same bytes however it is called.
+
+### D10. The actor has two spellings
+
+`DBAC_COLLATZ_USER_V0` declares the actor `collatz_user`. The ingress's authorization rule compares
+the caller's name with `collatz user`. Both come from the ledger, and they differ.
+
+**Proposal.** The generator writes one spelling. The authorization rule names the declared actor,
+so the two can't drift apart.
+
+### D11. The web form doesn't say who may act
+
+The form asks for a name and gives no hint of the name the rule accepts. A person learns it only
+from a refusal.
+
+**Proposal.** The web edge lists the actors the snapshot declares, and the caller picks one. The
+`signed-federated` platform replaces the choice with a signed identity (R7).
+
 ---
 
-## 3. Text that no longer matches the build
+## 3. Text that no longer matched the build
 
-| Where | Text now | Change |
+The architecture now carries each change below.
+
+| Where | Text before | Change |
 |---|---|---|
 | The Spine, *The snapshot* | "Each leaf is one authored artifact, one implementation component or one projection" | Leaves hold artifacts and projections. Modules live in `modules/`, named by digest, and a binding names each one (D25) |
 | The Spine, *Implementation and naming* | "Construction binds each component by the digest of its bytes and tests it against its declaration" | The component checks test each component in `pgc-ri2-execution`, and the generator writes its `DBRB` from a passing record. Construction never runs a component and never reads a record (D20) |
@@ -214,10 +241,10 @@ The items fall into three groups. Each group fits one slice step.
 
 1. **Make every run leave a full record.** R1, R2, R3, R8 and D2. These touch the runtime and the
    plan check, and one record format change. They close EV-3 and EX-5/EX-14 for execution.
-2. **Make the boundary declarative and safe.** D1, R5, R6 and R7. These change the egress kind, the
+2. **Make the boundary declarative and safe.** D1, R5, R6, R7, D10 and D11. These change the egress kind, the
    generator, the plan and the web edge, and let run cases judge what a person sees.
-3. **Remove the naming guess and the scan.** D3, R4 and D4. These change one platform kind and the
-   plan builder.
+3. **Remove the naming guess, the scan and the path.** D3, R4, D4 and D9. These change one platform
+   kind, the plan builder and the derivation tool.
 
-The document fixes of §3 can land at once. D5 to D8 belong with the second domain, because a second
+D5 to D8 belong with the second domain, because a second
 domain is the first real test of the build order, the state rules and the pending rows.
