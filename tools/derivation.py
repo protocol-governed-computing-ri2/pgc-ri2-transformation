@@ -125,7 +125,8 @@ def verify(checks: list[str], components: list[str], present: dict[str, Path], i
             why = f"it checked a declaration that differs from the registry's, in {det['input_ref']}"
         checked.append({"record": path.stem, "component": component, "module": det["subject_ref"],
                         "snapshot": det["input_ref"], "inspector_reads": reads.asked,
-                        "cases": sorted(c["case"] for c in det["captured_inputs"]), "counts": not why, "why": why})
+                        "cases": sorted(c["case"] for c in det["captured_inputs"] if "case" in c),
+                        "input_sets": sorted(c["input_set"] for c in det["captured_inputs"] if "input_set" in c), "counts": not why, "why": why})
     return checked, refused
 
 

@@ -192,10 +192,33 @@ folders.
   Each step now names `request.<field>` or `<contract>.<output>` for each input. Collatz's
   transform also outputs the start and step budget it used (ledger C-2).
 
+### Side effects built (D23, step 1 of 4)
+- **The host** links `pgc.mutate_external` into a domain side effect, and the two primitives
+  `pgc.log_append` and `pgc.target_append` only into the platform's effect module. A module that
+  imports a primitive directly fails to start. The host adds the platform module's fuel to the
+  caller's run, and refuses a run whose total passes its limit.
+- **Fuel is now exact.** wasmi compiled each function on its first call and charged that work to
+  the run, so the fuel a run used changed with its limit. The host now compiles eagerly, and a run
+  passes with a limit equal to the fuel it reports. The transform's case 1 dropped from 245,771 to
+  106,443 units.
+- **`PBCS_MUTATE_EXTERNAL_V0`'s module** lives in `pgc-ri2-platforms/local-unsigned/components/mutate_external/`,
+  digest `fdaa36fe…`. It writes the intent, appends `{"entry", "intent"}` to the place, and writes
+  the receipt.
+- **`DBCS_APPEND_THE_RUN_V0`'s module** lives in `collatz_conjecture/components/append_the_run/`,
+  digest `df41baa9…`. It checks the request and hands it on as the entry. Both modules rebuild to
+  the same digest.
+- **Side-effect checks** run the owner's `INPUT_SETS.json` on fresh scratch stores. Each run must
+  write one intent and one receipt, and the place must hold the entry once exactly when the receipt
+  says `mutated`. The checks caught each planted defect: a module that bypasses the platform, a
+  wrong expectation, a transform posing as the side effect, a domain module posing as the platform
+  module, no platform module, and too little fuel.
+- **Verification:** 2 of 2 components pass their checks, 7 of 24 cases pass at their component, and
+  0 of 24 pass their run.
+
 ### Next session should start with
-The `DBCS` component, which needs the host function
-`pgc.mutate_external` and the platform's `PBCS_MUTATE_EXTERNAL_V0` component. Then M-1 and the
-`DBRB`.
+Step 2: ledger C-2 adds the start and step budget used to the transform's outputs. Regenerate, and
+update the transform module. Then step 3, the platform batch: step `inputs` in `PPKC_WORKFLOW_V0`,
+`PBCS_MUTATE_EXTERNAL_V0` with digest `fdaa36fe…`, and the `component_check` rename.
 
 ## SOTU Handoff — 2026-11-20 · the interaction boundary, and the first ledger sessions
 
