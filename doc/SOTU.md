@@ -181,6 +181,17 @@ folders.
   `check/<n>`. The new case "a component-check record edited by hand" makes 6 cases, 0 failed. A
   failed record, tried by hand, does not count.
 
+### Side-effect design (confirmed: D23, D24)
+- **D23.** The host's only I/O is two primitives: append to `intents_and_receipts`, and append to
+  the `DBRB`'s place. It links them only into `PBCS_MUTATE_EXTERNAL_V0`, a module that writes the
+  intent, performs the effect and writes the receipt. `DBCS_APPEND_THE_RUN_V0` imports only
+  `pgc.mutate_external`. The intent id is the intent's position in the log. The runtime reconciles
+  at start (step 9). Collatz's result log lives in `state/collatz_conjecture/`, and M-1 answers
+  `place: result_log`.
+- **D24, a gap found:** workflow steps declared no inputs, and EX-7 requires declared references.
+  Each step now names `request.<field>` or `<contract>.<output>` for each input. Collatz's
+  transform also outputs the start and step budget it used (ledger C-2).
+
 ### Next session should start with
 The `DBCS` component, which needs the host function
 `pgc.mutate_external` and the platform's `PBCS_MUTATE_EXTERNAL_V0` component. Then M-1 and the
