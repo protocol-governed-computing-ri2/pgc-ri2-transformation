@@ -425,10 +425,14 @@ are full.**
 
 RI-1's "100% construction" measured derivation only.
 
-Collatz today: declaration 19 of 21 (P-4 open, M-1 not yet asked); derivation 12 of 12 elements
-match their regeneration, with M-1 blocking; verification 0 of 2 components and 0 of 24
-cases, because component checks and runs arrive in slice 3. Collatz is not complete, and the
-machine says so.
+**Verification reads only the component-check records it is given.** A record counts when it
+passed, and when the declaration it checked equals the registry's. Verification counts the cases a
+counted record ran at the component. A case passes its run only when the runtime runs it end to end.
+
+Collatz today: declaration 20 of 21 (M-1 not yet asked); derivation 12 of 12 elements match their
+regeneration, with M-1 blocking; verification 1 of 2 components, 7 of 24 cases at their component
+and 0 of 24 cases through their run. The side effect's component and the runtime arrive later in
+slice 3. Collatz is not complete, and the machine says so.
 
 ## 7. A change is a delta against a pinned predecessor
 

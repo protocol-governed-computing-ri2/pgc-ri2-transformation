@@ -1,10 +1,11 @@
 """Plant one defect at a time in a copy of a domain's registry and dossier, and check that
 `tools/derivation.py` refuses each one for the right reason. The clean copy must pass.
 
-    python3 -I tools/derivation_cases.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <cases.json>
+    python3 -I tools/derivation_cases.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <cases.json> [--checks <check.json>...]
 
 The case file belongs to the domain. Each case lists steps (`tools/plant.py`) whose files start with
-`registry/` or `dossier/`, the folder that holds the ledger, and the text the refusal must hold, or
+`registry/` or `dossier/`, the folder that holds the ledger, or name `check/<n>`, a copy of the n-th
+component-check record, and the text the refusal must hold, or
 nothing for a case that must pass. Uses only the Python standard library.
 """
 
@@ -24,24 +25,33 @@ import plant  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 8:
+    checks = argv[9:] if len(argv) > 8 and argv[8] == "--checks" else []
+    if len(argv) != 8 + bool(checks) + len(checks) or (len(argv) > 8 and not checks):
         print(__doc__)
         return 1
     template, led, dec, registry, inspect, base, cases_file = (argv[1], Path(argv[2]), Path(argv[3]), Path(argv[4]),
                                                                  argv[5], argv[6], Path(argv[7]))
     cases = json.loads(cases_file.read_text())
+    named = sorted({s["file"] for c in cases for s in c["steps"] if s["file"].startswith("check/")})
+    missing = [n for n in named if int(n.split("/")[1]) > len(checks)]
+    if missing:
+        print(f"refused: the cases plant defects in {', '.join(missing)}; give that many records with --checks")
+        return 1
     failed = 0
     for case in cases:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             shutil.copytree(registry, root / "registry")
             shutil.copytree(led.parent, root / "dossier")
+            (root / "checks").mkdir()
+            copies = {f"check/{i}": Path(shutil.copy(c, root / "checks")) for i, c in enumerate(checks, 1)}
             for step in case["steps"]:
-                plant.apply(step, lambda f: root / f)
+                plant.apply(step, lambda f: copies.get(f, root / f))
             out = io.StringIO()
             with redirect_stdout(out):
                 code = derivation.main(["derivation", template, str(root / "dossier" / led.name), str(root / "dossier" / dec.name),
-                                        str(root / "registry"), inspect, base, str(root / "record.json")])
+                                        str(root / "registry"), inspect, base, str(root / "record.json")]
+                                       + (["--checks", *map(str, copies.values())] if copies else []))
             said, expect = out.getvalue(), case["expect"]
             ok = code == 0 if expect is None else (code == 1 and expect in said)
             failed += not ok

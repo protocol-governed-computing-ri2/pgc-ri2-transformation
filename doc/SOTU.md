@@ -162,15 +162,27 @@ folders.
   9, 14, 19, 20). Each run used 46,630 to 245,771 units of fuel. The checker refused each planted
   defect: too little fuel (budget), no planted module (cases), the planted module as the component
   (cases and identity), and a side effect (refused).
-- **A choice to confirm in the ledger:** for a start past 9,007,199,254,740,991, no run starts, so
-  the transform replies `number_too_large` with `sequence: []` and `largest_value: 0`. The
-  contract requires both outputs, and the ledger names no value for them.
+- **Confirmed by the designer:** for a start past 9,007,199,254,740,991, no run starts, so the
+  transform replies `number_too_large` with `sequence: []` and `largest_value: 0`. This is fine
+  because the boundary shows "Number too large to continue." (case 20), so the user knows the input
+  passed the algorithm's operating limit.
 - **The checks read no new dependency.** A small JSON reader in `crates/checks` reads the case
   files, which are indented and hold nulls.
 
+### The verification measure reads the component checks
+- `tools/derivation.py` takes `--checks <record>...` and reads only those records. It refuses a
+  record whose bytes do not match its name, or one that checks no component of the domain. A
+  record counts when it passed, and when the declaration it checked, asked of the inspector in the
+  record's own snapshot, equals the registry's. The derivation record lists each check with its
+  module digest, snapshot, cases and inspector reads.
+- Verification now has three counts. Components pass their checks: 1 of 2. Cases pass at their
+  component: 7 of 24. Cases pass their run: 0 of 24, because the runtime runs a case end to end.
+- `tools/derivation_cases.py` passes the records through, and plants defects in a copy named
+  `check/<n>`. The new case "a component-check record edited by hand" makes 6 cases, 0 failed. A
+  failed record, tried by hand, does not count.
+
 ### Next session should start with
-Wire the verification measure: `tools/derivation.py` reads the passing record and counts the
-component and its cases. Then the `DBCS` component, which needs the host function
+The `DBCS` component, which needs the host function
 `pgc.mutate_external` and the platform's `PBCS_MUTATE_EXTERNAL_V0` component. Then M-1 and the
 `DBRB`.
 

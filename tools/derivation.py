@@ -1,6 +1,6 @@
 """Write a domain's derivation record, and report its three measures of completeness.
 
-    python3 -I tools/derivation.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <record.json>
+    python3 -I tools/derivation.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <record.json> [--checks <check.json>...]
 
 The tool regenerates both of the domain's lanes from its ledger into a scratch folder, with
 `tools/generate_policy.py` and `tools/generate_behavior.py`, and compares each element with the
@@ -21,6 +21,13 @@ The three measures, each on its own (`doc/DOMAIN_DESIGN_PROPOSAL.md` §6):
 - **declaration:** every question answered, and no open question;
 - **derivation:** every element matches its regeneration, and nothing is blocked;
 - **verification:** every component passes its checks, and every case passes its run.
+
+`--checks` names the component-check records, each in `evidence/` and named by its digest
+(`check-component` in `pgc-ri2-execution`). The tool reads only the records it is given. It refuses
+a record whose bytes do not match its name, or one that checks no component of this domain. A
+record counts when it passed, and when the declaration it checked, asked of the inspector in the
+record's own snapshot, equals the registry's. Verification counts the cases a counted record ran at
+the component. A case passes its run only when the runtime runs it end to end.
 
 A domain is complete only when all three are full. Uses only the Python standard library.
 """
@@ -89,8 +96,42 @@ def seeds_of(qs: dict, qid: str) -> str:
     return m.group(1).replace("`", "") if m else "nothing named"
 
 
+def verify(checks: list[str], components: list[str], present: dict[str, Path], inspect: Path,
+           baseline: Path) -> tuple[list[dict], list[str]]:
+    """Read each component-check record. Give what each one checked and whether it counts, and the
+    reasons any record cannot count at all."""
+    declared = {}
+    for f in present.values():
+        block = check_lanes.read_block(check_lanes.blocks_in(f)[0])
+        declared[block["envelope"]["identity"]] = block.get("declaration", {})
+    checked, refused = [], []
+    for name in checks:
+        path = Path(name)
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != path.stem:
+            refused.append(f"{path.name} is not named by its digest")
+            continue
+        det = json.loads(data)["determinative"]
+        component = det["governing_ref"]
+        if det["record_type"] != "conformance" or component not in components:
+            refused.append(f"{path.name} checks no component of this domain")
+            continue
+        snapshot = baseline.parent / det["input_ref"]
+        reads = Baseline(inspect, snapshot)
+        why = ""
+        if det["consequence"] != "passed":
+            why = "it failed"
+        elif reads.declaration(component) != declared[component]:
+            why = f"it checked a declaration that differs from the registry's, in {det['input_ref']}"
+        checked.append({"record": path.stem, "component": component, "module": det["subject_ref"],
+                        "snapshot": det["input_ref"], "inspector_reads": reads.asked,
+                        "cases": sorted(c["case"] for c in det["captured_inputs"]), "counts": not why, "why": why})
+    return checked, refused
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) != 8:
+    checks = argv[9:] if len(argv) > 8 and argv[8] == "--checks" else []
+    if len(argv) != 8 + bool(checks) + len(checks) or (len(argv) > 8 and not checks):
         print(__doc__)
         return 1
     template, led, dec, registry, out = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[7])
@@ -159,13 +200,22 @@ def main(argv: list[str]) -> int:
     components = [e["identity"] for e in elements if e["kind"] in NEEDS_COMPONENT]
     run_cases = json.loads(cases_bytes)["run_cases"]
     cases = len(run_cases)
+    checked, refused = verify(checks, components, present, Path(argv[5]), Path(argv[6]))
+    if refused:
+        print("refused: a component-check record cannot count")
+        print("\n".join(f"  {r}" for r in refused))
+        return 1
+    counted = [c for c in checked if c["counts"]]
+    passing = sorted({c["component"] for c in counted})
+    at_component = sorted({n for c in counted for n in c["cases"]})
     measures = {
         "declaration": {"answered": len(asked) - len(unanswered), "of": len(asked), "unanswered": unanswered,
                         "open": open_items, "full": not unanswered and not open_items},
         "derivation": {"match_regeneration": len(elements), "of": len(elements),
                        "blocked": [b["question"] for b in blocked], "full": not blocked},
-        "verification": {"components_pass": 0, "of": len(components), "cases_pass": 0, "cases": cases,
-                        "full": not components and cases == 0},
+        "verification": {"components_pass": len(passing), "of": len(components),
+                         "cases_at_component": len(at_component), "cases_pass": 0, "cases": cases,
+                         "full": len(passing) == len(components) and cases == 0},
     }
     record = {
         "record": "derivation",
@@ -180,6 +230,7 @@ def main(argv: list[str]) -> int:
         "cases": {"file": str(cases_file), "sha256": sha(cases_file), "run_cases": cases,
                   "against_a_planted_defect": sum(c["runs_against"] == "a planted defect" for c in run_cases)},
         "blocked": blocked,
+        "component_checks": checked,
         "measures": measures,
     }
     out.write_text(json.dumps(record, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
@@ -192,7 +243,10 @@ def main(argv: list[str]) -> int:
           f"{'; open: ' + ', '.join(d['open']) if d['open'] else ''} · {full(d)}")
     print(f"derivation: {v['match_regeneration']} of {v['of']} elements match their regeneration"
           f"{'; blocked: ' + ', '.join(b['question'] + ' (' + b['seeds'] + ')' for b in blocked) if blocked else ''} · {full(v)}")
+    for k in checked:
+        print(f"  check {k['record'][:12]}…: {k['component']} {'counts' if k['counts'] else 'does not count: ' + k['why']}")
     print(f"verification: {c['components_pass']} of {c['of']} components pass their checks; "
+          f"{c['cases_at_component']} of {c['cases']} cases pass at their component; "
           f"{c['cases_pass']} of {c['cases']} cases pass their run · {full(c)}")
     complete = all(m["full"] for m in measures.values())
     print(f"{ns} is {'complete' if complete else 'not complete'}")
