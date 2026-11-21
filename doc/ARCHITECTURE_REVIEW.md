@@ -271,6 +271,7 @@ chain regenerated on it.
 | D2 | Done. Closed in Part III §12 and Part VIII, and the record's `closure` is filled |
 | D3 | Done. `PBCS` declares `serves`, and construction links each import by it |
 | D4 | Done. Construction and execution records list the evaluator's digest in `environment_readings` |
+| D5 | Done after slice 3.2. `generate_behavior.py --before-checks` writes the behavior without runtime bindings, for the change the component checks run against. `regression.sh --clean` regenerates the whole chain from the dossiers with it |
 | D10 | No defect. `DBAC` declares both its token `collatz_user` and the name callers give, `declared_as: "collatz user"`, which the rule checks |
 | D11 | Done. The plan lists each operation's actors, and the form offers their names |
 

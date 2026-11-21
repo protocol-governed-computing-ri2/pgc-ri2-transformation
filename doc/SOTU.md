@@ -2,6 +2,32 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-21 · one-command regression, and a clean-slate rebuild
+
+### What changed
+- **`.github/process/regression.sh`** rebuilds everything and runs every check (runbook §0). It has
+  three modes:
+  - no flag seals into a scratch folder;
+  - `--live` seals into the live set and fails if a new snapshot appears;
+  - `--clean` deletes every generated file and build folder, moves the live set aside, and
+    regenerates all of it from the checklists, the ledger, the authored platform registry and the
+    component source.
+- **D5 fixed.** `generate_behavior.py --before-checks` writes the behavior without runtime bindings,
+  so the chain can start from nothing. Runbook §8a uses it.
+- **The derivation record sorts its component checks**, so its bytes no longer depend on the order
+  of `--checks`.
+
+### Gate: PASSING
+- `--clean` reproduced every generated file byte for byte: seeds, proposals, the Collatz registry and
+  the run cases. Only the files that name the new check records changed: two runtime bindings, the
+  binding proposal and the derivation record.
+- Genesis `db9588c8…` is unchanged. The new bindings snapshot is `050ebf76…`.
+- Scratch mode passes 65 of 65. `--live` passes 66 of 66.
+
+### Next session should start with
+Decide R10 with the owner, then batch R9, R10 and R11 into one genesis reseal. Run
+`regression.sh --clean` after it.
+
 ## SOTU Handoff — 2026-11-21 · slice 3.2: execution hardening (D27)
 
 ### What changed

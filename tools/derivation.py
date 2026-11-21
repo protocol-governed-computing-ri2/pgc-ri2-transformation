@@ -291,7 +291,7 @@ def main(argv: list[str]) -> int:
         "cases": {"file": cases_file.name, "sha256": sha(cases_file), "run_cases": cases,
                   "against_a_planted_defect": sum(c["runs_against"] == "a planted defect" for c in run_cases)},
         "blocked": blocked,
-        "component_checks": checked,
+        "component_checks": sorted(checked, key=lambda c: (c["component"], c["record"])),
         "run_cases": run_records,
         "measures": measures,
     }

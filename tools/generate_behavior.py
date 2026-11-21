@@ -1,6 +1,6 @@
 """Generate a domain's behavior lane from its ledger.
 
-    python3 -I tools/generate_behavior.py <template> <ledger> <decisions> <registry> <inspect> <baseline> [--checks <record.json>...]
+    python3 -I tools/generate_behavior.py <template> <ledger> <decisions> <registry> <inspect> <baseline> [--checks <record.json>... | --before-checks]
 
 It checks the ledger first (tools/ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-behavior/, one artifact per kind the ledger calls for:
@@ -22,7 +22,9 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 the baseline holds. It writes no `DBEV` while O-4 is empty. It writes one `DBRB` for each M-1
 answer, from the one passing component-check record `--checks` gives for that capability: the
 binding names the record's module digest, and the record itself as provenance (D20). Construction
-never reads the record (AI-15). The same inputs always give the same bytes. Nobody edits what it writes.
+never reads the record (AI-15). `--before-checks` writes every element except the runtime bindings,
+for the behavior change that the component checks run against. The bindings then arrive as a
+change of their own, from the passing records (runbook §8a, §8b). The same inputs always give the same bytes. Nobody edits what it writes.
 Uses only the Python standard library.
 """
 
@@ -59,8 +61,9 @@ def refuse(why: str) -> int:
 
 
 def main(argv: list[str], baseline: Baseline | None = None) -> int:
+    before_checks = argv[7:] == ["--before-checks"]
     checks = argv[8:] if len(argv) > 7 and argv[7] == "--checks" else []
-    if len(argv) != 7 + bool(checks) + len(checks) or (len(argv) > 7 and not checks):
+    if not before_checks and (len(argv) != 7 + bool(checks) + len(checks) or (len(argv) > 7 and not checks)):
         print(__doc__)
         return 1
     template, led, dec, registry = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4])
@@ -309,7 +312,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         if det["record_type"] == "component_check" and det["consequence"] == "passed":
             passing.setdefault(det["governing_ref"], []).append((det["subject_ref"], path.stem))
     capability_of = {comp["by"]: dbct, effect["by"]: dbcs}
-    for item in a["M-1"] or []:
+    for item in [] if before_checks else a["M-1"] or []:
         cap = capability_of.get(item["capability"])
         if cap is None:
             return refuse(f"M-1 binds {item['capability']!r}, which neither C-2 nor C-3 works out")
