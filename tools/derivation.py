@@ -1,19 +1,20 @@
 """Write a domain's derivation record, and report its three measures of completeness.
 
-    python3 -I tools/derivation.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <record.json> [--checks <check.json>...] [--runs <run_cases.json>]
+    python3 -I tools/derivation.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <record.json> --cases <run cases.json> [--checks <check.json>...] [--runs <run_cases.json>]
 
 The tool regenerates both of the domain's lanes from its ledger into a scratch folder, with
 `tools/generate_policy.py` and `tools/generate_behavior.py`, and compares each element with the
 registry byte for byte. It regenerates the run cases with `tools/generate_cases.py` and compares
-them with the file beside the ledger the same way. It refuses, and writes no record, when the
+them with the file `--cases` names the same way. It refuses, and writes no record, when the
 ledger does not check clean, when an element or the run cases differ from their regeneration, or
 when an element in the domain's namespace has no generator behind it. Nobody edits a generated element, and this is where
 the machine proves it.
 
 The record is provenance, not evidence (`3e` §2, §7): it says where each element came from, and
 decides nothing. For each element it holds the identity, kind, file and sha256, the answers it came
-from, and what governs it. It names the ledger, the decision log, the template and each generator by
-sha256, and the baseline snapshot with each inspector read the generators asked of it. It lists what the machine left out and the question that
+from, and what governs it. It names the ledger, the decision log, the template, the run cases and
+each generator by file name and sha256, never by folder, so the record has the same bytes wherever
+the tool runs, and the baseline snapshot with each inspector read the generators asked of it. It lists what the machine left out and the question that
 blocks it. It holds no time, so the same inputs always give the same bytes.
 
 The three measures, each on its own (`doc/DOMAIN_DESIGN_PROPOSAL.md` §6):
@@ -27,7 +28,7 @@ The three measures, each on its own (`doc/DOMAIN_DESIGN_PROPOSAL.md` §6):
 a record whose bytes do not match its name, or one that checks no component of this domain. A
 record counts when it passed, and when the declaration it checked, asked of the inspector in the
 record's own snapshot, equals the registry's. `--runs` names the `run_cases` record that
-`run-cases` wrote. It counts when it ran the very cases file beside the ledger, and verification
+`run-cases` wrote. It counts when it ran the very cases file `--cases` names, and verification
 counts each case that held through its run. Verification counts the cases a counted record ran at
 the component, and each runtime binding whose module and record match a counted record. A case passes its run only when the runtime runs it end to end.
 
@@ -99,11 +100,11 @@ def seeds_of(qs: dict, qid: str) -> str:
 
 
 def options(rest: list[str]) -> dict[str, list[str]] | None:
-    """Read `--checks <file>...` and `--runs <file>...`. Gives None for anything else."""
+    """Read `--cases <file>`, `--checks <file>...` and `--runs <file>...`. Gives None for anything else."""
     out: dict[str, list[str]] = {}
     flag = None
     for a in rest:
-        if a in ("--checks", "--runs"):
+        if a in ("--cases", "--checks", "--runs"):
             flag = a
             out.setdefault(a, [])
         elif flag is None:
@@ -187,6 +188,10 @@ def main(argv: list[str]) -> int:
     if len(runs) > 1:
         print("refused: give one run_cases record with --runs")
         return 1
+    if len(lists.get("--cases", [])) != 1:
+        print("refused: name the domain's run cases with --cases <file>")
+        return 1
+    cases_file = Path(lists["--cases"][0])
     template, led, dec, registry, out = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[7])
     baseline = Baseline(Path(argv[5]), Path(argv[6]))
     code, report = quiet(ledger.check, template, led, dec)
@@ -211,7 +216,6 @@ def main(argv: list[str]) -> int:
                 print(f"refused: {tool} refused the ledger")
                 return 1
         regenerated = {rel: f.read_bytes() for rel, f in files_in(scratch, ns).items()}
-        cases_file = led.parent / f"CASES_{ns.upper()}_V0.json"
         code, said = quiet(generate_cases.main, ["tools/generate_cases.py", str(template), str(led), str(dec),
                                                   str(registry), str(scratch / "cases.json")])
         if code != 0:
@@ -230,9 +234,9 @@ def main(argv: list[str]) -> int:
         if rel not in regenerated:
             wrong.append(f"registry/{rel} has no generator behind it")
     if not cases_file.is_file():
-        wrong.append(f"{cases_file} is missing: generate it")
+        wrong.append(f"{cases_file.name} is missing: generate it")
     elif cases_file.read_bytes() != cases_bytes:
-        wrong.append(f"{cases_file} differs from its regeneration")
+        wrong.append(f"{cases_file.name} differs from its regeneration")
     if wrong:
         print("refused: the registry holds what the ledger does not generate")
         print("\n".join(f"  {w}" for w in wrong))
@@ -277,14 +281,14 @@ def main(argv: list[str]) -> int:
     record = {
         "record": "derivation",
         "domain": ns,
-        "ledger": {"identity": led_id, "file": str(led), "sha256": sha(led)},
-        "decisions": {"file": str(dec), "sha256": sha(dec)},
-        "template": {"file": str(template), "sha256": sha(template)},
+        "ledger": {"identity": led_id, "file": led.name, "sha256": sha(led)},
+        "decisions": {"file": dec.name, "sha256": sha(dec)},
+        "template": {"file": template.name, "sha256": sha(template)},
         "generators": [{"tool": t, "sha256": sha(HERE.parent / t)} for t in GENERATORS],
         "baseline": baseline.identity,
         "inspector_reads": baseline.asked,
         "elements": elements,
-        "cases": {"file": str(cases_file), "sha256": sha(cases_file), "run_cases": cases,
+        "cases": {"file": cases_file.name, "sha256": sha(cases_file), "run_cases": cases,
                   "against_a_planted_defect": sum(c["runs_against"] == "a planted defect" for c in run_cases)},
         "blocked": blocked,
         "component_checks": checked,

@@ -191,8 +191,9 @@ rule.
 The committed record holds a relative path, and runbook §7 sets `T` to an absolute one. So following
 the runbook rewrites the record, though the template's digest is unchanged.
 
-**Proposal.** The record names the template by its declared identity and digest, never by path.
-The tool then writes the same bytes however it is called.
+**Proposal.** The record names each input by file name and digest, never by folder. The tool then
+writes the same bytes however it is called. Slice 3.1 made this change: `derivation.py` takes the
+run cases by `--cases` and records only file names (D26).
 
 ### D10. The actor has two spellings
 

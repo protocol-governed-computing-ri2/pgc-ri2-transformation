@@ -1,10 +1,11 @@
 """Plant one defect at a time in a copy of a domain's registry and dossier, and check that
 `tools/derivation.py` refuses each one for the right reason. The clean copy must pass.
 
-    python3 -I tools/derivation_cases.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <cases.json> [--checks <check.json>...] [--runs <run_cases.json>]
+    python3 -I tools/derivation_cases.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <cases.json> --cases <run cases.json> [--checks <check.json>...] [--runs <run_cases.json>]
 
 The case file belongs to the domain. Each case lists steps (`tools/plant.py`) whose files start with
-`registry/` or `dossier/`, the folder that holds the ledger, or name `check/<n>`, a copy of the n-th
+`registry/`, `dossier/` (the folder that holds the ledger) or `verification/` (the folder that
+holds the run cases), or name `check/<n>`, a copy of the n-th
 component-check record, and the text the refusal must hold, or
 nothing for a case that must pass. Uses only the Python standard library.
 """
@@ -30,6 +31,10 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 1
     checks, runs = lists.get("--checks", []), lists.get("--runs", [])
+    if len(lists.get("--cases", [])) != 1:
+        print("refused: name the domain's run cases with --cases <file>")
+        return 1
+    run_cases = Path(lists["--cases"][0])
     template, led, dec, registry, inspect, base, cases_file = (argv[1], Path(argv[2]), Path(argv[3]), Path(argv[4]),
                                                                  argv[5], argv[6], Path(argv[7]))
     cases = json.loads(cases_file.read_text())
@@ -44,6 +49,8 @@ def main(argv: list[str]) -> int:
             root = Path(tmp)
             shutil.copytree(registry, root / "registry")
             shutil.copytree(led.parent, root / "dossier")
+            (root / "verification").mkdir()
+            shutil.copy(run_cases, root / "verification" / run_cases.name)
             (root / "checks").mkdir()
             copies = {f"check/{i}": Path(shutil.copy(c, root / "checks")) for i, c in enumerate(checks, 1)}
             for step in case["steps"]:
@@ -51,7 +58,8 @@ def main(argv: list[str]) -> int:
             out = io.StringIO()
             with redirect_stdout(out):
                 code = derivation.main(["derivation", template, str(root / "dossier" / led.name), str(root / "dossier" / dec.name),
-                                        str(root / "registry"), inspect, base, str(root / "record.json")]
+                                        str(root / "registry"), inspect, base, str(root / "record.json"),
+                                        "--cases", str(root / "verification" / run_cases.name)]
                                        + (["--checks", *map(str, copies.values())] if copies else [])
                                        + (["--runs", *runs] if runs else []))
             said, expect = out.getvalue(), case["expect"]

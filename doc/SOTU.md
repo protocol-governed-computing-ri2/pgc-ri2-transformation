@@ -2,6 +2,42 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-21 · one folder shape for every platform and domain (D26)
+
+### What changed
+- **Five folders per system.** Each platform and domain folder now groups its files by who writes
+  them: `dossier/`, `registry/`, `implementation/`, `proposals/` and `verification/` (architecture
+  D26, §21 rule 3). `components/` became `implementation/`. `cases/` became `verification/defects/`.
+  The ledger, decision log, checklist and seeds moved into `dossier/`.
+- **Snake_case system folders.** `local-unsigned` became `local_unsigned`, and `signed-federated`
+  became `signed_federated`.
+- **Run cases renamed.** The file is now `verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json`.
+- **D9 fixed.** `derivation.py` and `derivation_cases.py` take the run cases by `--cases <file>`. The
+  derivation record names each input by file name and digest, never by folder.
+- **Docs.** The architecture (D26, the dossier section, Part VII), the runbook (every path, and a
+  table of the five folders), CLAUDE.md, both content READMEs, the domain design and the review.
+
+### Gate: PASSING
+- **Identity.** All five proposals reseal from the new folders to the same identities: genesis
+  `f31bd77c…`, evidence change `d628d5cd…`, policy `8d628910…`, behavior `34204e71…` and bindings
+  `dcc761ff…`. All three modules rebuild to the same digests.
+- **Platform.**
+  - `check_lanes` refuses 0 of 16 candidates.
+  - The case suites pass: parity 41, baseline 14, acceptance 5 and CEL 51.
+  - Census places every requirement once. The 23 constitutions check clean.
+  - Both checklists regenerate their seeds unchanged.
+- **Collatz.**
+  - The ledger checks clean.
+  - The defect suites pass: ledger 11, case 6, behavior 7 and derivation 7.
+  - The run cases regenerate byte for byte.
+  - Derivation is complete. Absolute and relative paths give the same record.
+  - `run-cases` passes 24 of 24.
+- **Derivation record diff.** Exactly two lines changed: the run cases file name, and the template's
+  path, which became its file name.
+
+### Next session should start with
+The review's first group: every run leaves a full record (R1, R2, R3, R8, D2).
+
 ## SOTU Handoff — 2026-11-21 · slice 3.1: Collatz runs from the web
 
 ### What changed

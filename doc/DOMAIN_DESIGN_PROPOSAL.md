@@ -381,7 +381,7 @@ proposal against the baseline ──► construction ──► sealed snapshot �
   any other case must pass every rule. Each rule must hold in one case, refuse in another, and
   change some case when removed. A case with a `given` in a domain that remembers nothing runs
   against a planted defect in the capability whose outcome it expects. The tool writes
-  `pgc-ri2-domains/<domain>/CASES_<DOMAIN>_V0.json`, which the component checks and the run read next slice.
+  `pgc-ri2-domains/<domain>/verification/RUN_CASES_<DOMAIN>_V0.json`, which the component checks and the run read.
 - **Every generated element regenerates to identical bytes.** Construction refuses an element with
   no answer behind it, and an element that differs from its regeneration. So nobody edits one.
 
@@ -394,9 +394,9 @@ baseline itself. A design built on a stale answer fails there.
 **`tools/derivation.py` regenerates both domain lanes into a scratch folder and compares each
 element with the registry, byte for byte.** It refuses an element that differs from its
 regeneration, an element no generator wrote, and an element the registry lacks. Then it writes
-one record, `pgc-ri2-domains/<domain>/DERIVATION_<DOMAIN>_V0.json`. The record is provenance, not
+one record, `pgc-ri2-domains/<domain>/verification/DERIVATION_<DOMAIN>_V0.json`. The record is provenance, not
 evidence (`3e` §2, §7): it says where each element came from, and decides nothing. So it sits
-beside the ledger, not in `evidence/`. It holds no time, and the same inputs give the same bytes.
+in the domain's `verification/` folder, not in `evidence/`. It holds no time, and the same inputs give the same bytes.
 
 For each generated element, the record holds:
 
