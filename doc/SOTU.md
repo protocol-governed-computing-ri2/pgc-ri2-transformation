@@ -113,9 +113,41 @@ folders.
   census, CEL 51; ledger 11, case 6, derivation 5. The generated Collatz elements did not change.
   `tools/implied_set.py` still reports `PBCS_MUTATE_EXTERNAL_V0` missing, as expected.
 
+### D20 amended: component checks, not conformance
+- Collatz is an ordinary domain. Standard conformance waits for a declared set of domains (D10),
+  and no domain gets a design of its own for it. `pgc-ri2-conformance` moves to "Later".
+- The checks proposal §9 lists (interface, imports, budget, determinism, cases, identity) are part
+  of running any domain. They are now **component checks**, and run in `pgc-ri2-execution`, in the
+  WebAssembly host that runs components. Construction still never runs a component, and binds one
+  only when a passing record names its digest.
+- Renamed: proposal §9 is "Component checks", step 8 is "Component checks", and the third measure
+  is **verification** (`tools/derivation.py`; Collatz: 0 of 2 components, 0 of 24 cases).
+- **Parked for the next platform batch (D19):** the record type `conformance`, sealed in genesis
+  `9bb1ac48…`, should become `component_check`. Renaming it is a policy change, so it waits for
+  the next reseal.
+
+### Execution design (confirmed: D21, D22)
+- **The designer chose KISS.** RI-2 meets the standard and supports token execution, and leaves
+  silicon hosting and other hosts to later work.
+- **D21: a tokenized snapshot, as in RI-1.** Construction seals two more projections at sealing.
+  `PPPJ_VOCABULARY_V0` gives every name an integer address, in sorted name order, with reserved
+  ranges for kinds and outcomes. `PPPJ_TOKENIZED_V0` holds the execution plan in addresses only,
+  and names each handler by its component digest. RI-1 still keyed routing on names and pointed
+  handlers at Python modules. RI-2 uses integers and digests throughout. Both contracts join the
+  next platform batch, with the `component_check` rename. Construction builds them in step 9.
+- **D22: core modules.** Components are core WebAssembly modules, run in `wasmi 2.0.0` with fuel
+  metering. Each exports `memory`, `alloc(len)` and `run(ptr, len)`, and takes and returns
+  canonical JSON. A transform imports nothing. A side effect imports only its contract's host
+  functions. Rust builds each one for `wasm32-unknown-unknown` with a pinned toolchain, without
+  wit-bindgen or wasm-tools.
+- **Layout.** Component source sits beside its owner, in `pgc-ri2-domains/<domain>/components/`
+  and `pgc-ri2-platforms/<platform>/components/`. `pgc-ri2-execution` is a Cargo workspace:
+  `crates/host` and `crates/checks` now, with `crates/runtime` and `crates/http` later.
+
 ### Next session should start with
-Step 8, component conformance (D20): create `pgc-ri2-conformance` and the shared WebAssembly host,
-then the Collatz transform's component (`DBCT`), and its checks from proposal §9.
+Create `pgc-ri2-execution`. Then build `crates/host` (wasmi, fuel, the imports check), the Collatz
+transform's module, and `crates/checks` with its record. Settle the run-result encoding and the
+loop-case build before writing either.
 
 ## SOTU Handoff — 2026-11-20 · the interaction boundary, and the first ledger sessions
 

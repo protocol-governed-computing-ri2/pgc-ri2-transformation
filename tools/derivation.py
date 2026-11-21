@@ -20,7 +20,7 @@ The three measures, each on its own (`doc/DOMAIN_DESIGN_PROPOSAL.md` §6):
 
 - **declaration:** every question answered, and no open question;
 - **derivation:** every element matches its regeneration, and nothing is blocked;
-- **conformance:** every component passes conformance, and every case passes its run.
+- **verification:** every component passes its checks, and every case passes its run.
 
 A domain is complete only when all three are full. Uses only the Python standard library.
 """
@@ -164,7 +164,7 @@ def main(argv: list[str]) -> int:
                         "open": open_items, "full": not unanswered and not open_items},
         "derivation": {"match_regeneration": len(elements), "of": len(elements),
                        "blocked": [b["question"] for b in blocked], "full": not blocked},
-        "conformance": {"components_conform": 0, "of": len(components), "cases_pass": 0, "cases": cases,
+        "verification": {"components_pass": 0, "of": len(components), "cases_pass": 0, "cases": cases,
                         "full": not components and cases == 0},
     }
     record = {
@@ -184,7 +184,7 @@ def main(argv: list[str]) -> int:
     }
     out.write_text(json.dumps(record, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
 
-    d, v, c = measures["declaration"], measures["derivation"], measures["conformance"]
+    d, v, c = measures["declaration"], measures["derivation"], measures["verification"]
     full = lambda m: "full" if m["full"] else "not full"
     print(f"wrote {out}")
     print(f"declaration: {d['answered']} of {d['of']} questions answered"
@@ -192,7 +192,7 @@ def main(argv: list[str]) -> int:
           f"{'; open: ' + ', '.join(d['open']) if d['open'] else ''} · {full(d)}")
     print(f"derivation: {v['match_regeneration']} of {v['of']} elements match their regeneration"
           f"{'; blocked: ' + ', '.join(b['question'] + ' (' + b['seeds'] + ')' for b in blocked) if blocked else ''} · {full(v)}")
-    print(f"conformance: {c['components_conform']} of {c['of']} components conform; "
+    print(f"verification: {c['components_pass']} of {c['of']} components pass their checks; "
           f"{c['cases_pass']} of {c['cases']} cases pass their run · {full(c)}")
     complete = all(m["full"] for m in measures.values())
     print(f"{ns} is {'complete' if complete else 'not complete'}")

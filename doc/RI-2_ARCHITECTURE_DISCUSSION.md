@@ -1,8 +1,8 @@
 # RI-2 Architecture Discussion
 
 This document sets out the architecture of RI-2, a reference realization of the Open PGC Standard.
-RI-2 writes its code in Rust by default, and builds each capability as a WebAssembly component by
-default.
+RI-2 writes its code in Rust by default, and builds each capability as a WebAssembly module by
+default (D22).
 
 RI-2 builds the human side first. People write down what the platform must do and what must hold.
 Only then does RI-2 build the machines that compile and run what they wrote.
@@ -19,7 +19,7 @@ wrong, whatever it gains.
 | Set | Holds | Owner |
 |---|---|---|
 | **Authored set** | The behavior of record, for the platform and for every business domain, and the policy that judges it: profiles, constitutions and domain policy. Each lane writes its part in its own family (The Spine) | People |
-| **Implementation** | The code behind each declared capability, built as WebAssembly components by default | People, following the declarations |
+| **Implementation** | The code behind each declared capability, built as WebAssembly modules by default (D22) | People, following the declarations |
 | **Produced set** | The snapshot, its projections, and the evidence of every decision | Machines. Nobody edits it |
 
 **Principle 2 — People can read the authored set, and a person accepts it.** Every authored
@@ -168,6 +168,11 @@ gives the same identity, so a proposal names its baseline by identity and anyone
 One snapshot covers the whole platform composition: every lane and every domain composed into it.
 Each governed change seals a successor, which names its predecessor as its baseline.
 
+**Construction tokenizes the snapshot at sealing (D21).** The vocabulary projection gives each
+name an integer address. The tokenized projection holds the execution plan in those addresses
+alone. Machines dispatch by address, and people still read by name. Both projections are leaves,
+so the snapshot's identity covers them.
+
 ### Implementation and naming
 
 The capability implementer writes the code behind every capability declaration. That code belongs
@@ -197,7 +202,7 @@ compile and run it.**
 | D4 | Each rule names how conformance proves it, using the standard's four discharge classes: observational, structural, comparative and derivational (`7a` §7) | Slice 1 |
 | D5 | The snapshot identity covers every part of the snapshot, as a Merkle tree (The Spine) | Slice 1 |
 | D6 | Execution reads a sealed, complete execution plan | Slice 3 |
-| D7 | Every capability runs as an isolated WebAssembly component | Slice 1 |
+| D7 | Every capability runs as an isolated WebAssembly module (D22) | Slice 1 |
 | D8 | Local governed state commits whole. External effects follow a declared protocol | Slice 3 |
 | D9 | Interaction, inspection and external effects each pass through their own port | Slice 3 |
 | D10 | Conformance is a purpose that a set of domains serves, with fixtures and an independent checker. The set can change, and there can be several | Later |
@@ -210,7 +215,9 @@ compile and run it.**
 | D17 | Repositories follow the people who do the work. `pgc-ri2-platforms` holds every platform and `pgc-ri2-domains` every domain, each in its own folder. `pgc-ri2-transformation` holds the neutral tools, the shared catalogs and the documents. A content repository reads another only through a sealed snapshot (Part VII) | Slice 3 |
 | D18 | Support staff's operational log is one platform facility. The platform's checklist declares what it keeps and for how long, and a domain only says what it contributes. The log is observational and never evidence (`3e` §2) | Slice 3 |
 | D19 | Platform changes arrive in batches, each sealed in one genesis reseal, because every reseal makes each domain redraft its proposals. Slice 3's batch holds the operational log, the external-effect support (`PBEF`, `PBCS_MUTATE_EXTERNAL_V0`, the intent and receipt store) and a `conformance` record type | Slice 3 |
-| D20 | Component conformance runs in `pgc-ri2-conformance`, never in construction, which never runs a component. The checker runs each component against its contract and the domain's run cases, and writes a conformance record named by its digest. Construction binds a component in a `DBRB` only when a passing record names its digest. Execution and conformance share one WebAssembly host crate | Slice 3 |
+| D20 | Component checks run in `pgc-ri2-execution`, in the WebAssembly host that runs components, never in construction, which never runs a component. They run each component against its contract and the domain's run cases, and write a record named by its digest. Construction binds a component in a `DBRB` only when a passing record names its digest. Amended: component checks are part of running any domain, and are not standard conformance. Standard conformance waits for a declared set of domains (D10), and no domain gets a design of its own for it | Slice 3 |
+| D21 | Construction tokenizes each snapshot at sealing, as RI-1 did. It seals two more projections. `PPPJ_VOCABULARY_V0` gives every name an integer address, in sorted name order, with reserved ranges for kinds and outcomes. `PPPJ_TOKENIZED_V0` is the execution plan: entries, routing, exits and handlers, written in addresses only, with each handler named by its component digest. Execution reads only the plan and dispatches by integer. The interaction boundary, the evidence and the debug log translate through the vocabulary. This realizes D6 and the profile's claim `COMPILED_INVOCATION_RESOLUTION`, and keeps execution from planning structure (`3a` §3.1, EX-2, EX-7). Both contracts join the next platform batch (D19), with the rename of the `conformance` record type to `component_check` | Slice 3 |
+| D22 | Components are core WebAssembly modules, run in the `wasmi` interpreter with fuel metering. Each module exports `memory`, `alloc(len)` and `run(ptr, len)`, and takes and returns canonical JSON. A transform imports nothing. A side effect imports only the host functions its contract names, such as `pgc.mutate_external`. Rust builds each module for `wasm32-unknown-unknown` with a pinned toolchain. RI-2 keeps execution simple and leaves the component model and other hosts to later work | Slice 3 |
 
 ### 3. Requirements the slices must meet
 
@@ -290,7 +297,7 @@ first domain is `collatz_conjecture`. It passes through the domain policy and do
 as a governed change against the genesis baseline, and construction admits and seals it. Under
 rule 8 of the spine, the domain owns its own `DBCT` and `DBCS`. Slice 2 closes after step 7 of the
 domain design's build order: the domain is designed, generated and sealed. Running it comes next:
-component conformance, execution and the HTTP adapter belong to the following slice.
+component checks, execution and the HTTP adapter belong to the following slice.
 
 **The domain owner writes one ledger** (D13). Its template asks every domain the same questions,
 and a machine generates both domain lanes from the answers. `doc/DOMAIN_DESIGN_PROPOSAL.md` gives
@@ -557,8 +564,8 @@ domain behavior. Every name starts with `pgc-ri2-`.
 | `pgc-ri2-transformation` | Tool builders | The tools every platform and domain uses: the seed tool, the ledger checker, the generators, the derivation tool, the condition language and the checker that construction must match, each with its own tests. The shared catalogs: the ledger template, the checklist items and the capability map. The documents about building RI-2 (`doc/`): this architecture, the session handoff and the design papers |
 | `pgc-ri2-snapshot` | Machine builders | How artifacts become a snapshot and how anyone reads one, in two crates. The format crate holds the canonical form, the digest, the layout and acceptance checks 1 to 5, with `SPECIFICATION.md` fixing each byte for byte. The inspector answers the snapshot's declared reads on the command line and in a local web page. It holds no snapshot |
 | `pgc-ri2-construction` | Machine builders | Admission, resolution, rule checking, sealing and acceptance |
-| `pgc-ri2-execution` | Machine builders | From slice 3: runs a sealed snapshot's workflows through the interaction boundary, and writes evidence |
-| `pgc-ri2-conformance` | Machine builders | From slice 3: the independent conformance checker (D10, D20). It runs each component in the WebAssembly host it shares with execution, and writes a conformance record. It holds no content: each platform and domain keeps its own cases |
+| `pgc-ri2-execution` | Machine builders | From slice 3: the WebAssembly host, the component checks that run each component against its contract before construction binds it (D20), and the runtime that runs a sealed snapshot's workflows through the interaction boundary and writes evidence |
+| `pgc-ri2-conformance` | Machine builders | Later: the independent checker of standard conformance (D10), run over a declared set of domains. It holds no content: each platform and domain keeps its own cases |
 | `.github` | Everyone | Only what applies to every repository: the runbook |
 
 **The rule scales with the authorities.** Today every domain is a concern of the domains

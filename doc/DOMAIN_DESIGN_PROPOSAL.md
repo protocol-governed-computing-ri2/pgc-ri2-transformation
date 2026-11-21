@@ -155,8 +155,8 @@ parked items** hold what waits: a question nobody has answered yet, or something
 that belongs to a later question.
 
 **People write one kind of content outside the ledger: the code behind each `DBCT` and `DBCS`.** A
-person writes each as a WebAssembly component, to the contract the machine generated, and the
-component passes conformance before construction binds it (§9). The domain-policy constitution is
+person writes each as a WebAssembly module (D22), to the contract the machine generated, and the
+component passes its checks before construction binds it (§9). The domain-policy constitution is
 generated whole. A rule that needs an argument carries it in its own `reason`.
 
 ### Owner, actor and authorization
@@ -381,7 +381,7 @@ proposal against the baseline ──► construction ──► sealed snapshot �
   any other case must pass every rule. Each rule must hold in one case, refuse in another, and
   change some case when removed. A case with a `given` in a domain that remembers nothing runs
   against a planted defect in the capability whose outcome it expects. The tool writes
-  `pgc-ri2-domains/<domain>/CASES_<DOMAIN>_V0.json`, which conformance and the run read next slice.
+  `pgc-ri2-domains/<domain>/CASES_<DOMAIN>_V0.json`, which the component checks and the run read next slice.
 - **Every generated element regenerates to identical bytes.** Construction refuses an element with
   no answer behind it, and an element that differs from its regeneration. So nobody edits one.
 
@@ -421,13 +421,13 @@ are full.**
 |---|---|---|
 | **Declaration** | Has the owner answered everything the domain needs? | Every required question has an answer, and no open question remains |
 | **Derivation** | Did the machine generate every element from the answers? | Every element traces to an answer, and nobody wrote one by hand |
-| **Conformance** | Does the code meet its contracts, and do the cases hold? | Every component passes conformance, and every case passes its run |
+| **Verification** | Does the code meet its contracts, and do the cases hold? | Every component passes its checks, and every case passes its run |
 
 RI-1's "100% construction" measured derivation only.
 
 Collatz today: declaration 19 of 21 (P-4 open, M-1 not yet asked); derivation 12 of 12 elements
-match their regeneration, with P-4 and M-1 blocking; conformance 0 of 2 components and 0 of 24
-cases, because conformance and runs arrive in the next slice. Collatz is not complete, and the
+match their regeneration, with M-1 blocking; verification 0 of 2 components and 0 of 24
+cases, because component checks and runs arrive in slice 3. Collatz is not complete, and the
 machine says so.
 
 ## 7. A change is a delta against a pinned predecessor
@@ -459,10 +459,12 @@ the domain two sources during the change. Git keeps the replaced ledger and delt
    reachable outcome and refuse one that goes unanswered (CP-13, GC-15). Repetition lives inside a
    capability, bounded by its budget.
 
-## 9. Component conformance
+## 9. Component checks
 
-**Construction binds a component only after it passes conformance.** The conformance check runs
-each component against its contract, and writes an evidence record named by its digest:
+**Construction binds a component only after it passes its checks.** The component checks run
+each component against its contract, in `pgc-ri2-execution` (D20), and write a record named by its
+digest. These checks are part of running any domain. They are not standard conformance, which waits
+for a declared set of domains (D10):
 
 | Check | Passes when |
 |---|---|
@@ -472,6 +474,12 @@ each component against its contract, and writes an evidence record named by its 
 | Determinism | A `DBCT` run twice on the same inputs gives identical bytes |
 | Cases | Every case for the component's operations holds |
 | Identity | The component is named by its digest, and the `DBRB` binds that digest |
+
+**Each component is a core WebAssembly module with one fixed interface (D22).** It exports
+`memory`, `alloc(len)` and `run(ptr, len)`, and takes and returns canonical JSON. The host runs it
+in the `wasmi` interpreter and meters it in fuel, so the budget check counts fuel. The imports
+check reads the module's import list before the host runs it. A loop case uses a module built to
+loop, and the host stops it when its fuel runs out.
 
 ## 10. Collatz, as the first domain
 
@@ -506,7 +514,7 @@ What the machine should generate, and from which questions:
 | Run cases and planted defects, including one for the loop | O-5 |
 
 People write two components by hand: the computation, and the append to the result log. Until both
-pass conformance, the domain is open on conformance.
+pass their checks, the domain is open on verification.
 
 ## 11. What RI-2 keeps from RI-1, and what it leaves
 
@@ -542,9 +550,9 @@ next slice builds steps 8 to 10, which make it run:
    binding work-out.
 6. **The derivation record and the three measures.**
 7. **Cases into run cases and planted defects.**
-8. **Component conformance.**
+8. **Component checks.**
 9. **Collatz end to end.** The ledger, the generated lanes, construction against the genesis, the
-   `collatz_sequence` component, conformance, and a run.
+   `collatz_sequence` component, its checks, and a run.
 10. **A change to Collatz as a delta** against its pinned predecessor.
 
 Later slices take a domain that keeps state, with its own `DBCS`, and then an RI-1 domain carried
@@ -571,7 +579,7 @@ designer did not confirm.
 3. **The machine reports completeness honestly.** It reports the three measures apart, and counts
    every open question as open.
 4. **Every freedom of the code is accounted for.** A component does only what its contract states,
-   and conformance checks it.
+   and the component checks prove it.
 5. **No worker decides.** A worker of any strength asks, records and translates. Only a confirmed
    designer decision enters the ledger, and the machine checks each one. A stronger worker may
    find more gaps, and it gains no authority by finding them.
@@ -580,8 +588,8 @@ designer did not confirm.
 
 1. **The reading views.** Which sentences and tables a reviewer needs to approve a ledger without
    reading the generated lanes.
-2. **Where conformance runs.** Decided (D20): in `pgc-ri2-conformance`, never in construction.
-   Construction binds a component only when a passing conformance record names its digest.
+2. **Where the component checks run.** Decided (D20, amended): in `pgc-ri2-execution`, never in
+   construction. Construction binds a component only when a passing record names its digest.
 3. **The domain profile's code** (`6c`).
 4. **Whether the ledger enters the snapshot.** As a leaf, the ledger travels with what it
    produced, and a consolidation becomes a change proposal that alters only the ledger leaf.
