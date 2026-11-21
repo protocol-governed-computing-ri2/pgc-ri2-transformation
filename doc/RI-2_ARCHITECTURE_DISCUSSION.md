@@ -130,10 +130,10 @@ governed changes, in order: first the policy change, sealed, then the behavior c
 against it.
 
 Dossier documents belong to no lane. They feed transformation and are not lane artifacts, so they
-carry no lane code. Each system's dossier has its own folder, `dossiers/<system>/`, holding its
+carry no lane code. Each system's dossier has its own folder, `pgc-ri2-platforms/<platform>/`, holding its
 checklist and the seeds the machine wrote from it. The authored set lives apart, in `registry/<lane>/<KIND>/`,
 because a dossier is what a person asks for and a lane artifact is what a person accepts. Slice 1's
-dossier is `dossiers/local-unsigned/`. `tools/checklist_seeds.py` writes each checklist's seeds.
+dossier is `pgc-ri2-platforms/local-unsigned/`. `tools/checklist_seeds.py` writes each checklist's seeds.
 
 ### Order of sealing
 
@@ -586,11 +586,11 @@ We create a repository when a slice first needs it.
 4. **The produced set stays outside every repository**, in `snapshots/` and `evidence/` at the
    workspace's top (The Spine).
 
-### 22. What moves where
+### 22. What moved where
 
-Everything below lives in `pgc-ri2-transformation` today.
+Everything below lived in `pgc-ri2-transformation` until slice 3 moved it.
 
-| Today | Moves to |
+| Was | Now |
 |---|---|
 | `registry/platform-policy/`, `registry/platform-behavior/` | `pgc-ri2-platforms/local-unsigned/registry/` |
 | `dossiers/local-unsigned/`, `dossiers/signed-federated/` | `pgc-ri2-platforms/<platform>/` |
@@ -602,11 +602,9 @@ Everything below lives in `pgc-ri2-transformation` today.
 | `dossiers/collatz_conjecture/cases/`: the ledger, case and derivation defects | `pgc-ri2-domains/collatz_conjecture/cases/` |
 | `dossiers/LEDGER_TEMPLATE_V0.md`, `dossiers/CAPABILITY_MAP_V0.md` | Stay, in `pgc-ri2-transformation/catalogs/` |
 
-Each new repository starts on `dev/1` with its files as they are. Their history stays in
-`pgc-ri2-transformation`'s log. Both prerequisites hold: the domain generators read the platform
-from the baseline (§21, rule 1), and the planted defects sit in case files beside their content
-(§21, rule 2). So no tool reads across repositories, and the move changes only the paths the
-runbook passes.
+Each new repository started on `dev/1` with its files as they were. Their history stays in
+`pgc-ri2-transformation`'s log. The move changed no byte of any artifact: the genesis seals to
+the same identity, and every generated element, seed and run case regenerates identically.
 
 ---
 

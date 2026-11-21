@@ -1,9 +1,0 @@
-# Drafted by tools/draft_proposal.py. The proposer reviews it before construction reads it.
-proposal: EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0
-baseline: 4436c3fea6953b35e42ed48cf84cf3b425c3fee9c3b0ad523bed98a5ee16975f
-proposed_by: platform_architect
-closure:
-  claimed_profile: platform::PPNP_LOCAL_UNSIGNED_V0
-  policy:
-candidates:
-  - {identity: platform::PBEV_LOCAL_UNSIGNED_V1, file: ../registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED_V1.md, sha256: 7a508a8bb65f8031483788ee9783f6ac18c5a44560fb9545c7c2ec95931b2e37}

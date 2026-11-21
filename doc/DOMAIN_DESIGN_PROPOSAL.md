@@ -224,7 +224,7 @@ When a designer says "an account can be suspended", a worker may ask who suspend
 can come back, and what a suspended account may still do. It writes down only what the designer
 answers.
 
-**Every ledger starts as a copy of one template**, `dossiers/LEDGER_TEMPLATE_V0.md`. The template
+**Every ledger starts as a copy of one template**, `catalogs/LEDGER_TEMPLATE_V0.md`. The template
 lists every question above, in a fixed order, and traces each to the standard. The machine copies
 it and fills in only the domain's name and identity. So every domain gets the same questions,
 whoever answers them. The template works like the checklist: changing a question makes a new
@@ -233,7 +233,7 @@ version, and every ledger moves to it.
 The ledger is Markdown, so it reads well on its own. Each question has a heading, a line of facts,
 its fields, and one fenced `yaml` block for the answer. The rest of the file holds headings and
 fact lines only, and every word of prose sits inside an answer. An answer of `~` is undecided, and
-`[]` means none. `dossiers/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md` is a whole ledger.
+`[]` means none. `pgc-ri2-domains/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md` is a whole ledger.
 
 #### Three states of a decision
 
@@ -381,7 +381,7 @@ proposal against the baseline ──► construction ──► sealed snapshot �
   any other case must pass every rule. Each rule must hold in one case, refuse in another, and
   change some case when removed. A case with a `given` in a domain that remembers nothing runs
   against a planted defect in the capability whose outcome it expects. The tool writes
-  `dossiers/<domain>/CASES_<DOMAIN>_V0.json`, which conformance and the run read next slice.
+  `pgc-ri2-domains/<domain>/CASES_<DOMAIN>_V0.json`, which conformance and the run read next slice.
 - **Every generated element regenerates to identical bytes.** Construction refuses an element with
   no answer behind it, and an element that differs from its regeneration. So nobody edits one.
 
@@ -394,7 +394,7 @@ baseline itself. A design built on a stale answer fails there.
 **`tools/derivation.py` regenerates both domain lanes into a scratch folder and compares each
 element with the registry, byte for byte.** It refuses an element that differs from its
 regeneration, an element no generator wrote, and an element the registry lacks. Then it writes
-one record, `dossiers/<domain>/DERIVATION_<DOMAIN>_V0.json`. The record is provenance, not
+one record, `pgc-ri2-domains/<domain>/DERIVATION_<DOMAIN>_V0.json`. The record is provenance, not
 evidence (`3e` §2, §7): it says where each element came from, and decides nothing. So it sits
 beside the ledger, not in `evidence/`. It holds no time, and the same inputs give the same bytes.
 
@@ -476,7 +476,7 @@ each component against its contract, and writes an evidence record named by its 
 ## 10. Collatz, as the first domain
 
 The first domain is `collatz_conjecture`. Its ledger is
-`dossiers/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md`, with its decision log beside it.
+`pgc-ri2-domains/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md`, with its decision log beside it.
 The ledger is the only source of what the designer decided. This section says why the domain is a
 good first test, and what the machine should generate from it.
 

@@ -106,8 +106,13 @@ Newest entry first. Read it before you start work, and update it before you stop
    to JSON case files: `dossiers/local-unsigned/cases/` (parity 38, baseline 14, acceptance 5, and
    a frozen domain fixture) and `dossiers/collatz_conjecture/cases/` (ledger 11, case 6,
    derivation 5). `tools/plant.py` applies their steps. Every generated element and the run cases
-   came out byte-identical. Next: create `pgc-ri2-platforms` and `pgc-ri2-domains` on GitHub,
-   then move the folders (§22).
+   came out byte-identical. The move is done (§22): `pgc-ri2-platforms/local-unsigned/` and
+   `signed-federated/` hold the checklists, seeds, platform registry, proposals and cases;
+   `pgc-ri2-domains/collatz_conjecture/` holds the ledger, log, generated registry, proposals,
+   run cases, derivation record and cases; `pgc-ri2-transformation` keeps `tools/`, `catalogs/`
+   and `doc/`. No byte of any artifact changed: the genesis seals to `4436c3fe…` again, and the
+   seeds, generated elements and run cases regenerate identically. Every check passes from the new
+   folders (runbook §4 to §8a).
 
 ## SOTU Handoff — 2026-11-19 · the domain ledger
 

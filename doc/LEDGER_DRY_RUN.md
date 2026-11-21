@@ -3,7 +3,7 @@
 The first RI-2 domain, `collatz_conjecture`, remembers nothing and has one operation. So it barely
 tests the template's questions about state, lifecycles, reads and queries. This dry run takes a
 domain that does: RI-1's library catalog, `book_library_mgmt`. It maps every element of RI-1's
-whole-domain ledger onto `dossiers/LEDGER_TEMPLATE_V0.md`, on paper. Nothing is built from it.
+whole-domain ledger onto `catalogs/LEDGER_TEMPLATE_V0.md`, on paper. Nothing is built from it.
 
 The source is RI-1's `transformation_compilers/testbed/ledgers/book_library_mgmt/ledger.yaml` and
 its change requests `cr_06` to `cr_09`.
