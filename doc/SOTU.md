@@ -215,9 +215,24 @@ folders.
 - **Verification:** 2 of 2 components pass their checks, 7 of 24 cases pass at their component, and
   0 of 24 pass their run.
 
+### Step 2: the transform gives the start and step budget it used (D24)
+- **Ledger C-2** now gives `[start, step budget, sequence, largest value]`, all whole numbers. The
+  designer confirmed it when choosing D24. The log holds 135 entries. Ledger 11 cases and case
+  defects 6 cases pass.
+- **Regenerated:** only `DBCC_WORK_OUT_THE_SEQUENCE_V0` and `DBCT_WORK_OUT_THE_SEQUENCE_V0` changed.
+  The run cases came out identical.
+- **Sealed:** the Collatz behavior snapshot `d6af775c…` (100 leaves), against the policy
+  `41e8fed9…`. The runbook names it.
+- **The transform module** replies with `start` and `step_budget`. A start past
+  9,007,199,254,740,991 gives `start: 0`. A step budget past that number counts as that number.
+  The new digest `40c35645…` rebuilds the same.
+- **Checked:** the old module fails the new declaration (`required output start is missing`). The
+  new one passes 6 of 6 checks and 7 of 7 cases. The side effect passes again on the new snapshot.
+  The old record no longer counts, because it checked a declaration that differs from the
+  registry's. Verification: 2 of 2 components, 7 of 24 cases at their component.
+
 ### Next session should start with
-Step 2: ledger C-2 adds the start and step budget used to the transform's outputs. Regenerate, and
-update the transform module. Then step 3, the platform batch: step `inputs` in `PPKC_WORKFLOW_V0`,
+Step 3, the platform batch: step `inputs` in `PPKC_WORKFLOW_V0`,
 `PBCS_MUTATE_EXTERNAL_V0` with digest `fdaa36fe…`, and the `component_check` rename.
 
 ## SOTU Handoff — 2026-11-20 · the interaction boundary, and the first ledger sessions
