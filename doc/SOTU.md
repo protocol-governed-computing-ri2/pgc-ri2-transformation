@@ -2,6 +2,67 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-21 · slice 3.2: execution hardening (D27)
+
+### What changed
+- **Every run leaves a full record.** The runtime turns fuel run out, a trap, an unrouted outcome, a
+  missing module and a rule fault into a closure failure with a record (EV-3, EN-9). A step may
+  route `budget_exhausted` (P13). The runtime refuses an undeclared request field.
+- **The plan is checked.** `Snapshot::open` checks the plan's structure (EX-5, EX-14), and six unit
+  tests plant broken plans. The plan also names the debug log and each operation's actors.
+- **The record fits its shape.**
+  - `governing_ref` is the claimed profile, `subject_ref` the interaction, and `input_ref`
+    `<request>@<snapshot>`.
+  - `closure` lists each artifact the run read, with its authority. The path records each step's
+    continuation and its `effect_module`.
+  - `environment_readings` names the evaluator.
+  - The path shape in `PPCN_EVIDENCE_V0` grew to match, and `tools/record_shapes.py` checks records.
+- **No naming guess.** `PBCS_MUTATE_EXTERNAL_V0` declares `serves: mutate_external`, and
+  construction links each import by it.
+- **The web edge** refuses a foreign `Host` or `Origin`, and offers the actors' names.
+- **Platform policy changed:** `PPCN_EVIDENCE_V0`, `PPKC_PLATFORM_CAPABILITY_SIDE_EFFECT_V0`,
+  `PPPJ_EXECUTION_PLAN_V0` and `PBCS_MUTATE_EXTERNAL_V0`. The genesis resealed, and the Collatz chain
+  regenerated.
+
+### New identities
+| Snapshot | Identity |
+|---|---|
+| Genesis | `db9588c820750f4e8e1af3ce9e3620906a1d0b44299d8cdec86b15f36d0fe3b0` |
+| Evidence change | `1e228c0e…` |
+| Collatz policy | `d2efee6d…` |
+| Collatz behavior | `16a3c93a…` |
+| Collatz bindings | `0a122c20f552f880013eb941ab3880226b0afa78f678d58408001008b18f44be` |
+
+Component checks `50e16701…` and `cfc3e374…`. Run cases `14be1f68…`. All three module digests are
+unchanged.
+
+### Gate: PASSING
+- **Builds and tests.** The snapshot, construction and execution builds pass. Runtime: 6 unit tests.
+- **Platform.**
+  - `check_lanes` refuses 0 of 16 candidates.
+  - The case suites pass: parity 41, baseline 14, acceptance 5 and CEL 51.
+  - Census places every requirement once. The 23 constitutions check clean.
+  - All five snapshots are accepted.
+- **Collatz.**
+  - The defect suites pass: ledger 11, case 6, behavior 7 and derivation 7.
+  - Derivation is complete.
+  - `run-cases` passes 24 of 24.
+- **Records.** 5 construction records and 24 execution records fit the shape, with 0 misses.
+- **Probes.**
+  - Fuel run out, an undeclared field, an unknown caller and a missing module each give the right
+    refusal or closure failure, and a conforming record.
+  - The web edge refuses a foreign Host and Origin with 403, and serves its own post.
+
+### Open
+- R9: `component_check` and `run_cases` records miss the record shape.
+- R10, which is D1: the egress needs the ledger to link `sees` to outcomes. This is the owner's
+  call.
+- R11: rows EX-5, EX-14 and EN-9 can now name their proof.
+- R9 to R11 each reseal the genesis, so take them as one batch.
+
+### Next session should start with
+Decide R10 with the owner. Then batch R9, R10 and R11 into one genesis reseal.
+
 ## SOTU Handoff — 2026-11-21 · one folder shape for every platform and domain (D26)
 
 ### What changed

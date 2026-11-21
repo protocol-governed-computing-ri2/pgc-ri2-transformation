@@ -228,6 +228,7 @@ compile and run it.**
 | D24 | Each workflow step declares its inputs (EX-7). For each input it names `request.<field>` or `<contract>.<output>`. Construction refuses a reference that resolves to nothing or to a value of another type. A transform outputs every value a later step needs, so Collatz's transform also outputs the start and the step budget it used (ledger C-2). `PPKC_WORKFLOW_V0` gains the field, and `platform::PPCN_EXECUTION_V0#EX-7` refuses under `step_input_unresolved`. First sealed in genesis `1d4cf3df…`, and kept in every genesis since | Slice 3 |
 | D25 | The runtime runs a request by name through the sealed workflow: the ingress's authorization, the check step's domain rules, then each component by the module its binding names, routed by outcome to an end. Construction and the runtime share one evaluator, `pgc-ri2-conditions` in `pgc-ri2-snapshot`. Modules live in a top-level `modules/` store as `<digest>.wasm`, and the runtime refuses bytes whose digest differs. A request is written in canonical form without the YAML refusals of SPECIFICATION.md §1.3, because it never passes through YAML (§1.5). Step 9b moved the runtime onto the execution plan (D21) | Slice 3 |
 | D26 | Every platform and domain folder groups its files by who writes them, in five folders: `dossier/`, `registry/`, `implementation/`, `proposals/` and `verification/` (§21 rule 3). System folders use snake_case. No tool records a folder, so a move changes no identity, digest or record | Slice 3.1 |
+| D27 | Every run leaves a full record (EV-3). The runtime checks the execution plan when it opens a snapshot (EX-5, EX-14), and reads the plan with no defaults. A run that cannot go on stops with a closure failure (EN-9) and still writes its record: fuel run out with no `budget_exhausted` route, a trap, an unrouted outcome, a step with no module, or a rule that faults. The runtime refuses a request field the intent never declares. The execution record fits the shape `PPCN_EVIDENCE_V0` defines, and `tools/record_shapes.py` checks it. A side effect's import links to the platform capability that declares it `serves` that import. The plan names the debug log and each operation's actors. The web edge answers only its own pages | Slice 3.2 |
 
 ### 3. Requirements the slices must meet
 
@@ -240,7 +241,7 @@ compile and run it.**
 | Transformation preserves content across phases | TR-11 | With the generator, when a second platform needs it |
 | Construction checks that both sides of a governance relation agree | GS-2 | Slice 1 |
 | An environment profile exists | `6b` | Slice 1 |
-| A structural check verifies the execution tables | EX-5, EX-14 | Construction builds the tables in slice 3. The runtime's check of them comes next |
+| A structural check verifies the execution tables | EX-5, EX-14 | Slice 3.2: the runtime checks the plan when it opens a snapshot (D27) |
 | A refusal leaves nothing behind, by design | SM-7, AI-8 | Slice 3 |
 | A domain profile exists | `6c` | Slice 2 |
 | Each read declares its class, and read policy decides every read | IN-4, IN-12 | Later |
@@ -381,13 +382,19 @@ DeterminationRecord = {
 }
 ```
 
-| Activity | `governing_ref` | `subject_ref` |
-|---|---|---|
-| Transformation | The baseline snapshot | The dossier revision at its phase |
-| Construction | The baseline snapshot, or the claimed profile at genesis | The proposal digest |
-| Acceptance | The claimed profile | The snapshot |
-| Execution | The accepted snapshot | The interaction |
-| Derivation (Part V) | The authored registers | The generated artifact field |
+| Activity | `governing_ref` | `subject_ref` | `input_ref` |
+|---|---|---|---|
+| Transformation | The baseline snapshot | The dossier revision at its phase | The dossier revision |
+| Construction | The claimed profile | The proposal digest | `<proposal>@<baseline snapshot>` |
+| Acceptance | The claimed profile | The snapshot | The snapshot |
+| Execution | The claimed profile of the snapshot that runs | The digest of the interaction: the operation, the caller and the request | `<request digest>@<snapshot>` |
+| Derivation (Part V) | The authored registers | The generated artifact field | The ledger |
+
+`governing_ref` names an artifact identity, because the record shape (`PPCN_EVIDENCE_V0`) says so.
+A snapshot's identity is a digest, a different form of identity (EV-15), so `input_ref` carries the
+snapshot. The execution record's `closure` lists every artifact the run read its rules or steps
+from, each with its authority. Its `environment_readings` name the condition evaluator by the
+digest of its source.
 
 The contract sets four rules:
 
@@ -711,7 +718,7 @@ drop each one, and the disposition column records which.
 | P10 | **Three acceptance checks kept apart:** snapshot integrity, runtime identity, execution trust | Nobody mistakes an intact snapshot for a trusted run | Open |
 | P11 | **Intent, receipt, reconcile** for effects that change the outside world, with a sealed effect authorization | The platform never repeats or loses an external effect on restart | Kept, built in slice 3 (D23) |
 | P12 | **Port classes** declared on capabilities: state read, captured input, observing effect, changing effect | Component imports enforce the difference between effects | Adapted: a transform imports nothing, and a side effect imports only the host functions its contract names (D22) |
-| P13 | **Deterministic budget** as a declared, routable `BUDGET_EXHAUSTED` outcome, separate from the wall-clock deadline | Resource limits become governed outcomes | Open |
+| P13 | **Deterministic budget** as a declared, routable `BUDGET_EXHAUSTED` outcome, separate from the wall-clock deadline | Resource limits become governed outcomes | Adapted in slice 3.2: a component that runs out of fuel gives `budget_exhausted`. A step may route it. Otherwise the run stops with a closure failure (D27) |
 | P14 | **Proof by scenario.** Each refusal a business declares has a scenario that triggers it (TR-23) | Every declared refusal is shown to happen | Open |
 | P15 | **Declared gate acceptors.** Each gate names who may accept at it: a human role, an independent worker or a quorum | No single human bottleneck, and no unnamed acceptor | Open |
 | P16 | **Demonstrations as artifacts.** The harness works out which demonstrations apply from the snapshot. Every demonstration proves it can fail | Conformance becomes a product, not a set of scripts | Open |

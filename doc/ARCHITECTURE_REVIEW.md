@@ -249,3 +249,64 @@ The items fall into three groups. Each group fits one slice step.
 
 D5 to D8 belong with the second domain, because a second
 domain is the first real test of the build order, the state rules and the pending rows.
+
+---
+
+## 5. What slice 3.2 did
+
+Slice 3.2 took the three groups of §4 in one pass (D27). The genesis resealed once, and the domain
+chain regenerated on it.
+
+| Item | Outcome |
+|---|---|
+| R1 | Done. Every run writes a full record. Fuel run out gives `budget_exhausted`, which a step may route. Otherwise, as with a trap, an unrouted outcome, a missing module or a rule fault, the run stops with a closure failure and records the step and the reason |
+| R2 | Done, with a correction. The record shape `PPCN_EVIDENCE_V0` requires `governing_ref` to be an artifact identity, so execution follows construction: `governing_ref` is the claimed profile, `subject_ref` the interaction's digest, and `input_ref` `<request digest>@<snapshot>`. `closure` lists each artifact the run read, with its authority. `captured_inputs` stays empty: Collatz reads no clock and no outside value, and the caller is part of the interaction. Part III §10 now says this |
+| R3 | Done. The runtime checks the plan when it opens a snapshot, and six unit tests plant broken plans |
+| R4 | Done. The plan names the debug log and the lines it keeps |
+| R5 | Done. The runtime refuses an undeclared field under `<ingress>#normalization` |
+| R6 | Done. The web edge refuses a request whose `Host` or `Origin` names another site |
+| R7 | Already met. `PBBD_LOCAL_UNSIGNED_V0` declares `actor_identity: declared_by_caller` |
+| R8 | Done. A side-effect step records its `effect_module` |
+| D1 | Open, and the owner's call. See R10 |
+| D2 | Done. Closed in Part III §12 and Part VIII, and the record's `closure` is filled |
+| D3 | Done. `PBCS` declares `serves`, and construction links each import by it |
+| D4 | Done. Construction and execution records list the evaluator's digest in `environment_readings` |
+| D10 | No defect. `DBAC` declares both its token `collatz_user` and the name callers give, `declared_as: "collatz user"`, which the rule checks |
+| D11 | Done. The plan lists each operation's actors, and the form offers their names |
+
+The pass also found three new gaps.
+
+### R9. Check records miss the record shape
+
+The extended path shape fits every execution record, and `tools/record_shapes.py` now checks them.
+`component_check` and `run_cases` records still miss the shape in three ways:
+
+- their consequence is `passed` or `failed`, where the shape allows `admitted`,
+  `refused_by_rule` and `refused_closure_failure`;
+- their rule names hold a space, such as `case 1`, where the shape asks for a word;
+- `captured_inputs` holds a mapping per case, where the shape asks for identities.
+
+**Proposal.** Map the consequence onto the shape's three values, and name each case `case_<n>`. Per-case check detail needs a home in the shape. One choice keeps each detail in its own captured-input record, named by digest, as `3e` §5.3 describes. Then `captured_inputs` lists digests, and the shape says so. `tools/derivation.py` and the generator read these records, so they change with them.
+
+### R10. The egress needs the ledger to link what a person sees to an outcome
+
+D1 meets the ledger. `P-3`'s `sees` keys name situations, such as `append fails` or `bad entry`.
+Only four of them match a capability outcome by name. Each refusal already carries its own text,
+from its rule or the authorization. `append fails` matches the side effect's failure outcome only
+by meaning.
+
+**Proposal.** The ledger template asks `sees` by the outcomes the ledger already declares: each
+capability outcome, each side effect's failure outcome, and each refusal. The egress then maps each
+path outcome to a sentence, and the boundary shows the sentence of the last outcome on the path that
+has one. This changes the ledger's answers, so the owner confirms it first.
+
+### R11. Two rows still say execution does not exist
+
+`PPCN_EXECUTION_V0` rows EX-5 and EX-14 are `pending`, with the reason "Execution does not exist
+yet". The runtime now stops a run on an undeclared or unrouted outcome, and refuses where the
+declarations are silent. EN-9 marks its proof `test to write`.
+
+**Proposal.** Turn EX-5 and EX-14 into `by_construction` rows whose proof is the runtime's plan
+check and its unit tests, and name the closure-failure probes as EN-9's proof. A row change reseals
+the genesis, so batch it with R9 and R10 (D19).
+
