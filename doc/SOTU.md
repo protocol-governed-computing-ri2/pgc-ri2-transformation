@@ -286,10 +286,33 @@ folders.
 - **Still open:** derivation's "cases pass their run" still reads 0, because nothing yet carries
   the run-case results to it as a record. Step 9b's batch can add that record type.
 
+### Step 9b: the tokenized snapshot (D21), and Collatz is complete
+- **Two projections, one platform batch.** The checklist's A-5 selects `addresses`, a new answer
+  in every checklist, and `execution plan`, which already existed. `PPPJ_ADDRESSES_V0` and
+  `PPPJ_EXECUTION_PLAN_V0` describe them, and `SPECIFICATION.md` §3.2 states them. The name
+  "vocabulary" would collide with the kind vocabulary, so the projection is `addresses`.
+- **Construction builds both at sealing** (`src/plan.rs`):
+  - identities in force get addresses from 1, and the plan's words from 100001, all in sorted
+    order;
+  - the plan lists operations, and workflows with each step's inputs, handler and routing, in
+    addresses only. Module digests stay as written, and `0` means none.
+- **The runtime reads only the plan for structure.** It turns the public name into an address,
+  routes every outcome by address, and reads names only at the edges: the request, a module's
+  JSON, rule text, and records. An unbound component is refused (3d §6), as the behavior snapshot
+  shows.
+- **New record type `run_cases`.** `run-cases` writes one, and `derivation.py --runs` counts the
+  cases that held, when the record ran the very cases file beside the ledger.
+- **Resealed:** genesis `f31bd77c…` (93 leaves), evidence change `d628d5cd…`, Collatz policy
+  `8d628910…`, behavior `34204e71…`, bindings `dcc761ff…`.
+- **Results:** platform parity 41, baseline 14, acceptance 5, census. Collatz ledger 11, case
+  defects 6, behavior cases 7, derivation cases 7, and **24 of 24 run cases through the plan**.
+- **Derivation: `collatz_conjecture is complete`.** Declaration 21 of 21, derivation 14 of 14,
+  verification 2 of 2 components bound and 24 of 24 cases through their run.
+
 ### Next session should start with
-Step 9b: D21's batch. Add the `PPPJ_VOCABULARY_V0` and `PPPJ_TOKENIZED_V0` contracts, have
-construction build both projections at sealing, reseal, and move the runtime to integer dispatch.
-Decide then how derivation reads run-case results.
+Close slice 3 (runbook §9, with `pgc-ri2-execution` in the loop). Then pick the next slice: the
+HTTP edge (`crates/http`), which translates names at the boundary and judges what a case shows,
+or recording the evaluator's identity in each snapshot.
 
 ## SOTU Handoff — 2026-11-20 · the interaction boundary, and the first ledger sessions
 

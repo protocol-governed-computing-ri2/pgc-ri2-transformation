@@ -85,7 +85,7 @@ question, and the ledger checker (`tools/ledger.py`) checks it before anything i
 - **One evaluator.** A domain rule runs at construction, against its cases, and later at run time,
   against each request. Both use one evaluator, `pgc-ri2-conditions` in
   `pgc-ri2-snapshot/crates/conditions`, which construction and the runtime share (D25). Recording
-  the evaluator's identity in each snapshot waits for the tokenized plan (step 9b).
+  the evaluator's identity in each snapshot is still to do.
 
 ## The shared cases
 
