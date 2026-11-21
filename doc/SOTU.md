@@ -47,8 +47,16 @@ Snapshots: genesis `4436c3fe…` (86 leaves), evidence change `23aa17cd…`, Col
 folders.
 
 ### Open issues
-- **P-4 is open.** The designer has not yet said what support staff need from the platform (a
-  console log, what it records, how long it is kept). It blocks the declaration measure.
+- **P-4 is answered** (2026-11-20). Collatz relies on the platform's debug log and writes nothing
+  of its own to it. The ledger checks clean: 20 of 21 answered, nothing open, 133 log entries.
+- **Parked for the platform session (D18, D19).** The designer asked for "a platform facility such
+  as dmsg in unix os that simply creates a system debug log with time stamp", "valid for all
+  domains". Confirmed shape: for every run of any domain, the platform writes a timestamped line
+  when the run starts (the public operation) and one when it ends (the outcome and result class).
+  The end line marks an error on a failure outcome or when the platform cannot finish the run. The
+  log holds no inputs, results or caller names. Still to decide on the platform's checklist: the
+  ring size or how long lines are kept, the timestamp form, and who may read the log. The log stays
+  outside snapshots, records and run cases, because its timestamps differ on every run.
 - **M-1 is not asked.** The binding question waits for the machine to find more than one place a
   capability may run or keep its state. It blocks `DBRB`.
 - **External effects are decided, not built.** C6-1 and C6-2 allow mutating effects under intent,
@@ -84,10 +92,9 @@ folders.
      batched platform change above.
 
 ### Next session should start with
-The user confirmed all three decisions (D18 to D20 in the architecture). Run the P-4 ledger session
-with the designer, in `pgc-ri2-domains/collatz_conjecture/`, following
-`doc/LEDGER_WORKER_PROTOCOL.md`: the designer states the need in their own words, and the worker
-parks anything that belongs to the platform checklist.
+The user confirmed D18 to D20, and P-4 is answered. Design the batched platform change (D19):
+the debug log parked above, the external-effect support, and the `conformance` record type. Start
+with the platform checklist's new items, answered by the platform architect.
 
 ## SOTU Handoff — 2026-11-20 · the interaction boundary, and the first ledger sessions
 
