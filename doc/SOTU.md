@@ -2,6 +2,93 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-20 · slice 2 closed, the repository split, slice 3 begins
+
+### Changes made
+- **Slice 2 closed** in `pgc-ri2-transformation`, `pgc-ri2-construction` and `pgc-ri2-snapshot`,
+  each tagged `slice-2`. Steps 5 to 7 are in it: the behavior route, the fold of invariants into
+  constitution rows (D16), the derivation record and three measures, and the run cases.
+- **D17, repositories follow the people who do the work** (Architecture Part VII, §20 to §22).
+  - New repository `pgc-ri2-platforms`: `local-unsigned/` holds the checklist, seeds, registry,
+    proposals and `cases/`, and `signed-federated/` the checklist and seeds.
+  - New repository `pgc-ri2-domains`: `collatz_conjecture/` holds the ledger, log, generated
+    registry, proposals, run cases, derivation record and `cases/`.
+  - `pgc-ri2-transformation` keeps only `tools/`, `catalogs/` and `doc/`.
+  - Each new repository started on `dev/1` with a `start` tag.
+  - The move changed no byte of any artifact.
+- **The prerequisites for the split.**
+  - `tools/baseline.py` reads a sealed snapshot through the inspector's declared reads. Both domain
+    generators now read the claimed profile and the one interaction binding from the genesis. The
+    derivation record lists each read with the digest of its answer.
+  - The planted defects left the tools for JSON case files beside their content, and
+    `tools/plant.py` applies their steps. Every tool takes its registry, proposal and case file as
+    arguments, and holds no content.
+- **The runbook** (`.github/process/RUNBOOK.md`) runs every check from a platform or domain folder,
+  and reaches the tools through `$T`. Its slice-close and setup loops include the two new
+  repositories.
+
+### Build and test status: PASSING
+Run on 2026-11-20 from the new folders; every repository is committed and clean.
+
+| Check | Result |
+|---|---|
+| `check_lanes` on the genesis | 69 policy artifacts admitted, 14 candidates, 0 refused |
+| Parity | 38 cases, 0 failed |
+| Baseline | 14 cases, 0 failed |
+| Acceptance | 5 cases, 0 failed |
+| Census | every requirement belongs to exactly one place (325 rows) |
+| CEL | 51 cases, 0 failed |
+| `cargo test` | construction 1 passed; snapshot 8 passed |
+| Collatz ledger | 19 of 21 answered (P-4 open, M-1 not asked), 131 log entries, 0 unconfirmed |
+| Ledger, case and derivation defects | 11, 6 and 5 cases, 0 failed |
+
+Snapshots: genesis `4436c3fe…` (86 leaves), evidence change `23aa17cd…`, Collatz policy `340745e9…`
+(88), Collatz behavior `d5c2f0f7…` (98). The genesis seals to the same identity from the new
+folders.
+
+### Open issues
+- **P-4 is open.** The designer has not yet said what support staff need from the platform (a
+  console log, what it records, how long it is kept). It blocks the declaration measure.
+- **M-1 is not asked.** The binding question waits for the machine to find more than one place a
+  capability may run or keep its state. It blocks `DBRB`.
+- **External effects are decided, not built.** C6-1 and C6-2 allow mutating effects under intent,
+  receipt and reconcile. `PBEF`, `PBCS_MUTATE_EXTERNAL_V0`, its component and its store are owed,
+  so `tools/implied_set.py` reports the capability as missing.
+- **EN-3 and EN-4 are `pending`.** Nothing yet checks that a condition refuses only what its
+  requirement forbids.
+- **The evaluator stays in each reader.** It moves to its own crate, with its identity recorded in
+  each snapshot, when execution arrives.
+
+### Strategic decisions for the first two items of slice 3
+1. **P-4: the console log is a platform facility, not a domain capability.**
+   - P-4 is the back office's platform question, and it seeds "requests to the platform lanes".
+     Each domain would otherwise write its own log through its own `DBCS`, with its own retention.
+   - The leaning: the platform offers one governed operational log, declared in its checklist with
+     what it keeps and for how long. A domain only says what it contributes.
+   - The standard keeps evidence apart from what merely occurred (`3e` §2). The log is
+     observational, so it never becomes a determination record.
+   - **Batch the platform changes.** The log, the owed external-effect support (`PBEF`,
+     `PBCS_MUTATE_EXTERNAL_V0`, the intent and receipt store) and a `conformance` record type
+     should arrive as one platform change, sealed in one genesis reseal. Every reseal forces each
+     domain to redraft its proposals in another repository.
+2. **Conformance runs outside construction, as `pgc-ri2-conformance`.**
+   - Construction holds as a property that it never runs a component. Running conformance inside
+     it would break that.
+   - D10 asks for an independent checker. The checker runs each component against its contract and
+     the domain's run cases (proposal §9: interface, imports, budget, determinism, cases, identity),
+     and writes a conformance record named by its digest. Construction admits a `DBRB` only when a
+     passing record names the component's digest.
+   - The component host, the WebAssembly runtime, should be one crate that execution and
+     conformance share. Then conformance tests the same host that runs the component.
+   - This needs a `conformance` record type in `PPEC_V0` and `PPCN_EVIDENCE_V0`, which goes into the
+     batched platform change above.
+
+### Next session should start with
+Confirm or change the two strategic decisions above with the user. Then run the P-4 ledger session
+with the designer, in `pgc-ri2-domains/collatz_conjecture/`, following
+`doc/LEDGER_WORKER_PROTOCOL.md`: the designer states the need in their own words, and the worker
+parks anything that belongs to the platform checklist.
+
 ## SOTU Handoff — 2026-11-20 · the interaction boundary, and the first ledger sessions
 
 ### Decisions
