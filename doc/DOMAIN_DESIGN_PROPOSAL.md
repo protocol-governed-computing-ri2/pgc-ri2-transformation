@@ -156,7 +156,7 @@ that belongs to a later question.
 
 **People write one kind of content outside the ledger: the code behind each `DBCT` and `DBCS`.** A
 person writes each as a WebAssembly module (D22), to the contract the machine generated, and the
-component passes its checks before construction binds it (§9). The domain-policy constitution is
+component passes its checks before a runtime binding names it (§9). The domain-policy constitution is
 generated whole. A rule that needs an argument carries it in its own `reason`.
 
 ### Owner, actor and authorization
@@ -465,9 +465,11 @@ the domain two sources during the change. Git keeps the replaced ledger and delt
 
 ## 9. Component checks
 
-**Construction binds a component only after it passes its checks.** The component checks run
+**A runtime binding names only a component that passed its checks.** The component checks run
 each component against its contract, in `pgc-ri2-execution` (D20), and write a record named by its
-digest. These checks are part of running any domain. They are not standard conformance, which waits
+digest. The generator writes each `DBRB` from a passing record, and the `DBRB` names that record as
+provenance. Construction admits the binding on its declaration alone, and never reads evidence
+(AI-15). The derivation measure proves each binding matches a passing record. These checks are part of running any domain. They are not standard conformance, which waits
 for a declared set of domains (D10):
 
 | Check | Passes when |
@@ -594,7 +596,8 @@ designer did not confirm.
 1. **The reading views.** Which sentences and tables a reviewer needs to approve a ledger without
    reading the generated lanes.
 2. **Where the component checks run.** Decided (D20, amended): in `pgc-ri2-execution`, never in
-   construction. Construction binds a component only when a passing record names its digest.
+   construction. The generator writes a `DBRB` only from a passing record, and the derivation
+   measure proves the match. Construction never reads the record (AI-15).
 3. **The domain profile's code** (`6c`).
 4. **Whether the ledger enters the snapshot.** As a leaf, the ledger travels with what it
    produced, and a consolidation becomes a change proposal that alters only the ledger leaf.

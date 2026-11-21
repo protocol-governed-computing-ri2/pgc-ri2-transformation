@@ -106,8 +106,8 @@ who catches a violation:
 
 | Row | Who catches it | Rows |
 |---|---|---|
-| Refusal | Construction refuses it under a named condition | 82 |
-| `pending` | A later activity or slice. 14 of these need only a condition written now | 150 |
+| Refusal | Construction refuses it under a named condition | 83 |
+| `pending` | A later activity or slice. 14 of these need only a condition written now | 149 |
 | `by_construction` | Construction's own code, proved by the test the row names. 25 name `test to write` | 89 |
 | `not_platform` | Nobody: it binds the standard | 4 |
 

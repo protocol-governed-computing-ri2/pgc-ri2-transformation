@@ -27,7 +27,7 @@ The three measures, each on its own (`doc/DOMAIN_DESIGN_PROPOSAL.md` §6):
 a record whose bytes do not match its name, or one that checks no component of this domain. A
 record counts when it passed, and when the declaration it checked, asked of the inspector in the
 record's own snapshot, equals the registry's. Verification counts the cases a counted record ran at
-the component. A case passes its run only when the runtime runs it end to end.
+the component, and each runtime binding whose module and record match a counted record. A case passes its run only when the runtime runs it end to end.
 
 A domain is complete only when all three are full. Uses only the Python standard library.
 """
@@ -96,6 +96,18 @@ def seeds_of(qs: dict, qid: str) -> str:
     return m.group(1).replace("`", "") if m else "nothing named"
 
 
+def binding_of(present: dict[str, Path], e: dict) -> dict:
+    return check_lanes.read_block(check_lanes.blocks_in(present[e["file"].removeprefix("registry/")])[0])["declaration"]
+
+
+def record_of(present: dict[str, Path], e: dict) -> str:
+    return binding_of(present, e)["check"]["record"]
+
+
+def digest_of(present: dict[str, Path], e: dict) -> str:
+    return binding_of(present, e)["component"]["digest"]
+
+
 def verify(checks: list[str], components: list[str], present: dict[str, Path], inspect: Path,
            baseline: Path) -> tuple[list[dict], list[str]]:
     """Read each component-check record. Give what each one checked and whether it counts, and the
@@ -113,7 +125,7 @@ def verify(checks: list[str], components: list[str], present: dict[str, Path], i
             continue
         det = json.loads(data)["determinative"]
         component = det["governing_ref"]
-        if det["record_type"] != "conformance" or component not in components:
+        if det["record_type"] != "component_check" or component not in components:
             refused.append(f"{path.name} checks no component of this domain")
             continue
         snapshot = baseline.parent / det["input_ref"]
@@ -151,8 +163,9 @@ def main(argv: list[str]) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp)
         for tool in ("tools/generate_policy.py", "tools/generate_behavior.py"):
+            extra = ["--checks", *checks] if tool == "tools/generate_behavior.py" and checks else []
             code, said = quiet(GENERATORS[tool].main, [tool, str(template), str(led), str(dec), str(scratch),
-                                                       argv[5], argv[6]], baseline)
+                                                       argv[5], argv[6], *extra], baseline)
             if code != 0:
                 print(said)
                 print(f"refused: {tool} refused the ledger")
@@ -209,14 +222,16 @@ def main(argv: list[str]) -> int:
     counted = [c for c in checked if c["counts"]]
     passing = sorted({c["component"] for c in counted})
     at_component = sorted({n for c in counted for n in c["cases"]})
+    bound = [e["identity"] for e in elements if e["kind"] == "runtime_binding"
+             and any(c["record"] == record_of(present, e) and c["module"] == digest_of(present, e) for c in counted)]
     measures = {
         "declaration": {"answered": len(asked) - len(unanswered), "of": len(asked), "unanswered": unanswered,
                         "open": open_items, "full": not unanswered and not open_items},
         "derivation": {"match_regeneration": len(elements), "of": len(elements),
                        "blocked": [b["question"] for b in blocked], "full": not blocked},
-        "verification": {"components_pass": len(passing), "of": len(components),
+        "verification": {"components_pass": len(passing), "of": len(components), "bound": len(bound),
                          "cases_at_component": len(at_component), "cases_pass": 0, "cases": cases,
-                         "full": len(passing) == len(components) and cases == 0},
+                         "full": len(passing) == len(components) == len(bound) and cases == 0},
     }
     record = {
         "record": "derivation",
@@ -246,7 +261,8 @@ def main(argv: list[str]) -> int:
           f"{'; blocked: ' + ', '.join(b['question'] + ' (' + b['seeds'] + ')' for b in blocked) if blocked else ''} · {full(v)}")
     for k in checked:
         print(f"  check {k['record'][:12]}…: {k['component']} {'counts' if k['counts'] else 'does not count: ' + k['why']}")
-    print(f"verification: {c['components_pass']} of {c['of']} components pass their checks; "
+    print(f"verification: {c['components_pass']} of {c['of']} components pass their checks, "
+          f"{c['bound']} bound to the record that passed them; "
           f"{c['cases_at_component']} of {c['cases']} cases pass at their component; "
           f"{c['cases_pass']} of {c['cases']} cases pass their run · {full(c)}")
     complete = all(m["full"] for m in measures.values())

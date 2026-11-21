@@ -1,6 +1,6 @@
 """Generate a domain's behavior lane from its ledger.
 
-    python3 -I tools/generate_behavior.py <template> <ledger> <decisions> <registry> <inspect> <baseline>
+    python3 -I tools/generate_behavior.py <template> <ledger> <decisions> <registry> <inspect> <baseline> [--checks <record.json>...]
 
 It checks the ledger first (tools/ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-behavior/, one artifact per kind the ledger calls for:
@@ -11,21 +11,26 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 | `DBIN` intent | O-1 |
 | `DBTI` ingress | B-5, B-6, P-3, O-1 |
 | `DBTE` egress | B-6, P-3, O-1 |
-| `DBWF` workflow | O-1, its `ends`, and C-3's `when_it_fails` |
+| `DBWF` workflow | O-1, its `ends`, and C-3's `when_it_fails`. Each step's inputs come from the step that routes into it, where that step's contract gives a value of the same name, and otherwise from the request (D24) |
 | `DBCC` capability contracts | O-1 (one `check` step for its rules), C-2, C-3 |
 | `DBCT` transform | C-2 |
 | `DBCS` side effect | C-3 |
+| `DBRB` runtime binding | M-1, and the passing component-check record for each capability (`--checks`) |
 
 <baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
 (`tools/baseline.py`). The generator reads the platform only from there: the one interaction binding
-the baseline holds. It writes no `DBEV` while O-4 is empty, and no `DBRB`: a runtime binding names a component, which
-arrives with conformance. The same ledger always gives the same bytes. Nobody edits what it writes.
+the baseline holds. It writes no `DBEV` while O-4 is empty. It writes one `DBRB` for each M-1
+answer, from the one passing component-check record `--checks` gives for that capability: the
+binding names the record's module digest, and the record itself as provenance (D20). Construction
+never reads the record (AI-15). The same inputs always give the same bytes. Nobody edits what it writes.
 Uses only the Python standard library.
 """
 
 from __future__ import annotations
 
+import hashlib
 import io
+import json
 import re
 import sys
 from contextlib import redirect_stdout
@@ -54,7 +59,8 @@ def refuse(why: str) -> int:
 
 
 def main(argv: list[str], baseline: Baseline | None = None) -> int:
-    if len(argv) != 7:
+    checks = argv[8:] if len(argv) > 7 and argv[7] == "--checks" else []
+    if len(argv) != 7 + bool(checks) + len(checks) or (len(argv) > 7 and not checks):
         print(__doc__)
         return 1
     template, led, dec, registry = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4])
@@ -237,6 +243,23 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
       outputs: {{}}
 {trace("C-3")}""")
 
+    # step inputs (D24): from the step that routes here, where its contract gives the value
+    def step_inputs(names: list[str], source: str | None, gives: set[str]) -> str | None:
+        rows = []
+        for k in names:
+            if source and k in gives:
+                rows.append(f"        - {{input: {k}, from: {source}, field: {k}}}")
+            elif source is None and k in inputs:
+                rows.append(f"        - {{input: {k}, from: request, field: {k}}}")
+            else:
+                return None
+        return "\n".join(rows)
+    check_in = step_inputs(list(inputs), None, set())
+    work_in = step_inputs(list(inputs), check, set(inputs))
+    append_in = step_inputs([word(k) for k in effect["writes"]], work, {word(v) for v in comp["value"]})
+    if append_in is None:
+        return refuse(f"C-3 writes a value C-2 does not give: {', '.join(k for k in effect['writes'] if word(k) not in {word(v) for v in comp['value']})}")
+
     # the workflow
     ends = []
     for o in comp["outcomes"]:
@@ -257,17 +280,55 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
   outcomes: [{", ".join(word(o) for o in op['outcomes'])}]
   steps:
     - contract: {check}
+      inputs:
+{check_in}
       on:
         - {{outcome: passed, next: {work}}}
         - {{outcome: refused, next: {{end: refused}}}}
     - contract: {work}
+      inputs:
+{work_in}
       on:
 {chr(10).join(ends)}
     - contract: {append}
+      inputs:
+{append_in}
       on:
         - {{outcome: appended, next: {{end: {after}}}}}
         - {{outcome: not_appended, next: {{end: {failed}}}}}
 {trace("O-1", "C-3")}""")
+
+    # runtime bindings: one per M-1 answer, from the capability's passing check record
+    passing: dict[str, list[tuple[str, str]]] = {}
+    for name in checks:
+        path = Path(name)
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != path.stem:
+            return refuse(f"{path.name} is not named by its digest")
+        det = json.loads(data)["determinative"]
+        if det["record_type"] == "component_check" and det["consequence"] == "passed":
+            passing.setdefault(det["governing_ref"], []).append((det["subject_ref"], path.stem))
+    capability_of = {comp["by"]: dbct, effect["by"]: dbcs}
+    for item in a["M-1"] or []:
+        cap = capability_of.get(item["capability"])
+        if cap is None:
+            return refuse(f"M-1 binds {item['capability']!r}, which neither C-2 nor C-3 works out")
+        found = passing.get(cap, [])
+        if len(found) != 1:
+            return refuse(f"M-1 binds {item['capability']!r}; give exactly one passing component-check record for {cap} "
+                          f"with --checks, not {len(found)}")
+        digest, record = found[0]
+        add("RUNTIME_BINDING", ident("DBRB", item["capability"]), "runtime_binding", f"Binding: {item['capability']}", f"""declaration:
+  capability: {cap}
+  component:
+    digest: {digest}
+  check:
+    record: {record}
+  place: {q(item['place'])}
+  provenance:
+    ledger: {led_id}
+    answers:
+      - {{question: M-1, digest: {ledger.digest(item)}}}""")
 
     base = registry / "domain-behavior"
     for folder, identity, kind, title, declaration in files:

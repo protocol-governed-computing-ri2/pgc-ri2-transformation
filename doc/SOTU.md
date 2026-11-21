@@ -231,9 +231,41 @@ folders.
   The old record no longer counts, because it checked a declaration that differs from the
   registry's. Verification: 2 of 2 components, 7 of 24 cases at their component.
 
+### Step 3: the platform batch, sealed as genesis `1d4cf3df…` (89 leaves)
+- **Step inputs (D24).** `PPKC_WORKFLOW_V0` gives each step `inputs`: `{input, from, field}`, where
+  `from` is `request` or a contract. `platform::PPCN_EXECUTION_V0#EX-7` now refuses under
+  `step_input_unresolved`: a missing required input, a reference that resolves to nothing, a step
+  that does not route here, an output the earlier step does not give, or a value that holds
+  something else. Rows: 83 refuse, 149 pending.
+- **`PBCS_MUTATE_EXTERNAL_V0`** binds `fdaa36fe…`, touches `intents_and_receipts`, and replies
+  `mutated` or `not_mutated`. `implied_set.py` finds it. The side effect's check now requires the
+  platform module to be the one the `PBCS` binds.
+- **Rename:** the record type is `component_check`.
+- **`PPKC_RUNTIME_BINDING_V0`** gains `check: {record}`, the passing record as provenance.
+- **Construction never reads evidence (AI-15, EV-4).** The designer's first choice, construction
+  reading the record, would make evidence an input to a determination. D20 is amended: the generator
+  writes a `DBRB` only from a passing record, and the derivation measure proves the match.
+- **Platform checks:** parity 41, baseline 14, acceptance 5, census, CEL 51, every constitution's
+  rows. One parity anchor followed the rename.
+- **Collatz resealed:** policy `aa1c49b0…`, behavior `11d6acab…` with generated step inputs. The
+  new `tools/change_cases.py` plants step-input defects against the sealed policy: 7 cases, 0 failed.
+- **D21 moves to step 9's batch.** A projection contract with no builder would seal an empty
+  projection.
+
+### Step 4: M-1 and the runtime bindings
+- **M-1:** `work out the sequence` runs in `host`, and `append the run` keeps its state in
+  `result_log`. The ledger answers 21 of 21 questions, with 137 log entries.
+- **`generate_behavior.py --checks`** writes one `DBRB` per M-1 answer from the one passing record
+  for that capability. The behavior proposal leaves the bindings out, and they seal as
+  `COLLATZ_CONJECTURE_BINDING_V0`, snapshot `08a79aed…`.
+- **Derivation:** declaration 21 of 21, full. Derivation 14 of 14, full. Verification: 2 of 2
+  components pass, both bound to the record that passed them, 7 of 24 cases at their component,
+  and 0 of 24 through their run. Derivation cases: 7, with a binding edited to another module.
+
 ### Next session should start with
-Step 3, the platform batch: step `inputs` in `PPKC_WORKFLOW_V0`,
-`PBCS_MUTATE_EXTERNAL_V0` with digest `fdaa36fe…`, and the `component_check` rename.
+Step 9: the runtime (`crates/runtime`). It runs a request through the workflow by its step inputs,
+reconciles intents at start, and writes the execution record. That turns "0 of 24 cases through
+their run" into a real count. D21's tokenized projections arrive with it.
 
 ## SOTU Handoff — 2026-11-20 · the interaction boundary, and the first ledger sessions
 
