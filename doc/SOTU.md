@@ -144,10 +144,35 @@ folders.
   and `pgc-ri2-platforms/<platform>/components/`. `pgc-ri2-execution` is a Cargo workspace:
   `crates/host` and `crates/checks` now, with `crates/runtime` and `crates/http` later.
 
+### Step 8 built: the host, the checks and the Collatz transform
+- **The interface.** `run` returns the address and length of canonical JSON,
+  `{"outcome": …, "outputs": {…}}`, packed into one 64-bit number. Modules never see tokens. At
+  step 9 the runtime maps outcome names to vocabulary addresses (D21).
+- **`pgc-ri2-execution`** is a Cargo workspace:
+  - `crates/host` runs a module on `wasmi =2.0.0` with fuel, a fresh instance for each run and no
+    host functions linked;
+  - `crates/checks` builds `check-component`, which reads the declaration and the workflow from a
+    sealed snapshot, runs every case that no rule stops first, and writes a `conformance` record
+    to `evidence/` named by its digest.
+- **The Collatz transform** lives in `pgc-ri2-domains/collatz_conjecture/components/work_out_the_sequence/`.
+  It is a 32 KB module that imports nothing. A clean rebuild gives the same digest, `9a5da0bb…`.
+  The `planted_loop` feature makes each step return to the start, and `PLANTED_LOOP.json` gives
+  case 9 its request.
+- **Result:** 6 of 6 checks hold, and 7 of 7 cases that reach the component pass (cases 1, 3, 4,
+  9, 14, 19, 20). Each run used 46,630 to 245,771 units of fuel. The checker refused each planted
+  defect: too little fuel (budget), no planted module (cases), the planted module as the component
+  (cases and identity), and a side effect (refused).
+- **A choice to confirm in the ledger:** for a start past 9,007,199,254,740,991, no run starts, so
+  the transform replies `number_too_large` with `sequence: []` and `largest_value: 0`. The
+  contract requires both outputs, and the ledger names no value for them.
+- **The checks read no new dependency.** A small JSON reader in `crates/checks` reads the case
+  files, which are indented and hold nulls.
+
 ### Next session should start with
-Create `pgc-ri2-execution`. Then build `crates/host` (wasmi, fuel, the imports check), the Collatz
-transform's module, and `crates/checks` with its record. Settle the run-result encoding and the
-loop-case build before writing either.
+Wire the verification measure: `tools/derivation.py` reads the passing record and counts the
+component and its cases. Then the `DBCS` component, which needs the host function
+`pgc.mutate_external` and the platform's `PBCS_MUTATE_EXTERNAL_V0` component. Then M-1 and the
+`DBRB`.
 
 ## SOTU Handoff — 2026-11-20 · the interaction boundary, and the first ledger sessions
 

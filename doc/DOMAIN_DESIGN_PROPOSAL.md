@@ -478,8 +478,9 @@ for a declared set of domains (D10):
 **Each component is a core WebAssembly module with one fixed interface (D22).** It exports
 `memory`, `alloc(len)` and `run(ptr, len)`, and takes and returns canonical JSON. The host runs it
 in the `wasmi` interpreter and meters it in fuel, so the budget check counts fuel. The imports
-check reads the module's import list before the host runs it. A loop case uses a module built to
-loop, and the host stops it when its fuel runs out.
+check reads the module's import list before the host runs it. A planted defect builds from the
+component's own crate with a feature. Collatz's `planted_loop` makes each step return to the start,
+and the component must report `loop_detected` (run case 9).
 
 ## 10. Collatz, as the first domain
 
