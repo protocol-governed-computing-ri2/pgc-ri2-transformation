@@ -580,8 +580,8 @@ designer did not confirm.
 
 1. **The reading views.** Which sentences and tables a reviewer needs to approve a ledger without
    reading the generated lanes.
-2. **Where conformance runs.** Inside construction, or as a tool of its own whose record
-   construction reads.
+2. **Where conformance runs.** Decided (D20): in `pgc-ri2-conformance`, never in construction.
+   Construction binds a component only when a passing conformance record names its digest.
 3. **The domain profile's code** (`6c`).
 4. **Whether the ledger enters the snapshot.** As a leaf, the ledger travels with what it
    produced, and a consolidation becomes a change proposal that alters only the ledger leaf.

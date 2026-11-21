@@ -208,6 +208,9 @@ compile and run it.**
 | D15 | A domain arrives policy first. Its policy is a change judged by the platform's policy, and its behavior a later change judged by its sealed policy. A change never carries platform policy, nor domain policy beside the behavior it judges. The domains authority, which the owner constitutes, governs every domain kind | Slice 2 |
 | D16 | Each rule is one row of its constitution: the requirement is the obligation, and the row's condition is its assertion (`2f` §3, §4.1). No invariant artifact exists. A refusal names the row as `<constitution>#<requirement>` (`doc/CONSTITUTION_ROWS.md`) | Slice 2 |
 | D17 | Repositories follow the people who do the work. `pgc-ri2-platforms` holds every platform and `pgc-ri2-domains` every domain, each in its own folder. `pgc-ri2-transformation` holds the neutral tools, the shared catalogs and the documents. A content repository reads another only through a sealed snapshot (Part VII) | Slice 3 |
+| D18 | Support staff's operational log is one platform facility. The platform's checklist declares what it keeps and for how long, and a domain only says what it contributes. The log is observational and never evidence (`3e` §2) | Slice 3 |
+| D19 | Platform changes arrive in batches, each sealed in one genesis reseal, because every reseal makes each domain redraft its proposals. Slice 3's batch holds the operational log, the external-effect support (`PBEF`, `PBCS_MUTATE_EXTERNAL_V0`, the intent and receipt store) and a `conformance` record type | Slice 3 |
+| D20 | Component conformance runs in `pgc-ri2-conformance`, never in construction, which never runs a component. The checker runs each component against its contract and the domain's run cases, and writes a conformance record named by its digest. Construction binds a component in a `DBRB` only when a passing record names its digest. Execution and conformance share one WebAssembly host crate | Slice 3 |
 
 ### 3. Requirements the slices must meet
 
@@ -555,7 +558,7 @@ domain behavior. Every name starts with `pgc-ri2-`.
 | `pgc-ri2-snapshot` | Machine builders | How artifacts become a snapshot and how anyone reads one, in two crates. The format crate holds the canonical form, the digest, the layout and acceptance checks 1 to 5, with `SPECIFICATION.md` fixing each byte for byte. The inspector answers the snapshot's declared reads on the command line and in a local web page. It holds no snapshot |
 | `pgc-ri2-construction` | Machine builders | Admission, resolution, rule checking, sealing and acceptance |
 | `pgc-ri2-execution` | Machine builders | From slice 3: runs a sealed snapshot's workflows through the interaction boundary, and writes evidence |
-| `pgc-ri2-conformance` | Machine builders | From slice 3: the independent conformance checker (D10). It holds no content: each platform and domain keeps its own cases |
+| `pgc-ri2-conformance` | Machine builders | From slice 3: the independent conformance checker (D10, D20). It runs each component in the WebAssembly host it shares with execution, and writes a conformance record. It holds no content: each platform and domain keeps its own cases |
 | `.github` | Everyone | Only what applies to every repository: the runbook |
 
 **The rule scales with the authorities.** Today every domain is a concern of the domains

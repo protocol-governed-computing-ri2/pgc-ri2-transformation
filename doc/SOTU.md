@@ -59,7 +59,7 @@ folders.
 - **The evaluator stays in each reader.** It moves to its own crate, with its identity recorded in
   each snapshot, when execution arrives.
 
-### Strategic decisions for the first two items of slice 3
+### Strategic decisions for the first two items of slice 3 (confirmed: D18, D19, D20)
 1. **P-4: the console log is a platform facility, not a domain capability.**
    - P-4 is the back office's platform question, and it seeds "requests to the platform lanes".
      Each domain would otherwise write its own log through its own `DBCS`, with its own retention.
@@ -84,7 +84,7 @@ folders.
      batched platform change above.
 
 ### Next session should start with
-Confirm or change the two strategic decisions above with the user. Then run the P-4 ledger session
+The user confirmed all three decisions (D18 to D20 in the architecture). Run the P-4 ledger session
 with the designer, in `pgc-ri2-domains/collatz_conjecture/`, following
 `doc/LEDGER_WORKER_PROTOCOL.md`: the designer states the need in their own words, and the worker
 parks anything that belongs to the platform checklist.
