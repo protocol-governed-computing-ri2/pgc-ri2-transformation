@@ -262,10 +262,34 @@ folders.
   components pass, both bound to the record that passed them, 7 of 24 cases at their component,
   and 0 of 24 through their run. Derivation cases: 7, with a binding edited to another module.
 
+### Step 9a: the runtime, by name (D25)
+- **One evaluator.** The condition language moved from construction into
+  `pgc-ri2-snapshot/crates/conditions` (`pgc-ri2-conditions`), and construction and the runtime
+  share it. Construction's rule runner stayed. Nothing changed in behavior: CEL 51, parity 41,
+  baseline 14, acceptance 5, behavior cases 7.
+- **`crates/runtime`** (the `run` binary) runs a request through the sealed workflow:
+  - it checks the ingress's authorization first;
+  - the check step evaluates the domain's rules;
+  - each component runs the module its binding names, loaded from `modules/<digest>.wasm`. Bytes
+    whose digest differs are refused;
+  - each step takes its declared inputs and routes by outcome to an end.
+
+  A side effect's `pgc.<name>` is `platform::PBCS_<NAME>_V0`. The runtime reconciles intents
+  without receipts at start, keeps the debug log (D18, 10,000 lines), and writes one execution
+  record with the run's `path`. An input the request leaves out arrives as empty text.
+- **`canonical_value`** in the format crate writes run-time values without the YAML refusals of
+  `SPECIFICATION.md` §1.3, which §1.5 now states. The request `start=007` showed the need.
+- **`run-cases`** (in `crates/checks`) runs every run case end to end on fresh state: **24 of 24
+  pass their run**, including the planted loop. It catches a missing planted module, a missing
+  module and a module whose bytes differ from its name. Reconcile, tried on a planted crash,
+  writes `mutated` for an intent whose entry the place holds and `not_mutated` otherwise.
+- **Still open:** derivation's "cases pass their run" still reads 0, because nothing yet carries
+  the run-case results to it as a record. Step 9b's batch can add that record type.
+
 ### Next session should start with
-Step 9: the runtime (`crates/runtime`). It runs a request through the workflow by its step inputs,
-reconciles intents at start, and writes the execution record. That turns "0 of 24 cases through
-their run" into a real count. D21's tokenized projections arrive with it.
+Step 9b: D21's batch. Add the `PPPJ_VOCABULARY_V0` and `PPPJ_TOKENIZED_V0` contracts, have
+construction build both projections at sealing, reseal, and move the runtime to integer dispatch.
+Decide then how derivation reads run-case results.
 
 ## SOTU Handoff — 2026-11-20 · the interaction boundary, and the first ledger sessions
 
