@@ -121,7 +121,7 @@ tests.
 ## 5. The proposal: the domain ledger
 
 **A domain owner writes one document, the domain ledger, and it is the domain's complete source.**
-It does for a domain what the checklist does for a platform: the owner answers a shared catalog of
+It does for a domain what the platform ledger does for a platform: the owner answers a shared catalog of
 questions, and the machine works out both domain lanes. Nobody edits what the machine produces. A
 change of mind is a change to the ledger.
 
@@ -224,16 +224,16 @@ When a designer says "an account can be suspended", a worker may ask who suspend
 can come back, and what a suspended account may still do. It writes down only what the designer
 answers.
 
-**Every ledger starts as a copy of one template**, `catalogs/LEDGER_TEMPLATE_V0.md`. The template
+**Every ledger starts as a copy of one template**, `catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md`. The template
 lists every question above, in a fixed order, and traces each to the standard. The machine copies
 it and fills in only the domain's name and identity. So every domain gets the same questions,
-whoever answers them. The template works like the checklist: changing a question makes a new
+whoever answers them. The template works like the platform template: changing a question makes a new
 version, and every ledger moves to it.
 
 The ledger is Markdown, so it reads well on its own. Each question has a heading, a line of facts,
 its fields, and one fenced `yaml` block for the answer. The rest of the file holds headings and
 fact lines only, and every word of prose sits inside an answer. An answer of `~` is undecided, and
-`[]` means none. `pgc-ri2-domains/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md` is a whole ledger.
+`[]` means none. `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` is a whole ledger.
 
 #### Three states of a decision
 
@@ -304,7 +304,7 @@ the template. The designer says what should change. The machine lists the answer
 touches and every element that depends on them. The worker asks only about those, and writes the
 change as a delta (§7). Each changed answer needs its own confirmed entry in the log.
 
-`doc/LEDGER_WORKER_PROTOCOL.md` gives any worker, human or model, the rules for one session.
+`doc/DOSSIER_PROCESS_V0.md` §5 gives any worker, human or model, the rules for one session.
 
 ### Rules in CEL
 
@@ -491,7 +491,7 @@ and the component must report `loop_detected` (run case 9).
 ## 10. Collatz, as the first domain
 
 The first domain is `collatz_conjecture`. Its ledger is
-`pgc-ri2-domains/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md`, with its decision log beside it.
+`pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md`, with its decision log beside it.
 The ledger is the only source of what the designer decided. This section says why the domain is a
 good first test, and what the machine should generate from it.
 

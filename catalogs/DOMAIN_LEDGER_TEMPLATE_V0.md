@@ -1,9 +1,10 @@
-# LEDGER_TEMPLATE_V0
+# DOMAIN_LEDGER_TEMPLATE_V0
 
-identity: `platform::LEDGER_TEMPLATE_V0`
+identity: `platform::DOMAIN_LEDGER_TEMPLATE_V0`
 
-This template holds every question a domain ledger asks. The machine starts each new ledger as a
-copy of it, and fills in only the domain's name and identity. So every ledger asks the same
+This template holds every question a domain ledger asks. The process that answers it is
+`doc/DOSSIER_PROCESS_V0.md`. The machine starts each new ledger as a copy of it, as
+`CR_0_FULL_DOMAIN_LEDGER_<DOMAIN>.md`, and fills in only the domain's name and identity. So every ledger asks the same
 questions in the same order, whoever answers them. The domain owner answers each question by
 replacing its `~` with an answer. A machine reads the answers and writes both domain lanes. Nobody
 edits what the machine writes.
@@ -30,6 +31,7 @@ fields: `applies_to`, `holds` in CEL, `refuses_with`, `reason`
 | `value` | One answer |
 | `one` | One of the answers the question lists |
 | `many` | A list of answers. `[]` means none |
+| `open` | Needs the template does not offer, as a list, or `[]` for none |
 | `~` | Not answered yet. The machine generates nothing that depends on it |
 | seeds | The artifact kinds the answer feeds |
 | traces | Where the question comes from: a part of the standard, a requirement, or `industry` for practice an expert must confirm |
@@ -43,7 +45,8 @@ fields: `applies_to`, `holds` in CEL, `refuses_with`, `reason`
 4. The machine refuses a term that T-1 does not define.
 5. The same ledger always gives the same lanes.
 6. Changing a question makes a new version of this template, and every ledger moves to it.
-7. The machine generates nothing from an open question (X-1) or a parked item (X-2).
+7. The machine generates nothing from an open question (X-1), a parked item (X-2) or an unplaced
+   item (X-3). A ledger that holds an unplaced item is incomplete.
 
 ## P. Problem
 
@@ -212,7 +215,7 @@ fields: `term`, `means`. The worker adds a term when the designer first uses it,
 
 ### X-1 · open · Which questions wait on someone?
 `many` · seeds nothing, and refuses what it blocks · traces `industry`
-fields: `asks`, `waits_on`, `blocks`
+fields: `asks`, `waits_on`, `blocks`, `undecided`. `undecided` lists the options still undecided when a `many` answer chooses only some of them
 ```yaml
 ~
 ```
@@ -220,6 +223,13 @@ fields: `asks`, `waits_on`, `blocks`
 ### X-2 · parked · What did the designer say that belongs to a later question?
 `many` · seeds nothing · traces `industry`
 fields: `said`, the designer's own words; `for`, the question it waits for. The worker tells the designer when it parks an item, and brings it back when that question comes up.
+```yaml
+~
+```
+
+### X-3 · unplaced · What did the designer say that no question can hold?
+`many` · seeds nothing, and keeps the ledger incomplete · traces `industry`
+fields: `said`, the designer's own words; `nearest`, the closest question; `why`, why it fits none. The template steward resolves each item: it moves to an existing question, a new template version asks it, or the designer closes it with a reason.
 ```yaml
 ~
 ```

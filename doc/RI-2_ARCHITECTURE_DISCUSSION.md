@@ -111,32 +111,31 @@ every platform that claims it. Behavior changes often and never touches the poli
 
 So the two stay separate lanes, with separate gates. One lane with two axes would let a single gate
 accept a rule and the thing it judges in one change, and NP-7 forbids that. The designer still works
-from one list: one checklist answers both lanes, and a machine splits it (next section).
+from one list: one platform ledger answers both lanes, and a machine splits it (next section).
 
-### Dossiers, checklists and seeds
+### Dossiers, ledgers and seeds
 
 A **dossier** is the set of documents that fully defines what a system requires. People write it and
 version it, and no snapshot ever admits it. Transformation reads one revision of a dossier and
 produces lane artifacts from it.
 
-A **checklist** is the dossier document the designer owns and edits. It lists every decision about
-the system and every possible answer, chosen or not, in plain Markdown that reads as a list. It
-stands alone: its legend explains every mark, so a reader needs no other document. Each item names
-the lane it feeds.
+A **ledger** is the dossier document a designer answers, through a worker. Every platform and every
+domain answers one, through one process, `doc/DOSSIER_PROCESS_V0.md` (D28). A ledger starts as a
+copy of its template, and lists every question with its answer. A platform ledger also lists every
+option of each choice, chosen or not. Each question names the lane it feeds. A decision log beside
+the ledger records each confirmed answer in the designer's own words. A change after the first
+ledger is a change request, a diff against it.
 
-A **seed** is what a machine writes from a checklist, one per lane. Nobody edits a seed. When the
-designer edits a checklist, the machine writes the seeds again, and the edit becomes up to two
+A **seed** is what a machine writes from a platform ledger, one per lane. Nobody edits a seed. When
+a platform ledger changes, the machine writes the seeds again, and the change becomes up to two
 governed changes, in order: first the policy change, sealed, then the behavior change judged
-against it.
-
-A domain's dossier is its **ledger** and its decision log (D13). The ledger plays the checklist's
-part: the owner answers it, and a machine generates both domain lanes from it.
+against it. A domain ledger needs no seed: a machine generates both domain lanes from it (D13).
 
 Dossier documents belong to no lane. They feed transformation and are not lane artifacts, so they
 carry no lane code. Each system's dossier has its own folder, `dossier/`. The authored set lives
 apart, in `registry/<lane>/<KIND>/`, because a dossier is what a person asks for and a lane
 artifact is what a person accepts. Slice 1's dossier is `pgc-ri2-platforms/local_unsigned/dossier/`.
-`tools/checklist_seeds.py` writes each checklist's seeds into `dossier/seeds/`.
+`tools/platform_seeds.py` writes each platform ledger's seeds into `dossier/seeds/`.
 
 ### Order of sealing
 
@@ -219,7 +218,7 @@ compile and run it.**
 | D15 | A domain arrives policy first. Its policy is a change judged by the platform's policy, and its behavior a later change judged by its sealed policy. A change never carries platform policy, nor domain policy beside the behavior it judges. The domains authority, which the owner constitutes, governs every domain kind | Slice 2 |
 | D16 | Each rule is one row of its constitution: the requirement is the obligation, and the row's condition is its assertion (`2f` §3, §4.1). No invariant artifact exists. A refusal names the row as `<constitution>#<requirement>` (`doc/CONSTITUTION_ROWS.md`) | Slice 2 |
 | D17 | Repositories follow the people who do the work. `pgc-ri2-platforms` holds every platform and `pgc-ri2-domains` every domain, each in its own folder. `pgc-ri2-transformation` holds the neutral tools, the shared catalogs and the documents. A content repository reads another only through a sealed snapshot (Part VII) | Slice 3 |
-| D18 | Support staff's operational log is one platform facility. The platform's checklist declares what it keeps and for how long, and a domain only says what it contributes. The log is observational and never evidence (`3e` §2) | Slice 3 |
+| D18 | Support staff's operational log is one platform facility. The platform's ledger declares what it keeps and for how long, and a domain only says what it contributes. The log is observational and never evidence (`3e` §2) | Slice 3 |
 | D19 | Platform changes arrive in batches, each sealed in one genesis reseal, because every reseal makes each domain redraft its proposals. Slice 3's batch holds the operational log, the external-effect support (`PBEF`, `PBCS_MUTATE_EXTERNAL_V0`, the intent and receipt store) and the record types `component_check` and `run_cases`. Standard conformance waits for a declared set of domains (D10, D20) | Slice 3 |
 | D20 | Component checks run in `pgc-ri2-execution`, in the WebAssembly host that runs components, never in construction, which never runs a component. They run each component against its contract and the domain's run cases, and write a record named by its digest. Amended (step 8): construction never reads a record, because evidence is never an input to a determination (AI-15, EV-4). The generator writes a `DBRB` only from a passing record, and the `DBRB` names that record as provenance. The derivation measure, which decides nothing, proves each binding's digest matches a passing record that checked the same declaration. Amended: component checks are part of running any domain, and are not standard conformance. Standard conformance waits for a declared set of domains (D10), and no domain gets a design of its own for it | Slice 3 |
 | D21 | Construction tokenizes each snapshot at sealing, as RI-1 did. It seals two more projections. `PPPJ_ADDRESSES_V0` gives each identity in force an address from 1 and each word the plan uses an address from 100001, both in sorted order. `PPPJ_EXECUTION_PLAN_V0` holds the operations and workflows: each step's inputs, handler and routing, written in addresses only, with each module named by its digest. Execution reads the plan and dispatches by integer. The interaction boundary, the evidence and the debug log translate through the addresses. This realizes D6 and the profile's claim `COMPILED_INVOCATION_RESOLUTION`, and keeps execution from planning structure (`3a` §3.1, EX-2, EX-7). Sealed in genesis `f31bd77c…` (step 9b). The runtime refuses a snapshot without them | Slice 3 |
@@ -229,6 +228,7 @@ compile and run it.**
 | D25 | The runtime runs a request by name through the sealed workflow: the ingress's authorization, the check step's domain rules, then each component by the module its binding names, routed by outcome to an end. Construction and the runtime share one evaluator, `pgc-ri2-conditions` in `pgc-ri2-snapshot`. Modules live in a top-level `modules/` store as `<digest>.wasm`, and the runtime refuses bytes whose digest differs. A request is written in canonical form without the YAML refusals of SPECIFICATION.md §1.3, because it never passes through YAML (§1.5). Step 9b moved the runtime onto the execution plan (D21) | Slice 3 |
 | D26 | Every platform and domain folder groups its files by who writes them, in five folders: `dossier/`, `registry/`, `implementation/`, `proposals/` and `verification/` (§21 rule 3). System folders use snake_case. No tool records a folder, so a move changes no identity, digest or record | Slice 3.1 |
 | D27 | Every run leaves a full record (EV-3). The runtime checks the execution plan when it opens a snapshot (EX-5, EX-14), and reads the plan with no defaults. A run that cannot go on stops with a closure failure (EN-9) and still writes its record: fuel run out with no `budget_exhausted` route, a trap, an unrouted outcome, a step with no module, or a rule that faults. The runtime refuses a request field the intent never declares. The execution record fits the shape `PPCN_EVIDENCE_V0` defines, and `tools/record_shapes.py` checks it. A side effect's import links to the platform capability that declares it `serves` that import. The plan names the debug log and each operation's actors. The web edge answers only its own pages | Slice 3.2 |
+| D28 | One process for every dossier, `doc/DOSSIER_PROCESS_V0.md`. Every platform and every domain answers one ledger, `CR_0_FULL_<TYPE>_LEDGER_<SYSTEM>.md`, copied from its template, `PLATFORM_LEDGER_TEMPLATE_V0` or `DOMAIN_LEDGER_TEMPLATE_V0`. The platform ledger replaces the checklist and keeps its closed options, `requires` and configuration items. A decision log records each answer as `explicit` or `carried`. X-3 holds what no question can hold yet, and keeps a ledger incomplete until the template steward resolves it. The platform designer stewards the templates, and a domain designer co-signs when a second voice is needed. A change is a diff, `CR_<n>_DIFF_<NAME>.md`, and a mechanical merge writes `CR_<n>_FULL_…`. The ledger's identity carries no version, so a merge changes no generated byte. The conversion changed no platform artifact: the genesis kept its identity | Slice 3.3 |
 
 ### 3. Requirements the slices must meet
 
@@ -286,7 +286,7 @@ The hardest work sits in steps 1 and 2: the registers and gates of the two platf
 that work first on purpose.
 
 **By decision, the generator waits until a second platform needs it.** In slice 1, people write
-both platform lanes by hand, from the seeds their checklists produce. Those hand-written artifacts become the targets the
+both platform lanes by hand, from the seeds their platform ledgers produce. Those hand-written artifacts become the targets the
 generator must reproduce. The local platform implies no capability, so step 3 has nothing to build
 in slice 1.
 
@@ -344,8 +344,8 @@ declaration, derivation and verification.
 ### 8. Later slices
 
 Each later slice adds a domain or a capability the domains need. Two pieces of platform tooling
-wait until a second platform needs them: the master checklist with one instance per platform, and
-the generator that turns seeds into the platform lanes (TR-11).
+wait until a second platform needs them: the master list of platform questions, which the platform
+ledger template now is (D28), and the generator that turns seeds into the platform lanes (TR-11).
 
 ---
 
@@ -530,7 +530,7 @@ machine can generate. It writes the lane family files, and it decides who writes
 - **Machine content** follows from that judgment. Candidates: transport contracts built from intents
   and workflows (`DBTI`, `DBTE`), runtime bindings (`DBRB`), vocabulary entries collected from
   declared outcomes, the routine parts of capability contracts, and the capabilities and read
-  operations a platform checklist implies.
+  operations a platform ledger implies.
 
 Each lane family declares this split, kind by kind (Part VIII, item 4).
 
@@ -591,9 +591,9 @@ domain behavior. Every name starts with `pgc-ri2-`.
 
 | Repository | Who works there | Holds |
 |---|---|---|
-| `pgc-ri2-platforms` | The platform architect and the owner | One folder per platform, in the five folders of §21 rule 3: its checklist and seeds, its registry (platform policy and platform behavior), the source of its `PBCT` and `PBCS` components, its genesis and change proposals, and its planted defects |
+| `pgc-ri2-platforms` | The platform architect and the owner | One folder per platform, in the five folders of §21 rule 3: its platform ledger, decision log and seeds, its registry (platform policy and platform behavior), the source of its `PBCT` and `PBCS` components, its genesis and change proposals, and its planted defects |
 | `pgc-ri2-domains` | Domain designers and domain developers | One folder per domain, in the five folders of §21 rule 3: its ledger and decision log, its generated registry (domain policy and domain behavior), the source of its `DBCT` and `DBCS` components (spine rule 8), its proposals, and its run cases, derivation record and planted defects |
-| `pgc-ri2-transformation` | Tool builders | The tools every platform and domain uses: the seed tool, the ledger checker, the generators, the derivation tool, the condition language and the checker that construction must match, each with its own tests. The shared catalogs: the ledger template, the checklist items and the capability map. The documents about building RI-2 (`doc/`): this architecture, the session handoff and the design papers |
+| `pgc-ri2-transformation` | Tool builders | The tools every platform and domain uses: the seed tool, the ledger checker, the generators, the derivation tool, the condition language and the checker that construction must match, each with its own tests. The shared catalogs: the platform and domain ledger templates and the capability map. The documents about building RI-2 (`doc/`): this architecture, the session handoff and the design papers |
 | `pgc-ri2-snapshot` | Machine builders | How artifacts become a snapshot and how anyone reads one, in three crates. The format crate holds the canonical form, the digest, the layout and acceptance checks 1 to 5, with `SPECIFICATION.md` fixing each byte for byte. The inspector answers the snapshot's declared reads on the command line and in a local web page. The conditions crate holds the one evaluator that construction and the runtime share (D25). It holds no snapshot |
 | `pgc-ri2-construction` | Machine builders | Admission, resolution, rule checking, sealing and acceptance |
 | `pgc-ri2-execution` | Machine builders | From slice 3: the WebAssembly host, the component checks that run each component against its contract before a runtime binding names it (D20), the runtime that runs a sealed snapshot's workflows through the interaction boundary and writes evidence, and the web edge that offers each operation in a browser |
@@ -624,7 +624,7 @@ We create a repository when a slice first needs it.
 
    | Folder | Holds | Who writes it |
    |---|---|---|
-   | `dossier/` | The definition: a checklist and its seeds, or a ledger and its decision log | The owner. A tool writes the seeds |
+   | `dossier/` | The definition: a platform or domain ledger, its decision log and change requests, and a platform's seeds | The designer, through a worker. A tool writes the seeds |
    | `registry/` | The lane artifacts, one folder per lane and one per kind | The architect for a platform. The generators for a domain |
    | `implementation/` | One folder per component, holding its Rust source | The capability implementer |
    | `proposals/` | What construction takes, one file per sealing | `tools/draft_proposal.py` |
@@ -658,7 +658,7 @@ each system folder into the five folders of §21 rule 3. The table shows where e
 | `proposals/COLLATZ_CONJECTURE_*.yaml` | `pgc-ri2-domains/collatz_conjecture/proposals/` |
 | `dossiers/local-unsigned/cases/`: the parity, baseline and acceptance cases, and the domain fixture | `pgc-ri2-platforms/local_unsigned/verification/defects/` |
 | `dossiers/collatz_conjecture/cases/`: the ledger, case and derivation defects | `pgc-ri2-domains/collatz_conjecture/verification/defects/` |
-| `dossiers/LEDGER_TEMPLATE_V0.md`, `dossiers/CAPABILITY_MAP_V0.md` | Stay, in `pgc-ri2-transformation/catalogs/` |
+| `dossiers/LEDGER_TEMPLATE_V0.md`, `dossiers/CAPABILITY_MAP_V0.md` | Stay, in `pgc-ri2-transformation/catalogs/`. The template became `DOMAIN_LEDGER_TEMPLATE_V0.md` (D28) |
 
 Each new repository started on `dev/1` with its files as they were. Their history stays in
 `pgc-ri2-transformation`'s log. Neither move changed a byte of any artifact. Every snapshot seals to
@@ -707,7 +707,7 @@ drop each one, and the disposition column records which.
 | P5 | **Refactoring as transformation.** Rename, promote and split rewrite every reference and declare the supersession | Nobody renames by hand | Open |
 | P6 | **Measure which fields a machine can generate.** Envelope fields, runtime bindings and an intent's workflow follow from other content | Evidence for the human/machine split of Part V | Open |
 | P7 | **Prose and formatting change no identity.** Editing prose or reformatting leaves every digest unchanged | A test the canonical form must pass | Open |
-| P23 | **A shared catalog with coherence rules.** A catalog holds the items, the answers to choose from, and rules that tie answers together, such as "if C4-1 is yes then B-8 is crash-recovery". Each checklist names the catalog version it answers and keeps the full list, so it stays readable on its own. The seed tool refuses a checklist whose items differ from its catalog, and refuses one that breaks a rule, quoting the rule. A coherence rule that repeats a policy invariant cites the invariant instead of copying it. Changing a rule makes a new catalog version | Every new checklist starts coherent, and rules change in one place | Open |
+| P23 | **A shared catalog with coherence rules.** A catalog holds the items, the answers to choose from, and rules that tie answers together, such as "if C4-1 is yes then B-8 is crash-recovery". Each checklist names the catalog version it answers and keeps the full list, so it stays readable on its own. The seed tool refuses a checklist whose items differ from its catalog, and refuses one that breaks a rule, quoting the rule. A coherence rule that repeats a policy invariant cites the invariant instead of copying it. Changing a rule makes a new catalog version | Every new checklist starts coherent, and rules change in one place | Adapted: the ledger templates are the shared catalogs, and a question's `when` fact states a coherence rule (D28) |
 
 ### 24. Valuable, more work
 

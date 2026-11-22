@@ -1,18 +1,28 @@
-"""Check a domain ledger against its template and its decision log.
+"""Check a platform or domain ledger against its template and its decision log
+(`doc/DOSSIER_PROCESS_V0.md`).
 
     python3 -I tools/ledger.py check <template> <ledger> <decisions>
+    python3 -I tools/ledger.py next <template> <ledger> <decisions>
     python3 -I tools/ledger.py digest <ledger> <question> [<item>]
 
 `check` reads the three files and reports every finding, then the ledger's state:
 
-- template: the ledger asks exactly the template's questions, with the same fact and field lines;
-- shape: each answer fits its question's mark (`value`, `one` or `many`) and names only its fields;
+- template: the ledger declares the template it answers, and asks exactly that template's
+  questions, with the same fact, field and option lines;
+- shape: each answer fits its question's mark (`value`, `one`, `many` or `open`), names only its
+  fields, and chooses only listed options, in the template's order;
+- requires: every question an answered question requires is answered, and every `when` rule holds;
 - terms: every input, request entry, written field and CEL name is a term the ledger defines;
 - references: every operation, outcome and actor an answer names is one the ledger declares;
 - types: a rule calls `matches` only on an input whose type is text;
-- decisions: every answer has a confirmed entry in the log, matched by question and digest.
+- decisions: every answer has an `explicit` or `carried` entry in the log, matched by question and
+  digest.
 
 It exits 0 when it finds nothing, and 1 otherwise. It writes nothing.
+
+`next` tells a worker where the ledger stands: the first unanswered question and its stage, the
+parked items that wait for it, the unplaced items, and how many findings `check` reports. The
+dossier is the only state, so any worker can start a session from it.
 
 `digest` prints the digest of one answer, or of one item of a list answer, for a log entry. A
 digest is the SHA-256 of the answer's canonical form: JSON with sorted keys and no whitespace.
@@ -29,6 +39,8 @@ import json
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
 
 # ---------- the reader ----------
 
@@ -156,42 +168,111 @@ def digest(value) -> str:
 
 # ---------- the ledger's questions ----------
 
-HEADING = re.compile(r"^### ([A-Z]-\d+) · (\w+) · .+$")
-MARK = re.compile(r"^`(value|one|many)`")
+HEADING = re.compile(r"^#{3,4} ([A-Z]\d*-\d+) · (?:([a-z_]+) · )?(.+)$")
+MARK = re.compile(r"^`(value|one|many|open)`")
+SECTION = re.compile(r"^#{2,4} (?![A-Z]\d*-\d+ · )(.+)$")
+HEADER = re.compile(r"^identity: `([^`]+)` · template `([^`]+)` · cr (\d+)$", re.M)
+
+
+def header(path: Path) -> dict:
+    """The ledger's identity, the template it answers, and the change request it stands at."""
+    m = HEADER.search(path.read_text())
+    if not m:
+        return {}
+    return {"identity": m.group(1), "template": m.group(2), "cr": int(m.group(3))}
+
+
+def template_identity(path: Path) -> str | None:
+    m = re.search(r"^identity: `([^`]+)`", path.read_text(), re.M)
+    return m.group(1) if m else None
+
+
+def options_of(spec: str):
+    """The options a `one` or `many` question lists: a list, or a mapping of group to list."""
+    if not spec.startswith("options: "):
+        return None
+    body = spec[len("options: "):]
+    groups = [g.strip() for g in body.split("; ")]
+    if len(groups) > 1:
+        out = {}
+        for g in groups:
+            name, _, rest = g.partition(": ")
+            out[name] = [o.strip() for o in rest.split(" · ")]
+        return out
+    return [o.strip() for o in body.split(" · ")]
+
+
+def facts_of(fact: str) -> dict:
+    """The facts a question's fact line declares: what it requires, whether it is configuration,
+    and its coherence rule."""
+    out = {"requires": [], "configuration": False, "when": None, "seeds": []}
+    for part in [p.strip() for p in fact.split(" · ")[1:]]:
+        if part.startswith("requires "):
+            out["requires"] = [r.strip() for r in part[len("requires "):].split(",")]
+        elif part == "configuration":
+            out["configuration"] = True
+        elif part.startswith("when "):
+            out["when"] = part[len("when "):].strip("`")
+        elif part.startswith("seeds "):
+            out["seeds"] = re.findall(r"\b[A-Z]{4}\b", part.replace("`", ""))
+    return out
 
 
 def questions(path: Path) -> dict:
-    """Each question: its heading, fact line, field line, field names, and answer."""
+    """Each question: its heading, fact line, field line, field names, options, facts, section and
+    answer, in the order the file asks them."""
     text = re.sub(r"^````.*?^````$", "", path.read_text(), flags=re.S | re.M)
     out = {}
-    parts = re.split(r"^(?=### [A-Z]-\d+ · )", text, flags=re.M)
+    section = ""
+    parts = re.split(r"^(?=#{3,4} [A-Z]\d*-\d+ · )", text, flags=re.M)
+    for line in parts[0].splitlines():
+        m = SECTION.match(line)
+        if m:
+            section = m.group(1)
     for part in parts[1:]:
         lines = part.splitlines()
         m = HEADING.match(lines[0])
         if not m:
             continue
-        qid, name = m.group(1), m.group(2)
+        qid, name, asks = m.group(1), m.group(2), m.group(3)
         fact = lines[1] if len(lines) > 1 else ""
         spec = lines[2] if len(lines) > 2 else ""
         block = re.search(r"^```yaml\n(.*?)^```", part, re.S | re.M)
         names = re.findall(r"`([^`]+)`", spec.split(". ")[0])
         mark = MARK.match(fact)
         out[qid] = {
-            "name": name, "heading": lines[0], "fact": fact, "spec": spec,
-            "mark": mark.group(1) if mark else None, "fields": names,
+            "name": name, "asks": asks, "heading": lines[0], "fact": fact, "spec": spec,
+            "mark": mark.group(1) if mark else None, "fields": names, "options": options_of(spec),
+            "facts": facts_of(fact), "section": section,
             "raw": block.group(1) if block else None,
         }
+        after = part[block.end():] if block else ""
+        for line in after.splitlines():
+            m2 = SECTION.match(line)
+            if m2:
+                section = m2.group(1)
     return out
 
 
 def items_of(q: dict) -> list:
-    """The confirmable units of an answer: the whole answer, or each item of a list."""
+    """The confirmable units of an answer: the whole answer, or each item of a list of answers in
+    the `fields` shape. A choice among listed options is confirmed whole."""
     a = q["answer"]
     if a is None:
         return []
-    if q["mark"] == "many":
+    if q["mark"] == "many" and q.get("options") is None:
         return list(a)
     return [a]
+
+
+def chosen(q: dict) -> list:
+    """The options a `one` or `many` answer chooses, as a flat list."""
+    a = q.get("answer")
+    if a is None:
+        return []
+    if isinstance(a, dict):
+        return [o for v in a.values() for o in (v or [])]
+    return a if isinstance(a, list) else [a]
 
 
 # ---------- the checks ----------
@@ -209,9 +290,32 @@ def cel_names(expr: str) -> set[str]:
     return names
 
 
+def options_shape(mark: str, a, opts) -> list[str]:
+    """What is wrong with a choice among listed options."""
+    if isinstance(opts, dict):
+        if not isinstance(a, dict) or set(a) - set(opts):
+            return [f"the answer is a mapping of {sorted(opts)} to lists of their options"]
+        return [w for g, picked in a.items() for w in options_shape("many", picked, opts[g])]
+    if mark == "one":
+        return [] if isinstance(a, str) and a in opts else [f"a `one` answer is exactly one of: {' · '.join(opts)}"]
+    if not isinstance(a, list):
+        return ["a `many` answer is a list of the listed options, or [] for none"]
+    wrong = [x for x in a if x not in opts]
+    if wrong:
+        return [f"{x!r} is not one of the listed options" for x in wrong]
+    if a != [o for o in opts if o in a]:
+        return ["a `many` answer lists its options in the template's order"]
+    return []
+
+
 def check(template: Path, ledger: Path, decisions: Path) -> int:
     found: list[tuple[str, str, str]] = []
     t, l = questions(template), questions(ledger)
+    head, tid = header(ledger), template_identity(template)
+    if not head:
+        found.append(("template", "header", "the ledger declares no `identity: … · template … · cr <n>` line"))
+    elif head["template"] != tid:
+        found.append(("template", "header", f"the ledger answers {head['template']}, and the template given is {tid}"))
 
     # template
     for qid, tq in t.items():
@@ -236,6 +340,15 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
             continue
         a, allowed = q["answer"], set(t.get(qid, q)["fields"])
         if a is None:
+            continue
+        opts = t.get(qid, q)["options"]
+        if opts is not None:
+            for what in options_shape(q["mark"], a, opts):
+                found.append(("shape", qid, what))
+            continue
+        if q["mark"] == "open":
+            if not (isinstance(a, list) and all(isinstance(x, str) for x in a)):
+                found.append(("shape", qid, "an `open` answer is a list of needs, or [] for none"))
             continue
         if q["mark"] == "many":
             if not isinstance(a, list):
@@ -326,10 +439,32 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
         if i.get("after") not in outcomes:
             found.append(("references", "C-3", f"after {i.get('after')!r} is not an outcome O-1 declares"))
 
+    # requires and when
+    given = {qid: q.get("answer") for qid, q in l.items()}
+    for qid, q in l.items():
+        if given.get(qid) is None:
+            continue
+        for r in t.get(qid, q)["facts"]["requires"]:
+            if r not in l:
+                found.append(("requires", qid, f"requires {r}, which the template does not ask"))
+            elif given.get(r) is None:
+                found.append(("requires", qid, f"requires {r}, which is unanswered"))
+        rule = t.get(qid, q)["facts"]["when"]
+        if rule:
+            import condition_language as cl
+            try:
+                cl._steps[0] = 0
+                holds = cl.truth(cl.evaluate(cl.parse(rule), {"answer": given}, cl.helpers({})))
+            except Exception as e:  # a fault never passes a rule
+                found.append(("requires", qid, f"the rule `{rule}` faults: {e}"))
+                continue
+            if not holds:
+                found.append(("requires", qid, f"the answers break the rule `{rule}`"))
+
     # decisions
     log = read_yaml(re.search(r"^```yaml\n(.*?)^```", decisions.read_text(), re.S | re.M).group(1))
     confirmed = {(e.get("question"), e.get("answer_digest")) for e in log
-                 if isinstance(e, dict) and e.get("confirmation") == "explicit"}
+                 if isinstance(e, dict) and e.get("confirmation") in ("explicit", "carried")}
     unconfirmed = 0
     for qid, q in l.items():
         if qid.startswith("X-"):
@@ -341,7 +476,7 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
                 found.append(("decisions", qid, f"{where} has no confirmed entry ({digest(item)[:12]}…)"))
 
     # report
-    for kind in ("template", "shape", "terms", "references", "types", "decisions"):
+    for kind in ("template", "shape", "requires", "terms", "references", "types", "decisions"):
         rows = [f for f in found if f[0] == kind]
         print(f"{kind}: {len(rows)} finding{'s' if len(rows) != 1 else ''}")
         seen: dict = {}
@@ -351,19 +486,52 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
             print(f"  {qid}  {what}{f'  (x{n})' if n > 1 else ''}")
     asked = [qid for qid in l if not qid.startswith("X-")]
     unanswered = [qid for qid in asked if l[qid].get("answer") is None]
-    opened, parked = answer("X-1"), answer("X-2")
+    opened, parked, unplaced = answer("X-1"), answer("X-2"), answer("X-3")
     print()
     print(f"ledger: {len(asked) - len(unanswered)} of {len(asked)} questions answered"
           f"{' (unanswered: ' + ', '.join(unanswered) + ')' if unanswered else ''}")
-    print(f"open: {len(opened)}, parked: {len(parked)}, log entries: {len(log)}, unconfirmed answers: {unconfirmed}")
+    print(f"open: {len(opened)}, parked: {len(parked)}, unplaced: {len(unplaced)}, log entries: {len(log)}, unconfirmed answers: {unconfirmed}")
     for o in opened:
         print(f"  open, blocks {', '.join(map(str, o.get('blocks') or []))}: {o.get('asks')}")
     return 1 if found else 0
 
 
+def next_step(template: Path, ledger: Path, decisions: Path) -> int:
+    """Where the ledger stands, for the worker who starts the next session."""
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        code = check(template, ledger, decisions)
+    findings = sum(int(m.group(1)) for m in re.finditer(r"^\w+: (\d+) finding", out.getvalue(), re.M))
+    l = questions(ledger)
+    for q in l.values():
+        try:
+            q["answer"] = read_yaml(q["raw"]) if q["raw"] is not None else None
+        except ValueError:
+            q["answer"] = None
+    first = next((qid for qid, q in l.items() if not qid.startswith("X-") and q["answer"] is None), None)
+    parked = [i for i in (l.get("X-2", {}).get("answer") or []) if isinstance(i, dict)]
+    unplaced = [i for i in (l.get("X-3", {}).get("answer") or []) if isinstance(i, dict)]
+    if first:
+        q = l[first]
+        print(f"next: {first} · {q['asks']}")
+        print(f"stage: {q['section']}")
+        for i in parked:
+            if i.get("for") == first:
+                print(f"parked for it: {i.get('said')}")
+    else:
+        print("next: every question is answered")
+    for i in unplaced:
+        print(f"unplaced, for the template steward: {i.get('said')}")
+    print(f"findings: {findings}{' (run check to read them)' if findings else ''}")
+    return code
+
+
 def main(argv: list[str]) -> int:
     if len(argv) >= 2 and argv[1] == "check" and len(argv) == 5:
         return check(Path(argv[2]), Path(argv[3]), Path(argv[4]))
+    if len(argv) >= 2 and argv[1] == "next" and len(argv) == 5:
+        return next_step(Path(argv[2]), Path(argv[3]), Path(argv[4]))
     if len(argv) >= 2 and argv[1] == "digest" and len(argv) in (4, 5):
         q = questions(Path(argv[2])).get(argv[3])
         if not q or q["raw"] is None:

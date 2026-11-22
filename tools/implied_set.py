@@ -1,8 +1,8 @@
-"""Apply the capability map to one checklist, and compare the result with a proposal.
+"""Apply the capability map to one platform ledger, and compare the result with a proposal.
 
-Usage: python3 -I tools/implied_set.py <checklist.md> <map.md> <proposal.yaml>
+Usage: python3 -I tools/implied_set.py <platform ledger.md> <map.md> <proposal.yaml>
 
-The tool works out every read operation and capability the checklist's answers imply. It refuses
+The tool works out every read operation and capability the ledger's answers imply. It refuses
 when an applying row's need fails. It then lists each implied artifact the proposal leaves out, and
 each read operation or capability the proposal lists that no answer implies. It reads only the three
 files it is given. Exit 0 means the proposal matches the map.
@@ -24,39 +24,27 @@ def load(name: str):
     return module
 
 
-seeds = load("checklist_seeds")
+ledger = load("ledger")
 lanes = load("check_lanes")
 ROW = re.compile(r"^\| ([A-Z]\d*-\d+) · (.+?) \| `([a-z_]+::[A-Z0-9_]+)` \| (.+?) \|$")
 MAPPED = ("PBRO_", "PBCT_", "PBCS_")
 
 
-def answers(checklist: Path) -> dict:
-    """Each item's chosen answers: a set of labels, or the values of a value item."""
-    _, items = seeds.read_items(checklist.read_text(encoding="utf-8"))
+def answers(path: Path) -> dict:
+    """Each question's chosen answers: a set of options, or the values of a value question."""
     out = {}
-    for item in items:
-        facts = seeds.parse_facts(item)
-        given, _ = seeds.parse_answers(item, facts["type"])
-        if facts["type"] == "value":
-            out[item["id"]] = given
-        elif isinstance(given, dict):
-            out[item["id"]] = {k for k, v in flat(given) if v is True}
+    for qid, q in ledger.questions(path).items():
+        q["answer"] = ledger.read_yaml(q["raw"]) if q["raw"] is not None else None
+        if q["mark"] == "value":
+            out[qid] = q["answer"] or {}
         else:
-            out[item["id"]] = set(given)
+            out[qid] = set(ledger.chosen(q))
     return out
-
-
-def flat(options: dict):
-    for k, v in options.items():
-        if isinstance(v, dict):
-            yield from flat(v)
-        else:
-            yield k, v
 
 
 def holds(given: dict, item: str, answer: str) -> bool:
     if item not in given:
-        raise ValueError(f"the map names {item}, which the checklist lacks")
+        raise ValueError(f"the map names {item}, which the ledger lacks")
     value = given[item]
     if isinstance(value, dict):
         key, _, want = answer.partition(": ")
@@ -70,9 +58,9 @@ def main(argv: list[str]) -> int:
     if len(argv) != 4:
         print(__doc__, file=sys.stderr)
         return 2
-    checklist, map_file, proposal = (Path(a) for a in argv[1:])
+    led, map_file, proposal = (Path(a) for a in argv[1:])
     try:
-        given = answers(checklist)
+        given = answers(led)
         implied: dict[str, list[str]] = {}
         unmet = []
         rows = [ROW.match(l) for l in map_file.read_text(encoding="utf-8").splitlines()]
@@ -91,11 +79,11 @@ def main(argv: list[str]) -> int:
         if unmet:
             raise ValueError("the answers contradict each other: " + "; ".join(unmet))
         listed = {e["identity"] for e in lanes.read_proposal(proposal)["candidates"]}
-    except (ValueError, seeds.Refusal) as e:
+    except ValueError as e:
         print(f"refused: {e}")
         return 1
     mapped = {i for i in listed if i.split("::", 1)[1].startswith(MAPPED)}
-    print(f"{checklist.name} implies {len(implied)} artifacts:")
+    print(f"{led.name} implies {len(implied)} artifacts:")
     for ident, items in sorted(implied.items()):
         print(f"  {'listed ' if ident in listed else 'MISSING'} {ident}  ({', '.join(sorted(set(items)))})")
     extra = sorted(mapped - implied.keys())

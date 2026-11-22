@@ -3,17 +3,17 @@
 identity: `platform::CAPABILITY_MAP_V0`
 
 Nobody chooses a platform's capabilities or read operations. This map works them out from a
-checklist's answers. Every platform checklist shares it. The transformation reads the map with one
-checklist and drafts each artifact the answers imply. The tool below names the checklist items
+platform ledger's answers. Every platform ledger shares it. The transformation reads the map with
+one platform ledger and drafts each artifact the answers imply. The tool below names the questions
 behind each artifact.
 
 ## How a row applies
 
-- **A row applies when its answer is chosen** in the checklist. For a value item, the row names the
+- **A row applies when its answer is chosen** in the ledger. For a value question, the row names the
   value, such as `days: a number`.
 - **Each need of an applying row must hold too.** A need is another chosen answer, or one of several
   joined by `or`. When a need fails, the answers contradict each other, and the tool refuses the
-  checklist.
+  ledger.
 - **The platform's set is every artifact that some applying row implies.** An artifact that two rows
   imply appears once.
 
@@ -47,6 +47,6 @@ capability.
 
 ## Checking a platform against the map
 
-`tools/implied_set.py` applies this map to one checklist. It compares the result with the read
+`tools/implied_set.py` applies this map to one platform ledger. It compares the result with the read
 operations and capabilities a proposal lists, and reports each one missing and each one the
 answers do not imply.

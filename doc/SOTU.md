@@ -2,6 +2,35 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-21 · one dossier process for every platform and domain (D28)
+
+### What changed
+- **`doc/DOSSIER_PROCESS_V0.md` is the one process** every platform and every domain follows. The
+  designer decides, a worker asks and records, and the machine checks and generates.
+- **Two templates share one grammar:** `catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md` and
+  `catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md`. The platform ledger replaces the checklist.
+- **Every dossier holds a ledger `CR_0_FULL_<TYPE>_LEDGER_<SYSTEM>.md` and a decision log.** The
+  ledger's identity carries no version. A change is a diff, `CR_<n>_DIFF_<NAME>.md`, and a merge
+  writes `CR_<n>_FULL_…`.
+- **X-3 holds unplaced ideas**, and keeps a ledger incomplete. The platform designer stewards the
+  templates, and a domain designer co-signs when a second voice is needed.
+- **Tools:** `ledger.py` reads both templates and adds `next`. `platform_seeds.py` replaces
+  `checklist_seeds.py`. `implied_set.py` reads the platform ledger.
+- The converted decision logs mark every answer `carried`, naming the checklist commit it came from.
+
+### Gate: PASSING after the commit
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `5d752f95…`.
+- The second `--clean` reproduced every generated file. Its only failures are the two seed checks,
+  which compare with git and pass once `pgc-ri2-platforms` commits the new seed headers.
+- Scratch passes 65 of 67 and `--live` 66 of 68, with the same two seed checks.
+
+### Open
+- `signed_federated`: C12-2 requires C12-1, and C12-1 holds no answer. The designer decides.
+
+### Next session should start with
+Build the change request tools (apply a diff, merge), then run R11 as the first platform change
+request.
+
 ## SOTU Handoff — 2026-11-21 · one-command regression, and a clean-slate rebuild
 
 ### What changed
