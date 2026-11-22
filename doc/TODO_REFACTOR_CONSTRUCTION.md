@@ -583,8 +583,12 @@ them. It gains an `origin` for each answer:
 
 - [ ] Write the meaning and kind contracts of `DPOT` and `DPLT`, and the extended `DBIN`, as machine
       blocks with no prose.
-- [ ] Revise the kind vocabulary. Batch this genesis reseal with items R9 to R11 of
-      `ARCHITECTURE_REVIEW.md`, because each reseal makes every domain redraft (D19).
+- [ ] Build the change request tools: apply a `CR_<n>_DIFF_<NAME>.md`, and merge it into
+      `CR_<n>_FULL_…`.
+- [ ] Decide item R10 of `ARCHITECTURE_REVIEW.md` with the owner.
+- [ ] Revise the kind vocabulary as a platform change request. Carry items R9 to R11 of
+      `ARCHITECTURE_REVIEW.md` in the same genesis reseal, because each reseal makes every domain
+      redraft (D19).
 - [ ] Generate `DPOT`, `DPLT` and the extended `DBIN` from the ledger.
 - [ ] Keep Collatz valid with no object types.
 
@@ -668,5 +672,3 @@ The refactor holds these lines:
 2. **The Collatz baseline.** Collatz builds on the genesis, so its snapshot leaves out
    `PBEV_LOCAL_UNSIGNED_V1`, the evidence hash-chain change sealed in `1e228c0e…`. The owner decides
    whether Collatz should build on that change.
-3. **The order of work.** The next step on record is the change request tools and item R11 of
-   `ARCHITECTURE_REVIEW.md`. The owner decides whether they come before this refactor or join it.

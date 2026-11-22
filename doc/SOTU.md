@@ -2,6 +2,33 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-22 · the construction refactor is planned
+
+### What changed
+- **`doc/TODO_REFACTOR_CONSTRUCTION.md` holds the agreed plan.** Design defects stop at the ledger,
+  and construction keeps its independent refusal authority and its sealing.
+- **The semantic and kinetic models become first-class governed objects:** `DPOT` (object type),
+  `DPLT` (link type) and an extended `DBIN`. Thirteen coherence laws judge them.
+- **A vertical slice of `webmail` proves the direction.** The slice owns its mailboxes. Roundcube is
+  a functional reference only.
+- **Two design reviews are reconciled into the plan.**
+- **The owner chose:** the change request tools and R9 to R11 join this refactor, in one genesis
+  reseal. New artifacts start with no prose.
+- **Every repository carries the tag `pre-refactor`,** the rollback point. No code changed.
+
+### Gate: PASSING
+- The last `--clean` passed 108 of 108 and reproduced every file. Only documents changed after it.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- R10 waits on the owner.
+- `signed_federated`: C12-2 requires C12-1, and C12-1 holds no answer.
+- The owner decides whether Collatz should build on the evidence change `1e228c0e…`.
+
+### Next session should start with
+Milestone M1. The owner writes the `webmail` problem (P-2) in their own words. The worker then asks
+the ledger's questions from it. Build no new kind or tool before the owner confirms the ledger.
+
 ## SOTU Handoff — 2026-11-21 · a clean rebuild reproduces every file (D30)
 
 ### What changed
