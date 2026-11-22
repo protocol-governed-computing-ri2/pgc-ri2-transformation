@@ -69,14 +69,14 @@ Before `CR_1` begins, the domain owner decides:
 - whether the copy serves only as a retained observation, or also as a cache;
 - who may access it, and how the service protects it;
 - how long the service keeps it, and how deletion works;
-- what happens to it when a person disconnects an account.
+- what happens to it when a person closes their account.
 
 ## 4. The strategic plan
 
 | Change request | What a person gains | What it tests in transformation |
 |---|---|---|
 | `CR_0` | Accounts and an address book | A domain from nothing: objects, links, record ownership and an atomic local change |
-| `CR_1` | Connect a mail provider, list a folder, open a message | A change that also needs the platform to change; the first read from outside; captured inputs |
+| `CR_1` | Sign in with an existing mailbox, list a folder, open a message | A change that also needs the platform to change; the first read from outside; captured inputs |
 | `CR_2` | Mark a message read, unread, flagged or unflagged; opening a message marks it read | The first write to the outside; a lifecycle on objects held elsewhere; a declared change to an earlier slice |
 | `CR_3` | Move, copy, trash and delete messages; create, rename and delete folders | New transitions; a lifecycle that grows |
 | `CR_4` | Compose, send, reply, forward and keep drafts | Several effects in one request; partial failure and reconciliation |
@@ -114,9 +114,13 @@ Each new change request follows four rules:
 
 ## 6. `CR_0`: accounts and address book
 
+**An account stands for one mailbox.** The person already has that mailbox at a mail provider. The
+service creates the account the first time the person signs in, and creates nothing at the provider.
+`CR_0` has no provider yet, so a test identity stands in for the mailbox.
+
 A person can:
 
-- create an account;
+- sign in;
 - add, view, change and remove a contact;
 - organize contacts into groups.
 
@@ -130,6 +134,7 @@ Every contact and group belongs to exactly one account.
 4. A contact stays the same contact when its details change.
 5. A local change that touches several records completes as one atomic change, or changes nothing.
 6. The operation record holds every request, whether answered or refused.
+7. A person's first sign-in creates their account, and each later sign-in reaches the same account.
 
 The domain owner supplies the business decisions. A human or AI worker may ask questions, organize
 answers, translate them into the ledger and propose interpretations. A proposal becomes a decision
@@ -138,6 +143,7 @@ produce the same ledger and generated artifacts, whichever worker does the autho
 
 The ledger dialog settles the details with the domain owner:
 
+- what identifies an account, and whether the operation record may show its mailbox address;
 - what a contact holds, and what identifies it;
 - whether a contact can belong to several groups;
 - what happens to a group's contacts when the group is removed;
@@ -149,8 +155,8 @@ The ledger dialog settles the details with the domain owner:
 - what the operation record may say about a contact.
 
 **The service works out a caller's account from the caller's identity, never from an account
-identifier in the request.** A test identity may serve the first slice. It demonstrates the
-authorization model, and it provides no production authentication.
+identifier in the request.** The test identity demonstrates the authorization model, and it provides
+no production authentication.
 
 ## 7. `CR_1` and `CR_2`: reading and marking mail
 
@@ -164,7 +170,7 @@ These requirements guide the next two slices.
 
 **The provider is authoritative for the current state of its mail.** The provider copy is an
 observation of that state, and gives the service no authority to change it. Before showing or
-changing a message, the service establishes that the message belongs to the connected account and
+changing a message, the service establishes that the message belongs to the caller's mailbox and
 lies within the caller's authority. The service never presents a stored copy as confirmed current
 state.
 
@@ -172,8 +178,8 @@ A provider timeout runs from the start of the provider request, and lasts 30 sec
 
 ### `CR_1`: read mail
 
-**Connect a mail provider.** A person connects their account to a mail provider. The `CR_1` ledger
-dialog settles how a person connects and disconnects.
+**Sign in with a mailbox.** A person signs in with their existing mailbox at a mail provider. The
+`CR_1` ledger dialog settles how the service verifies that sign-in, and how a person signs out.
 
 **List a folder.** The service shows 50 messages per page, most recently received first. Each row
 shows the sender, subject, date, read state, flag state and attachment indicator. An empty folder is
@@ -244,6 +250,7 @@ unknown and does not blindly repeat the operation.
 These are exploratory possibilities. They are neither requirements nor implied capabilities of the
 current domain, and they authorize no change to its ledger, the platform or the standard.
 
+- **Several mailboxes under one sign-in,** sharing one address book.
 - **Stronger sign-in,** beyond a password.
 - **Encrypted mail.** The service could carry mail that only its sender and recipients can read.
 - **A secured blockchain with embedded mail.** Encrypted mail could become the communication channel

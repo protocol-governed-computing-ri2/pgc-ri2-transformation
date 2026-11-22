@@ -331,7 +331,8 @@ generator only with itself.
 
 `WEBMAIL_PROBLEM_STATEMENT.md` holds the problem and the strategic plan. Webmail grows into a complete
 sample domain through incremental change requests. The person's mail provider keeps the mail. The
-service keeps accounts, contacts, identities, signatures and settings.
+service keeps accounts, contacts, identities, signatures and settings. An account stands for one
+mailbox.
 
 **`CR_0` is accounts and an address book.** It gives the models real objects to own and has no outside
 dependency, so a failure stays easy to isolate. Nothing in it is discarded when real mail arrives in
@@ -341,7 +342,7 @@ dependency, so a failure stays easy to isolate. Nothing in it is discarded when 
 |---|---|
 | Objects | `account`, `contact`, `contact_group` |
 | Links | A contact belongs to an account. A group belongs to an account. A contact joins groups |
-| Actions | Create an account; add, view, change and remove a contact; organize contacts into groups |
+| Actions | Sign in, which creates the account on first use; add, view, change and remove a contact; organize contacts into groups |
 | Key rule | Only a record's `object_owner` may read or change it |
 
 `CR_0` forces these platform additions, each as its own governed change:
