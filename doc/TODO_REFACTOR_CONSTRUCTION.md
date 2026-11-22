@@ -12,8 +12,8 @@ mistakes to the ledger.
 2. **Construction adds no meaning.** It judges what people and generators declared.
 3. **Sealing stays.** Sealing packages the software so that it can be governed. It writes the
    canonical leaves, the execution plan and the root whose digest is the snapshot's identity.
-4. **The design process prevents defective design.** Prevention beats a later cure, so a defect dies
-   at the ledger, where the designer can fix it.
+4. **The design process prevents defective design.** Prevention beats a later cure, so a defect of
+   any class a coherence law covers dies at the ledger, where the designer can fix it.
 5. **People own wrong design.** A machine cannot tell that a consistent design solves the wrong
    problem. The owner and the run cases catch that.
 6. **The semantic and kinetic models become first-class governed objects.** Each is declared,
@@ -22,7 +22,10 @@ mistakes to the ledger.
    the problem statement to a running system.
 8. **New artifacts start with no prose.** A tool adds the prose once the refactor proves itself
    (section 6).
-9. **RI-2 strives for defect-free design.** Section 7 states what RI-2 can claim, and what proves it.
+9. **RI-2 makes design defects progressively preventable,** through explicit, independently checked
+   coherence laws (section 7).
+10. **Construction keeps its independent refusal authority.** Neither checker takes a generator's
+    word for its output.
 
 Two terms keep this clear:
 
@@ -64,11 +67,15 @@ ledger. Each ran through the whole chain, to the run cases.
 | Component checks and run cases | 0 |
 | Nothing: the mistake sealed and passed 24 of 24 run cases | 4 |
 
+This result understates what construction is meant to do. The rows that should judge several of
+these mistakes, including GC-15, CP-13 and CP-2, are still `pending`. Of construction's 220 rows, 58
+are pending, so construction does not yet evaluate them.
+
 ### Where each kind of check earns its place
 
 | Check | Value today |
 |---|---|
-| Catching design mistakes | Construction caught 0 of 11 |
+| Catching design mistakes | Construction caught 0 of 11, with 58 of its 220 rows still pending |
 | Catching a hand edit of a generated file | Derivation already catches it for a domain |
 | Catching a generator bug | Construction refuses the 6 planted behavior defects. Derivation compares a generator with itself, so it cannot see one |
 | Judging hand-written platform policy | Construction refuses the 40 planted platform defects. The Python reference checker is the only other reader |
@@ -183,16 +190,16 @@ for the governance kinds, and one word keeps one meaning.
 - **Enforcement:** construction judges the models, and the runtime refuses a write outside its
   declared action.
 - **Dependence between domains:** one domain depends on what another declares (DP-8).
-- **Less code:** the platform can serve plain create, read, update and remove from the declarations,
-  so those actions need no WebAssembly module.
+- **Less code:** declared platform capabilities can serve plain create, read, update and remove, so
+  those actions need no domain module.
 
 ### Proposed kinds
 
 | Code | Kind | Lane | Category | Declares |
 |---|---|---|---|---|
-| `DPOT` | object type | domain policy | definitional | Fields and types, identity, store class, owner, lifecycle states |
+| `DPOT` | object type | domain policy | definitional | Fields, their types and roles, the identity definition, store class, store owner, object owner, lifecycle states and transitions |
 | `DPLT` | link type | domain policy | definitional | The two object types, cardinality, what happens when one side goes |
-| `DBIN` | intent, extended | domain behavior | contractual | Adds what the action does to each object: create, read, update or remove, its state change and the fields it writes |
+| `DBIN` | intent, extended | domain behavior | contractual | Binds one operation to its action: the complete set of affected objects, and for each its change, source and destination states, and written fields |
 
 - **Nouns seal first.** Policy seals before behavior, so every verb can claim the nouns it acts on.
 - **Verbs know nouns, and nouns stay ignorant of verbs.** A definitional kind references only
@@ -203,6 +210,57 @@ for the governance kinds, and one word keeps one meaning.
   edits them.
 - **Each new kind is a vocabulary revision** (`2d` §6): its meaning, category, kind contract,
   registration and an admitting determination.
+
+### Field roles and identity
+
+Each field of an object type holds one role:
+
+| Role | Meaning | Example on `mail_item` |
+|---|---|---|
+| Identity | Names the object, and never changes | `item_id` |
+| Attribute | Describes the object, and may change where an action declares it | `folder` |
+| Lifecycle | Holds the object's current state | `state` |
+
+An identity takes one of three forms: a single field, a composite of fields, or a platform-assigned
+identifier. The platform records an assigned identifier as a captured input, so a replay gives the
+same value (EX-17).
+
+### Operation and action
+
+- An **operation** is a business request that someone outside can invoke.
+- An **action** is the declared state change the system performs in response.
+- A `DBIN` binds one operation to its action. The first implementation keeps this one-to-one, and
+  the design assumes it may later change.
+- **An action declares its complete set of affected objects.** `send_message` declares the message
+  and every mail item it creates.
+- **The whole action commits as one transaction** (SM-7a). A declaration of each change alone would
+  leave the business transaction undeclared.
+
+### Three kinds of owner
+
+| Name | Means | Declared in |
+|---|---|---|
+| `domain_owner` | The person accountable for the domain's declarations | Ledger B-1 |
+| `store_owner` | The authority that controls who writes a store (`3a` §6.2) | `DPOT` |
+| `object_owner` | The field or link that identifies who owns one record | `DPOT` |
+
+A `mail_item` belongs to an account, and the account identifies its owning person. Authorization on
+a record answers four questions before the system permits the transition: which record, who owns it,
+who is asking, and which operation they invoke.
+
+### Platform-served create, read, update and remove
+
+**Platform-served storage realizes declared domain operations, and adds nothing to them.** It creates
+no operation, grants no permission, and makes no state change a domain has not declared. A plain
+action therefore still has:
+
+- declared authorization, checked on the record;
+- declared fields and transitions;
+- one atomic commit;
+- an evidence record for every write.
+
+These operations run as declared platform capabilities (`PBCS`), reached through a governed step.
+The runtime gains no shortcut, because a runtime originates no behavior (RT-1, RT-11).
 
 ### When a separate action kind earns its place
 
@@ -221,28 +279,53 @@ one reseal produce the new kind.
 
 ### Coherence laws
 
-| Law | Every design must satisfy | Replaces |
+| Law | Every design must satisfy | Replaces | Home |
+|---|---|---|---|
+| S1 | Each object type declares exactly one identity. The identity stays stable across every permitted transition, and no mutable field can alter it | | Kind contract |
+| S2 | Each field has a type from a closed list | R7 | Kind contract |
+| S3 | Each link joins two declared object types and states its cardinality | | Kind contract |
+| S4 | Each declared state is reachable from a declared initial state through declared transitions. Each non-final state has an outgoing transition. Final states are declared | | Kind contract |
+| K1 | Each action touches only declared objects and fields | | EX-8 |
+| K2 | Each action's state change is a declared transition with a source and a destination, and each transition has an action | | Kind contract |
+| K3 | Each action is total: every outcome is routed and reachable | R1, R2, R3, R5 | GC-15, CP-13; reachability in the kind contract |
+| K4 | Each input feeds a declared field or term, and an optional input states its default | R4 | EX-7 |
+| K5 | Each declared change has a real capability behind it, and a workflow writes only what its action declares | R6 | CP-8, EX-9 |
+| K6 | Each action declares its complete set of affected objects, and that set commits as one transaction | | SM-7a |
+| G1 | Each action names who may call it, and each object type names its store owner | | DP-7, EX-9 |
+| G2 | A `domain_owner` holds a domain role, never a platform role | R8 | Kind contract |
+| G3 | An action on a record checks that the caller may act on that record | | Kind contract |
+
+**S4 judges structure.** It proves that a path exists in the declared graph. A guard may still close
+that path for business reasons, and a general checker cannot decide every such case. So each declared
+transition needs at least one run case that takes it, and the run cases prove business reachability.
+A design may declare several initial states: a recipient's `mail_item` starts `unread`, and the
+sender's copy starts `read`.
+
+### Two classes of rule
+
+| Class | Examples | Governing source |
 |---|---|---|
-| S1 | Each object type has one identity, drawn from its own fields | |
-| S2 | Each field has a type from a closed list | R7 |
-| S3 | Each link joins two declared object types and states its cardinality | |
-| S4 | Each lifecycle state is reachable, and each non-final state has a way out | |
-| K1 | Each action touches only declared objects and fields | |
-| K2 | Each action's state change is a declared transition, and each transition has an action | |
-| K3 | Each action is total: every outcome is routed and reachable | R1, R2, R3, R5 |
-| K4 | Each input feeds a declared field or term, and an optional input states its default | R4 |
-| K5 | Each declared change has a real capability behind it, and a workflow writes only what its action declares | R6 |
-| G1 | Each action names who may call it, and each object names its owner | |
-| G2 | An owner holds a domain role, never a platform role | R8 |
-| G3 | An action on a record checks that the caller may act on that record | |
+| **Structural coherence** | Identity, valid links, lifecycle soundness, transition completeness | Platform: kind contracts and platform constitution rows |
+| **Domain business rules** | Who may trash a message, what a message may contain | Domain ledger and domain constitution |
 
-### One rule set, two readers
+**A domain cannot weaken a platform coherence law.** A business rule may only add to it.
 
-**The laws live once, as conditions in a platform constitution.** The standard requires one
-declaration when a rule set has two readers (TR-24). The ledger check evaluates those conditions over
-a draft of the generated artifacts, so the designer sees a refusal at the question that caused it.
-Construction evaluates the same conditions when it seals. A domain then passes construction unless a
-generator has a bug.
+### One rule set, independent readers
+
+**The laws live once, and independent readers evaluate them.** The standard requires one declaration
+when a rule set has two readers, and requires that their divergence be detectable (TR-24).
+
+| Activity | Reads | Establishes |
+|---|---|---|
+| **Ledger validation** | The designer's answers, before generation | The declarations satisfy the laws. A refusal names the question |
+| **Derivation validation** | The generated artifacts, beside the answers | The generator carried the design faithfully |
+| **Construction validation** | The proposal, against the sealed baseline | The proposal is admissible under the governing requirements |
+
+**Both readers evaluate the laws over one neutral model view** of objects, links and actions. The
+ledger check builds its view from the answers. Construction builds its view from the artifacts.
+Neither calls a generator or shares its assumptions. When the two views of one design differ, a
+generator has a bug. Derivation gains the check it lacks today, because it currently compares a
+generator only with itself.
 
 ### The pilot: a vertical slice of `webmail`
 
@@ -257,9 +340,9 @@ accounts of one system. IMAP and SMTP arrive later, as external effects.
 |---|---|
 | Objects | `account`, `folder`, `message`, `mail_item` (one person's copy of a message) |
 | Links | A folder belongs to an account. A mail item sits in a folder and points to a message |
-| Lifecycle of `mail_item` | `unread` → `read`; `unread` or `read` → `trashed` |
+| Lifecycle of `mail_item` | Initial: `unread`, `read`. Transitions: `unread` → `read`; `unread` or `read` → `trashed`. Final: `trashed` |
 | Actions | `create_account`, `send_message`, `list_folder`, `open_message`, `trash_message` |
-| Key rule | Only an item's owner may read or change it |
+| Key rule | Only an item's `object_owner` may read or change it |
 
 The slice forces these platform additions, each as its own governed change:
 
@@ -268,8 +351,28 @@ The slice forces these platform additions, each as its own governed change:
 - authorization on a record, for law G3;
 - the send time as a captured input, because a determination never reads the clock.
 
-The `local_unsigned` platform identifies a caller by a declared name. The slice therefore
-demonstrates the design, and provides no real login security.
+The `local_unsigned` platform identifies a caller by a declared name. The slice's security cases
+therefore test the authorization model. They test neither authentication nor production security.
+
+### What the slice must demonstrate
+
+| Case | Proves |
+|---|---|
+| A message keeps its identity when its attributes and state change | S1 |
+| A field has an invalid type | S2 |
+| A folder names an undeclared account | S3 |
+| A link breaks its cardinality | S3 |
+| A lifecycle state is unreachable | S4 |
+| A non-final state has no exit | S4 |
+| An action changes an undeclared field | K1 |
+| A transition has no action | K2 |
+| An action leaves an outcome unrouted | K3 |
+| An optional input has no default | K4 |
+| A workflow attempts an undeclared write | K5 |
+| A send fails partway through, and no record changes | K6 |
+| An unauthorized caller invokes a valid operation | G1, G3 |
+| A caller reads another account's message | G3 |
+| A caller tries platform-served storage to bypass authorization or a transition | G3, K2 |
 
 ## 6. Prose
 
@@ -293,22 +396,43 @@ the same identity, `db9588c8…`. Prose can leave and return with no change to a
 
 ## 7. The claim
 
-**RI-2 strives for defect-free design.** The claim RI-2 can prove is narrower:
+RI-2 makes design defects progressively preventable through explicit, independently checked
+coherence laws. The claim RI-2 can prove is:
 
-> Every declared class of design defect stops at the ledger, before anything seals.
+> Every design-defect class covered by a declared coherence law is rejected during ledger
+> validation, before construction. The regression suite demonstrates this property for each
+> declared law. Undeclared defect classes remain outside the guarantee.
 
-Three things prove it:
-
-- each coherence law has at least one planted defect that it stops;
-- the regression reports the laws, their defects and any escape;
-- each defect that escapes becomes a new law, so the set of preventable defects keeps growing.
-
-The claim leaves out four things:
+The claim leaves out:
 
 - a wrong design, which people and the run cases catch;
 - a class of defect that no law covers yet;
+- a law that is itself wrong or incomplete;
 - a bug inside a component's code, which the checks catch only where the cases reach it;
 - the 149 of 325 enforcement rows that are still pending.
+
+### The evidence
+
+Each law has a positive case, a negative case, boundary cases where they apply, and a mutation of its
+enforcement.
+
+- **The positive case is a real ledger.** Webmail and Collatz serve, so RI-2 builds no synthetic
+  working domain.
+- **A negative case is one small edit to a real ledger,** carrying one defect.
+- **A weakened law is caught by its negative case.** Both readers share the law, so a weakened law
+  weakens both, and only a case that stops being refused reveals it.
+- **A broken reader is caught by parity.** One reader then disagrees with the other.
+
+The regression reports four measures, and never one percentage:
+
+| Measure | Meaning |
+|---|---|
+| Law coverage | The laws that cases exercise |
+| Defect detection | The planted defects the laws reject |
+| Mutation detection | The weakened or removed checks that the cases reveal |
+| Escapes | The defects that reach construction or execution |
+
+Each escape becomes a new law, so the set of preventable defects keeps growing.
 
 ## 8. The standard
 
@@ -329,6 +453,9 @@ declared revision should follow once `webmail` proves the laws.
 | Commit a transition whole | SM-7a |
 | Treat the send time as a captured input | EX-17, CP-12 |
 
+RI-2 has not yet enforced several of these. The rows for GC-15, CP-13, CP-2, EX-8, EX-9, DP-7 and
+SM-7a are `pending`. The coherence laws give those rows their first enforcement.
+
 ### Where the standard is silent
 
 | Law | What the standard leaves out |
@@ -343,19 +470,22 @@ declared revision should follow once `webmail` proves the laws.
 
 Each row of a platform constitution names a requirement of the standard, and the census requires
 each constitution to decide exactly its part's requirements. A profile adds requirements only at an
-extension point the standard declares (`6a` §3). So a law with no requirement behind it has no home
-in a platform constitution today.
+extension point the standard declares (`6a` §3). So a law with no requirement behind it needs another
+home.
 
 ### The recommended path
 
-1. **The slice states these laws in each generated domain constitution.** A domain may add
-   obligations that contradict nothing already applicable (DP-2).
-2. **Each gap becomes a finding against the standard,** with the evidence `webmail` produces.
-3. **One declared revision follows the slice.** It covers entity declarations (`6c` §5), state
+1. **A law with a requirement behind it fills that requirement's pending row.**
+2. **A law with none lives in the kind contract of the kind it judges.** The standard permits a new
+   kind (GO-12), and the kind's contract defines a valid instance. A breach is the existing refusal
+   `declaration_value_misfits_contract`. Kind contracts are platform policy, so a domain cannot
+   weaken them.
+3. **Each gap becomes a finding against the standard,** with the evidence `webmail` produces.
+4. **One declared revision follows the slice.** It covers entity declarations (`6c` §5), state
    coherence (`3a` §6, `4a`) and authorization on a record.
-4. **The revision states properties and never forms.** The standard belongs to no realization, so it
+5. **The revision states properties and never forms.** The standard belongs to no realization, so it
    names neither "kinetic", nor `DPOT`, nor the ledger.
-5. **The revision joins a planned reseal.** Each platform constitution names the standard's revision,
+6. **The revision joins a planned reseal.** Each platform constitution names the standard's revision,
    so a new revision reseals the genesis.
 
 ## 9. The proposed approach
@@ -366,97 +496,177 @@ The designer works only with the ledger and the `.md` artifacts. One command doe
 problem → ledger (the designer decides) → .md artifacts (the designer reads)
                                                │  build <domain>
                                                ▼
-                   a sealed, running snapshot, or a refusal that names the ledger question
+                   a sealed, running snapshot, or a refusal with its cause
 ```
 
-### Protect the starting point
+### Milestones
 
-- [ ] Push `dev/2` in every repository and tag it `pre-refactor`. That tag is the rollback point.
-      `instance-1` lacks later work such as D30.
+Each milestone isolates one kind of failure. Collatz stays in the regression at every milestone, and
+proves that the models force no object onto a domain that needs none.
 
-### Start from the problem
+| Milestone | Deliverable | Accepted when |
+|---|---|---|
+| M0 | Rollback point | Every repository carries the tag `pre-refactor` |
+| M1 | The `webmail` problem and ledger | The owner has confirmed the problem, boundary, operations, state and terms |
+| M2 | Semantic model | `DPOT` and `DPLT` are generated and independently validated |
+| M3 | Kinetic integration | `DBIN` correctly references the semantic objects |
+| M4 | Coherence laws | Each law passes its positive cases and refuses its negative cases |
+| M5 | Ledger prevention | The original 11 mistakes and the expanded mutations stop at the ledger |
+| M6 | Stateful slice | The webmail model and transitions pass their run cases |
+| M7 | Runtime enforcement | No undeclared or unauthorized state change occurs, through any path |
+| M8 | Unified build | One command produces the final sealed executable snapshot |
 
+### The build as a state machine
+
+| Stage | Does |
+|---|---|
+| 1. Declare | The designer confirms the ledger |
+| 2. Derive | Generators write the semantic model, policy, behavior and contracts |
+| 3. Validate | Ledger checks, derivation checks, coherence laws and baseline checks run |
+| 4. Admit and seal declarations | Construction admits the design and seals policy and behavior |
+| 5. Realize | Components are built, checked and bound |
+| 6. Final admission and seal | Construction admits the bindings into the executable snapshot |
+| 7. Execute and record | The run cases run, and each run writes evidence |
+
+**A declaration can be admitted before its implementation exists. A snapshot runs only after every
+binding is admitted.** The runtime already enforces this: it refuses the Collatz behavior snapshot,
+which has no bindings.
+
+### Refusals carry their cause
+
+Every refusal carries its originating artifact, the violated requirement, the relevant ledger
+references and a failure classification:
+
+| Cause | The refusal points to |
+|---|---|
+| Invalid designer declaration | The ledger question |
+| Generator defect | The generator |
+| Stale or inconsistent baseline | The baseline and the proposal |
+| Construction or platform defect | The responsible component |
+
+A generator replaces each raw exception with a structured refusal, and keeps the exception as
+diagnostic evidence. An implementation failure never reads as a designer's mistake.
+
+### The authoring contract
+
+**The ledger's process stays independent of its worker.** A worker may elicit, organize, translate
+and propose. Only answers the designer authorizes enter the ledger. The same approved decisions,
+template and baseline produce the same ledger and the same generated artifacts, whoever the worker
+is (TR-13).
+
+The decision log already records the designer's words, who confirmed them and which worker recorded
+them. It gains an `origin` for each answer:
+
+| Origin | Meaning |
+|---|---|
+| `designer_supplied` | The designer stated the decision |
+| `designer_confirmed_translation` | A worker proposed the wording, and the designer confirmed it |
+| `pgc_constraint` | A PGC rule fixes the answer |
+| `baseline_fact` | The sealed baseline supplies the answer |
+
+### The work
+
+**M0: Protect the starting point**
+
+- [x] Push `dev/2` in every repository and tag it `pre-refactor`. `instance-1` lacks later work such
+      as D30.
+
+**M1: Start from the problem**
+
+- [ ] Add `origin` to the decision log.
 - [ ] Write the `webmail` problem, boundary, operations, state and terms in its ledger with the
       owner, before any new kind or tool exists.
-- [ ] Add the ledger questions the models need, such as links, and publish a new template version.
+- [ ] Add the ledger questions the models need, such as links and field roles, and publish a new
+      template version.
 
-### Declare the models
+**M2 and M3: Declare the models**
 
 - [ ] Write the meaning and kind contracts of `DPOT` and `DPLT`, and the extended `DBIN`, as machine
       blocks with no prose.
-- [ ] Revise the kind vocabulary. Batch this genesis reseal with R9 to R11, because each reseal makes
-      every domain redraft (D19).
+- [ ] Revise the kind vocabulary. Batch this genesis reseal with items R9 to R11 of
+      `ARCHITECTURE_REVIEW.md`, because each reseal makes every domain redraft (D19).
 - [ ] Generate `DPOT`, `DPLT` and the extended `DBIN` from the ledger.
 - [ ] Keep Collatz valid with no object types.
 
-### Prevent defects at the ledger
+**M4 and M5: Prevent defects at the ledger**
 
 - [ ] Confirm that the condition language can state every law. Add only what a law needs.
-- [ ] Confirm that a domain constitution's conditions can run before sealing, for the laws with no
-      requirement in the standard.
-- [ ] State the laws once, as conditions in a platform constitution. Code holds no rules.
-- [ ] Have the ledger check evaluate those conditions over a draft of the generated artifacts.
+- [ ] Confirm that a kind contract can hold conditions, and that a breach reports
+      `declaration_value_misfits_contract`.
+- [ ] Define the neutral model view of objects, links and actions.
+- [ ] Have the ledger check build that view from the answers, and construction build it from the
+      artifacts.
+- [ ] Have derivation compare the two views.
+- [ ] State each law once. Fill the pending standard rows, and put the rest in kind contracts.
 - [ ] Write each law per operation, so that a domain with several operations works.
 - [ ] Declare the list of roles that G2 reads, and the closed list of types that S2 reads.
 - [ ] Move the ledger check's hard-coded relations into declared conditions.
-- [ ] Add the 11 mistakes to the domain's ledger defects, and plant one defect for each new law.
+- [ ] Add the 11 mistakes and the cases of section 5 as one-edit mutations of the real ledgers.
+- [ ] Report the four measures of section 7 in the regression.
 
-### Build the webmail slice
+**M6 and M7: Build the webmail slice**
 
 - [ ] Add the governed domain store, atomic commit and record authorization to the platform.
-- [ ] Have the platform serve plain create, read, update and list from the declarations.
+- [ ] Serve plain create, read, update and list through declared platform capabilities.
 - [ ] Run the slice on the runtime, with run cases that assert the resulting state.
+- [ ] Give each declared transition at least one run case that takes it.
+- [ ] Prove that platform-served storage cannot bypass authorization or a transition.
 - [ ] Serve a small webmail page through the existing web edge.
 
-### Make generators refuse cleanly
+**M8: Reduce the steps a person runs**
 
-- [ ] Replace each raw crash in a generator with a refusal that names the ledger question.
+- [ ] Replace each raw crash in a generator with a structured refusal.
 - [ ] Have each generator write a version from the baseline comparison, so that a change cannot
       trigger the two version refusals.
-
-### Reduce the steps a person runs
-
-- [ ] Build `build <domain>`: generate, validate, seal, check the components, bind, seal, run the
-      cases and write the derivation record.
+- [ ] Build `build <domain>` as the state machine above.
 - [ ] Write each construction proposal as a by-product of `build`. The manifest stays, because
       nothing enters construction by discovery (GC-4).
 - [ ] Find out whether policy and behavior can seal together. Bindings stay separate, because the
       component checks run against the sealed behavior.
-- [ ] Translate any refusal from construction into the ledger question behind it, through the
-      provenance each generated artifact carries.
+- [ ] Classify each refusal by its cause, and link a designer's defect to its ledger question.
 
-### Treat platform policy the same way
+**Treat platform policy the same way**
 
 - [ ] Sort the 15 platform refusals into those a platform ledger rule can prevent and those only
       construction can judge.
 - [ ] Add the preventable ones to the platform ledger template.
 
-### After the refactor proves itself
+**After the refactor proves itself**
 
 - [ ] Build the tool that writes a reading view from each machine block.
 - [ ] Compare those views with the hand-written prose, and decide which prose to retire.
 - [ ] Record the gaps of section 8 as findings, and propose one declared revision of the standard.
-- [ ] Move the laws from the domain constitutions to the platform once the revision lands.
+
+### Scope limits
+
+The refactor holds these lines:
+
+1. It adds no separate action kind until a trigger of section 5 fires.
+2. It adds no graphical modeling language.
+3. It keeps existing prose until generated views have been compared with it.
+4. It leaves the standard unchanged until the slice supplies evidence.
+5. It keeps construction's independent validator.
+6. It gives platform-served storage no privileged path.
+7. It keeps the semantic model about governed business objects and their transitions. Physical
+   database design stays outside it.
+8. It builds no synthetic working domain. A test case is one defect in a real ledger.
 
 ### Done when
 
-- [ ] Every planted design mistake stops at the ledger, with the question to fix.
+- [ ] Every defect of a class a law covers stops at the ledger, with the question to fix.
 - [ ] A designer goes from an answered ledger to a running domain with one command.
-- [ ] A refusal from construction on a domain means a generator bug, never a design mistake.
+- [ ] Every refusal states its cause, and construction keeps its independent authority.
 - [ ] The inspector answers what writes each object and what moves it between states.
 - [ ] The `webmail` slice runs from the browser, and its run cases pass.
-- [ ] Each coherence law has a planted defect, and the regression reports zero escapes.
+- [ ] The regression reports law coverage, defect detection, mutation detection and escapes.
 - [ ] `regression.sh --clean` passes and reproduces every file.
 
 ## 10. Still open
 
-1. **The domain validator.** A generator cannot vouch for its own output, so the recommended design
-   keeps the validator as a silent gate. If the owner chooses to trust the generator, the domain
-   validator can go, and RI-2 gives up its GC conformance claim for domains.
-2. **Prose drift.** Construction ignores the prose around a machine block. Generated views solve this
+1. **Prose drift.** Construction ignores the prose around a machine block. Generated views solve this
    for new artifacts. Hand-written platform prose still has no check that it agrees with its block.
-3. **The Collatz baseline.** Collatz builds on the genesis, so its snapshot leaves out
+2. **The Collatz baseline.** Collatz builds on the genesis, so its snapshot leaves out
    `PBEV_LOCAL_UNSIGNED_V1`, the evidence hash-chain change sealed in `1e228c0e…`. The owner decides
    whether Collatz should build on that change.
-4. **The order of work.** The next step on record is the change request tools and R11. The owner
-   decides whether they come before this refactor or join it.
+3. **The order of work.** The next step on record is the change request tools and item R11 of
+   `ARCHITECTURE_REVIEW.md`. The owner decides whether they come before this refactor or join it.
