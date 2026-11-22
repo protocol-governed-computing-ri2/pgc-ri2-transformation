@@ -80,6 +80,7 @@ def main(registry: Path, name: str, profile: str, proposer: str, out: Path, base
     ]
     lines += ["    - " + entry.format(*r) for r in sorted(policy)]
     lines += ["candidates:"] + ["  - " + entry.format(*r) for r in sorted(candidates)]
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n")
     print(f"wrote {out}: closure of {len(policy)} policy artifacts, {len(candidates)} candidates")
     return 0
