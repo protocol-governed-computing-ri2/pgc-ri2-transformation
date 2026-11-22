@@ -29,7 +29,8 @@ a record whose bytes do not match its name, or one that checks no component of t
 record counts when it passed, and when the declaration it checked, asked of the inspector in the
 record's own snapshot, equals the registry's. `--runs` names the `run_cases` record that
 `run-cases` wrote. It counts when it ran the very cases file `--cases` names, and verification
-counts each case that held through its run. Verification counts the cases a counted record ran at
+counts each case that held through its run. This record names each of those records by the digest
+of its determinative part, so a rerun of the same checks gives the same bytes (D30). Verification counts the cases a counted record ran at
 the component, and each runtime binding whose module and record match a counted record. A case passes its run only when the runtime runs it end to end.
 
 A domain is complete only when all three are full. Uses only the Python standard library.
@@ -128,7 +129,7 @@ def through_run(runs: list[str], cases_file: Path) -> tuple[list[int], list[dict
         why = "" if det["subject_ref"] == sha(cases_file) else "it ran another cases file"
         if not why:
             held = sorted(int(r["rule"].split()[1]) for r in det["results"] if r["result"] == "holds")
-        seen.append({"record": path.stem, "snapshot": det["input_ref"], "cases_held": len(held) if not why else 0,
+        seen.append({"record": ledger.digest(det), "snapshot": det["input_ref"], "cases_held": len(held) if not why else 0,
                      "counts": not why, "why": why})
     return held, seen
 
@@ -172,7 +173,7 @@ def verify(checks: list[str], components: list[str], present: dict[str, Path], i
             why = "it failed"
         elif reads.declaration(component) != declared[component]:
             why = f"it checked a declaration that differs from the registry's, in {det['input_ref']}"
-        checked.append({"record": path.stem, "component": component, "module": det["subject_ref"],
+        checked.append({"record": ledger.digest(det), "component": component, "module": det["subject_ref"],
                         "snapshot": det["input_ref"], "inspector_reads": reads.asked,
                         "cases": sorted(c["case"] for c in det["captured_inputs"] if "case" in c),
                         "input_sets": sorted(c["input_set"] for c in det["captured_inputs"] if "input_set" in c), "counts": not why, "why": why})

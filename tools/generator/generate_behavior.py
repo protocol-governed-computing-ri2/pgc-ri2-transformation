@@ -21,7 +21,8 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 (`tools/generator/baseline.py`). The generator reads the platform only from there: the one interaction binding
 the baseline holds. It writes no `DBEV` while O-4 is empty. It writes one `DBRB` for each M-1
 answer, from the one passing component-check record `--checks` gives for that capability: the
-binding names the record's module digest, and the record itself as provenance (D20). Construction
+binding names the record's module digest and, as provenance, the digest of the record's
+determinative part (D20, D30), so a rerun of the same check gives the same binding. Construction
 never reads the record (AI-15). `--before-checks` writes every element except the runtime bindings,
 for the behavior change that the component checks run against. The bindings then arrive as a
 change of their own, from the passing records (runbook §8a, §8b). The same inputs always give the same bytes. Nobody edits what it writes.
@@ -310,7 +311,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
             return refuse(f"{path.name} is not named by its digest")
         det = json.loads(data)["determinative"]
         if det["record_type"] == "component_check" and det["consequence"] == "passed":
-            passing.setdefault(det["governing_ref"], []).append((det["subject_ref"], path.stem))
+            passing.setdefault(det["governing_ref"], []).append((det["subject_ref"], ledger.digest(det)))
     capability_of = {comp["by"]: dbct, effect["by"]: dbcs}
     for item in [] if before_checks else a["M-1"] or []:
         cap = capability_of.get(item["capability"])

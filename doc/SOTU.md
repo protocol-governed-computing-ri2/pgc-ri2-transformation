@@ -2,6 +2,32 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-21 · a clean rebuild reproduces every file (D30)
+
+### What changed
+- **The runbook builds from nothing.** Sections 0a to 0c clean the workspace to ground zero, then
+  build a platform and a domain from their dossiers, step by step.
+- **The clock no longer reaches a snapshot.** Each check record's name hashed its time and duration.
+  The runtime bindings stored that name, so every rebuild sealed a new bindings snapshot.
+- **Sealed artifacts now name a record by the digest of its determinative part (D30).** The
+  generator, the derivation record and the `run_cases` record all use it. Evidence files keep their
+  whole-record names, so each run keeps its own time.
+- **`run_cases` lists its execution files in its observational part.** `record_shapes.py` checks that
+  each file has the determinative digest its case names.
+- **`regression.sh --clean` now requires every regenerated file to match.** The exception for the
+  bindings, the binding proposal and the derivation record is gone.
+
+### Gate: PASSING
+- Two `--clean` runs in a row. The first changed exactly the four expected files. The second passed
+  108 of 108 and reproduced those files byte for byte.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+- `.github/INSTANCES.md` keeps `a6a3fcb8…`: it records the `instance-1` tag, whose code still names
+  whole records.
+
+### Next session should start with
+Build the change request tools (apply a diff, merge), then run R11 as the first platform change
+request.
+
 ## SOTU Handoff — 2026-11-21 · tools by role, and construction proposals (D29)
 
 ### What changed
