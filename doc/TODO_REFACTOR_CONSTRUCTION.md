@@ -20,6 +20,9 @@ mistakes to the ledger.
    sealed in the snapshot and judged like any other artifact (section 5).
 7. **A new domain proves the direction.** A vertical slice of `webmail` exercises both models from
    the problem statement to a running system.
+8. **New artifacts start with no prose.** A tool adds the prose once the refactor proves itself
+   (section 6).
+9. **RI-2 strives for defect-free design.** Section 7 states what RI-2 can claim, and what proves it.
 
 Two terms keep this clear:
 
@@ -195,11 +198,26 @@ for the governance kinds, and one word keeps one meaning.
 - **Verbs know nouns, and nouns stay ignorant of verbs.** A definitional kind references only
   definitional kinds, so an object type stays stable as actions come and go.
 - **`DBIN` carries the action.** Each operation already has one `DBIN`. A separate action kind would
-  add a second artifact per operation with little new meaning.
+  add a second artifact per operation with little new meaning today.
 - **A person decides the models in the ledger.** The machine generates the artifacts, and nobody
   edits them.
 - **Each new kind is a vocabulary revision** (`2d` §6): its meaning, category, kind contract,
   registration and an admitting determination.
+
+### When a separate action kind earns its place
+
+A separate kind has real strategic value in four situations:
+
+| Trigger | Why a separate kind helps |
+|---|---|
+| **Several entrances, one effect** | A web page, a scheduled job and another domain all trash a message. Each has its own request, and all share one declared effect |
+| **Composition** | An operation assembles reusable actions, so each law applies to a small unit |
+| **Independent change** | A request gains an optional field, and the action's identity and meaning stay put |
+| **Exposure between domains** | Another domain depends on a declared action without touching this domain's entrance |
+
+The `webmail` slice needs none of these yet. **RI-2 promotes the action to its own kind when the first
+trigger fires.** The move stays cheap: people decide actions in the ledger, so a generator change and
+one reseal produce the new kind.
 
 ### Coherence laws
 
@@ -253,7 +271,94 @@ The slice forces these platform additions, each as its own governed change:
 The `local_unsigned` platform identifies a caller by a declared name. The slice therefore
 demonstrates the design, and provides no real login security.
 
-## 6. The proposed approach
+## 6. Prose
+
+**New artifacts hold a title and a machine block until the refactor proves itself.** A tool then
+writes the prose from each machine block. This avoids rewriting prose while the design still moves.
+
+A test removed the prose from all 89 platform artifacts in a scratch copy, and the genesis sealed to
+the same identity, `db9588c8…`. Prose can leave and return with no change to any snapshot.
+
+| Source of the prose | Files | Characters |
+|---|---|---|
+| Platform, written by hand | 89 | 207,282, of which kind contracts hold 95,043 and constitutions 58,197 |
+| Domain, generated | 14 | 8,468 |
+
+- **Existing prose stays.** Constitutions hold reasoning that a machine cannot rebuild.
+- **Workers read only the machine block** of an artifact during the refactor, which saves tokens.
+- **The reason for a rule stays in the data,** in a field such as `means`, `reason` or `because`. So
+  the new artifacts lose no reasoning.
+- **Generated prose is a reading view.** The tool writes it to the gitignored `views/` folder, so it
+  cannot drift from its machine block.
+
+## 7. The claim
+
+**RI-2 strives for defect-free design.** The claim RI-2 can prove is narrower:
+
+> Every declared class of design defect stops at the ledger, before anything seals.
+
+Three things prove it:
+
+- each coherence law has at least one planted defect that it stops;
+- the regression reports the laws, their defects and any escape;
+- each defect that escapes becomes a new law, so the set of preventable defects keeps growing.
+
+The claim leaves out four things:
+
+- a wrong design, which people and the run cases catch;
+- a class of defect that no law covers yet;
+- a bug inside a component's code, which the checks catch only where the cases reach it;
+- the 149 of 325 enforcement rows that are still pending.
+
+## 8. The standard
+
+**The refactor can start with no change to the standard.** The standard already permits new kinds
+and already requires most of the kinetic discipline. It is silent on state coherence, so one small
+declared revision should follow once `webmail` proves the laws.
+
+### What the standard already requires
+
+| Need | Standard |
+|---|---|
+| Admit new kinds, with no ontology revision | GO-12, `2d` §6, `6c` §8 |
+| K1: write only through declared transitions | EX-8, EX-9, `3a` §6.1 |
+| K3: route every outcome | GC-15, EX-18, CP-13 |
+| K4: resolve inputs from declared references | EX-7, CP-5 |
+| K5: reach effects through declared capabilities | CP-8, CP-9, EX-10 |
+| G1: give each store an owner, and authorize its writes | `3a` §6.2, EX-9, DP-7 |
+| Commit a transition whole | SM-7a |
+| Treat the send time as a captured input | EX-17, CP-12 |
+
+### Where the standard is silent
+
+| Law | What the standard leaves out |
+|---|---|
+| S1 | `3a` §6 says declarations settle which entities are stored. It leaves open what such a declaration holds, including the entity's identity |
+| S3 | Relations between entities, and their cardinality |
+| S4, K2 | Lifecycle soundness. The standard requires declared transitions, and sets no test that they form a coherent whole |
+| K3, in part | The standard requires a route for each outcome. It leaves open whether each declared outcome must be reachable |
+| G3 | Authorization on a record. A rule over `(S, π)` can state it, and no requirement asks for it |
+
+### Why the silence matters
+
+Each row of a platform constitution names a requirement of the standard, and the census requires
+each constitution to decide exactly its part's requirements. A profile adds requirements only at an
+extension point the standard declares (`6a` §3). So a law with no requirement behind it has no home
+in a platform constitution today.
+
+### The recommended path
+
+1. **The slice states these laws in each generated domain constitution.** A domain may add
+   obligations that contradict nothing already applicable (DP-2).
+2. **Each gap becomes a finding against the standard,** with the evidence `webmail` produces.
+3. **One declared revision follows the slice.** It covers entity declarations (`6c` §5), state
+   coherence (`3a` §6, `4a`) and authorization on a record.
+4. **The revision states properties and never forms.** The standard belongs to no realization, so it
+   names neither "kinetic", nor `DPOT`, nor the ledger.
+5. **The revision joins a planned reseal.** Each platform constitution names the standard's revision,
+   so a new revision reseals the genesis.
+
+## 9. The proposed approach
 
 The designer works only with the ledger and the `.md` artifacts. One command does the rest:
 
@@ -264,6 +369,11 @@ problem → ledger (the designer decides) → .md artifacts (the designer reads)
                    a sealed, running snapshot, or a refusal that names the ledger question
 ```
 
+### Protect the starting point
+
+- [ ] Push `dev/2` in every repository and tag it `pre-refactor`. That tag is the rollback point.
+      `instance-1` lacks later work such as D30.
+
 ### Start from the problem
 
 - [ ] Write the `webmail` problem, boundary, operations, state and terms in its ledger with the
@@ -272,7 +382,8 @@ problem → ledger (the designer decides) → .md artifacts (the designer reads)
 
 ### Declare the models
 
-- [ ] Write the meaning and kind contracts of `DPOT` and `DPLT`, and the extended `DBIN`.
+- [ ] Write the meaning and kind contracts of `DPOT` and `DPLT`, and the extended `DBIN`, as machine
+      blocks with no prose.
 - [ ] Revise the kind vocabulary. Batch this genesis reseal with R9 to R11, because each reseal makes
       every domain redraft (D19).
 - [ ] Generate `DPOT`, `DPLT` and the extended `DBIN` from the ledger.
@@ -281,6 +392,8 @@ problem → ledger (the designer decides) → .md artifacts (the designer reads)
 ### Prevent defects at the ledger
 
 - [ ] Confirm that the condition language can state every law. Add only what a law needs.
+- [ ] Confirm that a domain constitution's conditions can run before sealing, for the laws with no
+      requirement in the standard.
 - [ ] State the laws once, as conditions in a platform constitution. Code holds no rules.
 - [ ] Have the ledger check evaluate those conditions over a draft of the generated artifacts.
 - [ ] Write each law per operation, so that a domain with several operations works.
@@ -318,6 +431,13 @@ problem → ledger (the designer decides) → .md artifacts (the designer reads)
       construction can judge.
 - [ ] Add the preventable ones to the platform ledger template.
 
+### After the refactor proves itself
+
+- [ ] Build the tool that writes a reading view from each machine block.
+- [ ] Compare those views with the hand-written prose, and decide which prose to retire.
+- [ ] Record the gaps of section 8 as findings, and propose one declared revision of the standard.
+- [ ] Move the laws from the domain constitutions to the platform once the revision lands.
+
 ### Done when
 
 - [ ] Every planted design mistake stops at the ledger, with the question to fix.
@@ -325,20 +445,18 @@ problem → ledger (the designer decides) → .md artifacts (the designer reads)
 - [ ] A refusal from construction on a domain means a generator bug, never a design mistake.
 - [ ] The inspector answers what writes each object and what moves it between states.
 - [ ] The `webmail` slice runs from the browser, and its run cases pass.
+- [ ] Each coherence law has a planted defect, and the regression reports zero escapes.
 - [ ] `regression.sh --clean` passes and reproduces every file.
 
-## 7. Still open
+## 10. Still open
 
 1. **The domain validator.** A generator cannot vouch for its own output, so the recommended design
    keeps the validator as a silent gate. If the owner chooses to trust the generator, the domain
    validator can go, and RI-2 gives up its GC conformance claim for domains.
-2. **Prose drift.** Construction ignores the prose around a machine block. The design has no check
-   yet that the two agree on hand-written artifacts.
+2. **Prose drift.** Construction ignores the prose around a machine block. Generated views solve this
+   for new artifacts. Hand-written platform prose still has no check that it agrees with its block.
 3. **The Collatz baseline.** Collatz builds on the genesis, so its snapshot leaves out
    `PBEV_LOCAL_UNSIGNED_V1`, the evidence hash-chain change sealed in `1e228c0e…`. The owner decides
    whether Collatz should build on that change.
-4. **The lane of the semantic model.** The proposal puts it in domain policy, so that it seals first
-   and judges behavior. The alternative is domain behavior, beside `DBEV`.
-5. **The kinetic kind.** The proposal extends `DBIN`. The alternative is a new action kind.
-6. **The order of work.** The next step on record is the change request tools and R11. The owner
+4. **The order of work.** The next step on record is the change request tools and R11. The owner
    decides whether they come before this refactor or join it.
