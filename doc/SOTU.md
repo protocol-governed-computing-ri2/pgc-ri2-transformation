@@ -1,0 +1,1178 @@
+# SOTU Handoff — RI-2
+
+Newest entry first. Read it before you start work, and update it before you stop.
+
+## SOTU Handoff — 2026-11-21 · tools by role, and construction proposals (D29)
+
+### What changed
+- **`tools/` holds four role folders:** `ledger/`, `generator/`, `checker/` and `tests/`. Each tool
+  imports its neighbours through the four folders, named one by one.
+- **Each system's `proposals/` is now `construction_proposals/`.** Construction is its only reader.
+- Provenance prose and records now name the new tool paths. No sealed leaf names a tool, so every
+  snapshot identity stays.
+
+### Gate: PASSING
+- The second `--clean` passes 108 of 108. Scratch passes 67 of 67, and `--live` 68 of 68.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `a6a3fcb8…`.
+
+### Next session should start with
+Build the change request tools (apply a diff, merge), then run R11 as the first platform change
+request.
+
+## SOTU Handoff — 2026-11-21 · one dossier process for every platform and domain (D28)
+
+### What changed
+- **`doc/DOSSIER_PROCESS_V0.md` is the one process** every platform and every domain follows. The
+  designer decides, a worker asks and records, and the machine checks and generates.
+- **Two templates share one grammar:** `catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md` and
+  `catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md`. The platform ledger replaces the checklist.
+- **Every dossier holds a ledger `CR_0_FULL_<TYPE>_LEDGER_<SYSTEM>.md` and a decision log.** The
+  ledger's identity carries no version. A change is a diff, `CR_<n>_DIFF_<NAME>.md`, and a merge
+  writes `CR_<n>_FULL_…`.
+- **X-3 holds unplaced ideas**, and keeps a ledger incomplete. The platform designer stewards the
+  templates, and a domain designer co-signs when a second voice is needed.
+- **Tools:** `ledger.py` reads both templates and adds `next`. `platform_seeds.py` replaces
+  `checklist_seeds.py`. `implied_set.py` reads the platform ledger.
+- The converted decision logs mark every answer `carried`, naming the checklist commit it came from.
+
+### Gate: PASSING after the commit
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `5d752f95…`.
+- The second `--clean` reproduced every generated file. Its only failures are the two seed checks,
+  which compare with git and pass once `pgc-ri2-platforms` commits the new seed headers.
+- Scratch passes 65 of 67 and `--live` 66 of 68, with the same two seed checks.
+
+### Open
+- `signed_federated`: C12-2 requires C12-1, and C12-1 holds no answer. The designer decides.
+
+### Next session should start with
+Build the change request tools (apply a diff, merge), then run R11 as the first platform change
+request.
+
+## SOTU Handoff — 2026-11-21 · one-command regression, and a clean-slate rebuild
+
+### What changed
+- **`.github/process/regression.sh`** rebuilds everything and runs every check (runbook §0). It has
+  three modes:
+  - no flag seals into a scratch folder;
+  - `--live` seals into the live set and fails if a new snapshot appears;
+  - `--clean` deletes every generated file and build folder, moves the live set aside, and
+    regenerates all of it from the checklists, the ledger, the authored platform registry and the
+    component source.
+- **D5 fixed.** `generate_behavior.py --before-checks` writes the behavior without runtime bindings,
+  so the chain can start from nothing. Runbook §8a uses it.
+- **The derivation record sorts its component checks**, so its bytes no longer depend on the order
+  of `--checks`.
+
+### Gate: PASSING
+- `--clean` reproduced every generated file byte for byte: seeds, proposals, the Collatz registry and
+  the run cases. Only the files that name the new check records changed: two runtime bindings, the
+  binding proposal and the derivation record.
+- Genesis `db9588c8…` is unchanged. The new bindings snapshot is `050ebf76…`.
+- Scratch mode passes 65 of 65. `--live` passes 66 of 66.
+
+### Next session should start with
+Decide R10 with the owner, then batch R9, R10 and R11 into one genesis reseal. Run
+`regression.sh --clean` after it.
+
+## SOTU Handoff — 2026-11-21 · slice 3.2: execution hardening (D27)
+
+### What changed
+- **Every run leaves a full record.** The runtime turns fuel run out, a trap, an unrouted outcome, a
+  missing module and a rule fault into a closure failure with a record (EV-3, EN-9). A step may
+  route `budget_exhausted` (P13). The runtime refuses an undeclared request field.
+- **The plan is checked.** `Snapshot::open` checks the plan's structure (EX-5, EX-14), and six unit
+  tests plant broken plans. The plan also names the debug log and each operation's actors.
+- **The record fits its shape.**
+  - `governing_ref` is the claimed profile, `subject_ref` the interaction, and `input_ref`
+    `<request>@<snapshot>`.
+  - `closure` lists each artifact the run read, with its authority. The path records each step's
+    continuation and its `effect_module`.
+  - `environment_readings` names the evaluator.
+  - The path shape in `PPCN_EVIDENCE_V0` grew to match, and `tools/record_shapes.py` checks records.
+- **No naming guess.** `PBCS_MUTATE_EXTERNAL_V0` declares `serves: mutate_external`, and
+  construction links each import by it.
+- **The web edge** refuses a foreign `Host` or `Origin`, and offers the actors' names.
+- **Platform policy changed:** `PPCN_EVIDENCE_V0`, `PPKC_PLATFORM_CAPABILITY_SIDE_EFFECT_V0`,
+  `PPPJ_EXECUTION_PLAN_V0` and `PBCS_MUTATE_EXTERNAL_V0`. The genesis resealed, and the Collatz chain
+  regenerated.
+
+### New identities
+| Snapshot | Identity |
+|---|---|
+| Genesis | `db9588c820750f4e8e1af3ce9e3620906a1d0b44299d8cdec86b15f36d0fe3b0` |
+| Evidence change | `1e228c0e…` |
+| Collatz policy | `d2efee6d…` |
+| Collatz behavior | `16a3c93a…` |
+| Collatz bindings | `0a122c20f552f880013eb941ab3880226b0afa78f678d58408001008b18f44be` |
+
+Component checks `50e16701…` and `cfc3e374…`. Run cases `14be1f68…`. All three module digests are
+unchanged.
+
+### Gate: PASSING
+- **Builds and tests.** The snapshot, construction and execution builds pass. Runtime: 6 unit tests.
+- **Platform.**
+  - `check_lanes` refuses 0 of 16 candidates.
+  - The case suites pass: parity 41, baseline 14, acceptance 5 and CEL 51.
+  - Census places every requirement once. The 23 constitutions check clean.
+  - All five snapshots are accepted.
+- **Collatz.**
+  - The defect suites pass: ledger 11, case 6, behavior 7 and derivation 7.
+  - Derivation is complete.
+  - `run-cases` passes 24 of 24.
+- **Records.** 5 construction records and 24 execution records fit the shape, with 0 misses.
+- **Probes.**
+  - Fuel run out, an undeclared field, an unknown caller and a missing module each give the right
+    refusal or closure failure, and a conforming record.
+  - The web edge refuses a foreign Host and Origin with 403, and serves its own post.
+
+### Open
+- R9: `component_check` and `run_cases` records miss the record shape.
+- R10, which is D1: the egress needs the ledger to link `sees` to outcomes. This is the owner's
+  call.
+- R11: rows EX-5, EX-14 and EN-9 can now name their proof.
+- R9 to R11 each reseal the genesis, so take them as one batch.
+
+### Next session should start with
+Decide R10 with the owner. Then batch R9, R10 and R11 into one genesis reseal.
+
+## SOTU Handoff — 2026-11-21 · one folder shape for every platform and domain (D26)
+
+### What changed
+- **Five folders per system.** Each platform and domain folder now groups its files by who writes
+  them: `dossier/`, `registry/`, `implementation/`, `proposals/` and `verification/` (architecture
+  D26, §21 rule 3). `components/` became `implementation/`. `cases/` became `verification/defects/`.
+  The ledger, decision log, checklist and seeds moved into `dossier/`.
+- **Snake_case system folders.** `local-unsigned` became `local_unsigned`, and `signed-federated`
+  became `signed_federated`.
+- **Run cases renamed.** The file is now `verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json`.
+- **D9 fixed.** `derivation.py` and `derivation_cases.py` take the run cases by `--cases <file>`. The
+  derivation record names each input by file name and digest, never by folder.
+- **Docs.** The architecture (D26, the dossier section, Part VII), the runbook (every path, and a
+  table of the five folders), CLAUDE.md, both content READMEs, the domain design and the review.
+
+### Gate: PASSING
+- **Identity.** All five proposals reseal from the new folders to the same identities: genesis
+  `f31bd77c…`, evidence change `d628d5cd…`, policy `8d628910…`, behavior `34204e71…` and bindings
+  `dcc761ff…`. All three modules rebuild to the same digests.
+- **Platform.**
+  - `check_lanes` refuses 0 of 16 candidates.
+  - The case suites pass: parity 41, baseline 14, acceptance 5 and CEL 51.
+  - Census places every requirement once. The 23 constitutions check clean.
+  - Both checklists regenerate their seeds unchanged.
+- **Collatz.**
+  - The ledger checks clean.
+  - The defect suites pass: ledger 11, case 6, behavior 7 and derivation 7.
+  - The run cases regenerate byte for byte.
+  - Derivation is complete. Absolute and relative paths give the same record.
+  - `run-cases` passes 24 of 24.
+- **Derivation record diff.** Exactly two lines changed: the run cases file name, and the template's
+  path, which became its file name.
+
+### Next session should start with
+The review's first group: every run leaves a full record (R1, R2, R3, R8, D2).
+
+## SOTU Handoff — 2026-11-21 · slice 3.1: Collatz runs from the web
+
+### What changed
+- **The web edge.** `pgc-ri2-execution/crates/http` builds the `serve` binary. It reconciles state
+  when it starts, listens on `127.0.0.1:7879` only, and offers each operation in the execution plan
+  as a form. A run shows the outcome, the result class, the refusal text, the outputs, a chart of the
+  sequence with its largest value marked, the path, and the execution record. The runtime gained
+  `Snapshot::operations()` for it. Runbook §8c gives the command.
+- **The architecture matches the build.** Slice 3 has its own section (§7a). Part III records the
+  closure choice and the two new record types. Part VIII keeps two open decisions and lists the
+  five the work closed. The domain policy codes are `DPNP` and `DPCN`.
+- **The architecture review.** `doc/ARCHITECTURE_REVIEW.md` lists what to strengthen next: gaps in
+  what runs (R1 to R8), gaps in the design (D1 to D11), and the order to take them in.
+
+### Gate: PASSING
+- **Build and tests.** Snapshot 8 tests pass, and construction 1 test. Execution builds.
+- **Platform.**
+  - `check_lanes` refuses 0 of 16 candidates.
+  - The case suites pass: parity 41, baseline 14, acceptance 5 and CEL 51.
+  - Census places every requirement once. The 23 constitutions check clean.
+  - Genesis `f31bd77c…` is accepted with 93 leaves.
+- **Collatz.**
+  - The ledger has 0 open questions and 137 log entries.
+  - The defect suites pass: ledger 11, case 6, behavior 7 and derivation 7.
+  - Derivation is complete, and the committed record reproduces byte for byte.
+  - `run-cases` passes 24 of 24 on bindings snapshot `dcc761ff…`.
+- **Web.** A run of start 27, sent as an HTTP post, shows the sequence with largest value 9232. It
+  writes the result log, an intent and its receipt, the debug log and one execution record.
+
+### Next session should start with
+Rename the domain's folders for readability. The platform reads names only from inside each
+artifact (ID-1), so every snapshot identity must stay the same. Any identity that changes points to
+a defect. Then take the review's first group: every run leaves a full record (R1, R2, R3, R8, D2).
+
+## SOTU Handoff — 2026-11-21 · slice 3 closed: execution, and Collatz complete
+
+### What slice 3 delivered
+- **Execution (D20–D25).** `pgc-ri2-execution` holds the wasmi host, the component checks and
+  `run-cases`, and the runtime. Components are core modules with one interface. Side effects reach
+  the world only through `platform::PBCS_MUTATE_EXTERNAL_V0`. The runtime dispatches by address
+  from the snapshot's execution plan.
+- **Governance.** Workflow steps declare their inputs (EX-7, D24). Runtime bindings name the passing
+  check as provenance, and construction never reads evidence (AI-15). The record types are
+  `component_check` and `run_cases`. One condition evaluator, `pgc-ri2-snapshot/crates/conditions`,
+  serves construction and the runtime.
+- **Collatz is complete** on all three measures, on genesis `f31bd77c…`.
+
+### Gate at close: PASSING
+Snapshot and construction tests, execution build. Platform: check_lanes 0 refused, parity 41,
+baseline 14, acceptance 5, census, CEL 51, every constitution's rows, genesis accepted. Collatz:
+ledger 21 of 21, derivation complete, and the committed derivation record's measures reproduce.
+The detailed entries below hold each step.
+
+### Next session should start with
+Choose slice 4. The candidates are the HTTP edge (`crates/http`), which translates names at the
+boundary and judges what a case shows, and recording the evaluator's identity in each snapshot.
+Open items: a derivation case for a hand-edited `run_cases` record; EN-3 and EN-4; 14 rows that
+need only a condition; 25 `by_construction` rows that name `test to write`.
+
+## SOTU Handoff — 2026-11-20 · slice 2 closed, the repository split, slice 3 begins
+
+### Changes made
+- **Slice 2 closed** in `pgc-ri2-transformation`, `pgc-ri2-construction` and `pgc-ri2-snapshot`,
+  each tagged `slice-2`. Steps 5 to 7 are in it: the behavior route, the fold of invariants into
+  constitution rows (D16), the derivation record and three measures, and the run cases.
+- **D17, repositories follow the people who do the work** (Architecture Part VII, §20 to §22).
+  - New repository `pgc-ri2-platforms`: `local-unsigned/` holds the checklist, seeds, registry,
+    proposals and `cases/`, and `signed-federated/` the checklist and seeds.
+  - New repository `pgc-ri2-domains`: `collatz_conjecture/` holds the ledger, log, generated
+    registry, proposals, run cases, derivation record and `cases/`.
+  - `pgc-ri2-transformation` keeps only `tools/`, `catalogs/` and `doc/`.
+  - Each new repository started on `dev/1` with a `start` tag.
+  - The move changed no byte of any artifact.
+- **The prerequisites for the split.**
+  - `tools/baseline.py` reads a sealed snapshot through the inspector's declared reads. Both domain
+    generators now read the claimed profile and the one interaction binding from the genesis. The
+    derivation record lists each read with the digest of its answer.
+  - The planted defects left the tools for JSON case files beside their content, and
+    `tools/plant.py` applies their steps. Every tool takes its registry, proposal and case file as
+    arguments, and holds no content.
+- **The runbook** (`.github/process/RUNBOOK.md`) runs every check from a platform or domain folder,
+  and reaches the tools through `$T`. Its slice-close and setup loops include the two new
+  repositories.
+
+### Build and test status: PASSING
+Run on 2026-11-20 from the new folders; every repository is committed and clean.
+
+| Check | Result |
+|---|---|
+| `check_lanes` on the genesis | 69 policy artifacts admitted, 14 candidates, 0 refused |
+| Parity | 38 cases, 0 failed |
+| Baseline | 14 cases, 0 failed |
+| Acceptance | 5 cases, 0 failed |
+| Census | every requirement belongs to exactly one place (325 rows) |
+| CEL | 51 cases, 0 failed |
+| `cargo test` | construction 1 passed; snapshot 8 passed |
+| Collatz ledger | 19 of 21 answered (P-4 open, M-1 not asked), 131 log entries, 0 unconfirmed |
+| Ledger, case and derivation defects | 11, 6 and 5 cases, 0 failed |
+
+Snapshots: genesis `4436c3fe…` (86 leaves), evidence change `23aa17cd…`, Collatz policy `340745e9…`
+(88), Collatz behavior `d5c2f0f7…` (98). The genesis seals to the same identity from the new
+folders.
+
+### Open issues
+- **P-4 is answered** (2026-11-20). Collatz relies on the platform's debug log and writes nothing
+  of its own to it. The ledger checks clean: 20 of 21 answered, nothing open, 133 log entries.
+- **Parked for the platform session (D18, D19).** The designer asked for "a platform facility such
+  as dmsg in unix os that simply creates a system debug log with time stamp", "valid for all
+  domains". Confirmed shape: for every run of any domain, the platform writes a timestamped line
+  when the run starts (the public operation) and one when it ends (the outcome and result class).
+  The end line marks an error on a failure outcome or when the platform cannot finish the run. The
+  log holds no inputs, results or caller names. Still to decide on the platform's checklist: the
+  ring size or how long lines are kept, the timestamp form, and who may read the log. The log stays
+  outside snapshots, records and run cases, because its timestamps differ on every run.
+- **M-1 is not asked.** The binding question waits for the machine to find more than one place a
+  capability may run or keep its state. It blocks `DBRB`.
+- **External effects are decided, not built.** C6-1 and C6-2 allow mutating effects under intent,
+  receipt and reconcile. `PBEF`, `PBCS_MUTATE_EXTERNAL_V0`, its component and its store are owed,
+  so `tools/implied_set.py` reports the capability as missing.
+- **EN-3 and EN-4 are `pending`.** Nothing yet checks that a condition refuses only what its
+  requirement forbids.
+- **The evaluator stays in each reader.** It moves to its own crate, with its identity recorded in
+  each snapshot, when execution arrives.
+
+### Strategic decisions for the first two items of slice 3 (confirmed: D18, D19, D20)
+1. **P-4: the console log is a platform facility, not a domain capability.**
+   - P-4 is the back office's platform question, and it seeds "requests to the platform lanes".
+     Each domain would otherwise write its own log through its own `DBCS`, with its own retention.
+   - The leaning: the platform offers one governed operational log, declared in its checklist with
+     what it keeps and for how long. A domain only says what it contributes.
+   - The standard keeps evidence apart from what merely occurred (`3e` §2). The log is
+     observational, so it never becomes a determination record.
+   - **Batch the platform changes.** The log, the owed external-effect support (`PBEF`,
+     `PBCS_MUTATE_EXTERNAL_V0`, the intent and receipt store) and a `conformance` record type
+     should arrive as one platform change, sealed in one genesis reseal. Every reseal forces each
+     domain to redraft its proposals in another repository.
+2. **Conformance runs outside construction, as `pgc-ri2-conformance`.**
+   - Construction holds as a property that it never runs a component. Running conformance inside
+     it would break that.
+   - D10 asks for an independent checker. The checker runs each component against its contract and
+     the domain's run cases (proposal §9: interface, imports, budget, determinism, cases, identity),
+     and writes a conformance record named by its digest. Construction admits a `DBRB` only when a
+     passing record names the component's digest.
+   - The component host, the WebAssembly runtime, should be one crate that execution and
+     conformance share. Then conformance tests the same host that runs the component.
+   - This needs a `conformance` record type in `PPEC_V0` and `PPCN_EVIDENCE_V0`, which goes into the
+     batched platform change above.
+
+### The batched platform change (D19), sealed
+- **The platform architect chose:** a new kind `debug_log` (`PBDL`) for the log; the newest
+  10,000 lines; UTC, ISO 8601, to the millisecond; the operator only reads it; and intents survive
+  a crash in a durable append-only store, so C4-1 stays "no".
+- **Checklists:** both gain section C12, the debug log (C12-1 to C12-4), and `PBDL` in A-2.
+  `local-unsigned` chooses "append only log" in C3-1. `signed-federated` leaves C12 undecided.
+- **Policy:** `PPKV_V0` lists `debug_log` (35 kinds), with `PPKC_DEBUG_LOG_V0` and the platform
+  authority governing it. `PPEC_V0`, its contract and `PPCN_EVIDENCE_V0` add the `conformance`
+  record type.
+- **Behavior:** new `PBDL_LOCAL_UNSIGNED_V0`. `PBEF` now allows mutating effects under intent,
+  receipt and reconcile. `PBST` offers append-only logs and declares the `intents_and_receipts`
+  store.
+- **Left for step 8:** `PBCS_MUTATE_EXTERNAL_V0` must name its component's digest, so it arrives
+  with its component as a behavior change against the genesis, with no reseal. The platform writes
+  the debug log itself, as it writes evidence, so the log implies no capability.
+- **Parity** gains three planted defects (a debug log counted as evidence, one that keeps the
+  caller's name, a store of an unoffered class), and two cases re-anchor on the new `PBEF`.
+- **Sealed:** genesis `9bb1ac48…` (88 leaves), evidence change `5e7719ba…`, Collatz policy
+  `41e8fed9…` (90), Collatz behavior `2d7627c9…` (100). Parity 41, baseline 14, acceptance 5,
+  census, CEL 51; ledger 11, case 6, derivation 5. The generated Collatz elements did not change.
+  `tools/implied_set.py` still reports `PBCS_MUTATE_EXTERNAL_V0` missing, as expected.
+
+### D20 amended: component checks, not conformance
+- Collatz is an ordinary domain. Standard conformance waits for a declared set of domains (D10),
+  and no domain gets a design of its own for it. `pgc-ri2-conformance` moves to "Later".
+- The checks proposal §9 lists (interface, imports, budget, determinism, cases, identity) are part
+  of running any domain. They are now **component checks**, and run in `pgc-ri2-execution`, in the
+  WebAssembly host that runs components. Construction still never runs a component, and binds one
+  only when a passing record names its digest.
+- Renamed: proposal §9 is "Component checks", step 8 is "Component checks", and the third measure
+  is **verification** (`tools/derivation.py`; Collatz: 0 of 2 components, 0 of 24 cases).
+- **Parked for the next platform batch (D19):** the record type `conformance`, sealed in genesis
+  `9bb1ac48…`, should become `component_check`. Renaming it is a policy change, so it waits for
+  the next reseal.
+
+### Execution design (confirmed: D21, D22)
+- **The designer chose KISS.** RI-2 meets the standard and supports token execution, and leaves
+  silicon hosting and other hosts to later work.
+- **D21: a tokenized snapshot, as in RI-1.** Construction seals two more projections at sealing.
+  `PPPJ_VOCABULARY_V0` gives every name an integer address, in sorted name order, with reserved
+  ranges for kinds and outcomes. `PPPJ_TOKENIZED_V0` holds the execution plan in addresses only,
+  and names each handler by its component digest. RI-1 still keyed routing on names and pointed
+  handlers at Python modules. RI-2 uses integers and digests throughout. Both contracts join the
+  next platform batch, with the `component_check` rename. Construction builds them in step 9.
+- **D22: core modules.** Components are core WebAssembly modules, run in `wasmi 2.0.0` with fuel
+  metering. Each exports `memory`, `alloc(len)` and `run(ptr, len)`, and takes and returns
+  canonical JSON. A transform imports nothing. A side effect imports only its contract's host
+  functions. Rust builds each one for `wasm32-unknown-unknown` with a pinned toolchain, without
+  wit-bindgen or wasm-tools.
+- **Layout.** Component source sits beside its owner, in `pgc-ri2-domains/<domain>/components/`
+  and `pgc-ri2-platforms/<platform>/components/`. `pgc-ri2-execution` is a Cargo workspace:
+  `crates/host` and `crates/checks` now, with `crates/runtime` and `crates/http` later.
+
+### Step 8 built: the host, the checks and the Collatz transform
+- **The interface.** `run` returns the address and length of canonical JSON,
+  `{"outcome": …, "outputs": {…}}`, packed into one 64-bit number. Modules never see tokens. At
+  step 9 the runtime maps outcome names to vocabulary addresses (D21).
+- **`pgc-ri2-execution`** is a Cargo workspace:
+  - `crates/host` runs a module on `wasmi =2.0.0` with fuel, a fresh instance for each run and no
+    host functions linked;
+  - `crates/checks` builds `check-component`, which reads the declaration and the workflow from a
+    sealed snapshot, runs every case that no rule stops first, and writes a `conformance` record
+    to `evidence/` named by its digest.
+- **The Collatz transform** lives in `pgc-ri2-domains/collatz_conjecture/components/work_out_the_sequence/`.
+  It is a 32 KB module that imports nothing. A clean rebuild gives the same digest, `9a5da0bb…`.
+  The `planted_loop` feature makes each step return to the start, and `PLANTED_LOOP.json` gives
+  case 9 its request.
+- **Result:** 6 of 6 checks hold, and 7 of 7 cases that reach the component pass (cases 1, 3, 4,
+  9, 14, 19, 20). Each run used 46,630 to 245,771 units of fuel. The checker refused each planted
+  defect: too little fuel (budget), no planted module (cases), the planted module as the component
+  (cases and identity), and a side effect (refused).
+- **Confirmed by the designer:** for a start past 9,007,199,254,740,991, no run starts, so the
+  transform replies `number_too_large` with `sequence: []` and `largest_value: 0`. This is fine
+  because the boundary shows "Number too large to continue." (case 20), so the user knows the input
+  passed the algorithm's operating limit.
+- **The checks read no new dependency.** A small JSON reader in `crates/checks` reads the case
+  files, which are indented and hold nulls.
+
+### The verification measure reads the component checks
+- `tools/derivation.py` takes `--checks <record>...` and reads only those records. It refuses a
+  record whose bytes do not match its name, or one that checks no component of the domain. A
+  record counts when it passed, and when the declaration it checked, asked of the inspector in the
+  record's own snapshot, equals the registry's. The derivation record lists each check with its
+  module digest, snapshot, cases and inspector reads.
+- Verification now has three counts. Components pass their checks: 1 of 2. Cases pass at their
+  component: 7 of 24. Cases pass their run: 0 of 24, because the runtime runs a case end to end.
+- `tools/derivation_cases.py` passes the records through, and plants defects in a copy named
+  `check/<n>`. The new case "a component-check record edited by hand" makes 6 cases, 0 failed. A
+  failed record, tried by hand, does not count.
+
+### Side-effect design (confirmed: D23, D24)
+- **D23.** The host's only I/O is two primitives: append to `intents_and_receipts`, and append to
+  the `DBRB`'s place. It links them only into `PBCS_MUTATE_EXTERNAL_V0`, a module that writes the
+  intent, performs the effect and writes the receipt. `DBCS_APPEND_THE_RUN_V0` imports only
+  `pgc.mutate_external`. The intent id is the intent's position in the log. The runtime reconciles
+  at start (step 9). Collatz's result log lives in `state/collatz_conjecture/`, and M-1 answers
+  `place: result_log`.
+- **D24, a gap found:** workflow steps declared no inputs, and EX-7 requires declared references.
+  Each step now names `request.<field>` or `<contract>.<output>` for each input. Collatz's
+  transform also outputs the start and step budget it used (ledger C-2).
+
+### Side effects built (D23, step 1 of 4)
+- **The host** links `pgc.mutate_external` into a domain side effect, and the two primitives
+  `pgc.log_append` and `pgc.target_append` only into the platform's effect module. A module that
+  imports a primitive directly fails to start. The host adds the platform module's fuel to the
+  caller's run, and refuses a run whose total passes its limit.
+- **Fuel is now exact.** wasmi compiled each function on its first call and charged that work to
+  the run, so the fuel a run used changed with its limit. The host now compiles eagerly, and a run
+  passes with a limit equal to the fuel it reports. The transform's case 1 dropped from 245,771 to
+  106,443 units.
+- **`PBCS_MUTATE_EXTERNAL_V0`'s module** lives in `pgc-ri2-platforms/local-unsigned/components/mutate_external/`,
+  digest `fdaa36fe…`. It writes the intent, appends `{"entry", "intent"}` to the place, and writes
+  the receipt.
+- **`DBCS_APPEND_THE_RUN_V0`'s module** lives in `collatz_conjecture/components/append_the_run/`,
+  digest `df41baa9…`. It checks the request and hands it on as the entry. Both modules rebuild to
+  the same digest.
+- **Side-effect checks** run the owner's `INPUT_SETS.json` on fresh scratch stores. Each run must
+  write one intent and one receipt, and the place must hold the entry once exactly when the receipt
+  says `mutated`. The checks caught each planted defect: a module that bypasses the platform, a
+  wrong expectation, a transform posing as the side effect, a domain module posing as the platform
+  module, no platform module, and too little fuel.
+- **Verification:** 2 of 2 components pass their checks, 7 of 24 cases pass at their component, and
+  0 of 24 pass their run.
+
+### Step 2: the transform gives the start and step budget it used (D24)
+- **Ledger C-2** now gives `[start, step budget, sequence, largest value]`, all whole numbers. The
+  designer confirmed it when choosing D24. The log holds 135 entries. Ledger 11 cases and case
+  defects 6 cases pass.
+- **Regenerated:** only `DBCC_WORK_OUT_THE_SEQUENCE_V0` and `DBCT_WORK_OUT_THE_SEQUENCE_V0` changed.
+  The run cases came out identical.
+- **Sealed:** the Collatz behavior snapshot `d6af775c…` (100 leaves), against the policy
+  `41e8fed9…`. The runbook names it.
+- **The transform module** replies with `start` and `step_budget`. A start past
+  9,007,199,254,740,991 gives `start: 0`. A step budget past that number counts as that number.
+  The new digest `40c35645…` rebuilds the same.
+- **Checked:** the old module fails the new declaration (`required output start is missing`). The
+  new one passes 6 of 6 checks and 7 of 7 cases. The side effect passes again on the new snapshot.
+  The old record no longer counts, because it checked a declaration that differs from the
+  registry's. Verification: 2 of 2 components, 7 of 24 cases at their component.
+
+### Step 3: the platform batch, sealed as genesis `1d4cf3df…` (89 leaves)
+- **Step inputs (D24).** `PPKC_WORKFLOW_V0` gives each step `inputs`: `{input, from, field}`, where
+  `from` is `request` or a contract. `platform::PPCN_EXECUTION_V0#EX-7` now refuses under
+  `step_input_unresolved`: a missing required input, a reference that resolves to nothing, a step
+  that does not route here, an output the earlier step does not give, or a value that holds
+  something else. Rows: 83 refuse, 149 pending.
+- **`PBCS_MUTATE_EXTERNAL_V0`** binds `fdaa36fe…`, touches `intents_and_receipts`, and replies
+  `mutated` or `not_mutated`. `implied_set.py` finds it. The side effect's check now requires the
+  platform module to be the one the `PBCS` binds.
+- **Rename:** the record type is `component_check`.
+- **`PPKC_RUNTIME_BINDING_V0`** gains `check: {record}`, the passing record as provenance.
+- **Construction never reads evidence (AI-15, EV-4).** The designer's first choice, construction
+  reading the record, would make evidence an input to a determination. D20 is amended: the generator
+  writes a `DBRB` only from a passing record, and the derivation measure proves the match.
+- **Platform checks:** parity 41, baseline 14, acceptance 5, census, CEL 51, every constitution's
+  rows. One parity anchor followed the rename.
+- **Collatz resealed:** policy `aa1c49b0…`, behavior `11d6acab…` with generated step inputs. The
+  new `tools/change_cases.py` plants step-input defects against the sealed policy: 7 cases, 0 failed.
+- **D21 moves to step 9's batch.** A projection contract with no builder would seal an empty
+  projection.
+
+### Step 4: M-1 and the runtime bindings
+- **M-1:** `work out the sequence` runs in `host`, and `append the run` keeps its state in
+  `result_log`. The ledger answers 21 of 21 questions, with 137 log entries.
+- **`generate_behavior.py --checks`** writes one `DBRB` per M-1 answer from the one passing record
+  for that capability. The behavior proposal leaves the bindings out, and they seal as
+  `COLLATZ_CONJECTURE_BINDING_V0`, snapshot `08a79aed…`.
+- **Derivation:** declaration 21 of 21, full. Derivation 14 of 14, full. Verification: 2 of 2
+  components pass, both bound to the record that passed them, 7 of 24 cases at their component,
+  and 0 of 24 through their run. Derivation cases: 7, with a binding edited to another module.
+
+### Step 9a: the runtime, by name (D25)
+- **One evaluator.** The condition language moved from construction into
+  `pgc-ri2-snapshot/crates/conditions` (`pgc-ri2-conditions`), and construction and the runtime
+  share it. Construction's rule runner stayed. Nothing changed in behavior: CEL 51, parity 41,
+  baseline 14, acceptance 5, behavior cases 7.
+- **`crates/runtime`** (the `run` binary) runs a request through the sealed workflow:
+  - it checks the ingress's authorization first;
+  - the check step evaluates the domain's rules;
+  - each component runs the module its binding names, loaded from `modules/<digest>.wasm`. Bytes
+    whose digest differs are refused;
+  - each step takes its declared inputs and routes by outcome to an end.
+
+  A side effect's `pgc.<name>` is `platform::PBCS_<NAME>_V0`. The runtime reconciles intents
+  without receipts at start, keeps the debug log (D18, 10,000 lines), and writes one execution
+  record with the run's `path`. An input the request leaves out arrives as empty text.
+- **`canonical_value`** in the format crate writes run-time values without the YAML refusals of
+  `SPECIFICATION.md` §1.3, which §1.5 now states. The request `start=007` showed the need.
+- **`run-cases`** (in `crates/checks`) runs every run case end to end on fresh state: **24 of 24
+  pass their run**, including the planted loop. It catches a missing planted module, a missing
+  module and a module whose bytes differ from its name. Reconcile, tried on a planted crash,
+  writes `mutated` for an intent whose entry the place holds and `not_mutated` otherwise.
+- **Still open:** derivation's "cases pass their run" still reads 0, because nothing yet carries
+  the run-case results to it as a record. Step 9b's batch can add that record type.
+
+### Step 9b: the tokenized snapshot (D21), and Collatz is complete
+- **Two projections, one platform batch.** The checklist's A-5 selects `addresses`, a new answer
+  in every checklist, and `execution plan`, which already existed. `PPPJ_ADDRESSES_V0` and
+  `PPPJ_EXECUTION_PLAN_V0` describe them, and `SPECIFICATION.md` §3.2 states them. The name
+  "vocabulary" would collide with the kind vocabulary, so the projection is `addresses`.
+- **Construction builds both at sealing** (`src/plan.rs`):
+  - identities in force get addresses from 1, and the plan's words from 100001, all in sorted
+    order;
+  - the plan lists operations, and workflows with each step's inputs, handler and routing, in
+    addresses only. Module digests stay as written, and `0` means none.
+- **The runtime reads only the plan for structure.** It turns the public name into an address,
+  routes every outcome by address, and reads names only at the edges: the request, a module's
+  JSON, rule text, and records. An unbound component is refused (3d §6), as the behavior snapshot
+  shows.
+- **New record type `run_cases`.** `run-cases` writes one, and `derivation.py --runs` counts the
+  cases that held, when the record ran the very cases file beside the ledger.
+- **Resealed:** genesis `f31bd77c…` (93 leaves), evidence change `d628d5cd…`, Collatz policy
+  `8d628910…`, behavior `34204e71…`, bindings `dcc761ff…`.
+- **Results:** platform parity 41, baseline 14, acceptance 5, census. Collatz ledger 11, case
+  defects 6, behavior cases 7, derivation cases 7, and **24 of 24 run cases through the plan**.
+- **Derivation: `collatz_conjecture is complete`.** Declaration 21 of 21, derivation 14 of 14,
+  verification 2 of 2 components bound and 24 of 24 cases through their run.
+
+### Next session should start with
+Close slice 3 (runbook §9, with `pgc-ri2-execution` in the loop). Then pick the next slice: the
+HTTP edge (`crates/http`), which translates names at the boundary and judges what a case shows,
+or recording the evaluator's identity in each snapshot.
+
+## SOTU Handoff — 2026-11-20 · the interaction boundary, and the first ledger sessions
+
+### Decisions
+- The ledger has four parts: problem, boundary, operations and capabilities. The problem splits
+  into a front office, the end user's view, and a back office, what support staff need.
+- The worker parks anything the designer says early (X-2), and brings it back at its question.
+  Log entries match answers by question and digest together.
+- The platform selects the interaction boundary: HTTP, callers declare who they are, reach is this
+  host only (127.0.0.1), and the result classes are accepted, refused and unavailable. Interaction
+  forms and protocol bindings are governed artifacts. New checklist item C7-3, undecided in
+  `signed-federated`.
+- An operational artifact names the contract it realizes, never the reverse (GO-5). `DBCT` and
+  `DBCS` gain `realizes`; `DBCC` drops `realized_by`. Ingress names no actor: its authorization
+  condition says whom it admits. The genesis holds only the platform lanes; each domain arrives as
+  a change.
+- Each rule is one row of its constitution (D16, replaces D11). The row's requirement is the
+  obligation and its condition the assertion, which is what `2f` §3 and §4.1 ask. The 325 platform
+  invariants, the 2 domain invariants, the kinds `PPIV` and `DPIV` and their contracts are gone. A
+  refusal names `<constitution>#<requirement>`, and a record lists rows in `rules_supplied`.
+  `tools/check_rows.py` replaces `tools/derive_assertions.py` and writes no artifact.
+
+### State
+- Genesis reseals `1c1e75f2…` (386 leaves). The change `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0`
+  seals `354820b5…` on top. Parity 39 of 39, baseline 12 of 12, acceptance 5 of 5.
+- `PPCN_INTERACTION_BOUNDARY_V0` restates `5a`: 14 rows pending, IB-15 `by_construction`. 22
+  constitutions restate 314 requirements. New: `PPKC_INTERACTION_BINDING_V0`,
+  `PBBD_LOCAL_UNSIGNED_V0`.
+- The `collatz_conjecture` ledger: problem, boundary (part), operations and capabilities
+  confirmed; 20 cases; 60-odd log entries. P-3 and B-4 to B-6 are now unblocked.
+
+### Next
+1. Owed, decided: the platform allows mutating external effects under intent, receipt and
+   reconcile (C6-1, C6-2), so the Collatz result log stays files with hand cleanup. The checklist
+   and seeds hold the decision. `PBEF`, the implied `PBCS_MUTATE_EXTERNAL_V0`, its WebAssembly
+   component and its intent and receipt store arrive together with execution, in one reseal.
+   Until then `tools/implied_set.py` reports the capability as missing, and the sealed genesis
+   stays as it is.
+2. Finish Boundary for Collatz: the interface (P-3), actors, authorization, public operation.
+   Define the missing terms: result log, largest value, loop, number too large. P-4 stays open.
+3. Done, step 1: 14 domain kind contracts (the component digest lives only in `DBRB`), the
+   vocabulary at 36 kinds with `PPIV` and every domain kind derived, and `PPCN_DOMAIN_PROFILE_V0`
+   restating `6c` (DP-4, DP-9 and DP-11 refuse; the rest wait for a domain). Genesis reseals
+   `0684f482…` (412 leaves), the change `e440032e…`. 23 constitutions restate 325 requirements.
+   Parity 39, baseline 12, acceptance 5.
+   Step 2 so far: `tools/ledger.py` checks a ledger against its template and its log (template,
+   shape, terms, references, decisions), and digests answers; `tools/ledger_cases.py` plants 10
+   defects and finds each. The Collatz ledger checks clean: 19 of 21 answered, 0 unconfirmed,
+   124 log entries. The paper dry run on RI-1's book catalog (`doc/LEDGER_DRY_RUN.md`) found the
+   template weak on state. The operation question now asks what it does (create, change, read,
+   query or compute) and to which thing. Reads and queries, relations, identity rules and what
+   follows a change of identity wait for the first domain that keeps state. Step 2 is done.
+   Step 3 is done: both readers gain `matches`, with a pattern subset of RE2 they implement
+   themselves, and a budget of 1,000,000 steps per evaluation. `pgc-ri2-construction/tests/
+   cel_cases.txt` holds 51 shared cases; `cargo test` and `tools/cel_cases.py` both pass them. The
+   ledger checker checks types: `matches` only on text. The evaluator moves to its own crate, and
+   snapshots record its identity, when execution arrives.
+   Step 4 is done. A new authority, `PPAU_DOMAINS_V0`, constituted by the owner, governs every
+   domain kind, because the owner judges the profile and may not also govern candidates. Collatz
+   is now a concern of it (B-2 reconfirmed). `tools/generate_policy.py` writes `DPNP`, `DPCN` (two
+   rows, two CEL conditions) and `DPIV_CC_1`, `DPIV_CC_2` from a clean ledger, byte for byte.
+   Construction now admits domain policy in a change that carries no domain behavior: a domain
+   arrives policy first. Parity 39, baseline 14, acceptance 5, CEL 51.
+   Step 5 is done. `tools/generate_behavior.py` writes ten behavior artifacts from a clean ledger,
+   byte for byte: actor, intent, ingress, egress, three capability contracts, the transform, the
+   side effect and the workflow. Construction first refused four under GO-5, so three domain kind
+   contracts changed (see Decisions). All ten behavior artifacts admitted. No `DBEV` (O-4 is
+   empty) and no `DBRB` (it waits for conformance).
+   Step 5a is done: the fold (D16). The vocabulary holds 34 kinds. Three enforcement conditions
+   now range over rows: `obligation_without_assertion` (EN-1), `row_form_and_evidence_disagree`
+   (EN-5) and `condition_has_no_home` (EN-11). EN-3 and EN-4 became `pending`: nothing yet checks
+   that a condition refuses only what its requirement forbids. Genesis reseals `4436c3fe…` (86
+   leaves, from 413); the evidence change `23aa17cd…`; Collatz's policy `340745e9…` (88 leaves);
+   its behavior `d5c2f0f7…` (98 leaves). Parity 38 (one case only an invariant could show is
+   gone), baseline 14, acceptance 5, CEL 51, census 325.
+   Step 6 is done. `tools/derivation.py` regenerates both domain lanes into a scratch folder,
+   refuses an element that differs, one no generator wrote and one missing, and writes
+   `dossiers/collatz_conjecture/DERIVATION_COLLATZ_CONJECTURE_V0.json`. The record is provenance,
+   so it sits beside the ledger, not in `evidence/` (`3e` §2). It reports Collatz as not complete:
+   declaration 19 of 21 (P-4 open, M-1 not asked), derivation 12 of 12 with P-4 and M-1 blocking,
+   conformance 0 of 2 components and 0 of 24 cases. `tools/derivation_cases.py` passes 4 of 4.
+   Owed: the generators read the binding from the registry, not from the sealed baseline through
+   the inspector, so the record lists no inspector read yet. Step 7 is done. `tools/generate_cases.py` checks each
+   of the 24 cases against the generated rules and the ingress's authorization, both evaluated in
+   CEL, and writes `dossiers/collatz_conjecture/CASES_COLLATZ_CONJECTURE_V0.json`: 24 run cases,
+   one of them (the loop) against a planted defect in the transform, and a removal defect for each
+   of the three rules. CC-1 holds in 14 cases and refuses in 9; CC-2 holds in 19 and refuses in 4;
+   the authorization holds in 19 and refuses in 4. `tools/case_defects.py` plants 5 mistranslated
+   rules and the tool refuses each. The derivation record now covers the run cases too.
+   **Slice 2 is complete** and ready to close (runbook §9). Steps 8 to 10 (conformance, execution
+   and the HTTP adapter, a delta) are slice 3, with D6, D8, D9 and D14.
+4. Decided after the slice closed (D17, Architecture Part VII): repositories follow the people
+   who do the work. `pgc-ri2-platforms` holds every platform, `pgc-ri2-domains` every domain, each
+   in its own folder with its registry, proposals and cases. `pgc-ri2-transformation` keeps the
+   neutral tools, the shared catalogs and `doc/`. A content repository reads another only through
+   a sealed snapshot. The plan replaces `pgc-ri2-platform-policy`, `pgc-ri2-platform-behavior`,
+   `pgc-ri2-platform-capabilities` and the per-domain repositories; `pgc-ri2-conformance` becomes
+   the checker alone. The move waits for two things: the domain generators read the platform
+   binding from the baseline, and the planted defects leave the tools for case files (§22).
+   Both prerequisites are done. `tools/baseline.py` asks the sealed genesis through the inspector,
+   and both generators read the claimed profile and the one interaction binding from it; the
+   derivation record lists the three reads with their answer digests. The planted defects moved
+   to JSON case files: `dossiers/local-unsigned/cases/` (parity 38, baseline 14, acceptance 5, and
+   a frozen domain fixture) and `dossiers/collatz_conjecture/cases/` (ledger 11, case 6,
+   derivation 5). `tools/plant.py` applies their steps. Every generated element and the run cases
+   came out byte-identical. The move is done (§22): `pgc-ri2-platforms/local-unsigned/` and
+   `signed-federated/` hold the checklists, seeds, platform registry, proposals and cases;
+   `pgc-ri2-domains/collatz_conjecture/` holds the ledger, log, generated registry, proposals,
+   run cases, derivation record and cases; `pgc-ri2-transformation` keeps `tools/`, `catalogs/`
+   and `doc/`. No byte of any artifact changed: the genesis seals to `4436c3fe…` again, and the
+   seeds, generated elements and run cases regenerate identically. Every check passes from the new
+   folders (runbook §4 to §8a).
+
+## SOTU Handoff — 2026-11-19 · the domain ledger
+
+### Decisions
+- A domain owner answers one ledger, and a machine generates both domain lanes from it
+  (Architecture D13). The ledger has four parts: problem, boundary, operations and capabilities. Every
+  rule is one question, answered in CEL. A rule only refuses, and an operation's routes choose.
+- Every ledger starts as a copy of `dossiers/LEDGER_TEMPLATE_V0.md`, so every domain gets the same
+  questions, whoever answers them. Each question traces to the standard, mostly `6c` §5.
+- The ledger is the complete source. The domain-policy constitution is generated whole.
+- A `DBCT` reads only its inputs and gets no host imports. Every other effect is a `DBCS`.
+- The machine reports three measures of completeness apart: declaration, derivation and
+  conformance.
+- A change is a delta against a pinned predecessor (D14). Once sealed, a chain may be consolidated.
+- The domain kinds arrive by reopening and resealing the genesis, not as a change proposal. A
+  formal change waits until one domain has run end to end.
+
+### State
+- `doc/DOMAIN_DESIGN_PROPOSAL.md` holds the design, reconciled with an expert review.
+- `dossiers/collatz_conjecture/LEDGER_COLLATZ_CONJECTURE_V0.md` answers every question. Collatz is a concern of the
+  platform owner's authority.
+- Nothing is built yet for slice 2.
+
+### Next
+1. Step 1 of the proposal's build order: the domain kinds, their contracts and vocabulary, and the
+   constitution for `6c`. Then reseal the genesis.
+2. Then steps 2 to 10.
+
+## SOTU Handoff — 2026-11-19 · the snapshot inspector
+
+### Decisions
+- Domain design reads the baseline it changes: the closed loop. The inspector reads the sealed
+  snapshot and the evidence folder directly, and never asks a running platform. Construction and
+  execution stay apart, and the runtime stays thin.
+- `pgc-ri2-snapshot-format` becomes `pgc-ri2-snapshot`, a Cargo workspace of two crates. The format
+  crate keeps its name and holds the canonical form, the digest, the layout and acceptance checks
+  1 to 5. The inspector crate depends on it, never the reverse, so a split moves one folder.
+- Acceptance check 6, the composition rules, stays in construction with the rule evaluator.
+  `construct --show` moved to the inspector as `inspect --show`.
+- The inspector answers only the reads the snapshot declares (`PBRO_*`), using only the
+  projections each read declares. Rust, with no new dependency. The web page listens on 127.0.0.1
+  and answers GET only, as the profile's read surface requires.
+- The pages show declarations only, because the snapshot holds no prose.
+
+### State
+- `inspect` answers all five declared reads on the genesis `5baa320e…`, and refuses an undeclared
+  read, a missing or undeclared input, an unknown kind or identity, a records read without the
+  evidence folder, and a forged snapshot.
+- The web page serves the snapshot, the kinds map, each kind, each artifact, each constitution's
+  rows linked to their invariants, and the records about an identity. `?json` on a page shows the
+  answers it used.
+- Construction, parity, baseline and acceptance pass against the moved format crate.
+
+### Next
+1. The closed loop's step 5: transformation records each question it asks, by snapshot, read,
+   inputs and answer digest.
+2. Then the slice 2 backlog, starting with the domain lanes.
+
+## SOTU Handoff — 2026-11-18 · slice 1 closes
+
+### Decisions
+- Slice 1, platform behavior and policy for the genesis snapshot, closes. Its exit test holds:
+  genesis refuses every planted defect and names the right invariant for each (Architecture §6).
+  What remains is proof and coverage work, and it moves to slice 2.
+- Slices 2 and 3 merge into one smaller slice 2, domain implementation (Architecture §7). The first
+  domain is `collatz_conjecture`, and slice 2 runs it. No domain has a special role: a domain's
+  README states its purpose, and testing conformance is a purpose a set of domains may serve later.
+- The master checklist and the generator wait until a second platform needs them.
+- `main` starts in each repository as one commit holding `dev/1`'s tree, tagged `slice-1`.
+  Development continues on `dev/1`.
+
+### State
+- Genesis seals `5baa320e…` (368 leaves) and passes acceptance against its profile. The change
+  `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0` seals `14e8c08e…` on top of it.
+- 21 constitutions decide all 299 requirements they restate. A tool generates the 299 invariants.
+  The profile leaves out the other 65 of the standard's 364 requirements, each with a reason.
+- 79 rows refuse under a condition, 127 are `pending`, 89 `by_construction`, 4 `not_platform`.
+- 18 conditions live in ten constitutions as data. Both readers evaluate them, and their reports
+  agree on all 39 planted-defect cases. Baseline 12 of 12, acceptance 5 of 5.
+- Every determination leaves a record in `evidence/`.
+- `doc/REVIEW_SLICE_1.md` lists what a reader accepts. Its boxes stay open for the review.
+
+### Slice 2 backlog, in order
+1. The domain lanes: the domain policy and domain behavior kinds, their contracts and vocabulary
+   entries, and the domain profile (`6c`, which the platform profile leaves out as `domain_side`
+   today).
+2. `collatz_conjecture` through both domain lanes, as a governed change against genesis, with a
+   planted defect for each domain rule.
+3. Its capability: a WebAssembly component declared under `DBCT`.
+4. The minimum execution to run it: `pgc-ri2-execution`, a runtime that accepts the sealed
+   snapshot and runs the domain, and a record of each run.
+5. Carried from slice 1, done where the domain touches them: the four construction tests
+   (construct twice, move and rename every file, reorder the proposal, forge the evidence folder),
+   which prove 11 of the 23 rows whose proof says `test to write`; the 14 rows that need only a
+   condition; the 10 "Check" rows and the 80 shared titles; acceptance records; the `5a` audit; and
+   experiments A and B.
+6. Parked: requirements for domain policy written as a domain standard. Revisit once
+   `collatz_conjecture`'s domain policy exists.
+7. Later: the master checklist and the generator, when a second platform needs them; which domains
+   serve conformance; and the notes for the standard's v2.
+
+## SOTU Handoff — 2026-11-18 · the invariant compiler, rolled out
+
+### Decisions
+- A tool generates each invariant from one row of its constitution's decision table (D11). People
+  write the row, and nobody edits the invariant. A generated invariant is named after its
+  requirement, in capitals (`PPIV_TR_15A_V0`), and carries a title, its gap and its provenance.
+  It copies no text from the standard. `doc/INVARIANT_COMPILER.md` records the why, the results
+  and what is open.
+- Constitutions state every rule that spans artifacts as data, in a subset of CEL (D12,
+  `doc/CONDITION_LANGUAGE.md`). Both readers evaluate the same data, and their code holds no rule.
+- A row with no condition names its gap: `pending`, `by_construction` or `not_platform`.
+- Every condition has one home: construction's own steps, or exactly one constitution.
+  Construction refuses an orphan under `condition_has_no_home`, which `PPCN_ENFORCEMENT_V0` states
+  as data (EN-11). Each reader exposes the conditions its code reports as the binding `built_in`.
+- A constitution lists neither its obligations nor its invariants. Its rows state both, and each
+  invariant's `constitution` holds the other side of the relation (`2a` §3.2). The vocabulary keeps
+  its `registry`, a concept the standard names (`2d` §2).
+- Every determination leaves a record. Construction refuses to judge a proposal without
+  `--evidence <dir>`, and fails when it cannot write the record (AI-14).
+- A row may carry `proof` and `reason`. A `by_construction` row must name its proof: the test that
+  would fail, or `test to write`. The review sheet retired once its rows reached the constitutions.
+- The genesis proposal stays provisional until slice 1 closes. It was redrafted on the experiment
+  branch, without `PBEV_LOCAL_UNSIGNED_V1`. It now seals `5baa320e…` (368 leaves).
+  The change `EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0` seals `14e8c08e…` on top of it. The snapshots sealed before the conditions existed
+  apply none of them, so they were retired.
+- The snapshot format reads `0x`, `0o` or `0b` as a number prefix only when every later character
+  is a digit of that base. A digest starting `0b5f…` is now a word.
+- The domain-standard idea (requirements for domain policy, mirroring the PGC standard) is parked
+  until slice 2.
+
+### State
+- The experiment merged into `dev/1`. The tag `design-checkpoint-1` marks the design before it.
+- All 21 constitutions hold their decision tables. `tools/derive_assertions.py` generates all 299
+  invariants, `PPIV_<REQUIREMENT>_V0`, and they replaced 147 hand-written ones. People now write
+  7,456 words of rows instead of 40,543 words of invariants. Regenerating gives identical bytes.
+- 79 rows refuse under a condition, 127 are `pending`, 89 `by_construction` and 4 `not_platform`.
+- 18 conditions live in ten constitutions. Parity agrees on 39 of 39 cases, and every condition
+  refuses at least one planted defect. Baseline 12 of 12, acceptance 5 of 5.
+- `tools/census.py` places all 364 requirements: 299 in the 21 constitutions, 65 left out by the
+  profile with a reason. It passes.
+
+### Next
+1. Write the 14 conditions that rows still need, and the 23 tests that `by_construction` rows name
+   as `test to write`.
+2. Confirm the 10 rows whose reason starts with "Check", and give the 80 shared titles their own
+   words.
+3. Audit the 15 inspection-boundary requirements of `5a` one by one.
+4. Run experiment A (construction refuses a hand edit of a generated invariant) and experiment B
+   (a change after genesis).
+5. Slice 2 starts with the master checklist and per-platform instances. Run the census on the
+   master, and trace every item by requirement identity.
+
+## SOTU Handoff — 2026-11-17 · the genesis rules begin
+
+### Decisions
+- Every machine block has two parts. The `envelope` holds `identity`, `version`, `kind` and
+  `governance`, and nothing else. The `declaration` holds what the kind defines. Each artifact
+  declares its version. The `_V0` at the end of a name is only a naming pattern.
+- A machine block names its kind by its full name, such as `platform_invariant`. The four-letter
+  code starts the identity as a naming pattern, and construction never reads a kind from it (KV-4).
+- `PPKC`, the kind contract, joins the platform codes. `PPPJ`, the projection contract, joins
+  them later on the same test, which makes 21. A contract changes when its
+  own kind changes, so it earns its own kind. `PPKV` lists the kinds and names each kind's contract.
+- A kind whose contract is still pending admits nothing. Construction refuses its artifacts until
+  someone accepts the contract.
+- Each invariant names how conformance proves it, using the standard's four discharge classes:
+  observational, structural, comparative and derivational (`7a` §7, D4). This replaces "obligation
+  class". A rule that says something *cannot* happen needs structural evidence.
+- `provenance` is a trace field. It points at a seed, and construction never resolves it. Each kind
+  contract declares this.
+- A registry entry that names a refused contract is an unresolved reference, so construction
+  refuses the vocabulary, and with it everything else (ID-14, no fallbacks). Genesis seals all or
+  nothing, so one bad contract blocks the build either way. The checker prints its first round of
+  findings, so authors still see each original defect.
+- An invariant takes one of two forms. A **refusal** names a condition construction refuses, and
+  needs the full observational case. A **property** says how construction itself behaves, and needs
+  structural, comparative or derivational evidence (`7a` §7). `checked` now names the obligations of
+  `4a` §5, plus `construction.throughout` for properties.
+- Construction reads a **proposal**, never a folder (GC-4). Each entry names an identity, a file
+  and a byte digest. `tools/draft_proposal.py` drafts one from the lanes, and the proposer reviews
+  it. The proposal lives in `proposals/`, outside the lanes, and its digest is the construction
+  record's `subject_ref`.
+- A proposal has two parts, following spine rule 4 and Semantic Model §11. The **closure** holds the
+  claimed profile and every policy artifact: the `C` that judges. The **candidates** hold the
+  behavior being judged: the `π`. Construction establishes the closure first. If any part fails,
+  it refuses the whole proposal and judges no candidate (SM-4). A candidate of a policy kind is
+  refused (SN-7). The first version of the proposal mixed the two, and this corrects it.
+- `checked` also names `sealing`, `acceptance`, `execution` and `transformation`.
+- Each constitution lists its **obligations**: every requirement of the part it restates. The
+  checker refuses a constitution whose obligation no admitted invariant cites (EN-1). A refusal
+  invariant covers an obligation about proposals. A property invariant covers an obligation about
+  the platform's own mechanism, which no proposal can violate. Either form counts as coverage
+  (accepted 2026-11-17).
+- `PPAU`, the authority, is a platform policy kind (22 platform codes). An authority exists only
+  by a declared act that answers the five questions of `2e` §3.2. Every envelope's
+  `governance.authority` is a reference to an admitted authority. At genesis the owner,
+  `PPAU_OWNER_V0`, is the one root authority: it accepts the two profiles and constitutes
+  `PPAU_PLATFORM_V0`, which governs every other platform kind.
+- A constitution states its scope as a set of lanes in `applies_to`, never as everything (CA-7).
+  Each invariant's `checked` says when its rule runs.
+- The vocabulary gives each kind one semantic category (definitional, normative, contractual,
+  operational, participatory or evidential) and the provenance values it permits, in
+  `provenance_values`. Every kind today is `authored`. The vocabulary's `categories` holds each
+  category's contract as data: which categories it may refer to, whether it carries authority, and
+  how it stands toward execution. Only normative elements govern.
+- A successor declares supersession in an optional `supersedes` field of its envelope's
+  governance. The envelope stays closed (`2c` §6), and only the successor records the relation.
+- Construction searches each artifact's prose for a superseded identity, only to refuse it
+  (`4e` §4). Prose still decides nothing. An artifact that names a real identity in its prose must
+  be re-pointed when that identity is retired, so examples inside rule artifacts use placeholder
+  names such as `PPIV_X_V0`.
+- `PPPJ`, the projection contract, is a platform policy kind. Each contract states one
+  projection's source, what it carries and leaves out, its derivation, and when the derivation
+  refuses. The profile only selects projections. Construction refuses a profile that selects a
+  projection with no contract.
+- Everything we write follows the plain, active style in the workspace `CLAUDE.md`.
+
+### State
+- A constitution may define a structure its invariants check, in a `defines` field written in the
+  kind contracts' field language. `PPCN_MACHINE_BLOCK_V0` defines the machine block this way, so no
+  rule hides in code.
+- `registry/platform-policy/` holds 205 drafts, and `registry/platform-behavior/` holds 13. None is
+  accepted yet. `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml` puts the 205 in its closure and the 13
+  among its candidates. `tools/check_lanes.py` admits all of them. Every obligation of the
+  twenty-one constitutions has an invariant: 152 invariants (41 refusals) cover all 299 obligations.
+  Every part the local profile needs now has a constitution.
+  Parts I and II of the standard are complete.
+- 12 invariants are checked at execution. Two of them are refusals: UNROUTED_OUTCOME_REFUSED and
+  RESULT_FITS_CONTRACT. The checker stands in for construction only, so these wait for the
+  runtime.
+- Eight category assignments are judgment calls for review: `placement`, `platform_evidence` and
+  `change_and_versioning` as operational; `budget` and `authority` as normative;
+  `projection_contract` and `intent` as contractual; `domain_event` as definitional.
+- The checker holds no fixed identity. It finds the vocabulary through the claimed profile's
+  `refers_to.kind_vocabulary` (KV-1), and the machine-block definition through the one
+  constitution whose `defines` holds `machine_block`. The drafts:
+  - the profiles `PPNP_LOCAL_UNSIGNED_V0` and `PPEP_LOCAL_UNSIGNED_V0`, and the placement
+    `PBPL_LOCAL_UNSIGNED_V0`;
+  - the identity constitution with seven invariants covering ID-1 to ID-15, with ID-5, ID-11 and
+    ID-15 cited by invariants of the supersession, construction and snapshot constitutions;
+  - the machine-block constitution with nine invariants covering MB-1 to MB-15, with MB-3, MB-6,
+    MB-7 and MB-13 cited by invariants of the identity and construction constitutions;
+  - the construction constitution with eleven invariants covering GC-1 to GC-15: four refusals
+    (CANDIDATES_DECLARED, COPIES_AGREE, OUTCOME_ANSWERED, CARRIED_MATCHES_DETERMINED) and seven
+    properties (NO_EXECUTION, OBLIGATIONS_ORDERED, NO_PARTIAL_OUTPUT, REFUSE_NEVER_REPAIR,
+    NO_ORIGINATED_MEANING, REPRODUCIBLE, WHOLE_OVER_WHOLE);
+  - the snapshot constitution with eight invariants covering SN-1 to SN-14: two refusals
+    (PROFILE_EXTERNAL, ACCEPTANCE_VERIFIES) and six properties (IMMUTABLE, IDENTITY_DERIVED,
+    SELF_DESCRIBED, EXECUTION_CLOSURE, PORTABLE, NO_GENESIS_EXEMPTION);
+  - the projection constitution with seven invariants covering PJ-1 to PJ-12: three refusals
+    (PROJECTION_CONTRACTED, PROJECTION_DETERMINED, NOTHING_OMITTED) and four properties
+    (DERIVATION_PURE, FAITHFUL, SOURCE_GOVERNS, PROVENANCE_CARRIED);
+  - the supersession constitution with eight invariants covering SU-1 to SU-12: two refusals
+    (REFERENTIAL_CLOSURE, AMENDMENT_KEEPS_SEMANTICS) and six properties (NOT_REDIRECTION,
+    DECLARED_ON_SUCCESSOR, UNREACHABLE_BUT_RETAINED, NO_MECHANISM_DELETES, BLAST_RADIUS_DETERMINED,
+    NO_RETROACTIVE_CLAIMS). The checker shows REFERENTIAL_CLOSURE refusing a dangling reference, in
+    the block and in prose. AMENDMENT_KEEPS_SEMANTICS waits for a baseline;
+  - the enforcement constitution with nine invariants covering EN-1 to EN-14: one refusal
+    (OBLIGATION_COVERED) and eight properties;
+  - the evidence constitution with ten invariants covering EV-1 to EV-19, with EV-3, EV-4 and
+    EV-11 cited by invariants of the enforcement and construction constitutions. It `defines` the
+    determination record, split into determinative and observational fields: the standard's floor.
+    One refusal, EVIDENCE_FIELDS_CLASSIFIED, refuses a `PPEC` that leaves out a field, adds one,
+    or marks a determinative field observational. The checker enforces it. This replaces the
+    `PPEC` contract's semantic constraint `every_record_carries_the_fields_of_3e_3_1`;
+  - the kind-vocabulary constitution with five invariants covering KV-1 to KV-10, with KV-2,
+    KV-4, KV-5 and KV-10 cited by invariants of the machine-block constitution. Two refusals the
+    checker enforces: VOCABULARY_NAMED (the profile names the one vocabulary in force) and
+    VOCABULARY_CONSISTENT (the vocabulary and its registry agree). VOCABULARY_CONSISTENT replaces
+    the vocabulary contract's four semantic constraints;
+  - the closure-and-authority constitution with nine invariants covering CA-1 to CA-12, with
+    CA-12 cited by CAUSE_DISTINGUISHED. Four refusals the checker enforces: AUTHORITY_CONSTITUTED,
+    JURISDICTION_EXCLUSIVE, AUTHORITY_HAS_JURISDICTION and PROFILE_AUTHORITY_DISTINCT;
+  - the governance constitution with six invariants covering GS-1 to GS-9, with GS-9 cited by
+    CONCEPTS_SEPARATE. Its refusal BOTH_ENDS_AGREE checks four two-sided pairs: constitution and
+    invariant, environment profile and platform profile, kind contract and registry, and a
+    contract's governance assertion and the vocabulary's. It refuses both ends of a disagreement.
+    It retires six semantic-constraint names; 11 remained on six contracts;
+  - the ontology constitution with five invariants covering GO-1 to GO-12, with GO-10, GO-11 and
+    GO-12 cited by invariants of three other constitutions. Two refusals the checker enforces from
+    the vocabulary's category contracts: CATEGORY_CONTRACT_KEPT and AUTHORITY_FROM_NORMS_ONLY;
+  - the semantic-model constitution with five invariants covering SM-1 to SM-12, with SM-5a,
+    SM-7a and SM-7b. Seven invariants of other constitutions also cite SM-3, 4, 5, 5a, 7, 8, 10
+    and 12, because they already enforced them;
+  - the architectural-invariants constitution, covering AI-1 to AI-17. Sixteen were already
+    enforced by invariants of other constitutions, which now cite them. It holds one new invariant,
+    EFFECTS_THROUGH_DECLARED_SURFACES (AI-13), and a table of where each AI rule lives;
+  - the execution constitution with seven invariants covering EX-1 to EX-18, with six EX rules
+    cited by five invariants of other constitutions. Two refusals at execution
+    (UNROUTED_OUTCOME_REFUSED, RESULT_FITS_CONTRACT) and five properties (ROUTING_IS_DATA,
+    NO_IMPROVISATION, STORE_WRITTEN_BY_OWNER, EVENTS_TRIGGER_NOTHING, BOUNDARY_NEUTRAL);
+  - the runtime constitution with three invariants covering RT-1 to RT-13, with nine RT rules
+    cited by seven invariants of other constitutions. New: RUNTIME_DOMAIN_FREE,
+    NOTHING_CARRIED_FORWARD and RUNTIME_ESTABLISHES_NO_CLOSURE, all properties;
+  - the capability constitution with five invariants covering CP-1 to CP-13, with five CP rules
+    cited by invariants of other constitutions. One refusal, NON_EFFECTING_STAYS_PURE: a transform
+    may call only transforms;
+  - the governed-transformation constitution with sixteen invariants covering TR-1 to TR-25, with
+    TR-3a, TR-5a and TR-15a. Four invariants of other constitutions also cite TR-1, TR-3a and
+    TR-15a. All sixteen new invariants are properties checked at transformation. They read the
+    checklist as the register-bearing phase and the seeds as its projected phase. No new kind:
+    registers, rules and check kinds are declaration elements (`4d` §5);
+  - the inspection constitution with nine invariants covering IN-1 to IN-16, with IN-6 and IN-12
+    also cited by CLAIMS_GROUNDED and AUTHORITY_FROM_NORMS_ONLY. One refusal at inspection,
+    UNANSWERABLE_REFUSED. `PPKC_PLATFORM_INVARIANT_V0` gains `inspection` as a `checked` value.
+    A second refusal, READ_SURFACE_REACH_STATED, refuses a profile with no interaction boundary
+    that leaves `read_surface.reach` at `not_applicable` (IN-15);
+  - the platform-profile constitution with five invariants covering NP-1 to NP-12, with NP-7 and
+    NP-9 cited by PROFILE_EXTERNAL and AMENDMENT_KEEPS_SEMANTICS. All properties. The profile
+    contract's domain lists and `genesis_discharge.pending` hold free words, so nothing yet stops
+    a value that defers a decision to the system (NP-12);
+  - the environment-profile constitution with two invariants covering EE-1 to EE-8, with EE-1,
+    EE-6 and EE-7 cited by PORTABLE and CLOSURE_FIRST, and the refusal
+    PLACEMENT_WITHIN_ENVIRONMENT: a placement uses only the roles in the environment profile's
+    `allows_roles`, from the new checklist item B-13;
+  - two authorities, `PPAU_OWNER_V0` and `PPAU_PLATFORM_V0`, and their contract `PPKC_AUTHORITY_V0`;
+  - four projection contracts, for the projections the local profile selects: canonical form,
+    identity index, kind index and store index. Nothing defined `store_index` before. Its
+    contract reads it as the list of every snapshot leaf by digest, which acceptance uses to
+    recompute each digest from the bytes;
+  - the kind vocabulary `PPKV_V0`;
+  - the record field classification `PPEC_V0` and the admissibility table `PPAD_V0`;
+  - fifteen kind contracts: `PPKC_KIND_CONTRACT_V0` (which checks every contract, itself
+    included), and one each for invariants, constitutions, the vocabulary, platform profiles,
+    environment profiles, placement, the record field classification, the admissibility table,
+    projection contracts, authorities, state and storage, capability transforms, capability side
+    effects and read operations. Each `provenance` field is a trace field.
+- Governed environment inputs follow option A (EE-5). The environment profile declares no inputs.
+  Each non-deterministic capability declares its captures, and `PPAD` names `declared_capture` as
+  the one source of a captured input. Checklist item B-10 now seeds `PBCT` and `PBCS`.
+- The field language gains `unique` and `listed_in`. With `either`, they turn seven semantic
+  constraints into field definitions, which `DECLARATION_FITS` enforces. Three new refusals take
+  three more: INVARIANT_FORM_KEPT, READ_SURFACE_REACH_STATED and PROJECTION_CONTRACT_NAMED. Planted
+  defects confirm each one. INVARIANT_FORM_KEPT found two properties proven only by observation,
+  CAUSE_DISTINGUISHED and AMENDMENT_NEVER_NARROWS. Both now carry structural evidence.
+- Kind contracts keep no `references` list. The field definitions name the reference fields, so no
+  second list can disagree with them.
+- The four newest contracts cover state and storage, capability transforms, capability side effects
+  and read operations. A transform's `calls` points only at transforms, so NON_EFFECTING_STAYS_PURE
+  checks each call directly. A capability captures only `clock`, `random`, `region` or `tier`. The
+  profile's read surface decides who may call a read operation. The field language gains `digest`,
+  and `to_kind` may name a list. Sample artifacts of all four kinds pass, and six planted defects
+  are refused.
+- One semantic constraint remains: `touched_store_is_declared` on the side-effect contract. It
+  becomes an invariant with the first side effect.
+- `registry/platform-behavior/` holds the first hand-written behavior targets: placement, state and
+  storage, and five read operations. Together the read operations answer the four questions of
+  `5b` §10, and one of them answers about a named artifact. READ_SURFACE_SUFFICIENT is now a
+  refusal that checks this, confirmed by two planted defects. The platform declares no store of its
+  own yet: each store comes with the capability that needs it.
+- The answer-to-capability mapping is a dossier-side rule set, `dossiers/CAPABILITY_MAP_V0.md`,
+  shared by every platform checklist. It is a transformation rule, not a lane artifact (`4d` §5), so
+  the platform kind codes stay closed. A store class implies no platform capability, because each
+  domain declares the capabilities that write its stores (Architecture §15). Both checklists' C5
+  and C8 notes now say so. `tools/implied_set.py` applies the map to a checklist and compares the
+  result with a proposal. For the local platform it implies the five read operations and no
+  capability, and the proposal matches. The federated answers imply two more: evidence expiry,
+  because they keep evidence for five days.
+- Six more kind contracts and their local artifacts: scheduling, recovery, external effects,
+  evidence, budget, and change and versioning. Where two answers depend on each other, the field
+  definition joins them with `either`: a restart rule exists only where attempts are recorded, and
+  an effect on the outside world always runs under intent, receipt and reconcile. Planted defects
+  confirm both. Every local behavior kind with an answer now has an artifact. Interaction binding
+  has none, because the local platform has no interaction boundary.
+- `pgc-ri2-construction` holds the first Rust: the `construct` binary. It ports
+  `tools/check_lanes.py` rule for rule, reads the same YAML subset with its own reader, and depends
+  only on `sha2`. `tools/parity.py` plants 30 defects and runs both readers on each, plus the clean
+  genesis. All 31 reports match byte for byte (TR-24).
+- `pgc-ri2-snapshot-format` holds how artifacts become a snapshot and how anyone checks one: the
+  value model, the canonical form (canonical JSON, RFC 8785, refusing any word with two readings),
+  the SHA-256 digest, the layout and acceptance. Its `SPECIFICATION.md` fixes each byte for byte.
+  The root's digest is the snapshot's identity. The repository holds no snapshot.
+- Snapshots live in `snapshots/` at the workspace's top, outside every repository. Nobody commits
+  them: git keeps the lanes and the proposal, and anyone can reseal to the same identity. A proposal
+  names its baseline by identity.
+- `construct <proposal> --seal ../snapshots` seals the local genesis as snapshot `5664ff0a…`: 218 artifact
+  leaves, the identity index, the kind index and the store index. Sealing again, or after a prose
+  edit, gives the same identity. `construct --accept <dir>` recomputes every digest and refuses a
+  tampered leaf, an extra file and an edited root.
+- `lanes/` is now `registry/`, with one folder per lane and inside it one folder per kind, named by
+  the kind's full name in capitals. The snapshot files its leaves the same way:
+  `registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED_V0.md` becomes
+  `artifacts/platform/PLACEMENT/PBPL_LOCAL_UNSIGNED_V0.json`, and projections sit in
+  `projections/`. Each artifact's root entry names its kind, so the genesis identity is now
+  `5664ff0a…`. Acceptance still trusts only the recomputed digest, and checks each leaf's kind. The
+  draft tool refuses a file filed under the wrong kind. `construct --show <snapshot> <name>` checks
+  one leaf and prints it indented.
+- Construction judges a change against a baseline: `--snapshots <dir>` finds the baseline by
+  identity, construction accepts it first, and its admitted policy is the closure. A change lists
+  only what changes; a changed artifact takes a new identity that `supersedes` the old. Construction
+  now enforces AMENDMENT_KEEPS_SEMANTICS and VERSION_FOLLOWS_MEANING, refuses references to a
+  superseded artifact, and refuses policy candidates after genesis. A successor snapshot keeps each
+  superseded artifact as a leaf marked `superseded_by`, outside every projection.
+  `tools/baseline_cases.py` runs 12 cases through construction alone, and all pass. The Python
+  checker now refuses baseline proposals and stays the second reader of genesis only. The draft
+  tool writes a change proposal with `--baseline <identity> <file>...`.
+- The first real change ran through the dossier end to end. Checklist item C9-2 now answers
+  `hash chain`: each evidence record carries the digest of the one before it, which needs no key.
+  The seeds were regenerated, `PBEV_LOCAL_UNSIGNED_V1` supersedes V0 in the registry, and
+  `proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml` lists that one candidate against baseline
+  `5664ff0a…`. Construction sealed the successor `4154a2fa…`: 222 leaves, V0 kept and marked
+  `superseded_by`, and only V1 in the identity index. It is now the latest snapshot. The genesis
+  proposal is frozen, and both test harnesses start from the files it lists.
+- Acceptance passes over hidden files such as Finder's `.DS_Store`. No leaf path starts with `.`,
+  and nothing reads a file the root does not list (SPECIFICATION.md §3.4).
+- `tools/check_lanes.py` stands in for construction until the Rust construction exists. It reads
+  its rules from the artifacts. For each refusal it names the condition, then the invariant whose
+  `refuses_when` holds that condition. A condition with no invariant is reported as a gap. In a
+  planted-defect run, it names the right invariant for every defect.
+- `PPIV_DECLARATION_FITS_V0` closed the one gap that run found: a declaration value that misfits
+  its kind contract. It cites MB-11 and AI-5, because Machine Block §16 gives the condition no
+  number of its own.
+- `PPEC_V0` lists every field of the determination record and gives each one class. It adds two
+  determinative fields the architecture lacked: `captured_inputs` (EV-18) and, for execution only,
+  `path` (EV-1). Architecture §10 now shows both.
+- `PPAD_V0` names the allowed sources for four roles. Policy supplies every rule. A rule parameter
+  comes from policy or governed state. The requester supplies only proposal content. A captured
+  input comes only from an environment input the environment profile declares. Evidence and
+  observational content fill no role.
+- The profile's `refers_to` now uses the kind names `record_field_classification` and
+  `admissibility_table`, so each thing has one name.
+- The checker drops each refused artifact from its index and checks again, so a refusal spreads
+  to every artifact that refers to it. A reference inside an `either` now reports a resolution
+  finding instead of a shape finding.
+- Both checklists list `PPKC`, `PPPJ` and `PPAU` under A-2. Their seeds are regenerated.
+- The architecture records a seventh open decision: the domain family leaves out `DBCS`, although
+  §14 and §15 give each domain one.
+
+### Next — what slice 1 still needs
+
+Architecture §5 and §6 define slice 1: both platform lanes to a sealed genesis, admission and
+refusal of planted defects, and acceptance against the claimed profile. Work against a baseline
+went past slice 1. In order:
+
+1. **Done: each planted defect names its invariant.** Each parity case names the file it plants
+   and the invariant that must refuse it. `tools/parity.py` fails a case whose report refuses the
+   file under any other invariant. A closure failure now names the invariant behind each reason,
+   in both readers. All 31 cases name the right invariant.
+2. **Done: acceptance against the claimed profile.** Acceptance checks that each selected
+   projection is a leaf, and performs each `genesis_discharge` check: it recomputes integrity, and
+   it runs the composition rules again over the leaves with the snapshot's own policy. It refuses
+   a discharge it cannot perform, and reports `externality` as pending. `tools/acceptance_cases.py`
+   forges snapshots whose digests all agree and checks each refusal. Both snapshots on disk pass.
+3. **Done: construction records.** With `--evidence`, construction writes one determination
+   record per proposal, in the shape `PPCN_EVIDENCE_V0` defines, with the proposal's digest as
+   `subject_ref`. A refusal record marks the violated invariants and names each refused artifact,
+   so one record per proposal covers §6. Every parity case checks its record. `evidence/` holds
+   the records for the genesis and its successor. Records carry no hash chain yet: the chain
+   arrives in slice 2, when the platform runs under the snapshot in force.
+4. **Readability review and acceptance by a person.** Slice 1's first acceptance test (§5).
+   `doc/REVIEW_SLICE_1.md` lists every item with one question and a box to tick. The architect's
+   ticks are the acceptance. No artifact is accepted yet.
+5. **Moved to slice 2 by decision: through transformation.** People wrote both platform lanes by
+   hand. Slice 2 starts by building the generator against them and declaring the gates
+   (Architecture §5 and §7).
+6. **Close.** One squashed commit of `dev/1` onto `main` in each repository, tagged `slice-1`.
+
+### Later than slice 1
+- Finish the records. A change's record should name its baseline snapshot as `governing_ref`, but
+  `PPCN_EVIDENCE_V0` types that field as an identity, so the fix waits for the policy-change gate.
+  Write an acceptance record too. Record each gap condition. Chain the records in slice 2.
+- Teach `tools/implied_set.py` to judge a change against the latest snapshot plus the change.
+- Design the gate for policy change after genesis.
+- Start `pgc-ri2-conformance`, move the cases there, and retire `tools/check_lanes.py`.
+- Capabilities and their components (the local platform needs none; the federated answers imply
+  two), then execution and evidence of runs in slice 2.
+- Turn `touched_store_is_declared` into an invariant with the first side effect, and test a
+  baseline artifact that names something being superseded once behavior artifacts refer to each
+  other.
+- Contracts for the four federated projections: execution plan, boundary table, read surface and
+  closure table.
+- Close the profile contract's free-word fields (NP-12).
+- The 2026-11-16 items still standing: the `why` field on policy answers, and the shared catalog
+  (P23).
+
+## SOTU Handoff — 2026-11-16 · the start
+
+### Decisions
+- RI-2 starts with the human side. People define the platform in readable artifacts, and we build
+  the machine side to read them. Rust is the default language, and WebAssembly components are the
+  default form of capability code.
+- `doc/RI-2_ARCHITECTURE_DISCUSSION.md` holds the architecture: six principles, the four-lane spine,
+  the determination contract, four-letter kind codes (`PP`, `PB`, `DP`, `DB`), the Merkle snapshot,
+  three slices, the open decisions and the parking lot.
+- A dossier is the set of documents that fully defines what a system requires. The designer owns one
+  document per platform: a checklist. A machine writes two seeds from it, one per platform lane.
+  Nobody edits a seed.
+- Nobody chooses capabilities, read operations, or the platform's constitutions and invariants. The
+  machine selects them from a checklist's answers. Every invariant of the standard applies (`6a` §4).
+- The platform kind codes are closed. A concept earns its own kind only through a separate owner, a
+  separate rhythm of change, or reuse. The trust root and read policy are sections of `PPNP`.
+- Configuration items feed no kind. The machine writes them to a separate deployment file, outside
+  the snapshot.
+- The hand-written lane artifacts `PPNP`, `PPEP` and `PBPL` passed the readability review. The
+  generator must produce their format.
+- Two parties accept a profile change: the platform architect and a domain-side party. While one
+  person holds both roles, a profile records that a second person still has to accept it.
+
+### State
+- All development happens in `pgc-ri2-transformation`. `.github` holds only what applies to every
+  repository, and is empty for now.
+- `dossiers/local-unsigned/` is slice 1's dossier: one machine, no signing key, evidence kept on the
+  machine. Its checklist has 59 items. One is undecided: A-2 waits on the domain policy codes.
+- `dossiers/signed-federated/` answers the same 59 items for a signed federated platform.
+- `tools/checklist_seeds.py` writes each dossier's seeds into its `seeds/` folder, using only the
+  Python standard library. It writes configuration items to a separate deployment file, outside the
+  snapshot. It refuses a `one` item with two answers, a `requires` that names a missing item, and an
+  item that feeds two lanes.
+
+### Next
+1. Write the platform constitutions (`PPCN`) and invariants (`PPIV`), starting with what
+   construction checks at genesis.
+2. Declare the mapping from answers to capabilities, and the gate declarations, as kinds, so neither
+   becomes code.
+3. Require a `why` field on every policy answer, so the checklist keeps its reasons. A generator can
+   copy a reason, but it cannot invent one.
+4. Hand-write the remaining platform behavior targets, then build the generator for both platform
+   lanes against the accepted format.
+5. Parked until the first happy-path run, and needed before anyone writes a new checklist: a shared
+   catalog, `dossiers/CATALOG_PLATFORM_V0.md`, holding the items, their answers and the coherence
+   rules. Each checklist names the catalog version it answers. The rules live in the catalog, not
+   in the checklists (parking lot item P23).

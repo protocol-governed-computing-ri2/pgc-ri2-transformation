@@ -1,0 +1,65 @@
+"""Plant one defect at a time in a copy of a domain's registry, propose the change against a sealed
+baseline, and check that construction admits or refuses it as each case says.
+
+    python3 -I tools/tests/change_cases.py <construct> <registry> <snapshots> <baseline> <cases.json>
+
+The case file belongs to the domain. It names the proposal (`proposal`, `profile`, `proposed_by`),
+the lane folder the change lists (`lists`), and any kind folders it leaves out (`leaves_out`). Each
+case lists steps (`tools/tests/plant.py`) whose files start with `registry/`, and names `null` for a
+change construction must admit, or a text its refusal must hold. Construction judges each change
+against <baseline> without sealing it, and writes its records into a scratch folder. The Python
+checker reads genesis proposals only, so these cases have one reader. Uses only the Python
+standard library.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).parent
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
+import plant  # noqa: E402
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 6:
+        print(__doc__)
+        return 1
+    construct, registry, snapshots, baseline, cases_file = str(Path(argv[1]).resolve()), Path(argv[2]), Path(argv[3]).resolve(), argv[4], Path(argv[5])
+    spec = json.loads(cases_file.read_text())
+    failed = 0
+    for case in spec["cases"]:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(registry, root / "registry")
+            for step in case["steps"]:
+                plant.apply(step, lambda f: root / f)
+            files = sorted(str(f.relative_to(root)) for f in (root / "registry" / spec["lists"]).glob("*/*.md")
+                           if f.parent.name not in spec.get("leaves_out", []))
+            proposal = root / "proposal.yaml"
+            drafted = subprocess.run([sys.executable, "-I", str(HERE.parent / "generator" / "draft_proposal.py"), "registry", spec["proposal"], spec["profile"],
+                                      spec["proposed_by"], str(proposal), "--baseline", baseline, *files],
+                                     cwd=root, capture_output=True, text=True)
+            if drafted.returncode != 0:
+                said, code = drafted.stdout + drafted.stderr, 1
+            else:
+                ran = subprocess.run([construct, str(proposal), "--snapshots", str(snapshots), "--evidence", str(root / "evidence")],
+                                     cwd=root, capture_output=True, text=True)
+                said, code = ran.stdout + ran.stderr, ran.returncode
+            expect = case["expect"]
+            ok = code == 0 if expect is None else (code != 0 and expect in said)
+            failed += not ok
+            print(f"{'ok  ' if ok else 'FAIL'} {case['name']}")
+            if not ok:
+                print("     " + said.strip().replace("\n", "\n     "))
+    print(f"\n{len(spec['cases'])} cases, {failed} failed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

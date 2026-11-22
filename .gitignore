@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# Python
+__pycache__/
+*.pyc
+
+# Reading views join rows with the standard's text, which RI-2 never copies
+views/

@@ -1,0 +1,58 @@
+"""Check that determination records fit the shape the platform defines (EV-3, EV-16).
+
+    python3 -I tools/checker/record_shapes.py <registry> [<record.json>...] [--executions-of <run_cases.json>]
+
+The tool reads the determination record's shape from the one constitution in the registry that
+defines it, and checks each record with the field language `tools/checker/check_lanes.py` uses. Each record
+must be named by the SHA-256 of its bytes. `--executions-of` checks every execution record a
+`run_cases` record names, from the same folder, so one command checks a whole run of the run cases.
+The tool prints one line per record that misses, and a count. It exits 1 when any record misses.
+Uses only the Python standard library.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
+import check_lanes  # noqa: E402
+from parity import record_shape  # noqa: E402
+
+
+def misses(path: Path, shape: dict) -> list[str]:
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != path.stem:
+        return [f"{path.name} is not named by its digest"]
+    found: list = []
+    check_lanes.fits(json.loads(data), shape, "record", check_lanes.Run({}, set(), set()), found)
+    return [f"{path.stem[:12]}…: {c} {at}: {d}" for c, at, d in found]
+
+
+def main(argv: list[str]) -> int:
+    args = argv[2:]
+    runs = []
+    if "--executions-of" in args:
+        at = args.index("--executions-of")
+        runs, args = args[at + 1:], args[:at]
+    if len(argv) < 3 or len(runs) > 1 or (not args and not runs):
+        print(__doc__)
+        return 2
+    shape = record_shape(Path(argv[1]), check_lanes)
+    todo = [Path(a) for a in args]
+    for r in map(Path, runs):
+        det = json.loads(r.read_bytes())["determinative"]
+        if det.get("record_type") != "run_cases":
+            print(f"refused: {r.name} is no run_cases record")
+            return 2
+        todo += [r.parent / f"{c['record']}.json" for c in det["captured_inputs"]]
+    wrong = [m for p in todo for m in misses(p, shape)]
+    for m in wrong:
+        print(m)
+    print(f"{len(todo)} records, {len(wrong)} misses")
+    return 1 if wrong else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
