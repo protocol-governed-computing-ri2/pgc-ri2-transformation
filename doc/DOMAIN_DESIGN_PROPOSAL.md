@@ -295,7 +295,7 @@ any stage, the first time the designer uses it.
 
 The machine checks after every stage. It lists each problem, and the designer resolves it in the
 next session. The machine also requires each rule to have one case where it holds and one where it
-refuses, so a mistranslated rule shows up as a failing case (`tools/generate_cases.py`).
+refuses, so a mistranslated rule shows up as a failing case (`tools/generator/generate_cases.py`).
 
 #### Changing an existing domain
 
@@ -361,7 +361,7 @@ proposal against the baseline ──► construction ──► sealed snapshot �
 - **Domain policy follows the platform's pattern.** Each `rule` answer becomes a requirement of the
   domain, such as CC-1. The generated domain constitution decides each one in a row, and the
   rule's CEL becomes the row's condition. The row is the rule, and a refusal names it as
-  `collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1`. `tools/generate_policy.py` writes the
+  `collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1`. `tools/generator/generate_policy.py` writes the
   profile and the constitution. A domain arrives policy first: its policy is one change, judged
   by the platform, and its behavior a later change, judged by that policy.
 - **Domain behavior is built from blocks.** RI-1's blocks (`check`, `form`, `look up`, `resolve`,
@@ -375,7 +375,7 @@ proposal against the baseline ──► construction ──► sealed snapshot �
 - **Doctrine lives in the policy lanes.** RI-1 kept a separate doctrine file. In RI-2 those rules
   are platform and domain constitutions with their conditions, so construction already applies
   them, and every generated element cites the requirement behind it.
-- **Cases become run cases and planted defects.** `tools/generate_cases.py` evaluates each case's
+- **Cases become run cases and planted defects.** `tools/generator/generate_cases.py` evaluates each case's
   request against the generated rules and the ingress's authorization, both in CEL, before any
   component exists. A case that expects a refusal must be refused with the message it shows, and
   any other case must pass every rule. Each rule must hold in one case, refuse in another, and
@@ -391,7 +391,7 @@ baseline itself. A design built on a stale answer fails there.
 
 ### The derivation record
 
-**`tools/derivation.py` regenerates both domain lanes into a scratch folder and compares each
+**`tools/generator/derivation.py` regenerates both domain lanes into a scratch folder and compares each
 element with the registry, byte for byte.** It refuses an element that differs from its
 regeneration, an element no generator wrote, and an element the registry lacks. Then it writes
 one record, `pgc-ri2-domains/<domain>/verification/DERIVATION_<DOMAIN>_V0.json`. The record is provenance, not

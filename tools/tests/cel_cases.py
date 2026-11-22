@@ -1,6 +1,6 @@
 """Run the condition language's shared cases through the Python evaluator.
 
-    python3 -I tools/cel_cases.py ../pgc-ri2-construction/tests/cel_cases.txt
+    python3 -I tools/tests/cel_cases.py ../pgc-ri2-construction/tests/cel_cases.txt
 
 Each line of the case file names what an expression gives (`true`, `false` or `fault`), the
 expression, and its bindings as a flow mapping. Construction's tests read the same file, so both
@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import check_lanes  # noqa: E402  (its flow reader matches construction's)
 import condition_language as cl  # noqa: E402
 

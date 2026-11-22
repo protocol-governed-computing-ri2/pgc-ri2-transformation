@@ -1,8 +1,8 @@
 """Plant one defect at a time in a copy of a ledger, and check that the ledger checker finds it.
 
-    python3 -I tools/ledger_cases.py <template> <ledger> <decisions> <cases.json>
+    python3 -I tools/tests/ledger_cases.py <template> <ledger> <decisions> <cases.json>
 
-The case file belongs to the domain. Each case lists steps (`tools/plant.py`) whose `file` is
+The case file belongs to the domain. Each case lists steps (`tools/tests/plant.py`) whose `file` is
 `ledger` or `decisions`, applied to copies in a temporary folder, and names the kind of finding it
 expects. The untouched ledger must check clean first. Uses only the Python standard library.
 """
@@ -16,7 +16,7 @@ import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import json  # noqa: E402
 
 import ledger  # noqa: E402

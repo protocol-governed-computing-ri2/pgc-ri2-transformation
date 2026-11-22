@@ -1,8 +1,8 @@
 """Generate a domain's behavior lane from its ledger.
 
-    python3 -I tools/generate_behavior.py <template> <ledger> <decisions> <registry> <inspect> <baseline> [--checks <record.json>... | --before-checks]
+    python3 -I tools/generator/generate_behavior.py <template> <ledger> <decisions> <registry> <inspect> <baseline> [--checks <record.json>... | --before-checks]
 
-It checks the ledger first (tools/ledger.py) and writes nothing unless the ledger checks clean.
+It checks the ledger first (tools/ledger/ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-behavior/, one artifact per kind the ledger calls for:
 
 | Kind | From |
@@ -18,7 +18,7 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 | `DBRB` runtime binding | M-1, and the passing component-check record for each capability (`--checks`) |
 
 <baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
-(`tools/baseline.py`). The generator reads the platform only from there: the one interaction binding
+(`tools/generator/baseline.py`). The generator reads the platform only from there: the one interaction binding
 the baseline holds. It writes no `DBEV` while O-4 is empty. It writes one `DBRB` for each M-1
 answer, from the one passing component-check record `--checks` gives for that capability: the
 binding names the record's module digest, and the record itself as provenance (D20). Construction
@@ -38,11 +38,11 @@ import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import ledger  # noqa: E402
 from baseline import Baseline  # noqa: E402
 
-TOOL = "tools/generate_behavior.py"
+TOOL = "tools/generator/generate_behavior.py"
 
 
 def q(s: str) -> str:

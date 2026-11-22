@@ -1,10 +1,10 @@
 """Write a domain's derivation record, and report its three measures of completeness.
 
-    python3 -I tools/derivation.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <record.json> --cases <run cases.json> [--checks <check.json>...] [--runs <run_cases.json>]
+    python3 -I tools/generator/derivation.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <record.json> --cases <run cases.json> [--checks <check.json>...] [--runs <run_cases.json>]
 
 The tool regenerates both of the domain's lanes from its ledger into a scratch folder, with
-`tools/generate_policy.py` and `tools/generate_behavior.py`, and compares each element with the
-registry byte for byte. It regenerates the run cases with `tools/generate_cases.py` and compares
+`tools/generator/generate_policy.py` and `tools/generator/generate_behavior.py`, and compares each element with the
+registry byte for byte. It regenerates the run cases with `tools/generator/generate_cases.py` and compares
 them with the file `--cases` names the same way. It refuses, and writes no record, when the
 ledger does not check clean, when an element or the run cases differ from their regeneration, or
 when an element in the domain's namespace has no generator behind it. Nobody edits a generated element, and this is where
@@ -47,7 +47,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import check_lanes  # noqa: E402
 import generate_behavior  # noqa: E402
 import generate_cases  # noqa: E402
@@ -55,8 +55,8 @@ import generate_policy  # noqa: E402
 import ledger  # noqa: E402
 from baseline import Baseline  # noqa: E402
 
-GENERATORS = {"tools/generate_policy.py": generate_policy, "tools/generate_behavior.py": generate_behavior,
-              "tools/generate_cases.py": generate_cases}
+GENERATORS = {"tools/generator/generate_policy.py": generate_policy, "tools/generator/generate_behavior.py": generate_behavior,
+              "tools/generator/generate_cases.py": generate_cases}
 LANES = ("domain-policy", "domain-behavior")
 NEEDS_COMPONENT = ("domain_capability_transform", "domain_capability_side_effect")
 
@@ -207,8 +207,8 @@ def main(argv: list[str]) -> int:
     # derivation: regenerate into a scratch registry, and compare
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp)
-        for tool in ("tools/generate_policy.py", "tools/generate_behavior.py"):
-            extra = ["--checks", *checks] if tool == "tools/generate_behavior.py" and checks else []
+        for tool in ("tools/generator/generate_policy.py", "tools/generator/generate_behavior.py"):
+            extra = ["--checks", *checks] if tool == "tools/generator/generate_behavior.py" and checks else []
             code, said = quiet(GENERATORS[tool].main, [tool, str(template), str(led), str(dec), str(scratch),
                                                        argv[5], argv[6], *extra], baseline)
             if code != 0:
@@ -216,11 +216,11 @@ def main(argv: list[str]) -> int:
                 print(f"refused: {tool} refused the ledger")
                 return 1
         regenerated = {rel: f.read_bytes() for rel, f in files_in(scratch, ns).items()}
-        code, said = quiet(generate_cases.main, ["tools/generate_cases.py", str(template), str(led), str(dec),
+        code, said = quiet(generate_cases.main, ["tools/generator/generate_cases.py", str(template), str(led), str(dec),
                                                   str(registry), str(scratch / "cases.json")])
         if code != 0:
             print(said)
-            print("refused: tools/generate_cases.py refused the cases")
+            print("refused: tools/generator/generate_cases.py refused the cases")
             return 1
         cases_bytes = (scratch / "cases.json").read_bytes()
     present = files_in(registry, ns)
@@ -284,7 +284,7 @@ def main(argv: list[str]) -> int:
         "ledger": {"identity": led_id, "file": led.name, "sha256": sha(led)},
         "decisions": {"file": dec.name, "sha256": sha(dec)},
         "template": {"file": template.name, "sha256": sha(template)},
-        "generators": [{"tool": t, "sha256": sha(HERE.parent / t)} for t in GENERATORS],
+        "generators": [{"tool": t, "sha256": sha(HERE.parent.parent / t)} for t in GENERATORS],
         "baseline": baseline.identity,
         "inspector_reads": baseline.asked,
         "elements": elements,

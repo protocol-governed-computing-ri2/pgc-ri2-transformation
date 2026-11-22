@@ -1,9 +1,9 @@
 """Check that determination records fit the shape the platform defines (EV-3, EV-16).
 
-    python3 -I tools/record_shapes.py <registry> [<record.json>...] [--executions-of <run_cases.json>]
+    python3 -I tools/checker/record_shapes.py <registry> [<record.json>...] [--executions-of <run_cases.json>]
 
 The tool reads the determination record's shape from the one constitution in the registry that
-defines it, and checks each record with the field language `tools/check_lanes.py` uses. Each record
+defines it, and checks each record with the field language `tools/checker/check_lanes.py` uses. Each record
 must be named by the SHA-256 of its bytes. `--executions-of` checks every execution record a
 `run_cases` record names, from the same folder, so one command checks a whole run of the run cases.
 The tool prints one line per record that misses, and a count. It exits 1 when any record misses.
@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import check_lanes  # noqa: E402
 from parity import record_shape  # noqa: E402
 

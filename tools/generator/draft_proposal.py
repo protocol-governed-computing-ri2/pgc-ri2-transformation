@@ -70,7 +70,7 @@ def main(registry: Path, name: str, profile: str, proposer: str, out: Path, base
         return 1
     entry = "{{identity: {}, file: {}, sha256: {}}}"
     lines = [
-        "# Drafted by tools/draft_proposal.py. The proposer reviews it before construction reads it.",
+        "# Drafted by tools/generator/draft_proposal.py. The proposer reviews it before construction reads it.",
         f"proposal: {name}",
         f"baseline: {baseline}",
         f"proposed_by: {proposer}",

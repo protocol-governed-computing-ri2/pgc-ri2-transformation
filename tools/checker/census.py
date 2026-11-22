@@ -1,6 +1,6 @@
 """Check that every requirement of the standard belongs to exactly one place.
 
-Run: python3 -I tools/census.py <standard-spec-dir> <proposal.yaml>
+Run: python3 -I tools/checker/census.py <standard-spec-dir> <proposal.yaml>
 
 The standard's document map (`0z` §2) lists each document's file code and its requirement range.
 The tool reads each listed document, and checks that the requirements it finds match the range:

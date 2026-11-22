@@ -1,6 +1,6 @@
 """Test acceptance against the claimed profile on forged snapshots.
 
-Run: python3 -I tools/acceptance_cases.py <construct> <genesis-proposal> <cases.json>
+Run: python3 -I tools/tests/acceptance_cases.py <construct> <genesis-proposal> <cases.json>
 
 The tool seals the genesis into a temporary folder. It then forges snapshots from it, one per case
 in the platform's case file: it changes or removes a leaf and recomputes every digest, the store

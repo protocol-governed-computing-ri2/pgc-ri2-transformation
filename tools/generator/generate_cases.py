@@ -1,7 +1,7 @@
 """Turn a domain's cases (O-5) into run cases and planted defects, after checking each case against
 the domain's generated rules.
 
-    python3 -I tools/generate_cases.py <template> <ledger> <decisions> <registry> <out.json>
+    python3 -I tools/generator/generate_cases.py <template> <ledger> <decisions> <registry> <out.json>
 
 The tool reads the ledger, which must check clean, and the generated artifacts the cases exercise:
 the domain constitution's conditions, and the ingress's authorization condition. Both are in the
@@ -34,13 +34,13 @@ import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import check_lanes  # noqa: E402
 import condition_language as cl  # noqa: E402
 import ledger  # noqa: E402
 from generate_behavior import word  # noqa: E402
 
-TOOL = "tools/generate_cases.py"
+TOOL = "tools/generator/generate_cases.py"
 AUTHORIZATION = "authorization"
 
 

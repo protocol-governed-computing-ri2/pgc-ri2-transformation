@@ -1,6 +1,6 @@
 """Run the cases that need a baseline through the Rust construction.
 
-Usage: python3 -I tools/baseline_cases.py <construct> <registry> <genesis-proposal> <cases.json>
+Usage: python3 -I tools/tests/baseline_cases.py <construct> <registry> <genesis-proposal> <cases.json>
 
 The tool copies the registry to a scratch folder, keeps what the genesis proposal lists, seals the
 genesis there, and then judges each change in the platform's case file against that snapshot. A
@@ -28,10 +28,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import plant  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parent.parent.parent
 
 
 def successor(reg: Path, src: str, new_name: str, edits: list[tuple[str, str]], supersede: bool = True) -> Path:
@@ -87,22 +87,22 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
     name, profile = plant.proposal_and_profile(genesis)
     profile_file = f"../registry/platform-policy/PLATFORM_PROFILE/{profile.split('::')[1]}.md"
     failed = 0
-    draft = REPO / "tools/draft_proposal.py"
+    draft = REPO / "tools/generator/draft_proposal.py"
     for case in cases:
         expected, spoil = case["expect"], case["spoil"]
         with tempfile.TemporaryDirectory() as tmp:
             t = Path(tmp)
             shutil.copytree(source, t / "registry")
-            (t / "proposals").mkdir()
+            (t / "construction_proposals").mkdir()
             (t / "snapshots").mkdir()
             reg = t / "registry"
             plant.genesis_only(reg, genesis, source)
-            gen = f"proposals/{name}.yaml"
+            gen = f"construction_proposals/{name}.yaml"
             run([sys.executable, "-I", str(draft), "registry", name, profile, "platform_architect", gen], t)
             sealed = run([binary, gen, "--seal", "snapshots", "--evidence", "evidence"], t)
             base = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
             files = candidates(reg, cases_file.parent, case["candidates"])
-            prop = "proposals/CHANGE.yaml"
+            prop = "construction_proposals/CHANGE.yaml"
             run([sys.executable, "-I", str(draft), "registry", "CHANGE", profile, "platform_architect", prop,
                  "--baseline", "0" * 64 if spoil == "baseline" else base] + [str(f) for f in files], t)
             if spoil == "tamper":

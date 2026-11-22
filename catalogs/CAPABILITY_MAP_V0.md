@@ -47,6 +47,6 @@ capability.
 
 ## Checking a platform against the map
 
-`tools/implied_set.py` applies this map to one platform ledger. It compares the result with the read
+`tools/ledger/implied_set.py` applies this map to one platform ledger. It compares the result with the read
 operations and capabilities a proposal lists, and reports each one missing and each one the
 answers do not imply.

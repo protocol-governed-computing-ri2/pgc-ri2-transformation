@@ -1,8 +1,8 @@
 """Generate a domain's policy lane from its ledger: the domain profile and the domain constitution.
 
-    python3 -I tools/generate_policy.py <template> <ledger> <decisions> <registry> <inspect> <baseline>
+    python3 -I tools/generator/generate_policy.py <template> <ledger> <decisions> <registry> <inspect> <baseline>
 
-It checks the ledger first (tools/ledger.py) and writes nothing unless the ledger checks clean.
+It checks the ledger first (tools/ledger/ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-policy/:
 
 - DOMAIN_PROFILE/DPNP_<DOMAIN>_V0.md, from P-1, P-2, B-2 and B-3;
@@ -12,7 +12,7 @@ Then it writes, under <registry>/domain-policy/:
   `collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1`.
 
 <baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
-(`tools/baseline.py`). The profile the baseline claims judges the domain profile. Each rule's
+(`tools/generator/baseline.py`). The profile the baseline claims judges the domain profile. Each rule's
 requirement is the
 domain's prefix, the initials of its name, and the rule's place in O-2: CC-1 for collatz_conjecture.
 The same ledger always gives the same bytes. Nobody edits what it writes. Uses only the Python
@@ -27,11 +27,11 @@ import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import ledger  # noqa: E402
 from baseline import Baseline  # noqa: E402
 
-TOOL = "tools/generate_policy.py"
+TOOL = "tools/generator/generate_policy.py"
 
 
 def q(s: str) -> str:

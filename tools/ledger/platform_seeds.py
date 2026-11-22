@@ -1,8 +1,8 @@
 """Generate a platform's seeds from its platform ledger (`doc/DOSSIER_PROCESS_V0.md`).
 
-    python3 -I tools/platform_seeds.py <template> <ledger> <decisions> <output-dir>
+    python3 -I tools/ledger/platform_seeds.py <template> <ledger> <decisions> <output-dir>
 
-The tool checks the ledger first (`tools/ledger.py`), then writes one seed per platform lane: the
+The tool checks the ledger first (`tools/ledger/ledger.py`), then writes one seed per platform lane: the
 policy seed holds every question that seeds a `PP` kind, and the behavior seed every question that
 seeds a `PB` kind. A `configuration` question seeds no kind, and goes to the deployment file, which
 stays out of the snapshot. A question that seeds nothing, such as the platform's purpose, goes to no
@@ -26,7 +26,7 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import ledger  # noqa: E402
 
 LANES = {"PP": "platform_policy", "PB": "platform_behavior", "DEPLOY": "deployment"}

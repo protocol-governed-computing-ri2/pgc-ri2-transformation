@@ -279,7 +279,7 @@ The pass also found three new gaps.
 
 ### R9. Check records miss the record shape
 
-The extended path shape fits every execution record, and `tools/record_shapes.py` now checks them.
+The extended path shape fits every execution record, and `tools/checker/record_shapes.py` now checks them.
 `component_check` and `run_cases` records still miss the shape in three ways:
 
 - their consequence is `passed` or `failed`, where the shape allows `admitted`,
@@ -287,7 +287,7 @@ The extended path shape fits every execution record, and `tools/record_shapes.py
 - their rule names hold a space, such as `case 1`, where the shape asks for a word;
 - `captured_inputs` holds a mapping per case, where the shape asks for identities.
 
-**Proposal.** Map the consequence onto the shape's three values, and name each case `case_<n>`. Per-case check detail needs a home in the shape. One choice keeps each detail in its own captured-input record, named by digest, as `3e` §5.3 describes. Then `captured_inputs` lists digests, and the shape says so. `tools/derivation.py` and the generator read these records, so they change with them.
+**Proposal.** Map the consequence onto the shape's three values, and name each case `case_<n>`. Per-case check detail needs a home in the shape. One choice keeps each detail in its own captured-input record, named by digest, as `3e` §5.3 describes. Then `captured_inputs` lists digests, and the shape says so. `tools/generator/derivation.py` and the generator read these records, so they change with them.
 
 ### R10. The egress needs the ledger to link what a person sees to an outcome
 

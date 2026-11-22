@@ -1,6 +1,6 @@
 """Check a constitution's rows against the part of the standard it restates.
 
-Run: python3 -I tools/check_rows.py <constitution.md> <standard-part.md> [--view <file>]
+Run: python3 -I tools/checker/check_rows.py <constitution.md> <standard-part.md> [--view <file>]
 
 The constitution's `enforcement` holds one row for each requirement of the part it restates. Each
 row is the rule in force for its requirement, and a refusal names it by constitution and

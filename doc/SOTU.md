@@ -2,6 +2,23 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-21 · tools by role, and construction proposals (D29)
+
+### What changed
+- **`tools/` holds four role folders:** `ledger/`, `generator/`, `checker/` and `tests/`. Each tool
+  imports its neighbours through the four folders, named one by one.
+- **Each system's `proposals/` is now `construction_proposals/`.** Construction is its only reader.
+- Provenance prose and records now name the new tool paths. No sealed leaf names a tool, so every
+  snapshot identity stays.
+
+### Gate: PASSING
+- The second `--clean` passes 108 of 108. Scratch passes 67 of 67, and `--live` 68 of 68.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `a6a3fcb8…`.
+
+### Next session should start with
+Build the change request tools (apply a diff, merge), then run R11 as the first platform change
+request.
+
 ## SOTU Handoff — 2026-11-21 · one dossier process for every platform and domain (D28)
 
 ### What changed

@@ -434,7 +434,7 @@ Nobody chooses the platform's capabilities. Each answer in a platform ledger imp
 that deliver it. For example, keeping evidence for a number of days implies an evidence-expiry
 capability that reads the clock. A domain declares the capabilities that write its own stores, so a
 store class implies no platform capability. The shared map, `pgc-ri2-transformation/catalogs/CAPABILITY_MAP_V0.md`, turns
-the answers into the set of capabilities and read operations. `tools/implied_set.py` compares that
+the answers into the set of capabilities and read operations. `tools/ledger/implied_set.py` compares that
 set with what a proposal lists. Any difference is a finding.
 
 #### C5-3 · Does the platform need a capability that no answer implies?

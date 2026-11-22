@@ -1,10 +1,10 @@
 """Plant one defect at a time in a copy of a domain's generated rules, and check that
-`tools/generate_cases.py` refuses each one: the cases must catch a mistranslated rule. The clean
+`tools/generator/generate_cases.py` refuses each one: the cases must catch a mistranslated rule. The clean
 copy must pass.
 
-    python3 -I tools/case_defects.py <template> <ledger> <decisions> <registry> <cases.json>
+    python3 -I tools/tests/case_defects.py <template> <ledger> <decisions> <registry> <cases.json>
 
-The case file belongs to the domain. Each case lists steps (`tools/plant.py`) whose files start
+The case file belongs to the domain. Each case lists steps (`tools/tests/plant.py`) whose files start
 with `registry/`, and the text the refusal must hold, or nothing for a case that must pass. Uses
 only the Python standard library.
 """
@@ -19,7 +19,7 @@ import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import generate_cases  # noqa: E402
 import plant  # noqa: E402
 

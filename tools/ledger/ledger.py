@@ -1,9 +1,9 @@
 """Check a platform or domain ledger against its template and its decision log
 (`doc/DOSSIER_PROCESS_V0.md`).
 
-    python3 -I tools/ledger.py check <template> <ledger> <decisions>
-    python3 -I tools/ledger.py next <template> <ledger> <decisions>
-    python3 -I tools/ledger.py digest <ledger> <question> [<item>]
+    python3 -I tools/ledger/ledger.py check <template> <ledger> <decisions>
+    python3 -I tools/ledger/ledger.py next <template> <ledger> <decisions>
+    python3 -I tools/ledger/ledger.py digest <ledger> <question> [<item>]
 
 `check` reads the three files and reports every finding, then the ledger's state:
 
@@ -40,7 +40,7 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 
 # ---------- the reader ----------
 

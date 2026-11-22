@@ -51,7 +51,7 @@ The gap says who catches a violation when no condition does:
 
 A constitution's `conditions` field defines the rules its rows need, in the condition language
 (`doc/CONDITION_LANGUAGE.md`). A domain's constitution has the same rows, generated from its ledger
-(`tools/generate_policy.py`).
+(`tools/generator/generate_policy.py`).
 
 ## How a rule is named
 
@@ -64,9 +64,9 @@ supplies in `rules_supplied`, and marks each one `holds` or `violated` in `resul
 
 | Tool | Does |
 |---|---|
-| `tools/check_rows.py` | Checks one constitution's rows against the part it restates: one row per requirement, observational evidence for a refusal, a gap for a property, a proof for `by_construction`. With `--view`, it writes a reading view that joins each row with the requirement's text and the conformance cases that prove it |
-| `tools/condition_language.py` and the construction's `src/conditions.rs` | Evaluate the conditions. Both readers read the same data, and parity keeps them equal |
-| `tools/census.py` | Checks that every requirement belongs to exactly one place |
+| `tools/checker/check_rows.py` | Checks one constitution's rows against the part it restates: one row per requirement, observational evidence for a refusal, a gap for a property, a proof for `by_construction`. With `--view`, it writes a reading view that joins each row with the requirement's text and the conformance cases that prove it |
+| `tools/checker/condition_language.py` and the construction's `src/conditions.rs` | Evaluate the conditions. Both readers read the same data, and parity keeps them equal |
+| `tools/checker/census.py` | Checks that every requirement belongs to exactly one place |
 
 ## What construction checks
 

@@ -135,7 +135,7 @@ Dossier documents belong to no lane. They feed transformation and are not lane a
 carry no lane code. Each system's dossier has its own folder, `dossier/`. The authored set lives
 apart, in `registry/<lane>/<KIND>/`, because a dossier is what a person asks for and a lane
 artifact is what a person accepts. Slice 1's dossier is `pgc-ri2-platforms/local_unsigned/dossier/`.
-`tools/platform_seeds.py` writes each platform ledger's seeds into `dossier/seeds/`.
+`tools/ledger/platform_seeds.py` writes each platform ledger's seeds into `dossier/seeds/`.
 
 ### Order of sealing
 
@@ -226,9 +226,10 @@ compile and run it.**
 | D23 | A side effect reaches the world only through the platform. The host offers two plain primitives: append to the platform's `intents_and_receipts` log, and append to the place a `DBRB` binds. It links them only into `PBCS_MUTATE_EXTERNAL_V0`, a WebAssembly module that writes the intent, performs the effect and writes the receipt. A domain side effect imports only `pgc.mutate_external`. Each entry carries its intent id, the intent's position in the log, so no clock is read. The runtime reconciles an intent without a receipt when it starts (step 9). Machine-written state lives in a top-level `state/<domain>/` folder, beside `snapshots/` and `evidence/` | Slice 3 |
 | D24 | Each workflow step declares its inputs (EX-7). For each input it names `request.<field>` or `<contract>.<output>`. Construction refuses a reference that resolves to nothing or to a value of another type. A transform outputs every value a later step needs, so Collatz's transform also outputs the start and the step budget it used (ledger C-2). `PPKC_WORKFLOW_V0` gains the field, and `platform::PPCN_EXECUTION_V0#EX-7` refuses under `step_input_unresolved`. First sealed in genesis `1d4cf3df…`, and kept in every genesis since | Slice 3 |
 | D25 | The runtime runs a request by name through the sealed workflow: the ingress's authorization, the check step's domain rules, then each component by the module its binding names, routed by outcome to an end. Construction and the runtime share one evaluator, `pgc-ri2-conditions` in `pgc-ri2-snapshot`. Modules live in a top-level `modules/` store as `<digest>.wasm`, and the runtime refuses bytes whose digest differs. A request is written in canonical form without the YAML refusals of SPECIFICATION.md §1.3, because it never passes through YAML (§1.5). Step 9b moved the runtime onto the execution plan (D21) | Slice 3 |
-| D26 | Every platform and domain folder groups its files by who writes them, in five folders: `dossier/`, `registry/`, `implementation/`, `proposals/` and `verification/` (§21 rule 3). System folders use snake_case. No tool records a folder, so a move changes no identity, digest or record | Slice 3.1 |
-| D27 | Every run leaves a full record (EV-3). The runtime checks the execution plan when it opens a snapshot (EX-5, EX-14), and reads the plan with no defaults. A run that cannot go on stops with a closure failure (EN-9) and still writes its record: fuel run out with no `budget_exhausted` route, a trap, an unrouted outcome, a step with no module, or a rule that faults. The runtime refuses a request field the intent never declares. The execution record fits the shape `PPCN_EVIDENCE_V0` defines, and `tools/record_shapes.py` checks it. A side effect's import links to the platform capability that declares it `serves` that import. The plan names the debug log and each operation's actors. The web edge answers only its own pages | Slice 3.2 |
+| D26 | Every platform and domain folder groups its files by who writes them, in five folders: `dossier/`, `registry/`, `implementation/`, `construction_proposals/` and `verification/` (§21 rule 3). System folders use snake_case. No tool records a folder, so a move changes no identity, digest or record | Slice 3.1 |
+| D27 | Every run leaves a full record (EV-3). The runtime checks the execution plan when it opens a snapshot (EX-5, EX-14), and reads the plan with no defaults. A run that cannot go on stops with a closure failure (EN-9) and still writes its record: fuel run out with no `budget_exhausted` route, a trap, an unrouted outcome, a step with no module, or a rule that faults. The runtime refuses a request field the intent never declares. The execution record fits the shape `PPCN_EVIDENCE_V0` defines, and `tools/checker/record_shapes.py` checks it. A side effect's import links to the platform capability that declares it `serves` that import. The plan names the debug log and each operation's actors. The web edge answers only its own pages | Slice 3.2 |
 | D28 | One process for every dossier, `doc/DOSSIER_PROCESS_V0.md`. Every platform and every domain answers one ledger, `CR_0_FULL_<TYPE>_LEDGER_<SYSTEM>.md`, copied from its template, `PLATFORM_LEDGER_TEMPLATE_V0` or `DOMAIN_LEDGER_TEMPLATE_V0`. The platform ledger replaces the checklist and keeps its closed options, `requires` and configuration items. A decision log records each answer as `explicit` or `carried`. X-3 holds what no question can hold yet, and keeps a ledger incomplete until the template steward resolves it. The platform designer stewards the templates, and a domain designer co-signs when a second voice is needed. A change is a diff, `CR_<n>_DIFF_<NAME>.md`, and a mechanical merge writes `CR_<n>_FULL_…`. The ledger's identity carries no version, so a merge changes no generated byte. The conversion changed no platform artifact: the genesis kept its identity | Slice 3.3 |
+| D29 | Two folders take names that say what they hold and who reads them. `tools/` splits into four role folders: `ledger/`, `generator/`, `checker/` and `tests/`. Each system's `proposals/` becomes `construction_proposals/`, since construction is its only reader. Tool paths appear only in provenance prose and records, never in a sealed leaf, so every snapshot identity stays | Slice 3.3 |
 
 ### 3. Requirements the slices must meet
 
@@ -315,7 +316,7 @@ the design and the order slice 2 builds it in.
 
 **It carries bad content too.** Each domain-lane rule has a breaking case that construction or
 execution must refuse. A suite of good cases alone proves only the happy path.
-`tools/generate_cases.py` checks every case against the generated rules before any component
+`tools/generator/generate_cases.py` checks every case against the generated rules before any component
 exists, and requires each rule to hold in one case, refuse in another, and be missed when removed.
 
 **Every domain is a domain.** RI-2 gives no domain a special role in its design. A domain's
@@ -593,7 +594,7 @@ domain behavior. Every name starts with `pgc-ri2-`.
 |---|---|---|
 | `pgc-ri2-platforms` | The platform architect and the owner | One folder per platform, in the five folders of §21 rule 3: its platform ledger, decision log and seeds, its registry (platform policy and platform behavior), the source of its `PBCT` and `PBCS` components, its genesis and change proposals, and its planted defects |
 | `pgc-ri2-domains` | Domain designers and domain developers | One folder per domain, in the five folders of §21 rule 3: its ledger and decision log, its generated registry (domain policy and domain behavior), the source of its `DBCT` and `DBCS` components (spine rule 8), its proposals, and its run cases, derivation record and planted defects |
-| `pgc-ri2-transformation` | Tool builders | The tools every platform and domain uses: the seed tool, the ledger checker, the generators, the derivation tool, the condition language and the checker that construction must match, each with its own tests. The shared catalogs: the platform and domain ledger templates and the capability map. The documents about building RI-2 (`doc/`): this architecture, the session handoff and the design papers |
+| `pgc-ri2-transformation` | Tool builders | The tools every platform and domain uses, in `tools/`, one folder per role: `ledger/` reads ledgers and writes seeds, `generator/` writes lanes, run cases and proposals, `checker/` holds the checker that construction must match and the condition language, and `tests/` tests every tool. The shared catalogs: the platform and domain ledger templates and the capability map. The documents about building RI-2 (`doc/`): this architecture, the session handoff and the design papers |
 | `pgc-ri2-snapshot` | Machine builders | How artifacts become a snapshot and how anyone reads one, in three crates. The format crate holds the canonical form, the digest, the layout and acceptance checks 1 to 5, with `SPECIFICATION.md` fixing each byte for byte. The inspector answers the snapshot's declared reads on the command line and in a local web page. The conditions crate holds the one evaluator that construction and the runtime share (D25). It holds no snapshot |
 | `pgc-ri2-construction` | Machine builders | Admission, resolution, rule checking, sealing and acceptance |
 | `pgc-ri2-execution` | Machine builders | From slice 3: the WebAssembly host, the component checks that run each component against its contract before a runtime binding names it (D20), the runtime that runs a sealed snapshot's workflows through the interaction boundary and writes evidence, and the web edge that offers each operation in a browser |
@@ -612,11 +613,11 @@ We create a repository when a slice first needs it.
 1. **A content repository reads another only through a sealed snapshot.** A domain reads what the
    platform offers from its baseline, through the inspector, and never from the platform's files.
    A proposal already names its baseline by identity. The domain generators read the claimed
-   profile and the interaction binding from the baseline (`tools/baseline.py`), and the derivation
+   profile and the interaction binding from the baseline (`tools/generator/baseline.py`), and the derivation
    record lists each read with the digest of its answer.
 2. **Tools hold no content.** Each tool takes the folders and case files it works on as
    arguments. Each content repository keeps its own cases and planted defects, as JSON case files,
-   and runs the tools on them. `tools/plant.py` applies a case's steps. Parity, the baseline cases
+   and runs the tools on them. `tools/tests/plant.py` applies a case's steps. Parity, the baseline cases
    and the acceptance cases read the platform's case files, with a frozen domain fixture for the
    two cases about domain policy. The ledger, case and derivation defects read the domain's.
 3. **A platform and a domain share a folder shape, and stay different things.** Each system
@@ -627,11 +628,11 @@ We create a repository when a slice first needs it.
    | `dossier/` | The definition: a platform or domain ledger, its decision log and change requests, and a platform's seeds | The designer, through a worker. A tool writes the seeds |
    | `registry/` | The lane artifacts, one folder per lane and one per kind | The architect for a platform. The generators for a domain |
    | `implementation/` | One folder per component, holding its Rust source | The capability implementer |
-   | `proposals/` | What construction takes, one file per sealing | `tools/draft_proposal.py` |
+   | `construction_proposals/` | What construction takes, one file per sealing | `tools/generator/draft_proposal.py` |
    | `verification/` | The proof: run cases, the derivation record, and `defects/` with the planted defects | The tools. People write the defects |
 
    A system folder is named in snake_case, like the namespace it seals into, such as
-   `collatz_conjecture`. A proposal names its baseline by identity, so `proposals/` stays flat, and
+   `collatz_conjecture`. A proposal names its baseline by identity, so `construction_proposals/` stays flat, and
    the order of sealing lives in the content. Each file names itself, so moving a folder changes no
    identity (ID-1). The standard keeps them apart: a platform has a platform profile (`6a`) and the platform
    lanes, and a domain has a domain profile (`6c`) and the domain lanes. The platform is the parent
@@ -651,11 +652,11 @@ each system folder into the five folders of §21 rule 3. The table shows where e
 |---|---|
 | `registry/platform-policy/`, `registry/platform-behavior/` | `pgc-ri2-platforms/local_unsigned/registry/` |
 | `dossiers/local-unsigned/`, `dossiers/signed-federated/` | `pgc-ri2-platforms/<platform>/dossier/` |
-| `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml`, `proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml` | `pgc-ri2-platforms/local_unsigned/proposals/` |
+| `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml`, `proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml` | `pgc-ri2-platforms/local_unsigned/construction_proposals/` |
 | `registry/domain-policy/`, `registry/domain-behavior/` | `pgc-ri2-domains/collatz_conjecture/registry/` |
 | `dossiers/collatz_conjecture/`: the ledger and decision log | `pgc-ri2-domains/collatz_conjecture/dossier/` |
 | `dossiers/collatz_conjecture/`: the run cases and derivation record | `pgc-ri2-domains/collatz_conjecture/verification/` |
-| `proposals/COLLATZ_CONJECTURE_*.yaml` | `pgc-ri2-domains/collatz_conjecture/proposals/` |
+| `proposals/COLLATZ_CONJECTURE_*.yaml` | `pgc-ri2-domains/collatz_conjecture/construction_proposals/` |
 | `dossiers/local-unsigned/cases/`: the parity, baseline and acceptance cases, and the domain fixture | `pgc-ri2-platforms/local_unsigned/verification/defects/` |
 | `dossiers/collatz_conjecture/cases/`: the ledger, case and derivation defects | `pgc-ri2-domains/collatz_conjecture/verification/defects/` |
 | `dossiers/LEDGER_TEMPLATE_V0.md`, `dossiers/CAPABILITY_MAP_V0.md` | Stay, in `pgc-ri2-transformation/catalogs/`. The template became `DOMAIN_LEDGER_TEMPLATE_V0.md` (D28) |

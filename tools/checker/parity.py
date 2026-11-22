@@ -1,6 +1,6 @@
 """Show that two readers of the rule set agree (TR-24): the Python checker and the Rust construction.
 
-Usage: python3 -I tools/parity.py <construct> <registry> <genesis-proposal> <cases.json>
+Usage: python3 -I tools/checker/parity.py <construct> <registry> <genesis-proposal> <cases.json>
 
 For the genesis and each planted defect in the platform's case file, the tool copies the registry
 to a scratch folder, keeps only what the genesis proposal lists, plants the defect, drafts the
@@ -23,10 +23,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import plant  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parent.parent.parent
 
 def row(requirement: str) -> re.Pattern:
     """A row address that ends in this requirement: `<constitution>#EN-1`, never `#EN-11`."""
@@ -69,7 +69,7 @@ def refile(registry: Path) -> None:
 
 
 def checker():
-    spec = importlib.util.spec_from_file_location("check_lanes", REPO / "tools/check_lanes.py")
+    spec = importlib.util.spec_from_file_location("check_lanes", REPO / "tools/checker/check_lanes.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -123,20 +123,20 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
             shutil.copytree(source, t / "registry")
             reg = t / "registry"
             plant.genesis_only(reg, genesis, source)
-            (t / "proposals").mkdir()
+            (t / "construction_proposals").mkdir()
             for s in steps:
                 if s["do"] != "after_draft":
                     plant.apply(s, lambda f: locate(reg, f),
                                 lambda to, src: reg / to.split("/")[0] / src.parent.name / to.split("/", 1)[1])
             refile(reg)
             name, profile = plant.proposal_and_profile(genesis)
-            prop = f"proposals/{name}.yaml"
-            subprocess.run([sys.executable, "-I", str(REPO / "tools/draft_proposal.py"), "registry", name,
+            prop = f"construction_proposals/{name}.yaml"
+            subprocess.run([sys.executable, "-I", str(REPO / "tools/generator/draft_proposal.py"), "registry", name,
                             profile, "platform_architect", prop], cwd=t, capture_output=True, check=True)
             for s in steps:
                 if s["do"] == "after_draft":
                     plant.apply({**s, "do": "replace"}, lambda f: locate(reg, f))
-            py = subprocess.run([sys.executable, "-I", str(REPO / "tools/check_lanes.py"), prop], cwd=t, capture_output=True, text=True)
+            py = subprocess.run([sys.executable, "-I", str(REPO / "tools/checker/check_lanes.py"), prop], cwd=t, capture_output=True, text=True)
             rs = subprocess.run([binary, prop, "--evidence", "evidence"], cwd=t, capture_output=True, text=True)
             # Construction ends its report with the record it wrote. The checker writes none.
             report = "".join(line for line in rs.stdout.splitlines(keepends=True) if not line.startswith("recorded "))
