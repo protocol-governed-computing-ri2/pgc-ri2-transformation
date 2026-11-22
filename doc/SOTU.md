@@ -9,8 +9,10 @@ Newest entry first. Read it before you start work, and update it before you stop
   and construction keeps its independent refusal authority and its sealing.
 - **The semantic and kinetic models become first-class governed objects:** `DPOT` (object type),
   `DPLT` (link type) and an extended `DBIN`. Thirteen coherence laws judge them.
-- **A vertical slice of `webmail` proves the direction.** The slice owns its mailboxes. Roundcube is
-  a functional reference only.
+- **`webmail` proves the direction, and grows into a complete sample domain beside Collatz.**
+  `doc/WEBMAIL_PROBLEM_STATEMENT.md` holds its problem and its plan of change requests. The mail
+  provider keeps the mail, and the service keeps what is personal. `CR_0` is accounts and an address
+  book. The domain owner considers each later change request once the slice before it meets its evidence gate.
 - **Two design reviews are reconciled into the plan.**
 - **The owner chose:** the change request tools and R9 to R11 join this refactor, in one genesis
   reseal. New artifacts start with no prose.
@@ -26,8 +28,9 @@ Newest entry first. Read it before you start work, and update it before you stop
 - The owner decides whether Collatz should build on the evidence change `1e228c0e…`.
 
 ### Next session should start with
-Milestone M1. The owner writes the `webmail` problem (P-2) in their own words. The worker then asks
-the ledger's questions from it. Build no new kind or tool before the owner confirms the ledger.
+Milestone M1. The owner reviews `doc/WEBMAIL_PROBLEM_STATEMENT.md`. The worker then opens the
+`webmail` ledger and asks its questions for `CR_0`, one at a time. Build no new kind or tool before
+the owner confirms the ledger.
 
 ## SOTU Handoff — 2026-11-21 · a clean rebuild reproduces every file (D30)
 

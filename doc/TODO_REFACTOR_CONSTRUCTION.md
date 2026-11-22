@@ -18,8 +18,9 @@ mistakes to the ledger.
    problem. The owner and the run cases catch that.
 6. **The semantic and kinetic models become first-class governed objects.** Each is declared,
    sealed in the snapshot and judged like any other artifact (section 5).
-7. **A new domain proves the direction.** A vertical slice of `webmail` exercises both models from
-   the problem statement to a running system.
+7. **A new domain proves the direction.** `webmail` grows into a complete sample domain through
+   incremental change requests. Its first slice, `CR_0`, exercises both models from the problem
+   statement to a running system.
 8. **New artifacts start with no prose.** A tool adds the prose once the refactor proves itself
    (section 6).
 9. **RI-2 makes design defects progressively preventable,** through explicit, independently checked
@@ -185,8 +186,8 @@ for the governance kinds, and one word keeps one meaning.
 ### What first-class status buys
 
 - **Governance:** a change to a noun is a governed change, with versions and supersession.
-- **Inspection:** the inspector can answer "what writes a message?" and "what can move a message to
-  trash?" from the sealed snapshot.
+- **Inspection:** the inspector can answer "what writes a contact?" and "what can remove a contact?"
+  from the sealed snapshot.
 - **Enforcement:** construction judges the models, and the runtime refuses a write outside its
   declared action.
 - **Dependence between domains:** one domain depends on what another declares (DP-8).
@@ -215,10 +216,10 @@ for the governance kinds, and one word keeps one meaning.
 
 Each field of an object type holds one role:
 
-| Role | Meaning | Example on `mail_item` |
+| Role | Meaning | Example on `contact` |
 |---|---|---|
-| Identity | Names the object, and never changes | `item_id` |
-| Attribute | Describes the object, and may change where an action declares it | `folder` |
+| Identity | Names the object, and never changes | `contact_id` |
+| Attribute | Describes the object, and may change where an action declares it | `email_address` |
 | Lifecycle | Holds the object's current state | `state` |
 
 An identity takes one of three forms: a single field, a composite of fields, or a platform-assigned
@@ -231,8 +232,8 @@ same value (EX-17).
 - An **action** is the declared state change the system performs in response.
 - A `DBIN` binds one operation to its action. The first implementation keeps this one-to-one, and
   the design assumes it may later change.
-- **An action declares its complete set of affected objects.** `send_message` declares the message
-  and every mail item it creates.
+- **An action declares its complete set of affected objects.** Removing a contact group declares
+  the group and every membership it ends.
 - **The whole action commits as one transaction** (SM-7a). A declaration of each change alone would
   leave the business transaction undeclared.
 
@@ -244,7 +245,7 @@ same value (EX-17).
 | `store_owner` | The authority that controls who writes a store (`3a` §6.2) | `DPOT` |
 | `object_owner` | The field or link that identifies who owns one record | `DPOT` |
 
-A `mail_item` belongs to an account, and the account identifies its owning person. Authorization on
+A `contact` belongs to an account, and the account identifies its owning person. Authorization on
 a record answers four questions before the system permits the transition: which record, who owns it,
 who is asking, and which operation they invoke.
 
@@ -268,7 +269,7 @@ A separate kind has real strategic value in four situations:
 
 | Trigger | Why a separate kind helps |
 |---|---|
-| **Several entrances, one effect** | A web page, a scheduled job and another domain all trash a message. Each has its own request, and all share one declared effect |
+| **Several entrances, one effect** | A web page, a scheduled job and another domain all remove a contact. Each has its own request, and all share one declared effect |
 | **Composition** | An operation assembles reusable actions, so each law applies to a small unit |
 | **Independent change** | A request gains an optional field, and the action's identity and meaning stay put |
 | **Exposure between domains** | Another domain depends on a declared action without touching this domain's entrance |
@@ -298,15 +299,14 @@ one reseal produce the new kind.
 **S4 judges structure.** It proves that a path exists in the declared graph. A guard may still close
 that path for business reasons, and a general checker cannot decide every such case. So each declared
 transition needs at least one run case that takes it, and the run cases prove business reachability.
-A design may declare several initial states: a recipient's `mail_item` starts `unread`, and the
-sender's copy starts `read`.
+A design may declare several initial states.
 
 ### Two classes of rule
 
 | Class | Examples | Governing source |
 |---|---|---|
 | **Structural coherence** | Identity, valid links, lifecycle soundness, transition completeness | Platform: kind contracts and platform constitution rows |
-| **Domain business rules** | Who may trash a message, what a message may contain | Domain ledger and domain constitution |
+| **Domain business rules** | Who may change a contact, what a contact must hold | Domain ledger and domain constitution |
 
 **A domain cannot weaken a platform coherence law.** A business rule may only add to it.
 
@@ -327,29 +327,35 @@ Neither calls a generator or shares its assumptions. When the two views of one d
 generator has a bug. Derivation gains the check it lacks today, because it currently compares a
 generator only with itself.
 
-### The pilot: a vertical slice of `webmail`
+### The pilot: `webmail`, starting with `CR_0`
 
-Roundcube, an open-source webmail client under GPL-3.0-or-later, is the functional reference. RI-2
-reads its feature list and behavior, and copies no code, skin or name.
+`WEBMAIL_PROBLEM_STATEMENT.md` holds the problem and the strategic plan. Webmail grows into a complete
+sample domain through incremental change requests. The person's mail provider keeps the mail. The
+service keeps accounts, contacts, identities, signatures and settings.
 
-Roundcube is an IMAP client, so its mail lives in an outside server. A direct copy would leave the
-semantic model with nothing to own. **The slice owns its mailboxes**, and carries mail between
-accounts of one system. IMAP and SMTP arrive later, as external effects.
+**`CR_0` is accounts and an address book.** It gives the models real objects to own and has no outside
+dependency, so a failure stays easy to isolate. Nothing in it is discarded when real mail arrives in
+`CR_1`.
 
-| Model | Slice content |
+| Model | `CR_0` content, which the ledger dialog settles |
 |---|---|
-| Objects | `account`, `folder`, `message`, `mail_item` (one person's copy of a message) |
-| Links | A folder belongs to an account. A mail item sits in a folder and points to a message |
-| Lifecycle of `mail_item` | Initial: `unread`, `read`. Transitions: `unread` → `read`; `unread` or `read` → `trashed`. Final: `trashed` |
-| Actions | `create_account`, `send_message`, `list_folder`, `open_message`, `trash_message` |
-| Key rule | Only an item's `object_owner` may read or change it |
+| Objects | `account`, `contact`, `contact_group` |
+| Links | A contact belongs to an account. A group belongs to an account. A contact joins groups |
+| Actions | Create an account; add, view, change and remove a contact; organize contacts into groups |
+| Key rule | Only a record's `object_owner` may read or change it |
 
-The slice forces these platform additions, each as its own governed change:
+`CR_0` forces these platform additions, each as its own governed change:
 
-- a governed domain store, with create, read, update and list;
-- one atomic commit across several records, because a send writes a message and two or more items;
-- authorization on a record, for law G3;
-- the send time as a captured input, because a determination never reads the clock.
+- a governed domain store, with create, read, update, remove and list;
+- one atomic commit across several records;
+- authorization on a record, for law G3.
+
+`CR_1` forces four more: reads from outside, credential handling, an outbound path to the provider,
+and a separate provider copy for captured inputs, with its own retention rule.
+
+**An address book may hold little lifecycle.** S4 and K2 then get thin evidence from `CR_0`, and their
+full test arrives with the mail lifecycle in `CR_2` and `CR_3`. The regression reports this coverage
+as it stands.
 
 The `local_unsigned` platform identifies a caller by a declared name. The slice's security cases
 therefore test the authorization model. They test neither authentication nor production security.
@@ -358,9 +364,9 @@ therefore test the authorization model. They test neither authentication nor pro
 
 | Case | Proves |
 |---|---|
-| A message keeps its identity when its attributes and state change | S1 |
+| A contact keeps its identity when its attributes and state change | S1 |
 | A field has an invalid type | S2 |
-| A folder names an undeclared account | S3 |
+| A contact names an undeclared account | S3 |
 | A link breaks its cardinality | S3 |
 | A lifecycle state is unreachable | S4 |
 | A non-final state has no exit | S4 |
@@ -369,9 +375,9 @@ therefore test the authorization model. They test neither authentication nor pro
 | An action leaves an outcome unrouted | K3 |
 | An optional input has no default | K4 |
 | A workflow attempts an undeclared write | K5 |
-| A send fails partway through, and no record changes | K6 |
+| A change across several records fails partway through, and no record changes | K6 |
 | An unauthorized caller invokes a valid operation | G1, G3 |
-| A caller reads another account's message | G3 |
+| A caller reads another account's contact | G3 |
 | A caller tries platform-served storage to bypass authorization or a transition | G3, K2 |
 
 ## 6. Prose
@@ -451,7 +457,7 @@ declared revision should follow once `webmail` proves the laws.
 | K5: reach effects through declared capabilities | CP-8, CP-9, EX-10 |
 | G1: give each store an owner, and authorize its writes | `3a` §6.2, EX-9, DP-7 |
 | Commit a transition whole | SM-7a |
-| Treat the send time as a captured input | EX-17, CP-12 |
+| Treat a value read from outside as a captured input | EX-17, CP-12 |
 
 RI-2 has not yet enforced several of these. The rows for GC-15, CP-13, CP-2, EX-8, EX-9, DP-7 and
 SM-7a are `pending`. The coherence laws give those rows their first enforcement.
@@ -507,12 +513,12 @@ proves that the models force no object onto a domain that needs none.
 | Milestone | Deliverable | Accepted when |
 |---|---|---|
 | M0 | Rollback point | Every repository carries the tag `pre-refactor` |
-| M1 | The `webmail` problem and ledger | The owner has confirmed the problem, boundary, operations, state and terms |
+| M1 | The `webmail` `CR_0` ledger | The owner has confirmed the problem, boundary, operations, state and terms |
 | M2 | Semantic model | `DPOT` and `DPLT` are generated and independently validated |
 | M3 | Kinetic integration | `DBIN` correctly references the semantic objects |
 | M4 | Coherence laws | Each law passes its positive cases and refuses its negative cases |
 | M5 | Ledger prevention | The original 11 mistakes and the expanded mutations stop at the ledger |
-| M6 | Stateful slice | The webmail model and transitions pass their run cases |
+| M6 | Stateful slice | The `CR_0` model and transitions pass their run cases |
 | M7 | Runtime enforcement | No undeclared or unauthorized state change occurs, through any path |
 | M8 | Unified build | One command produces the final sealed executable snapshot |
 
@@ -574,8 +580,8 @@ them. It gains an `origin` for each answer:
 **M1: Start from the problem**
 
 - [ ] Add `origin` to the decision log.
-- [ ] Write the `webmail` problem, boundary, operations, state and terms in its ledger with the
-      owner, before any new kind or tool exists.
+- [ ] Write the `CR_0` problem, boundary, operations, state and terms in the `webmail` ledger with
+      the owner, before any new kind or tool exists.
 - [ ] Add the ledger questions the models need, such as links and field roles, and publish a new
       template version.
 
@@ -615,7 +621,7 @@ them. It gains an `origin` for each answer:
 - [ ] Run the slice on the runtime, with run cases that assert the resulting state.
 - [ ] Give each declared transition at least one run case that takes it.
 - [ ] Prove that platform-served storage cannot bypass authorization or a transition.
-- [ ] Serve a small webmail page through the existing web edge.
+- [ ] Serve a small address book page through the existing web edge.
 
 **M8: Reduce the steps a person runs**
 
@@ -661,7 +667,7 @@ The refactor holds these lines:
 - [ ] A designer goes from an answered ledger to a running domain with one command.
 - [ ] Every refusal states its cause, and construction keeps its independent authority.
 - [ ] The inspector answers what writes each object and what moves it between states.
-- [ ] The `webmail` slice runs from the browser, and its run cases pass.
+- [ ] The `webmail` `CR_0` slice runs from the browser, and its run cases pass.
 - [ ] The regression reports law coverage, defect detection, mutation detection and escapes.
 - [ ] `regression.sh --clean` passes and reproduces every file.
 
