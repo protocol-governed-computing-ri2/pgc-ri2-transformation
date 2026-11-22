@@ -643,8 +643,6 @@ We create a repository when a slice first needs it.
 
 ### 22. What moved where
 
-Everything below lived in `pgc-ri2-transformation` until slice 3 moved it.
-
 Everything below lived in `pgc-ri2-transformation` until slice 3 moved it. Slice 3.1 then grouped
 each system folder into the five folders of §21 rule 3. The table shows where each part lives now.
 
