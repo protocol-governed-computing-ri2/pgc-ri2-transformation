@@ -27,6 +27,8 @@ mistakes to the ledger.
    coherence laws (section 7).
 10. **Construction keeps its independent refusal authority.** Neither checker takes a generator's
     word for its output.
+11. **The release package is the one thing people version and move.** It carries a sealed snapshot
+    and its requirements under one digest, and each release links to the one before it (section 10).
 
 Two terms keep this clear:
 
@@ -596,6 +598,7 @@ them. It gains an `origin` for each answer:
 - [ ] Revise the kind vocabulary as a platform change request. Carry items R9 to R11 of
       `ARCHITECTURE_REVIEW.md` in the same genesis reseal, because each reseal makes every domain
       redraft (D19).
+- [ ] Carry stages P1 and P2 of section 10 in that same reseal.
 - [ ] Generate `DPOT`, `DPLT` and the extended `DBIN` from the ledger.
 - [ ] Keep Collatz valid with no object types.
 
@@ -628,7 +631,8 @@ them. It gains an `origin` for each answer:
 
 - [ ] Replace each raw crash in a generator with a structured refusal.
 - [ ] Have each generator write a version from the baseline comparison, so that a change cannot
-      trigger the two version refusals.
+      trigger the two version refusals. The artifact version revision of section 11 removes this
+      item.
 - [ ] Build `build <domain>` as the state machine above.
 - [ ] Write each construction proposal as a by-product of `build`. The manifest stays, because
       nothing enters construction by discovery (GC-4).
@@ -655,12 +659,14 @@ The refactor holds these lines:
 1. It adds no separate action kind until a trigger of section 5 fires.
 2. It adds no graphical modeling language.
 3. It keeps existing prose until generated views have been compared with it.
-4. It leaves the standard unchanged until the slice supplies evidence.
+4. It leaves the standard unchanged until the slice supplies evidence, apart from the artifact
+   version revision of section 11.
 5. It keeps construction's independent validator.
 6. It gives platform-served storage no privileged path.
 7. It keeps the semantic model about governed business objects and their transitions. Physical
    database design stays outside it.
 8. It builds no synthetic working domain. A test case is one defect in a real ledger.
+9. It keeps ledgers, decision logs and runtime digests out of snapshot identity.
 
 ### Done when
 
@@ -671,11 +677,165 @@ The refactor holds these lines:
 - [ ] The `webmail` `CR_0` slice runs from the browser, and its run cases pass.
 - [ ] The regression reports law coverage, defect detection, mutation detection and escapes.
 - [ ] `regression.sh --clean` passes and reproduces every file.
+- [ ] A person copies a release package to an empty folder, then verifies, reads and runs it with
+      only the inspector and a runtime.
+- [ ] Each change request after the genesis reseal adds one release to an unbroken chain.
 
-## 10. Still open
+## 10. The release package
+
+**A release package is the one thing people version and move.** It holds a sealed snapshot and the
+requirements behind it, under one digest. A person needs only the inspector and a conforming runtime
+to verify, read and run it.
+
+### Two roots
+
+```text
+release package                  release identity, covers everything below
+├── predecessor                  the previous release's identity
+├── snapshot                     snapshot identity, covers what executes
+│   ├── policy and behavior
+│   ├── platform profile
+│   ├── bindings
+│   └── WebAssembly modules
+├── requirements                 ledgers, decision logs and change requests
+├── reading views                prose written from the machine blocks
+├── evidence                     construction, component check and run case records
+└── runtime attestations         each tested runtime and its results
+```
+
+**The snapshot holds what executes, and the release package holds what explains it.** Two facts
+force this split:
+
+- The standard keeps a dossier out of the governed system and out of every baseline (TR-1, `4d`
+  §2).
+- A ledger inside the snapshot would tie identity to wording. Fixing a typo in a ledger would then
+  re-identify a system whose behavior never changed.
+
+The release identity still covers both parts, so one digest proves the whole package.
+
+### How the package meets each goal
+
+| Goal | Decision | Why |
+|---|---|---|
+| One versioned release | People name a release by its identity | One digest covers the whole package |
+| No artifact versions | The release becomes the only version, through a declared standard revision | Section 11, item 5 |
+| No upstream strings | The snapshot holds its modules | Today it holds none. Its 3 modules (75,316 bytes) sit in `modules/`, and SN-4 requires execution closure |
+| No prose in artifacts | The package carries generated reading views | Section 6 |
+| All requirements travel | The package carries every applicable ledger | The profile is already a snapshot leaf |
+| A link to the runtime | The snapshot declares what it needs, and the package lists tested runtimes | See below |
+| Full history | Each release names its predecessor | See below |
+
+Running and inspecting need no repository. Rebuilding still needs the tools, so the package records
+the digest of each tool that produced it.
+
+### The link to the runtime
+
+A runtime digest inside the snapshot would conflict with the standard. One snapshot runs on many
+conforming runtimes, and replacing a runtime changes no governed consequence (RT-12, SN-11, `3c`
+§10). A runtime patch would also change the identity of every snapshot. So the link has three parts:
+
+1. **The snapshot declares what it requires:** its format, plan version, host imports and profile.
+   Its identity covers this declaration.
+2. **The runtime declares what it supports,** and refuses a snapshot it cannot honor before anything
+   executes.
+3. **The package lists each tested runtime,** with its digest and run case results. A deployment may
+   choose to accept only the runtimes on that list.
+
+A digest proves which runtime ran. The run cases prove that it conforms.
+
+### The release chain
+
+The snapshots already link through `baseline`, which their identity covers. Today they form a tree:
+
+```text
+db9588c8 genesis
+├── 1e228c0e evidence change
+└── 2377dbd7 policy → d6c3b56f behavior → d9c352e3 bindings
+```
+
+**Each change request produces one release, and each release names its predecessor.** One change
+request may pass through three seals: policy, behavior and bindings. Those seals remain build stages
+inside the release, and the chain links the releases.
+
+**The chain starts after the refactor's one genesis reseal.** A reseal re-identifies every
+descendant. From then on, each fix arrives as a new change request on top of the chain.
+
+**The package holds the link between a snapshot and its record.** A construction record names the
+snapshot it sealed, so a snapshot cannot name its own record without a cycle.
+
+**A published head makes the chain tamper-evident.** Someone who rewrites every link produces a
+chain that still verifies. So each release publishes its identity outside the package, in a signed
+tag. The `signed_federated` platform can later sign each release itself.
+
+### What this packaging requires
+
+| Rule | Requirement |
+|---|---|
+| RP1 | The snapshot holds every module as a component leaf |
+| RP2 | The runtime loads modules only from the accepted snapshot |
+| RP3 | The snapshot declares what it requires of a runtime, and the runtime refuses a mismatch before executing |
+| RP4 | Snapshot identity covers only governed content |
+| RP5 | The package root lists each member by digest, and verification refuses a missing, altered or unlisted member |
+| RP6 | The release identity covers each record's determinative part, so a rebuild reproduces it (D30) |
+| RP7 | Each release names one predecessor, and each system has one head |
+| RP8 | Each change request produces exactly one release |
+| RP9 | The chain leaves out operational records, provider copies and credentials |
+| RP10 | A governed deletion may remove a member's content and keeps its digest (SU-8, SU-12) |
+| RP11 | Each release publishes its identity outside the package |
+| RP12 | A public copy may withhold decision logs, which hold people's names and words, and keeps their digests |
+| RP13 | Construction re-admits every artifact for each release, and each release reruns every run case |
+| RP14 | The package lists each changed artifact, and the verifier recomputes that list from the two release roots |
+
+### Stages
+
+| Stage | Deliverable | Joins | Accepted when |
+|---|---|---|---|
+| P1 | Modules as component leaves | The genesis reseal | The run cases pass with `modules/` deleted |
+| P2 | The declared runtime requirement | The genesis reseal | A runtime lacking a required import refuses before executing |
+| P3 | The release package and its verifier | After M8 | The package verifies and runs from an empty folder, and any altered member is refused |
+| P4 | The inspector reads the package | After P3 | The inspector traces an artifact back to its ledger question |
+| P5 | The release chain | The first change request after P3 | Altering a past release breaks verification, and construction refuses a second head |
+| P6 | Runtime attestations | After P5 | The package lists each tested runtime with its results |
+
+## 11. Still open
+
+The owner decides each item when the work reaches it.
 
 1. **Prose drift.** Construction ignores the prose around a machine block. Generated views solve this
    for new artifacts. Hand-written platform prose still has no check that it agrees with its block.
 2. **The Collatz baseline.** Collatz builds on the genesis, so its snapshot leaves out
    `PBEV_LOCAL_UNSIGNED_V1`, the evidence hash-chain change sealed in `1e228c0e…`. The owner decides
    whether Collatz should build on that change.
+3. **One chain or several.** A chain has one head per system. The recommended design gives Collatz
+   and `webmail` a chain each, both starting from one platform release. The owner decides.
+4. **Hand-written platform prose in the package.** Constitutions and kind contracts hold 153,240
+   characters of reasoning that no ledger holds. The owner decides whether the package carries that
+   prose as it stands, or the reasoning moves into machine-block fields during the genesis reseal.
+5. **Artifact versions.** The direction is to remove them and let the release carry the only version.
+   Today 102 artifacts declare version 0 and one declares version 1. A declared standard revision
+   changes the envelope (`2c`), identity (`4c` §2.4, ID-5), supersession (`4e`) and KV-8.
+   - **An artifact keeps its name when its content changes.** The previous release holds the earlier
+     content.
+   - **Construction re-admits the whole package for every release,** so no tool has to work out
+     which artifacts a change affects. Today construction judges each changed artifact alone, and
+     reruns only the composition rules over every leaf. That rerun takes 0.07 s for 107 leaves.
+   - **The policy in force judges the change, and the resulting policy judges the whole package.** A
+     stricter rule that refuses an older artifact stops the release until someone fixes it.
+   - **Every release reruns every run case.** Re-admission proves that each artifact still satisfies
+     the rules. The run cases prove that behavior still holds when something it refers to changes
+     meaning.
+   - **The package lists each changed artifact** for the owner and auditors. The verifier recomputes
+     that list from the two release roots.
+   - **Three refusals retire:** `identity_kept_while_canonical_form_changed`,
+     `version_raised_without_semantic_change` and `reference_to_superseded_identity`.
+   - **This item decides before the genesis reseal.** The registry holds 576 names with a `_V<n>`
+     suffix, and a later removal would force a second reseal.
+6. **A requirement seed.** A machine could write a seed from each ledger that holds only the answers
+   generators read, with no wording, names or reasoning. Its digest then changes only when a
+   requirement changes, so the release can cover it and the inspector can read it.
+   - **Today's seeds fall short.** Only platforms have them. Each repeats the question wording and
+     records the digest of the whole ledger, so a typo in the ledger changes the seed.
+   - **One test proves a seed complete.** Any edit outside the seed leaves every generated artifact
+     unchanged.
+   - **A seed inside the snapshot counts as a projection of the ledger.** The ledger itself stays a
+     dossier (TR-1).
