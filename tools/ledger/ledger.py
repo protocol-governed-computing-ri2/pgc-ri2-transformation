@@ -64,7 +64,8 @@ def split_flow(s: str) -> list[str]:
             if ch == quote:
                 quote = None
             continue
-        if ch in "\"'":
+        if ch in "\"'" and (not cur.strip() or cur.rstrip().endswith(":")):
+            # a quote opens only where a value starts, as in YAML: "Carol's" is plain text
             quote = ch
         elif ch in "[{":
             depth += 1

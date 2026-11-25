@@ -2,6 +2,41 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-24 · M6 step 5e: webmail's cases run with state
+
+### What changed
+- **The owner confirmed the restated cases,** in `webmail/verification/CASE_REQUESTS_WEBMAIL_V0.md`:
+  - each case names a person as its caller: ann, bob, or carol, who never signs in;
+  - earlier requests reach its starting state, and `as` names what one creates;
+  - each case lists every record its request changes.
+- **O-5 gains four cases:**
+  - case 16 runs remove contact from group;
+  - cases 17 to 19 show rules WE-2, WE-5 and WE-3 refusing.
+- **The ledger reader opens a quote only where a value starts.** Before, `Carol's identifier`
+  swallowed the rest of its request. Five cases read differently now, with unchanged text, and
+  are re-logged. No other ledger changed. The log holds 145 entries.
+- **`generate_cases.py --requests` handles a domain that remembers state.** It works out where each
+  request stops, in the runtime's order, and refuses unless:
+  - every earlier request passes;
+  - each rule, the account check and the record check refuse one case, and their removal
+    changes one;
+  - every lifecycle transition runs.
+- **`run-cases` runs the earlier requests,** resolves `@name`, and checks the store changes exactly as
+  each case says.
+- **A planted add contact module writes an undeclared `phone` field.** The store refuses it, and
+  case 3 fails as it must.
+
+### Gate: PASSING
+- `regression.sh --clean` passed 249 of 249 on its second run. All 19 webmail cases pass.
+- Genesis `53b7bd69…` is unchanged.
+
+### Open
+- **Step 6:** the operation record keeps a digest in place of each content input (C-5).
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+M6 step 6.
+
 ## SOTU Handoff — 2026-11-24 · M6 step 5a to 5d: webmail runs end to end
 
 ### What changed
