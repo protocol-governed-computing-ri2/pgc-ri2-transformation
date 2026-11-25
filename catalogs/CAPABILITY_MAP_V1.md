@@ -29,6 +29,8 @@ operation reads the projections its needs name.
 | A-1 · inspection read surface | `platform::PBRO_GOVERNANCE_OF_V0` | A-5 · identity index; A-5 · canonical form |
 | A-1 · inspection read surface | `platform::PBRO_DETERMINATIONS_ABOUT_V0` | A-5 · identity index |
 | A-1 · inspection read surface | `platform::PBRO_SNAPSHOT_SELF_V0` | A-5 · store index; A-5 · identity index |
+| A-1 · inspection read surface | `platform::PBRO_WRITERS_OF_V0` | A-5 · identity index; A-5 · kind index; A-5 · canonical form |
+| A-1 · inspection read surface | `platform::PBRO_TRANSITIONS_OF_V0` | A-5 · identity index; A-5 · kind index; A-5 · canonical form |
 
 ## Capabilities
 

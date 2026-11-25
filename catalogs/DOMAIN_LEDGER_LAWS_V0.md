@@ -1,0 +1,55 @@
+# DOMAIN_LEDGER_LAWS_V0
+
+The laws a domain ledger's answers must meet across questions, where no kind contract can judge
+them. A kind contract judges the model view: object types, link types and intents. These laws judge
+answers that never become a model: result classes, bindings and messages.
+
+The ledger checker applies each law to the ledger's answers (`ledger.py check --laws`), and reports
+a breach under `laws`, naming the questions to fix. Each law is a condition in the condition
+language (`doc/CONDITION_LANGUAGE.md`). Its subject `x` holds `answers`, a mapping from each
+question to its answer, so `get(x, "answers.O-1")` reads O-1.
+
+| Law | A ledger meets it when |
+|---|---|
+| K3 | Every outcome an operation declares has a result class in B-6 |
+| K5 | Once the machine asks M-1, every operation that changes state, and every C-3 effect, has a capability bound in M-1 |
+| B-6 | Every sentence B-6 `says` belongs to one of its operation's result classes |
+| P-3 | Every message a person sees has a source: a B-5 or O-2 `refuses_with`, or a B-6 `says`. A message may add words after its source |
+
+## Machine block
+
+```yaml
+ledger_laws:
+  - condition: ledger_law_breached
+    over: block
+    question: O-1, B-6
+    each: 'flatten(as_list(get(x, "answers.O-1")).map(op, as_list(get(op, "outcomes")).map(o, {"operation": op.operation, "outcome": o})))'
+    check: 'as_list(get(x, "answers.B-6")).exists(b, b.operation == it.operation && it.outcome in keys(get(b, "result_classes")))'
+    at: answers.O-1
+    says: '"K3: " + it.operation + ": outcome " + it.outcome + " has no result class in B-6"'
+  - condition: ledger_law_breached
+    over: block
+    question: M-1
+    when: 'size(as_list(get(x, "answers.M-1"))) > 0'
+    each: 'flatten([as_list(get(x, "answers.O-1")).filter(op, size(keys(get(op, "affects"))) > 0).map(op, op.operation), as_list(get(x, "answers.C-3")).map(e, get(e, "by"))])'
+    check: 'as_list(get(x, "answers.M-1")).exists(m, get(m, "capability") == it)'
+    at: answers.M-1
+    says: '"K5: " + string(it) + " changes what the domain keeps, and M-1 binds no capability for it"'
+  - condition: ledger_law_breached
+    over: block
+    question: B-6
+    each: 'flatten(as_list(get(x, "answers.B-6")).map(b, keys(get(b, "says")).map(o, {"operation": b.operation, "outcome": o, "classes": keys(get(b, "result_classes"))})))'
+    check: 'it.outcome in it.classes'
+    at: answers.B-6
+    says: '"B-6: " + it.operation + ": says " + it.outcome + ", which is not one of its result classes"'
+  - condition: ledger_law_breached
+    over: block
+    question: P-3
+    let:
+      - name: sources
+        value: 'flatten([as_list(get(x, "answers.B-5")).map(i, string(get(i, "refuses_with"))), as_list(get(x, "answers.O-2")).map(i, string(get(i, "refuses_with"))), flatten(as_list(get(x, "answers.B-6")).map(b, values(get(b, "says"))))])'
+    each: 'flatten(as_list(get(x, "answers.P-3")).map(i, as_list(get(i, "messages"))))'
+    check: 'sources.exists(s, it == s || starts_with(it, s + " "))'
+    at: answers.P-3
+    says: '"P-3: message " + it + " has no source: no B-5 or O-2 refuses_with and no B-6 says gives it"'
+```

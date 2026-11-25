@@ -39,7 +39,9 @@ These decisions are made, and the work below carries them out.
 ## 3. What the one-command build leaves open
 
 `tools/build/build.py` builds a platform, or a domain on its platform, from its dossier to an
-executable snapshot (`../ARCHITECTURE.md` §4). Three things remain:
+executable snapshot (`../ARCHITECTURE.md` §4). When construction refuses a generated candidate,
+the build names the ledger questions behind it, from the candidate's provenance. Three things
+remain:
 
 - **Generators still raise on their own mistakes.** The build reports any crash as a generator
   defect, naming the stage. Each generator should instead refuse with a sentence that names the
@@ -136,8 +138,9 @@ inside a component, and the enforcement rows still pending.
 
 **Still to do:**
 
-- **Report the four measures in the regression:** law coverage, defect detection, mutation
-  detection and escapes. The regression never reports one percentage.
+- **Plant a defect for K6.** The regression reports the four measures (`tools/tests/measures.py`).
+  Twelve of the 13 laws have a planted defect. K6, whole commits, needs a component that fails
+  between two changes.
 - **Give each outcome a case that reaches it.** Every outcome has a result class (K3). Twelve
   webmail outcomes still have no run case, and each new case needs the designer's confirmation.
 - **Replace the generators' three remaining prose rules with structured answers:**

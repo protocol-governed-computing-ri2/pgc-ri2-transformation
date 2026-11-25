@@ -318,6 +318,29 @@ def options_shape(mark: str, a, opts) -> list[str]:
     return []
 
 
+def split_laws(paths: list[Path]) -> tuple[list[Path], list[dict]]:
+    """The kind contracts among `paths`, and the ledger laws of each ledger-law catalog among them
+    (`catalogs/DOMAIN_LEDGER_LAWS_V0.md`)."""
+    import check_lanes as cl
+    contracts, ledger_laws = [], []
+    for p in paths:
+        block = cl.read_block(cl.blocks_in(p)[0])
+        if "ledger_laws" in block:
+            ledger_laws += block["ledger_laws"]
+        else:
+            contracts.append(p)
+    return contracts, ledger_laws
+
+
+def law_findings(answers: dict, rules: list[dict]) -> list[tuple[str, str, str]]:
+    """Apply each declared ledger law to the answers. Each finding names the questions the law
+    gives."""
+    import check_lanes as cl
+    subject = {"answers": answers, "envelope": {"identity": "ledger"}}
+    return [("laws", str(rule.get("question", "")), str(says))
+            for rule in rules for _, (_, _, says) in cl.LANGUAGE.apply([rule], [subject], {"admitted": {}})]
+
+
 def model_findings(answers: dict, ledger_id: str, laws: list[Path]) -> list[tuple[str, str, str]]:
     """Apply each kind contract's fields and conditions to the model view the answers give. Each
     finding names the question to fix: C-1 for an object type, C-4 for a link type, O-1 for an
@@ -475,29 +498,6 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for o in (i.get("result_classes") or {}):
             if o not in outcomes:
                 found.append(("references", "B-6", f"{o!r} is not an outcome O-1 declares"))
-        for o in (i.get("says") or {}):
-            if o not in (i.get("result_classes") or {}):
-                found.append(("references", "B-6", f"{i.get('operation')}: says {o!r}, which is not one of its result classes"))
-    # K3: every outcome an operation declares reaches the boundary with a result class
-    classes = {i.get("operation"): i.get("result_classes") or {} for i in answer("B-6")}
-    for name, op in operations.items():
-        for o in op.get("outcomes") or []:
-            if o not in classes.get(name, {}):
-                found.append(("references", "O-1, B-6", f"K3: {name}: outcome {o!r} has no result class in B-6"))
-    # K5: once the machine asks M-1, every change has a capability bound behind it
-    bound = {i.get("capability") for i in answer("M-1")}
-    if bound:
-        changes = [n for n, op in operations.items() if op.get("affects")] + [i.get("by") for i in answer("C-3")]
-        for name in changes:
-            if name not in bound:
-                found.append(("references", "M-1", f"K5: {name!r} changes what the domain keeps, and M-1 binds no capability for it"))
-    # every message a person sees has a source: the authorization, a rule, or an outcome (P-3)
-    sources = {str(i.get("refuses_with")) for q in ("B-5", "O-2") for i in answer(q)}
-    sources |= {str(s) for i in answer("B-6") for s in (i.get("says") or {}).values()}
-    for i in answer("P-3"):
-        for m in i.get("messages") or []:
-            if not any(m == s or m.startswith(s + " ") for s in sources):
-                found.append(("references", "P-3", f"message {m!r} has no source: no B-5 or O-2 `refuses_with` and no B-6 `says` gives it"))
     for i in answer("O-5"):
         operation("O-5", "when", i.get("when"))
         if i.get("then") not in outcomes:
@@ -527,9 +527,12 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for w in i.get("atomic_with") or []:
             operation("C-5", "atomic_with", w)
 
-    # model: the laws of the kind contracts, applied to the view the answers give (template V1)
-    if laws and "C-4" in l:
-        found += model_findings({qid: q.get("answer") for qid, q in l.items()}, header(ledger).get("identity", ""), laws)
+    # laws: the declared ledger laws, and the laws of the kind contracts applied to the model view
+    contracts, ledger_laws = split_laws(laws or [])
+    answers = {qid: q.get("answer") for qid, q in l.items()}
+    found += law_findings(answers, ledger_laws)
+    if contracts and "C-4" in l:
+        found += model_findings(answers, header(ledger).get("identity", ""), contracts)
 
     # requires and when
     given = {qid: q.get("answer") for qid, q in l.items()}
@@ -575,7 +578,7 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                 found.append(("decisions", qid, f"{where} has no confirmed entry ({digest(item)[:12]}…)"))
 
     # report
-    for kind in ("template", "shape", "requires", "terms", "references", "types", "model", "decisions"):
+    for kind in ("template", "shape", "requires", "terms", "references", "types", "laws", "model", "decisions"):
         rows = [f for f in found if f[0] == kind]
         print(f"{kind}: {len(rows)} finding{'s' if len(rows) != 1 else ''}")
         seen: dict = {}

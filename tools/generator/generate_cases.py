@@ -101,6 +101,9 @@ def disagrees(case: dict, at: str, message: str | None, says: dict | None = None
 
 
 ACCOUNT, ON_RECORD = "account", "on_record"
+# the coherence law each runtime check of a stateful domain enforces (catalogs/COHERENCE_LAWS_V0.md)
+LAW_OF = {ACCOUNT: {"makes": "the run skips the check that the caller has an account (G1)"},
+          ON_RECORD: {"makes": "the run skips the check that the caller owns each record it names (G3)"}}
 
 
 def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, requests_path: Path) -> int:
@@ -248,7 +251,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         if not killed:
             findings.append(f"{label}: removing it changes no case")
         coverage.append({"rule": label, "holds_in": reached, "refuses_in": refused})
-        planted.append({"kind": "rule_removed", "in": label, "killed_by": killed})
+        planted.append({"kind": "rule_removed", "in": label, "killed_by": killed, **LAW_OF.get(drop, {})})
     for i, (state, t) in enumerate(transitions):
         if not taken[i]:
             findings.append(f"C-1 {state}: no case runs the transition to {t['to']} by {t['by']}")

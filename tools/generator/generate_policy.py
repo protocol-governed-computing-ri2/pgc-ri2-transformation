@@ -5,7 +5,7 @@
 It checks the ledger first (tools/ledger/ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-policy/:
 
-- DOMAIN_PROFILE/DPNP_<DOMAIN>_V0.yaml, from P-1, P-2, B-2 and B-3, and from C-5 the request log it asks the platform to keep;
+- DOMAIN_PROFILE/DPNP_<DOMAIN>_V0.yaml, from P-1, P-2, B-1, B-2 and B-3, and from C-5 the request log it asks the platform to keep;
 - DOMAIN_CONSTITUTION/DPCN_<DOMAIN>_V0.yaml, one row and one condition per rule of O-2. It restates
   O-2 by digest, so a change elsewhere in the ledger leaves it as it is. Each row is the rule in
   force, and a refusal names it by constitution and requirement, as in
@@ -126,7 +126,7 @@ declaration:
     concern_of: {authority}
   depends_on: [{", ".join(f"{{domain: {d['domain']}, surface: {d['surface']}}}" for d in deps)}]
   kinds_proposed: []{log}
-{trace("P-1", "P-2", "B-2", "B-3", *(["C-5"] if records else []))}"""
+{trace("P-1", "P-2", "B-1", "B-2", "B-3", *(["C-5"] if records else []))}"""
     body = f"""
 ## The domain
 
@@ -144,7 +144,7 @@ no content. {records[0]['reviewed_by'][0].upper() + records[0]['reviewed_by'][1:
         f"DPNP_{name}_V0 — Domain profile: {domain}", dpnp,
         f"This profile says what the domain `{domain}` is, what it owns, and whose concern it is.",
         [("Kind", "`domain_profile`, code `DPNP`"), ("Lane", "Domain policy"), ("Authority", f"`{authority}`"),
-         ("Governed by", f"`{profile}`"), ("From", f"`{led_id}`, questions P-1, P-2, B-2 and B-3")],
+         ("Governed by", f"`{profile}`"), ("From", f"`{led_id}`, questions P-1, P-2, B-1, B-2 and B-3")],
         body, block)))
 
     # the domain constitution: one row and one condition per rule

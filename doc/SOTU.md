@@ -3,6 +3,41 @@
 Newest entry first. Read it before you start work, and update it before you stop. Entries before
 instance 2 live in the history of this repository, at the tag `instance-2`.
 
+## SOTU Handoff — 2026-11-25 · Closing the open items before CR_1
+
+### What changed
+- **The ledger laws are data.** `catalogs/DOMAIN_LEDGER_LAWS_V0.md` states K3, K5, the B-6 `says`
+  rule and P-3 as conditions in the condition language. `ledger.py` applies them and holds no law in
+  code. A breach appears under `laws`.
+- **The coherence laws are data.** `catalogs/COHERENCE_LAWS_V0.md` lists the 13 laws and where each
+  stops a defect: the ledger, construction or the runtime.
+- **The regression reports the four measures** (`tools/tests/measures.py`):
+  - law coverage: 12 of 13, with none yet for K6;
+  - defect detection: 189 of 189;
+  - mutation detection: 10 of 10;
+  - escapes: none unplanned. K6 and G3 stop at the runtime, and G2 at construction, by design.
+
+  Each removed runtime check in a run cases file names the law it enforces: G1 or G3.
+- **Two new platform reads:** `PBRO_WRITERS_OF_V0` names each intent that changes an object type,
+  and `PBRO_TRANSITIONS_OF_V0` names the intent behind each state change. The capability map
+  derives both. The IN-6 planted defect now removes all three reads that answer what governs what.
+- **A construction refusal names its ledger questions.** The build reads each refused candidate's
+  provenance and prints the questions behind it. A new build defect plants G2 through a confirmed
+  B-1 answer and checks that line.
+- **The domain profile traces B-1,** the owner its envelope names.
+
+### Gate
+- `regression.sh --clean` twice: 274 of 274, the second with every regenerated file unchanged.
+- scratch: 135 of 135.
+- `--live`: 136 of 136, with no new snapshot.
+- Genesis `17538d69…`.
+- Collatz: policy `2ec892c7…`, behavior `d7b25e8c…`, binding `61d2220c…`.
+- Webmail: policy `67f3d01c…`, behavior `6576460a…`, binding `3863b146…`.
+
+### Next session should start with
+CR_1, with the owner's new ideas. Still open: a K6 planted defect, run cases for 12 webmail
+outcomes, and the generators' own refusals (`ROADMAP.md` §3 and §6).
+
 ## SOTU Handoff — 2026-11-25 · M8: one command builds a platform or a domain
 
 ### What changed

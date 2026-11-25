@@ -24,7 +24,8 @@ A platform builds in five stages:
 
 A domain builds its platform first, then in seven stages:
 
-1. declare: the ledger checks clean under the kind contracts the genesis admits;
+1. declare: the ledger checks clean under the declared ledger laws and the kind contracts the
+   genesis admits;
 2. derive: the semantic model, the intents, the policy, the store modules, the behavior without
    bindings and the run cases;
 3. the policy proposal and its seal, on the genesis;
@@ -64,6 +65,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parent.parent
 CATALOGS = TOOLS.parent / "catalogs"
 LANE_MAP = CATALOGS / "PLATFORM_LANE_MAP_V0.md"
+LEDGER_LAWS = CATALOGS / "DOMAIN_LEDGER_LAWS_V0.md"
 FUEL = "100000000"
 CAUSES = {
     "ledger": "the designer's ledger",
@@ -71,7 +73,8 @@ CAUSES = {
     "baseline": "the baseline",
     "construction": "construction or a check",
 }
-sys.path[:0] = [str(TOOLS / "ledger")]
+sys.path[:0] = [str(TOOLS / "ledger"), str(TOOLS / "checker")]
+import check_lanes  # noqa: E402
 import ledger  # noqa: E402
 
 
@@ -88,8 +91,26 @@ def environment() -> dict:
     return env
 
 
-def stage(n: int, name: str, cmd: list, cwd: Path, cause: str, env: dict | None = None) -> str:
-    """Run one command of a stage. Give its output, or refuse with the stage and its cause."""
+def behind(out: str, proposal: Path) -> list[str]:
+    """For each candidate construction refuses, the ledger questions its provenance names."""
+    refused = set(re.findall(r"^\s+refused (\S+)$", out, re.M))
+    lines = []
+    for c in check_lanes.read_block(check_lanes.blocks_in(proposal)[0])["candidates"]:
+        f = proposal.parent / c["file"]
+        if f.name not in refused:
+            continue
+        block = check_lanes.read_block(check_lanes.blocks_in(f)[0])
+        answers = (block.get("declaration", {}).get("provenance") or {}).get("answers") or []
+        questions = list(dict.fromkeys(a["question"] for a in answers))
+        if questions:
+            lines.append(f"{c['identity']} comes from the ledger answers to {', '.join(questions)}")
+    return lines
+
+
+def stage(n: int, name: str, cmd: list, cwd: Path, cause: str, env: dict | None = None,
+          proposal: Path | None = None) -> str:
+    """Run one command of a stage. Give its output, or refuse with the stage and its cause. A refused
+    seal also names the ledger questions behind each refused candidate."""
     print(f"{n}. {name}", flush=True)
     r = subprocess.run([str(c) for c in cmd], cwd=cwd, capture_output=True, text=True, env=env or environment())
     out = r.stdout + r.stderr
@@ -99,7 +120,8 @@ def stage(n: int, name: str, cmd: list, cwd: Path, cause: str, env: dict | None 
         elif cause == "construction" and re.search(r"^refused: (the proposal names baseline |baseline \w+: |the proposal claims .*, and its baseline claims)", out, re.M):
             cause = "baseline"
         tail = "\n".join(f"   {line}" for line in out.strip().splitlines()[-12:])
-        raise Refused(f"refused at stage {n}, {name}: the cause is {CAUSES[cause]}\n{tail}")
+        origin = "".join(f"\n{line}" for line in behind(out, proposal)) if proposal and cause == "construction" else ""
+        raise Refused(f"refused at stage {n}, {name}: the cause is {CAUSES[cause]}{origin}\n{tail}")
     return out
 
 
@@ -247,7 +269,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     proposals = platform_folder / "construction_proposals"
     genesis_proposal = (proposals / f"GENESIS_{pname}_V0.yaml").read_text()
     contracts = [(proposals / f).resolve() for f in re.findall(r"file: (\S+/KIND_CONTRACT/PPKC_\w+\.md)", genesis_proposal)]
-    stage(1, "declare", [sys.executable, "-I", TOOLS / "ledger" / "ledger.py", "check", *lt, "--laws", *contracts],
+    stage(1, "declare", [sys.executable, "-I", TOOLS / "ledger" / "ledger.py", "check", *lt, "--laws", *contracts, LEDGER_LAWS],
           folder, "ledger")
 
     # 2. derive
@@ -270,7 +292,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         stage(n, f"the {kind} proposal", gen("draft_proposal.py") + ["registry", f"{name}_{kind.upper()}_V0", profile,
               "domain_designer", proposal, "--baseline", baseline, *listed], folder, "generator")
         identity = sealed(stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence],
-                                folder, "construction"), n, f"the {kind} seal")
+                                folder, "construction", proposal=folder / proposal), n, f"the {kind} seal")
         print(f"{kind} {identity}")
         return identity
 

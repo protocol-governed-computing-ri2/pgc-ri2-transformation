@@ -132,16 +132,30 @@ question to fix. Construction applies the same conditions again.
 | S4 | Each state is reachable from an initial state, and each non-final state has a way out | `PPKC_OBJECT_TYPE` |
 | K1 | An operation takes only fields of what it changes, or the records it names | `PPKC_INTENT` |
 | K2 | Each state change is a declared transition, and each link change says whether it adds or ends the link | `PPKC_INTENT` |
-| K3 | Every outcome has a result class, and the runtime stops on an outcome its step does not route | The ledger checker; the runtime (EX-5) |
+| K3 | Every outcome has a result class, and the runtime stops on an outcome its step does not route | The ledger laws; the runtime (EX-5) |
 | K4 | An optional input states its value when empty, and the runtime fills it | `PPKC_INTENT`; the runtime |
-| K5 | Every change has a capability bound behind it, and a run makes only the changes its operation declares | The ledger checker; the runtime grant |
+| K5 | Every change has a capability bound behind it, and a run makes only the changes its operation declares | The ledger laws; the runtime grant |
 | K6 | An operation's changes commit as one whole | The runtime's record store (SM-7a) |
 | G1 | Each operation names who may call it, and each object type names its owner field | `PPKC_OBJECT_TYPE`; the ledger checker |
 | G2 | The domain owner holds a domain role, never a platform role | `PPKC_DOMAIN_PROFILE` |
 | G3 | An operation on a record checks that the caller owns that record | The ingress's `on_record`; the runtime |
 
+A law that judges answers outside the model view, such as result classes, bindings and messages,
+lives in `catalogs/DOMAIN_LEDGER_LAWS_V0.md`, again as a condition. The ledger checker applies these
+too, and reports a breach under `laws`.
+
 Each law has a planted defect that a real ledger carries in one small edit. A law that cannot fail
-does not count.
+does not count. `catalogs/COHERENCE_LAWS_V0.md` lists the laws as data, with the stage where each
+stops a defect: the ledger, construction or the runtime. The regression reports four measures from
+it (`tests/measures.py`):
+
+- law coverage: the laws with a planted defect;
+- defect detection: the planted defects the suites refuse;
+- mutation detection: the runtime checks removed from a run that some run case notices;
+- escapes: the defects that pass the ledger, by design or not.
+
+When construction refuses a generated candidate, the build names the ledger questions behind it,
+from the candidate's provenance.
 
 ## 6. Everything that decides is data
 
@@ -254,9 +268,11 @@ tools/
                      parity.py            the checker and construction, report for report
     tests/           *_cases.py plant.py plant_module.py  the planted defects that prove each tool refuses,
                      build_cases.py included: one planted mistake per cause of a build refusal
+                     measures.py          the four measures, from the laws and the suites' outputs
     build/           build.py             one command: every stage in order, each refusal with its cause
 
-catalogs/            the ledger templates, the capability map and the platform lane map
+catalogs/            the ledger templates, the capability map, the platform lane map, the
+                     ledger laws and the coherence laws
 doc/                 the architecture, the process, the reference documents, the roadmap and the
                      session handoff (doc/README.md lists them)
 ```

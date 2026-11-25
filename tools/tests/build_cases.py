@@ -7,7 +7,8 @@ Each case copies the domain folder, and the transformation's `tools/` and `catal
 folder. It applies its steps there (`tools/tests/plant.py`), and runs the copied build against the
 real platform. A step's `file` starts with `domain/` or `tools/`. Each case names the refusal line
 the build must print, `refused at stage <n>, <step>: the cause is <cause>`, or `null` for a copy the
-build must finish. Snapshots and records go to the scratch folder, and modules to the workspace's
+build must finish. A case may also give `names`, a line the build's output must hold, such as the
+ledger questions behind a candidate construction refuses. Snapshots and records go to the scratch folder, and modules to the workspace's
 module store, under their digests. Uses only the Python standard library.
 """
 
@@ -53,6 +54,8 @@ def main(argv: list[str]) -> int:
             want = case["expect"]
             refusal = next((line for line in out.splitlines() if line.startswith("refused")), None)
             ok = (r.returncode == 0 and refusal is None) if want is None else (r.returncode == 1 and refusal == want)
+            if "names" in case and case["names"] not in out.splitlines():
+                ok, refusal = False, f"{refusal}, without the line {case['names']!r}"
             if ok:
                 print(f"ok       {case['name']}" + (f" → {refusal}" if refusal else " → builds"))
             else:
