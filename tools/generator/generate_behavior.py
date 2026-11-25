@@ -51,6 +51,12 @@ from model_view import link_change  # noqa: E402
 TOOL = "tools/generator/generate_behavior.py"
 
 
+def says_of(pub: dict, outcome: str) -> str:
+    """The sentence a person sees for one outcome, when B-6 gives one (P-3)."""
+    said = (pub.get("says") or {}).get(outcome)
+    return f", says: {q(said)}" if said else ""
+
+
 def q(s: str) -> str:
     if '"' in s or "\n" in s:
         raise SystemExit(f"refused: {s[:40]!r} holds a double quote or a new line")
@@ -295,7 +301,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
 {trace(("O-1", op))}"""))
 
         # egress: each outcome's class, and what each output becomes
-        classes = "\n".join(f"    - {{outcome: {word(k)}, result_class: {v}}}" for k, v in pub["result_classes"].items())
+        classes = "\n".join(f"    - {{outcome: {word(k)}, result_class: {v}{says_of(pub, k)}}}" for k, v in pub["result_classes"].items())
         shown = "\n".join(f"    - {{output: {k}, to: {q('the ' + k.replace('_', ' '))}}}" for k in outputs)
         files.append(("TRANSPORT_EGRESS", ident("DBTE", name), "transport_egress", f"Egress: {pub['public_name']}", f"""declaration:
   operation_identity: {pub['public_name']}
@@ -434,7 +440,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
 {norm_in}
 {trace("B-5", "B-6", "P-3", "O-1")}""")
     sees = next(iter(a["P-3"]))["sees"]
-    classes = "\n".join(f"    - {{outcome: {word(k)}, result_class: {v}}}" for k, v in pub["result_classes"].items())
+    classes = "\n".join(f"    - {{outcome: {word(k)}, result_class: {v}{says_of(pub, k)}}}" for k, v in pub["result_classes"].items())
     norm_out = "\n".join(f"    - {{output: {word(k)}, to: {q(v)}}}" for k, v in sees.items())
     add("TRANSPORT_EGRESS", ident("DBTE", op["operation"]), "transport_egress", f"Egress: {pub['public_name']}", f"""declaration:
   operation_identity: {pub['public_name']}

@@ -2,6 +2,32 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-25 · Closing CR_0: confirmations, and each outcome's message (R10)
+
+### What changed
+- **The webmail designer confirmed the answers logged under the M7 plan:** `list groups`,
+  `review activity`, and cases 20 and 21. Twelve log entries record it.
+- **Each outcome can declare the sentence a person sees (R10, P-3).**
+  - Domain template V1, B-6, gains `says`: for an outcome that no rule and no authorization
+    refuses, the sentence a person sees. Webmail answers it for five operations. Five log entries
+    quote the designer's approval.
+  - `PPKC_TRANSPORT_EGRESS_V0` admits `says` on each result class. `generate_behavior` writes it
+    into each egress. The genesis reseals.
+  - The runtime reads the outcome's `says` from the egress when the run ends in that outcome. The
+    page now shows "Another contact already uses this email address." again.
+  - `run-cases` checks each case's `shows.message` against what the run says. `generate_cases`
+    refuses a case whose message differs from its outcome's `says`.
+- **A new ledger law gives every P-3 message a source:** a B-5 or O-2 `refuses_with`, or a B-6
+  `says`. Every B-6 `says` must name one of its operation's result classes. A webmail ledger defect
+  proves the law stops a message with no source.
+
+### Gate
+`regression.sh --clean` twice: 297 of 297. Genesis `ea8ad6ed…`, bindings `95f19277…`.
+
+### Next session should start with
+Closing CR_0, step 3: R9, the record shape of the component check and run case records. Then R11,
+the ledger laws K1, K3, K4, K5 and G2, and freezing the genesis.
+
 ## SOTU Handoff — 2026-11-25 · Proposed standard revision v2: no artifact versions
 
 ### What changed

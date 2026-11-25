@@ -475,6 +475,16 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for o in (i.get("result_classes") or {}):
             if o not in outcomes:
                 found.append(("references", "B-6", f"{o!r} is not an outcome O-1 declares"))
+        for o in (i.get("says") or {}):
+            if o not in (i.get("result_classes") or {}):
+                found.append(("references", "B-6", f"{i.get('operation')}: says {o!r}, which is not one of its result classes"))
+    # every message a person sees has a source: the authorization, a rule, or an outcome (P-3)
+    sources = {str(i.get("refuses_with")) for q in ("B-5", "O-2") for i in answer(q)}
+    sources |= {str(s) for i in answer("B-6") for s in (i.get("says") or {}).values()}
+    for i in answer("P-3"):
+        for m in i.get("messages") or []:
+            if not any(m == s or m.startswith(s + " ") for s in sources):
+                found.append(("references", "P-3", f"message {m!r} has no source: no B-5 or O-2 `refuses_with` and no B-6 `says` gives it"))
     for i in answer("O-5"):
         operation("O-5", "when", i.get("when"))
         if i.get("then") not in outcomes:

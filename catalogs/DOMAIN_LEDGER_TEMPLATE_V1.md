@@ -128,7 +128,7 @@ fields: `operation`, `actors`, `when` in CEL; `on_record`, the inputs that name 
 
 ### B-6 · public_operation · Which operations are offered from outside?
 `many` · seeds `DBTI`, `DBTE` · traces `6c` §5 (its boundary exposure), `5a`
-fields: `operation`, `public_name`, `result_classes`, each outcome with its result class
+fields: `operation`, `public_name`, `result_classes`, each outcome with its result class; `says`, for an outcome a rule or the authorization does not refuse, the sentence a person sees (P-3)
 ```yaml
 ~
 ```

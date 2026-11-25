@@ -82,7 +82,9 @@ def stop(case: dict, inputs: list[str], auth: dict | None, rules: list[dict]) ->
     return "passes", None
 
 
-def disagrees(case: dict, at: str, message: str | None) -> str | None:
+def disagrees(case: dict, at: str, message: str | None, says: dict | None = None) -> str | None:
+    """Whether a case disagrees with where its request stops. `says` gives each outcome's own
+    sentence (B-6). A case that ends in that outcome and shows a message must show that sentence."""
     shown = case.get("shows") or {}
     said = shown.get("message", shown.get("note"))
     if case["then"] == "refused":
@@ -93,6 +95,8 @@ def disagrees(case: dict, at: str, message: str | None) -> str | None:
         return None
     if at != "passes":
         return f"expects {case['then']!r}, and {at} refuses it with {message!r}"
+    if says is not None and "message" in shown and shown["message"] != says.get(word(case["then"])):
+        return f"shows {shown['message']!r}, and the outcome {case['then']!r} says {says.get(word(case['then']))!r}"
     return None
 
 
@@ -129,6 +133,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             "rules": [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                       for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)],
             "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
+            "says": {c["outcome"]: c["says"] for c in dbte["result_classes"] if c.get("says")},
             "done": word(acts[0]) if len(acts) == 1 else None}
 
     def predict(name: str, caller: str, request: dict, signed: set, owner: dict, drop: str | None = None) -> tuple[str, str | None]:
@@ -198,7 +203,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             given.append(step)
         at, message = predict(name, str(r["caller"]), request, signed, owner)
         results[n] = (name, str(r["caller"]), request, frozenset(signed), dict(owner))
-        why = disagrees(case, at, message)
+        why = disagrees(case, at, message, b["says"])
         if why:
             findings.append(f"case {n}: {why}")
         if at == "passes" and word(case["then"]) == b["done"]:
@@ -235,7 +240,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         stops = {n: again(n, None)[0] for n in mine}
         refused = [n for n in mine if stops[n] == label or (drop in (ACCOUNT, ON_RECORD) and stops[n].endswith(f"#{drop}"))]
         reached = [n for n in mine if n not in refused]
-        killed = [n for n in mine if disagrees(cases[n - 1], *again(n, drop))]
+        killed = [n for n in mine if disagrees(cases[n - 1], *again(n, drop), behavior[results[n][0]]["says"])]
         if not refused:
             findings.append(f"{label}: no case refuses under it")
         if not reached:
