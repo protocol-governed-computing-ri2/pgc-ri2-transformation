@@ -31,16 +31,14 @@ instance 2 live in the history of this repository, at the tag `instance-2`.
   baseline test and the identity index check. Each now matches whole names.
 
 ### Gate
-- `regression.sh --clean` twice: 272 of 274. The second run regenerated every file unchanged.
-- scratch: 133 of 135. `--live`: 134 of 136.
-- The two failures are the seed checks, which compare with the committed seeds. The seeds
-  regenerate byte for byte, so both pass once the rename is committed.
+- `regression.sh --clean`: 274 of 274 after the commit. Before it, the second clean run regenerated
+  every file unchanged.
 - Genesis `3a195bae…`.
 - Collatz: policy `db2f6c8f…`, behavior `0638b0e7…`, binding `5a7278ce…`.
 - Webmail: policy `a0324038…`, behavior `206c0e4a…`, binding `b080e963…`.
 
 ### Next session should start with
-Commit, rerun the gate for 274 of 274, then CR_1 with the owner's new ideas. The constitution
+CR_1, with the owner's new ideas. The constitution
 renames (`ROADMAP.md` §7) and P1 are unblocked.
 
 ## SOTU Handoff — 2026-11-25 · Closing the open items before CR_1
