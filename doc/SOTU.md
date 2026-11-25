@@ -2,6 +2,38 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-24 · M2: the webmail semantic model, before the reseal
+
+### What changed
+- **Two kind contracts define the semantic model,** as machine blocks with no prose:
+  `PPKC_OBJECT_TYPE_V0` (`DPOT`) and `PPKC_LINK_TYPE_V0` (`DPLT`), in the `local_unsigned`
+  registry. Each lists the laws it carries: S1, S2, S4 and G1 for an object type, S3 for a link.
+- **`tools/generator/generate_models.py` writes them from a V1 ledger:** one `DPOT` per C-1 state,
+  one `DPLT` per C-4 link. `webmail` gets `DPOT_ACCOUNT`, `DPOT_CONTACT`, `DPOT_GROUP` and
+  `DPLT_GROUP_MEMBERSHIP`, and they regenerate byte for byte.
+- **`tools/checker/check_models.py` judges them independently.** It reads only the contracts and
+  the artifacts, never the ledger, and uses the reference checker's reader and field language.
+- **`tools/tests/model_cases.py` plants 7 defects** from `webmail/verification/defects/`, and the
+  checker refuses each one with its law or condition.
+- **S4 found a real gap, and the owner decided it.** The account had no end, because closing waits
+  for a later change request. In `CR_0`, `open` is the account's final state.
+- **The regression checks the `webmail` model** in four new checks.
+
+### Gate: PASSING
+- `regression.sh` passed 71 of 71 in scratch mode.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- **Construction cannot admit `DPOT` or `DPLT` yet.** The kind vocabulary `PPKV` must list both
+  kinds, and `PPKC_INTENT` must gain `affects` (M3). Both change the genesis, so both join the one
+  genesis reseal, with R9 to R11 and the renames.
+- Collatz stays on template V0 until the change request tools exist.
+- X-1: closing an account, for a later change request.
+
+### Next session should start with
+M3. Extend `DBIN` with `affects`, generate it, and check that it names only the declared object
+types, links and states.
+
 ## SOTU Handoff — 2026-11-24 · the webmail CR_0 ledger is answered under template V1
 
 ### What changed
