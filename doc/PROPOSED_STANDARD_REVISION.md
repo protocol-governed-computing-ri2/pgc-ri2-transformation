@@ -1,8 +1,12 @@
-# Proposed revision `v2`: the snapshot carries the version, not the artifact
+# Proposed standard revision `v2`
 
-This proposal asks the owner of the Open PGC Standard to declare revision `v2`, which supersedes
-`v1`. It is written in the form of the standard's `revisions.md`, so the owner can carry each change
-into that record and into `spec/` as written. RI-2 changes nothing until the owner declares it.
+This proposal gathers every change RI-2 asks of the Open PGC Standard. It grows while RI-2 finishes
+`webmail`. When `webmail` shows that RI-2 is ready for release, the owner cuts one revision, `v2`,
+which supersedes `v1` and is fully aligned with RI-2. RI-2 then cites `v2`.
+
+It is written in the form of the standard's `revisions.md`, so the owner can carry each change into
+that record and into `spec/` as written. Changes 1 to 5 are drafted. §"Changes still to draft"
+lists what RI-2 has found and not yet written up.
 
 ## Why
 
@@ -19,7 +23,7 @@ change makes a new name and a supersession (`4e`). In RI-2 that rule shows three
   meaning. Both RI-2 refusals behind it check a number against a canonical form that already decides
   the question.
 
-**The proposal.** An artifact keeps its identity when its meaning changes. The new meaning arrives
+**Changes 1 to 5.** An artifact keeps its identity when its meaning changes. The new meaning arrives
 in a new snapshot. Each snapshot names the snapshot it replaces. A comparison of the two snapshots'
 canonical forms determines which artifacts changed meaning. Any reference made from outside a
 snapshot names that snapshot. The snapshot is then the one thing people version, as the standard's
@@ -140,9 +144,9 @@ relation between them must be declared, never inferred.
 **What it invalidates.** A realization that seals a later snapshot with no named predecessor does
 not conform to `v2`.
 
-## What RI-2 changes once `v2` is declared
+## What RI-2 changes when `v2` is cut
 
-RI-2 makes these changes in M8, beside its single build command. Its restatements cite `v2`.
+RI-2 makes these changes in the same step as the cut. Its restatements then cite `v2`.
 
 | Area | Change |
 |---|---|
@@ -160,3 +164,20 @@ RI-2 makes these changes in M8, beside its single build command. Its restatement
 using `PPKC_INTENT_V0` while another moved to `PPKC_INTENT_V1`. Under `v2`, the designer gives the
 second meaning a new name and supersedes the first, or moves every user at once. RI-2 has never kept
 two meanings side by side, and whole-package re-admission favors moving everyone at once.
+
+## Changes still to draft
+
+**The standard is silent where four coherence laws apply.** RI-2 enforces each law in the kind
+contract of the kind it judges, because no requirement of the standard backs it. `webmail` supplies
+the evidence. Each becomes a change of `v2`, stated as a property and never as a form: it names
+neither a ledger nor an RI-2 kind.
+
+| Law | What the standard leaves open | Where the change would go |
+|---|---|---|
+| S1 | What a stored entity's declaration holds, including its identity | `3a` §6, `6c` §5 |
+| S3 | Relations between stored entities, and their cardinality | `3a` §6, `6c` §5 |
+| S4, K2 | Whether declared transitions form a coherent lifecycle: every state reachable, every non-final state left | `3a` §6.1, `4a` |
+| G3 | Authorization on a record: the caller may act on the record it names | `2e`, `5a` |
+
+**More changes join as RI-2 finishes `webmail`.** Each arrives with the RI-2 evidence that
+occasioned it.

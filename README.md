@@ -24,7 +24,7 @@ ledger → ledger/ checks it → generator/ writes the lanes → derivation prov
 | `tools/checker/` | The reference checker, the condition language, and the row, census, record shape and parity checks |
 | `tools/tests/` | The planted-defect tests for every tool |
 | `catalogs/` | The platform and domain ledger templates, and the capability map |
-| `doc/` | The architecture discussion, the dossier process, the condition language, the session handoff and the design papers |
+| `doc/` | The architecture discussion, the dossier process, the reference documents, the roadmap and the session handoff. `doc/README.md` lists them |
 
 ## Use
 
