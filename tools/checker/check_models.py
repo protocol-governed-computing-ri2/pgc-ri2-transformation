@@ -2,6 +2,8 @@
 
     python3 -I tools/checker/check_models.py <kind contract>... -- <artifact>...
 
+It judges object types, link types and the intents that change them.
+
 It reads only the files it is given, never a folder and never the ledger, so it judges the
 generated artifacts independently of the generator (GC-4). It uses the reference checker's reader
 and field language (`check_lanes.py`).
@@ -18,7 +20,10 @@ For each artifact it checks:
   - S4: initial and final states and every transition end are declared states. Every state is
     reachable from an initial state, and every state that is not final has a transition to
     another state;
-  - G1: the object type names its store owner, and its object owner is one of its fields.
+  - G1: the object type names its store owner, and its object owner is one of its fields;
+  - K2: each state change an intent declares is a transition its object type declares, by that
+    intent's operation. A link carries no states. When any intent is given, every transition of
+    every object type given belongs to the affects of its operation's intent.
 
 It prints each finding with its file and the law or condition behind it, and exits 1 when it finds
 any. Uses only the Python standard library.
@@ -83,7 +88,41 @@ def g1(decl: dict) -> list[str]:
     return [f"object_owner {owner!r} is not one of its fields"] if owner is not None and owner not in names else []
 
 
+def k2(decl: dict, index: dict) -> list[str]:
+    out = []
+    for a in decl.get("affects") or []:
+        target = index.get(a.get("target"), {})
+        kind, tdecl = target.get("envelope", {}).get("kind"), target.get("declaration", {})
+        if kind == "link_type":
+            out += [f"{a['target']} is a link, so it has no {end} state" for end in ("from", "to") if end in a]
+        elif kind == "object_type" and ("from" in a or "to" in a):
+            moves = (tdecl.get("lifecycle") or {}).get("transitions") or []
+            wanted = {"from": a.get("from"), "to": a.get("to"), "by": decl.get("operation")}
+            if not any({"from": t.get("from"), "to": t.get("to"), "by": t.get("by")} == wanted for t in moves):
+                out.append(f"{a['target']} declares no transition from {a.get('from')!r} to {a.get('to')!r} by {decl.get('operation')!r}")
+    return out
+
+
+def uncovered(blocks: dict) -> dict:
+    """Each object type's transitions that no given intent declares, when any intent is given."""
+    intents = [b["declaration"] for b in blocks.values() if b.get("envelope", {}).get("kind") == "intent"]
+    if not intents:
+        return {}
+    covered = {(a.get("target"), a.get("from"), a.get("to"), i.get("operation"))
+               for i in intents for a in i.get("affects") or []}
+    out = {}
+    for path, b in blocks.items():
+        if b.get("envelope", {}).get("kind") != "object_type":
+            continue
+        ident = b["envelope"]["identity"]
+        for t in (b["declaration"].get("lifecycle") or {}).get("transitions") or []:
+            if (ident, t.get("from"), t.get("to"), t.get("by")) not in covered:
+                out.setdefault(path, []).append(f"transition from {t.get('from')!r} to {t.get('to')!r} by {t.get('by')!r} belongs to no intent's affects")
+    return out
+
+
 LAWS = {"S1": s1, "S4": s4, "G1": g1}
+CROSS = {"K2": k2}
 
 
 def main(contract_paths: list[Path], artifact_paths: list[Path]) -> int:
@@ -94,6 +133,7 @@ def main(contract_paths: list[Path], artifact_paths: list[Path]) -> int:
     blocks = {p: block_of(p) for p in artifact_paths}
     index = {b["envelope"]["identity"]: b for b in blocks.values()}
     run = cl.Run(index, set(index), set(contracts))
+    missing = uncovered(blocks)
     findings = 0
     for path, b in blocks.items():
         env, decl = b.get("envelope", {}), b.get("declaration", {})
@@ -114,7 +154,11 @@ def main(contract_paths: list[Path], artifact_paths: list[Path]) -> int:
             cl.fits_mapping(decl, contract["fields"], "declaration", run, raw)
             found += [(cl.condition(kind, where), f"{where}: {what}") for kind, where, what in raw]
             for law in contract.get("laws") or []:
-                found += [(law, what) for what in LAWS.get(law, lambda d: [])(decl)]
+                if law in CROSS:
+                    found += [(law, what) for what in CROSS[law](decl, index)]
+                else:
+                    found += [(law, what) for what in LAWS.get(law, lambda d: [])(decl)]
+            found += [("K2", what) for what in missing.get(path, [])]
         for why, what in found:
             print(f"refused  {path.name}  {why}  {what}")
         if not found:

@@ -1,6 +1,7 @@
 """Generate a domain's behavior lane from its ledger.
 
     python3 -I tools/generator/generate_behavior.py <template> <ledger> <decisions> <registry> <inspect> <baseline> [--checks <record.json>... | --before-checks]
+    python3 -I tools/generator/generate_behavior.py intents <template> <ledger> <decisions> <registry>
 
 It checks the ledger first (tools/ledger/ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-behavior/, one artifact per kind the ledger calls for:
@@ -8,7 +9,7 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 | Kind | From |
 |---|---|
 | `DBAC` actor | B-4, and how the baseline's interaction binding identifies a caller |
-| `DBIN` intent | O-1 |
+| `DBIN` intent | O-1, and under template V1 its `affects`, which names C-1 states and C-4 links |
 | `DBTI` ingress | B-5, B-6, P-3, O-1 |
 | `DBTE` egress | B-6, P-3, O-1 |
 | `DBWF` workflow | O-1, its `ends`, and C-3's `when_it_fails`. Each step's inputs come from the step that routes into it, where that step's contract gives a value of the same name, and otherwise from the request (D24) |
@@ -61,7 +62,90 @@ def refuse(why: str) -> int:
     return 1
 
 
+def intent_declaration(op: dict, a: dict, led_id: str, ns: str) -> str:
+    """The declaration of one operation's intent: its inputs and, under template V1, the complete
+    set of states and links it affects. Its provenance is the operation's own O-1 item."""
+    inputs = {word(k): v for k, v in op["inputs"].items()}
+    lines = ["declaration:", f"  operation: {word(op['operation'])}", "  inputs:"]
+    lines += [f"    {k}: {{required: {'true' if v.get('required') else 'false'}, holds: {v['type']}}}" for k, v in inputs.items()]
+    if op.get("affects"):
+        links = {lk["link"] for lk in (a.get("C-4") or [])}
+        lines.append("  affects:")
+        for name, change in op["affects"].items():
+            code = "DPLT" if name in links else "DPOT"
+            parts = [f"target: {ns}::{code}_{word(name).upper()}_V0", f"change: {q(change['change'])}"]
+            parts += [f"{end}: {word(change[end])}" for end in ("from", "to") if change.get(end) is not None]
+            lines.append("    - {" + ", ".join(parts) + "}")
+    lines += ["  provenance:", f"    ledger: {led_id}", "    answers:",
+              f"      - {{question: O-1, digest: {ledger.digest(op)}}}"]
+    return "\n".join(lines)
+
+
+def write_files(files: list, registry: Path, led_id: str, authority: str, profile: str, owner: str) -> None:
+    base = registry / "domain-behavior"
+    for folder, identity, kind, title, declaration in files:
+        name = identity.split("::")[1]
+        text = f"""# {name} — {title}
+
+identity: `{identity}`
+
+`{TOOL}` wrote this artifact from `{led_id}`. Nobody edits this file. A change of mind is a change
+to the ledger.
+
+| | |
+|---|---|
+| **Kind** | `{kind}` |
+| **Lane** | Domain behavior |
+| **Authority** | `{authority}` |
+| **Governed by** | `{profile}` |
+
+## Machine block
+
+```yaml
+envelope:
+  identity: {identity}
+  version: 0
+  kind: {kind}
+  governance:
+    authority: {authority}
+    governed_by:
+      - {profile}
+    proposed_by: domain_designer
+    accepted_by: [{owner}]
+{declaration}
+```
+"""
+        path = base / folder / f"{name}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        print(f"wrote {path}")
+
+def intents(argv: list[str]) -> int:
+    """Write only the intents, one per operation of O-1, for a domain whose other behavior the
+    generator cannot write yet."""
+    if len(argv) != 6:
+        print(__doc__)
+        return 1
+    template, led, dec, registry = Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[5])
+    out = io.StringIO()
+    with redirect_stdout(out):
+        clean = ledger.check(template, led, dec) == 0
+    if not clean:
+        print(out.getvalue())
+        return refuse("the ledger does not check clean, so nothing is generated")
+    qs = ledger.questions(led)
+    a = {qid: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for qid, v in qs.items()}
+    led_id = re.search(r"identity: `([^`]+)`", led.read_text()).group(1)
+    ns = a["P-1"]["name"]
+    files = [("INTENT", f"{ns}::DBIN_{word(op['operation']).upper()}_V0", "intent", f"Intent: {op['operation']}",
+              intent_declaration(op, a, led_id, ns)) for op in a["O-1"]]
+    write_files(files, registry, led_id, a["B-2"]["concern"]["of"], f"{ns}::DPNP_{ns.upper()}_V0", word(a["B-1"]["owner"]))
+    return 0
+
+
 def main(argv: list[str], baseline: Baseline | None = None) -> int:
+    if len(argv) > 1 and argv[1] == "intents":
+        return intents(argv)
     before_checks = argv[7:] == ["--before-checks"]
     checks = argv[8:] if len(argv) > 7 and argv[7] == "--checks" else []
     if not before_checks and (len(argv) != 7 + bool(checks) + len(checks) or (len(argv) > 7 and not checks)):
@@ -131,11 +215,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
 
     # intent
     din = ident("DBIN", op["operation"])
-    add("INTENT", din, "intent", f"Intent: {op['operation']}", f"""declaration:
-  operation: {opw}
-  inputs:
-{in_defs}
-{trace("O-1")}""")
+    add("INTENT", din, "intent", f"Intent: {op['operation']}", intent_declaration(op, a, led_id, ns))
 
     # ingress and egress
     auth = next(x for x in a["B-5"] if x["operation"] == op["operation"])
@@ -334,43 +414,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     answers:
       - {{question: M-1, digest: {ledger.digest(item)}}}""")
 
-    base = registry / "domain-behavior"
-    for folder, identity, kind, title, declaration in files:
-        name = identity.split("::")[1]
-        text = f"""# {name} — {title}
-
-identity: `{identity}`
-
-`{TOOL}` wrote this artifact from `{led_id}`. Nobody edits this file. A change of mind is a change
-to the ledger.
-
-| | |
-|---|---|
-| **Kind** | `{kind}` |
-| **Lane** | Domain behavior |
-| **Authority** | `{authority}` |
-| **Governed by** | `{profile}` |
-
-## Machine block
-
-```yaml
-envelope:
-  identity: {identity}
-  version: 0
-  kind: {kind}
-  governance:
-    authority: {authority}
-    governed_by:
-      - {profile}
-    proposed_by: domain_designer
-    accepted_by: [{owner}]
-{declaration}
-```
-"""
-        path = base / folder / f"{name}.md"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
-        print(f"wrote {path}")
+    write_files(files, registry, led_id, authority, profile, owner)
     return 0
 
 

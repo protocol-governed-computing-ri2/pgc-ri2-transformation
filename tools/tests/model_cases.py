@@ -1,11 +1,13 @@
-"""Plant one defect at a time in a domain's object and link types, and check that check_models refuses it.
+"""Plant one defect at a time in a domain's object types, link types and intents, and check that
+check_models refuses it.
 
     python3 -I tools/tests/model_cases.py <cases.json> <kind contract>... -- <artifact>...
 
 Each case names one artifact by file name, one text to replace in it and the replacement, and a text
-the refusal must show. The tool copies the artifacts to a scratch folder, plants the defect, runs
-`tools/checker/check_models.py`, and passes the case only when a refusal line for that artifact shows
-the expected text. Uses only the Python standard library.
+the refusal must show. A case may name in `refused` the artifact whose refusal shows it, when the
+defect breaks a law on another artifact. The tool copies the artifacts to a scratch folder, plants
+the defect, runs `tools/checker/check_models.py`, and passes the case only when a refusal line for
+that artifact shows the expected text. Uses only the Python standard library.
 """
 
 from __future__ import annotations
@@ -47,7 +49,8 @@ def main(cases_path: Path, contracts: list[Path], artifacts: list[Path]) -> int:
                 failed += 1
                 continue
             target.write_text(text.replace(old, new))
-            refusals = [l for l in run(contracts, copies).splitlines() if l.startswith(f"refused  {c['file']}")]
+            shown = c.get("refused", c["file"])
+            refusals = [l for l in run(contracts, copies).splitlines() if l.startswith(f"refused  {shown}")]
             if any(c["expect"] in l for l in refusals):
                 print(f"pass  {c['name']}")
             else:

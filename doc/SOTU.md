@@ -2,6 +2,36 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-24 · M3: intents name what they change
+
+### What changed
+- **`PPKC_INTENT_V1` succeeds `PPKC_INTENT_V0`** as a staged kind contract with no prose. It adds
+  `affects`: the object types and links an operation changes, with each state change. It carries
+  law K2.
+- **`generate_behavior.py` writes every intent through one function.** Its new `intents` mode writes
+  only `DBIN`, one per operation, for a domain whose other behavior it cannot write yet. `webmail`
+  gets 10 intents. Collatz's whole behavior lane regenerates byte for byte.
+- **`check_models.py` judges law K2 in both directions.** Each state change an intent declares is a
+  transition its object type declares, by that operation. A link carries no state. Every transition
+  belongs to its operation's intent.
+- **Four more planted defects** test K2 and the references, so the 11 cases cover M2 and M3.
+- **The Collatz derivation record changed one line,** the digest of `generate_behavior.py`. No
+  sealed artifact names that record.
+
+### Gate: PASSING
+- `regression.sh` passed 72 of 72 in scratch mode. It checks 14 `webmail` artifacts and their 11
+  planted defects.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- **Construction admits none of the new kinds yet.** The genesis reseal must add `DPOT` and `DPLT` to
+  the vocabulary, and replace `PPKC_INTENT_V0` with V1. It joins R9 to R11 and the renames.
+- The runbook does not yet list the `webmail` commands.
+
+### Next session should start with
+M4. Confirm that the condition language can state each law, and move S1 to S4, G1 and K2 from
+`check_models.py` into the kind contracts as conditions.
+
 ## SOTU Handoff — 2026-11-24 · M2: the webmail semantic model, before the reseal
 
 ### What changed
