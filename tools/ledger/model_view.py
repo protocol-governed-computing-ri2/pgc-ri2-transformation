@@ -1,0 +1,116 @@
+"""The neutral model view of a domain: its object types, link types and intents, as a mapping from
+identity to `{envelope: {identity, kind}, declaration}`.
+
+The view has the shape of the generated artifacts' machine blocks, without their governance and
+provenance. So one set of conditions, the laws in the kind contracts, judges both the ledger and the
+artifacts. Two builders give the view:
+
+- `from_ledger` works it out from a V1 ledger's answers (C-1, C-4 and O-1), without reading any
+  generated file. The ledger check applies the laws to it before anything is generated;
+- `from_blocks` reads it from machine blocks. `check_models.py --view` prints it.
+
+Derivation compares the two. A difference means the generator and the ledger disagree. Uses only
+the Python standard library.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+GOES = {"ends the link": "ends_the_link", "removes the other": "removes_the_other", "refuses": "refuses"}
+
+
+def word(s) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the ", "", str(s).lower())).strip("_")
+
+
+def _object(st: dict, ns: str) -> dict:
+    ident = st.get("identity")
+    identity = [word(f) for f in ident] if isinstance(ident, list) else (
+        "assigned" if isinstance(ident, str) and "the service assigns" in ident else ident)
+    owner = st.get("object_owner")
+    fields = []
+    for name, f in (st.get("fields") or {}).items():
+        f = f if isinstance(f, dict) else {}
+        out = {"name": word(name), "type": f.get("type"), "role": f.get("role"), "required": bool(f.get("required"))}
+        u = f.get("unique_within")
+        if u is not None:
+            out["unique_within"] = "service" if u in ("the service", "service") else "owner" if u == owner else u
+        if f.get("refuses_with") is not None:
+            out["refuses_with"] = f["refuses_with"]
+        fields.append(out)
+    life = st.get("lifecycle") if isinstance(st.get("lifecycle"), dict) else {}
+    moves = []
+    for t in life.get("transitions") or []:
+        m = {"from": word(t["from"])} if t.get("from") is not None else {}
+        moves.append({**m, "to": word(t.get("to")), "by": word(t.get("by"))})
+    decl = {"object": word(st.get("state")), "identity": identity, "fields": fields}
+    if owner is not None:
+        decl["object_owner"] = word(owner)
+    decl["store_owner"] = f"{ns}::DPNP_{word(ns).upper()}_V0"
+    decl["lifecycle"] = {"states": [word(s) for s in life.get("states") or []],
+                         "initial": [word(s) for s in life.get("initial") or []],
+                         "final": [word(s) for s in life.get("final") or []],
+                         "transitions": moves}
+    return decl
+
+
+def _link(lk: dict, ns: str) -> dict:
+    return {"link": word(lk.get("link")),
+            "from": f"{ns}::DPOT_{word(lk.get('from')).upper()}_V0",
+            "to": f"{ns}::DPOT_{word(lk.get('to')).upper()}_V0",
+            "cardinality": word(lk.get("cardinality")),
+            "when_from_goes": GOES.get(lk.get("when_from_goes"), lk.get("when_from_goes")),
+            "when_to_goes": GOES.get(lk.get("when_to_goes"), lk.get("when_to_goes"))}
+
+
+def _intent(op: dict, ns: str, links: set) -> dict:
+    decl = {"operation": word(op.get("operation")),
+            "inputs": {word(k): {"required": bool((v or {}).get("required")), "holds": (v or {}).get("type")}
+                       for k, v in (op.get("inputs") or {}).items()}}
+    if op.get("affects"):
+        affects = []
+        for name, change in op["affects"].items():
+            change = change if isinstance(change, dict) else {}
+            code = "DPLT" if name in links else "DPOT"
+            a = {"target": f"{ns}::{code}_{word(name).upper()}_V0", "change": change.get("change")}
+            a.update({end: word(change[end]) for end in ("from", "to") if change.get(end) is not None})
+            affects.append(a)
+        decl["affects"] = affects
+    return decl
+
+
+def from_ledger(answers: dict, ns: str) -> dict:
+    """The view a V1 ledger's answers give. A domain with no states, links or operations gives none."""
+    view = {}
+
+    def put(code: str, name: str, kind: str, decl: dict) -> None:
+        ident = f"{ns}::{code}_{word(name).upper()}_V0"
+        view[ident] = {"envelope": {"identity": ident, "kind": kind}, "declaration": decl}
+
+    links = {lk.get("link") for lk in answers.get("C-4") or [] if isinstance(lk, dict)}
+    for st in answers.get("C-1") or []:
+        if isinstance(st, dict):
+            put("DPOT", st.get("state"), "object_type", _object(st, ns))
+    for lk in answers.get("C-4") or []:
+        if isinstance(lk, dict):
+            put("DPLT", lk.get("link"), "link_type", _link(lk, ns))
+    for op in answers.get("O-1") or []:
+        if isinstance(op, dict):
+            put("DBIN", op.get("operation"), "intent", _intent(op, ns, links))
+    return view
+
+
+def from_blocks(blocks: list) -> dict:
+    """The view machine blocks give: each block's identity, kind and declaration, without provenance."""
+    view = {}
+    for b in blocks:
+        env = b.get("envelope", {})
+        decl = {k: v for k, v in (b.get("declaration") or {}).items() if k != "provenance"}
+        view[env.get("identity")] = {"envelope": {"identity": env.get("identity"), "kind": env.get("kind")}, "declaration": decl}
+    return view
+
+
+def canonical(view: dict) -> str:
+    return json.dumps(view, sort_keys=True, indent=1, ensure_ascii=False) + "\n"

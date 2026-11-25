@@ -1,6 +1,7 @@
 """Check a domain's object types, link types and intents against their kind contracts.
 
     python3 -I tools/checker/check_models.py <kind contract>... -- <artifact>...
+    python3 -I tools/checker/check_models.py --view -- <artifact>...
 
 It reads only the files it is given, never a folder and never the ledger, so it judges the
 generated artifacts independently of the generator (GC-4). It uses the reference checker's reader,
@@ -15,8 +16,11 @@ For each artifact it checks:
   `x`, and every artifact given here as `admitted`. The laws live in the conditions, and this code
   holds none of them.
 
-It prints each finding with its file, condition and message, and exits 1 when it finds any. Uses
-only the Python standard library.
+It prints each finding with its file, condition and message, and exits 1 when it finds any.
+
+`--view` prints the model view the artifacts give, as canonical JSON (`tools/ledger/model_view.py`).
+It equals the view `ledger.py view` works out from the ledger, when the generators wrote what the
+ledger says. Uses only the Python standard library.
 """
 
 from __future__ import annotations
@@ -26,7 +30,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ledger"))
 import check_lanes as cl  # noqa: E402
+import model_view  # noqa: E402
 
 
 def block_of(path: Path) -> dict:
@@ -82,4 +88,7 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(2)
     i = args.index("--")
+    if args[:i] == ["--view"]:
+        print(model_view.canonical(model_view.from_blocks([block_of(Path(a)) for a in args[i + 1:]])), end="")
+        sys.exit(0)
     sys.exit(main([Path(a) for a in args[:i]], [Path(a) for a in args[i + 1:]]))

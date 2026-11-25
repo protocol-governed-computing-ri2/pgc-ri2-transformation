@@ -2,6 +2,39 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-24 · M5: law breaches stop at the ledger
+
+### What changed
+- **`tools/ledger/model_view.py` defines the neutral model view.** It maps each identity to its
+  kind and declaration, in the artifacts' shape without provenance. `from_ledger` works it out from
+  C-1, C-4 and O-1. `from_blocks` reads it from machine blocks.
+- **`ledger.py check --laws <kind contract>...` applies the same laws to the ledger** that judge the
+  artifacts: each contract's fields, then its conditions. Each finding names the question to fix,
+  such as `C-1, O-1  DPOT_GROUP_V0: K2: …`. The laws are stated once, in the kind contracts.
+- **`ledger.py` drops the relation checks that the laws now state:** owner fields, lifecycle states,
+  link ends and the states in `affects`. It keeps the plain references: `written_by`, transitions'
+  operations, `on_record` and `atomic_with`.
+- **Derivation compares the two views.** `ledger.py view` prints the ledger's view, and
+  `check_models.py --view` prints the artifacts' view. For `webmail` they are equal byte for byte.
+- **`webmail/verification/defects/LEDGER_DEFECTS_V0.json` holds 10 one-edit mutations** of the real
+  ledger, covering S1, S2, S3, S4, G1 and K2. `ledger_cases.py --laws` finds all 10 at the ledger.
+
+### Gate: PASSING
+- `regression.sh` passed 74 of 74 in scratch mode.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- **The original 11 Collatz mistakes still need K3, K4, K5 and G2.** Four of them (R3, R4, R5 and R8)
+  still stop nowhere. Those laws judge workflows, endings, routes and roles, which `webmail` does not
+  declare yet.
+- **The generators still check the ledger without `--laws`.** A designer or the regression runs the
+  laws. Once the reseal seals the contracts, the generators can read them from the baseline.
+- The reseal, K1, K6 and G3 stand as before.
+
+### Next session should start with
+M6. Add the governed domain store, atomic commit and record authorization to the platform, then run
+the `webmail` `CR_0` model with run cases that assert the resulting state.
+
 ## SOTU Handoff — 2026-11-24 · M4: the laws live in the kind contracts
 
 ### What changed
