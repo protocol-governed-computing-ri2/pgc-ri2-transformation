@@ -2,6 +2,39 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-24 · M6 step 6: the operation record holds no content; M6 closes
+
+### What changed
+- **The runtime names each captured input by digest.** The caller and each request entry appear in
+  `captured_inputs` as the digest of the input's name and its value (`captured_input`). The record
+  never writes the value, so a checker that knows a value can match two requests (C-5, EV-18).
+- **The evidence constitution declares `captured_inputs` as digests,** not identities. EV-18 names
+  each captured input by its record, and records are named by digest. The genesis reseals as
+  `652422c1…`.
+- **`run-cases` checks every record a webmail case writes,** earlier requests included. Each record
+  must name every entry sent by its digest, and must hold no value the requests sent and no caller's
+  name. A runtime planted to write raw values fails 17 of the 19 cases.
+- **The record store's error for a duplicate identity field no longer quotes the value.**
+
+### Gate: PASSING
+- `regression.sh --clean` passed 249 of 249 on its second run.
+- Genesis `652422c1…`. Collatz's bindings snapshot is `869b1616…`.
+
+### M6 is complete
+`webmail` keeps contacts and groups in a platform-governed record store, through generated store
+side effects and the platform's door. Its 19 cases run with state, every transition runs, a planted
+defect fails its case, and its records hold no content.
+
+### Open
+- **C-5 asks for two things the record cannot hold yet.** They are the identifiers of the objects a
+  request affects, and `atomic_with: [sign in]`, under which the record entry commits with the change.
+  The evidence constitution writes no field it does not declare, so both need a platform change.
+- `CLAUDE.md` still names genesis `db9588c8…`.
+- M7: the web page for contacts.
+
+### Next session should start with
+Decide the C-5 platform change, then plan M7.
+
 ## SOTU Handoff — 2026-11-24 · M6 step 5e: webmail's cases run with state
 
 ### What changed
