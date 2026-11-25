@@ -254,7 +254,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         return 1
     record = {"from": {"ledger": re.search(r"identity: `([^`]+)`", led.read_text()).group(1), "tool": TOOL, "question": "O-5",
                        "requests": ledger.digest(restated)},
-              "domain": ns, "run_cases": run_cases, "planted_defects": planted, "rule_coverage": coverage,
+              "domain": ns, "request_log": bool(a.get("C-5")), "run_cases": run_cases, "planted_defects": planted, "rule_coverage": coverage,
               "transition_coverage": [{"object": state, "from": t.get("from"), "to": t["to"], "by": t["by"], "taken_in": taken[i]}
                                       for i, (state, t) in enumerate(transitions)]}
     out.write_text(json.dumps(record, indent=1, sort_keys=True, ensure_ascii=False) + "\n")

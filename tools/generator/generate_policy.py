@@ -5,7 +5,7 @@
 It checks the ledger first (tools/ledger/ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-policy/:
 
-- DOMAIN_PROFILE/DPNP_<DOMAIN>_V0.md, from P-1, P-2, B-2 and B-3;
+- DOMAIN_PROFILE/DPNP_<DOMAIN>_V0.md, from P-1, P-2, B-2 and B-3, and from C-5 the request log it asks the platform to keep;
 - DOMAIN_CONSTITUTION/DPCN_<DOMAIN>_V0.md, one row and one condition per rule of O-2. It restates
   O-2 by digest, so a change elsewhere in the ledger leaves it as it is. Each row is the rule in
   force, and a refusal names it by constitution and requirement, as in
@@ -124,6 +124,13 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     # the domain profile
     dpnp = f"{ns}::DPNP_{name}_V0"
     deps = a["B-3"] or []
+    # the request log the domain asks the platform to keep (C-5, platform C13)
+    records = a.get("C-5") or []
+    if len(records) > 1:
+        print("refused: C-5 names more than one request record, and the platform keeps one request log per domain")
+        return 1
+    log = (f"\n  request_log: {{reviewed_by: {word(records[0]['reviewed_by'])}, removed_by: {q(records[0]['removed_by'])}}}"
+           if records else "")
     block = envelope(dpnp, "domain_profile", authority, profile, owner) + f"""
 declaration:
   domain: {domain}
@@ -132,15 +139,21 @@ declaration:
   authority_claim:
     concern_of: {authority}
   depends_on: [{", ".join(f"{{domain: {d['domain']}, surface: {d['surface']}}}" for d in deps)}]
-  kinds_proposed: []
-{trace("P-1", "P-2", "B-2", "B-3")}"""
+  kinds_proposed: []{log}
+{trace("P-1", "P-2", "B-2", "B-3", *(["C-5"] if records else []))}"""
     body = f"""
 ## The domain
 
 **{domain} is a concern of `{authority}`.** {a["P-2"]["statement"]}
 
 It leaves out: {a["P-2"].get("leaves_out", "nothing stated")}
-"""
+""" + (f"""
+## The request log
+
+**The platform keeps a log of every request that reaches {domain}, answered or refused.** Each entry
+names the caller's account, the operation, how the run ended and the records it changed, and holds
+no content. {records[0]['reviewed_by'][0].upper() + records[0]['reviewed_by'][1:]} reviews it, and {records[0]['removed_by']} removes it.
+""" if records else "")
     written.append((base / "DOMAIN_PROFILE" / f"DPNP_{name}_V0.md", page(
         f"DPNP_{name}_V0 — Domain profile: {domain}", dpnp,
         f"This profile says what the domain `{domain}` is, what it owns, and whose concern it is.",

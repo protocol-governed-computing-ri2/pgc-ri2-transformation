@@ -2,6 +2,45 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-25 · Platform CR_2: the request log
+
+### What changed
+- **The owner placed C-5's operation record in the domain, not in platform evidence.** The account
+  owner reviews it, and the service removes it when the account closes, which evidence never allows.
+  The plan is `doc/PLAN_C5_REQUEST_LOG.md`.
+- **Platform ledger template V2 adds C13 · request log.** C13-1 asks whether the platform keeps a
+  request log for a domain that asks for one. C13-2 asks how an entry commits.
+- **Both platforms answer it in CR_2:** yes, with the run's changes, in one transaction. Their seeds
+  regenerate.
+- **`PBST_LOCAL_UNSIGNED_V0` gains the store `request_log`,** an append-only log that commits with
+  `domain_records`. The state-and-storage contract lets a store name the store it commits with.
+- **The domain profile contract gains `request_log`.** The policy generator writes it from C-5, so
+  webmail's profile asks for the log. Collatz asks no C-5, and its profile is unchanged.
+- **The runtime settles each run's store, then appends the entry.**
+  - A run that ends in a declared outcome keeps its changes.
+  - Any other run discards them.
+  - An entry joins the same commit, which meets `atomic_with: [sign in]`.
+  - A request refused before the domain runs leaves no entry.
+  - The store names a run's net changes by type and identifier.
+  - 23 runtime tests pass.
+- **`run-cases` checks the log in every webmail case:**
+  - one entry for each run that reached the domain;
+  - the case's entry names its operation, its outcome and exactly the records it changed;
+  - the log holds no content.
+
+### Gate: PASSING after commit
+- `regression.sh --clean` passed 247 of 249 on its second run. Only the two seed checks fail, and
+  they compare against git, so they pass once the new seeds are committed.
+- Genesis `eb7f02c5…`. Collatz's bindings snapshot is `f02216a3…`.
+
+### Open
+- **Reading the log** is the account owner's review, a read operation, and arrives with M7's page.
+- **Removing an account's entries** waits on account closing (webmail X-1).
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+Plan M7: the web page for contacts, with the account owner's review of the request log.
+
 ## SOTU Handoff — 2026-11-24 · M6 step 6: the operation record holds no content; M6 closes
 
 ### What changed
