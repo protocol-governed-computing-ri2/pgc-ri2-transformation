@@ -173,7 +173,12 @@ def parse(lines: list[str], i: int = 0, indent: int = 0):
 
 
 def blocks_in(path: Path) -> list[str]:
-    return re.findall(r"^```yaml\n(.*?)^```", path.read_text(), re.S | re.M)
+    """A file's machine blocks. A person's `.md` file holds one fenced `yaml` block among its prose. A
+    generated `.yaml` file is its machine block, under comment lines that no reader keeps."""
+    text = path.read_text()
+    if path.suffix == ".yaml":
+        return ["".join(l for l in text.splitlines(keepends=True) if not l.startswith("#"))]
+    return re.findall(r"^```yaml\n(.*?)^```", text, re.S | re.M)
 
 
 def read_block(text: str) -> dict:

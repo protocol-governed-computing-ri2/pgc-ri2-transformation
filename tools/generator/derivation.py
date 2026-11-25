@@ -29,7 +29,8 @@ a record whose bytes do not match its name, or one that checks no component of t
 record counts when it passed, and when the declaration it checked, asked of the inspector in the
 record's own snapshot, equals the registry's. `--runs` names the `run_cases` record that
 `run-cases` wrote. It counts when it ran the very cases file `--cases` names, and verification
-counts each case that held through its run. Verification counts the cases a counted record ran at
+counts each case that held through its run. This record names each of those records by the digest
+of its determinative part, so a rerun of the same checks gives the same bytes (D30). Verification counts the cases a counted record ran at
 the component, and each runtime binding whose module and record match a counted record. A case passes its run only when the runtime runs it end to end.
 
 A domain is complete only when all three are full. Uses only the Python standard library.
@@ -76,7 +77,7 @@ def files_in(registry: Path, ns: str) -> dict[str, Path]:
     """Each domain-lane file whose machine block declares an identity in the namespace `ns`."""
     found = {}
     for lane in LANES:
-        for f in sorted((registry / lane).glob("*/*.md")):
+        for f in sorted([*(registry / lane).glob("*/*.md"), *(registry / lane).glob("*/*.yaml")]):
             m = re.search(r"^  identity: (\S+)$", f.read_text(), re.M)
             if m and m.group(1).startswith(f"{ns}::"):
                 found[str(f.relative_to(registry))] = f
@@ -127,8 +128,8 @@ def through_run(runs: list[str], cases_file: Path) -> tuple[list[int], list[dict
             raise SystemExit(f"refused: {path.name} is no run_cases record")
         why = "" if det["subject_ref"] == sha(cases_file) else "it ran another cases file"
         if not why:
-            held = sorted(int(r["rule"].split()[1]) for r in det["results"] if r["result"] == "holds")
-        seen.append({"record": path.stem, "snapshot": det["input_ref"], "cases_held": len(held) if not why else 0,
+            held = sorted(int(r["rule"].removeprefix("case_")) for r in det["results"] if r["result"] == "holds")
+        seen.append({"record": ledger.digest(det), "snapshot": det["input_ref"], "cases_held": len(held) if not why else 0,
                      "counts": not why, "why": why})
     return held, seen
 
@@ -143,6 +144,15 @@ def record_of(present: dict[str, Path], e: dict) -> str:
 
 def digest_of(present: dict[str, Path], e: dict) -> str:
     return binding_of(present, e)["component"]["digest"]
+
+
+def captured(folder: Path, d: str) -> dict:
+    """One captured input of a component check: its own file beside the record, named by its digest."""
+    path = folder / f"{d}.json"
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != d:
+        raise SystemExit(f"refused: {path.name} is not named by its digest")
+    return json.loads(data)["captured_input"]
 
 
 def verify(checks: list[str], components: list[str], present: dict[str, Path], inspect: Path,
@@ -165,17 +175,18 @@ def verify(checks: list[str], components: list[str], present: dict[str, Path], i
         if det["record_type"] != "component_check" or component not in components:
             refused.append(f"{path.name} checks no component of this domain")
             continue
+        ran = [captured(path.parent, c) for c in det["captured_inputs"]]
         snapshot = baseline.parent / det["input_ref"]
         reads = Baseline(inspect, snapshot)
         why = ""
-        if det["consequence"] != "passed":
+        if det["consequence"] != "admitted":
             why = "it failed"
         elif reads.declaration(component) != declared[component]:
             why = f"it checked a declaration that differs from the registry's, in {det['input_ref']}"
-        checked.append({"record": path.stem, "component": component, "module": det["subject_ref"],
+        checked.append({"record": ledger.digest(det), "component": component, "module": det["subject_ref"],
                         "snapshot": det["input_ref"], "inspector_reads": reads.asked,
-                        "cases": sorted(c["case"] for c in det["captured_inputs"] if "case" in c),
-                        "input_sets": sorted(c["input_set"] for c in det["captured_inputs"] if "input_set" in c), "counts": not why, "why": why})
+                        "cases": sorted(c["case"] for c in ran if "case" in c),
+                        "input_sets": sorted(c["input_set"] for c in ran if "input_set" in c), "counts": not why, "why": why})
     return checked, refused
 
 

@@ -2,6 +2,903 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-25 · CR_0 closes, and instance 2 freezes the genesis
+
+### What changed
+- **`CR_0` is closed** for `local_unsigned`, `collatz_conjecture` and `webmail`. All six closing steps
+  are done:
+  1. the owner confirmations;
+  2. R10;
+  3. R9;
+  4. R11;
+  5. the laws K1, K3, K4, K5 and G2;
+  6. the frozen genesis.
+- **`.github/INSTANCES.md` gains instance 2.** It names all seven snapshot identities, the 16 module
+  digests, the standard revision and the regression results. A clean rebuild must give every
+  identity, the bindings included.
+- **Freezing works with dev mode.** A platform fix still changes `CR_0` in place and reseals the
+  genesis. The next instance then records the new identity.
+
+### Gate
+- `--clean`: 308 of 308.
+- scratch: 148 of 148.
+- `--live`: 149 of 149, sealing every proposal to an identity already present.
+- Genesis `aec3d6fc…`.
+
+### Next session should start with
+The owner cuts instance 2 (runbook §9) and updates `CLAUDE.md`. M8 follows: the single build
+command, and standard revision `v2` once the owner declares it.
+
+## SOTU Handoff — 2026-11-25 · Closing CR_0: the ledger laws K1, K3, K4, K5 and G2
+
+### What changed
+- **K1, in `PPKC_INTENT_V0`:** an intent that changes something takes only fields of what it
+  changes, or the records it names. For a link, the records are its two ends.
+- **K3, a ledger law:** every outcome O-1 declares has a result class in B-6. Reachability by a
+  case waits, because 12 webmail outcomes have no case and the standard leaves it open.
+- **K4, in `PPKC_INTENT_V0`:** an optional input states `when_empty`. The templates' O-1 names it,
+  the generator writes it into the intent, and the runtime fills an empty entry with it. Collatz
+  already answered `when_empty: "1000"`, so its ledger is unchanged. Its component still treats an
+  empty budget as 1000. That code no longer runs.
+- **K5, a ledger law:** once M-1 is answered, every operation that changes state and every C-3
+  effect has a capability bound in M-1. The runtime grant of M7 already enforces the other half.
+- **G2, in `PPKC_DOMAIN_PROFILE_V0`:** no role that accepts a domain profile proposes a platform
+  artifact. Construction enforces it. The ledger cannot see the platform's roles.
+- **Each law proves it can fail.**
+  - Four new webmail ledger defects stop at the ledger, 15 in all.
+  - `ledger_cases.py` takes an optional `says`, so each defect must give its own law's message.
+  - A new Collatz suite, `POLICY_DEFECTS_V0.json`, shows construction refusing a profile that a
+    platform role accepts.
+  - A regression check shows that an empty budget and a budget of 1000 capture the same inputs.
+
+### Gate
+`regression.sh --clean` twice: 308 of 308. Genesis `aec3d6fc…`, bindings `9f784ae9…`.
+
+### Next session should start with
+Closing CR_0, step 6: freeze the genesis, and name it in `CLAUDE.md`. That file is the owner's.
+
+## SOTU Handoff — 2026-11-25 · Closing CR_0: execution rows name their proof (R11)
+
+### What changed
+- **Four rows now name the runtime's code and a regression probe as their proof.**
+  - EX-5 and EX-18: an outcome its step does not route stops the run. The proof is the plan check
+    tests and a probe that runs Collatz out of fuel.
+  - EX-14: where the snapshot gives no answer, the run refuses or stops. Two probes prove it: a
+    module the store lacks, and an entry the operation does not declare.
+  - EN-9: a closure failure and a rule refusal look different. Four probes prove it: two runs
+    record `refused_closure_failure`, and two record `refused_by_rule`.
+- **The regression keeps the probes** in a new section, "closure failures and rule refusals". Each
+  probe record fits the shape.
+- **`by_construction` now covers the runtime's own code** for an execution row
+  (`doc/CONSTITUTION_ROWS.md`, `check_rows.py`). The counts are 146 `pending`, 92
+  `by_construction`, and 24 proofs still to write.
+
+### Gate
+`regression.sh --clean` twice: 306 of 306. Genesis `44268ffb…`, bindings `c13b532d…`.
+
+### Next session should start with
+Closing CR_0, step 5: the ledger laws K1, K3, K4, K5 and G2 stop their mistakes at the ledger.
+Then freeze the genesis.
+
+## SOTU Handoff — 2026-11-25 · Closing CR_0: check records fit the record shape (R9)
+
+### What changed
+- **The component check and run case records now fit the determination record's shape.**
+  - Their consequence is `admitted` or `refused_by_rule`, never `passed` or `failed`.
+  - Each run case is the rule `case_<n>`.
+  - A component check writes each run's detail to its own captured-input file in the evidence
+    folder, named by its digest (`3e` §5.3). Its record lists those digests. The inspector skips
+    these files, because they hold no determinative part.
+  - A `run_cases` record lists the digest of each execution record's determinative part.
+- **`record_shapes.py` now checks the check records and the `run_cases` record itself.** Two
+  regression checks cover the Collatz and the webmail records.
+- `generate_behavior`, `derivation` and `derivation_cases` read the new form. The shape was already
+  right, so the genesis keeps its identity. The bindings change, because each names its check record.
+
+### Gate
+`regression.sh --clean` twice: 298 of 298. Genesis `ea8ad6ed…`, bindings `a03a024d…`.
+
+### Next session should start with
+Closing CR_0, step 4: R11, rows EX-5 and EX-14 of `PPCN_EXECUTION_V0` name the runtime's plan check
+as their proof, and EN-9 names the closure-failure probes. Then the ledger laws K1, K3, K4, K5 and
+G2, and freezing the genesis.
+
+## SOTU Handoff — 2026-11-25 · Closing CR_0: confirmations, and each outcome's message (R10)
+
+### What changed
+- **The webmail designer confirmed the answers logged under the M7 plan:** `list groups`,
+  `review activity`, and cases 20 and 21. Twelve log entries record it.
+- **Each outcome can declare the sentence a person sees (R10, P-3).**
+  - Domain template V1, B-6, gains `says`: for an outcome that no rule and no authorization
+    refuses, the sentence a person sees. Webmail answers it for five operations. Five log entries
+    quote the designer's approval.
+  - `PPKC_TRANSPORT_EGRESS_V0` admits `says` on each result class. `generate_behavior` writes it
+    into each egress. The genesis reseals.
+  - The runtime reads the outcome's `says` from the egress when the run ends in that outcome. The
+    page now shows "Another contact already uses this email address." again.
+  - `run-cases` checks each case's `shows.message` against what the run says. `generate_cases`
+    refuses a case whose message differs from its outcome's `says`.
+- **A new ledger law gives every P-3 message a source:** a B-5 or O-2 `refuses_with`, or a B-6
+  `says`. Every B-6 `says` must name one of its operation's result classes. A webmail ledger defect
+  proves the law stops a message with no source.
+
+### Gate
+`regression.sh --clean` twice: 297 of 297. Genesis `ea8ad6ed…`, bindings `95f19277…`.
+
+### Next session should start with
+Closing CR_0, step 3: R9, the record shape of the component check and run case records. Then R11,
+the ledger laws K1, K3, K4, K5 and G2, and freezing the genesis.
+
+## SOTU Handoff — 2026-11-25 · Proposed standard revision v2: no artifact versions
+
+### What changed
+- **`doc/PROPOSED_REVISION_V2_RELEASE_VERSIONING.md` proposes standard revision `v2`.** Under it,
+  the snapshot carries the version, not the artifact. It is written in the form of the standard's
+  `revisions.md`, with five changes:
+  1. An artifact keeps its identity when its meaning changes (`1a`, ID-5, SU-11).
+  2. The envelope carries no `version` (`2c` §6).
+  3. A change of meaning is read from canonical forms (KV-8).
+  4. A reference from outside a snapshot names the snapshot (ID-16 added, NP-9 revised).
+  5. Each snapshot names the snapshot it replaces (SU-13 added).
+- RI-2 changes nothing until the owner declares `v2` in the standards repository.
+
+### Gate
+No code changed. The last gate stands: 296 of 296, genesis `d98da997…`.
+
+### Next session should start with
+The owner reviews and declares `v2`, or revises it. Meanwhile, close CR_0. Dropping versions
+follows in M8, beside the single build command.
+
+## SOTU Handoff — 2026-11-25 · Platforms under platforms/, and generated files in .yaml
+
+### What changed
+- **Each platform's folder now sits under `pgc-ri2-platforms/platforms/`,** beside the shared
+  `pgc-ri2-platforms/registry/`. "Profile" stays the name of the `PPNP` kind, so the folder is named
+  for what it holds, a whole platform.
+- **A file's extension says who writes it (D31).**
+  - A person writes `.md`: prose that no reader keeps, and one YAML machine block.
+  - A tool writes `.yaml`: the machine block alone, under one comment line that names the tool and
+    its source. Nobody edits it.
+  - The platform lanes and every domain registry are now `.yaml`. The shared registry and the two
+    capability side effects stay `.md`.
+- **Every reader takes both.** That covers construction (`check.rs`), the Python checker
+  (`check_lanes.blocks_in`), the draft tool, parity, derivation and the test tools. The defect files
+  name generated artifacts by their `.yaml` names.
+- **The snapshot keeps canonical JSON.** It is the one byte form a digest can name. Construction
+  turns either input form into it, so neither the move nor the new extension changed the genesis
+  identity, `d98da997…`.
+- The runbook, the regression and both repositories' architecture documents follow the new paths.
+
+### Gate
+- `regression.sh --clean` passed 296 of 296.
+- Genesis `d98da997…`, unchanged. Collatz's bindings snapshot is `fd952fe4…`.
+
+### Open
+- `CLAUDE.md` names the old genesis and the old platform paths. Its row-check loop must read
+  `../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md` from `platforms/local_unsigned`.
+- **Closing CR_0** follows `doc/CR0_PROCESS_CHECK.md` §3.
+
+### Next session should start with
+Close CR_0, starting with the owner confirmations and R10.
+
+## SOTU Handoff — 2026-11-25 · The platform lanes from the seeds
+
+### What changed
+- **The process check, `doc/CR0_PROCESS_CHECK.md`, looks back over CR_0.** It covers what held up,
+  what cost the most, and how much of the snapshot people still write. The plan for what it found is
+  `doc/PLAN_PLATFORM_GENERATION.md`.
+- **One shared platform registry, `pgc-ri2-platforms/registry/`.** It holds the 77 artifacts every
+  platform shares: kind contracts, projection contracts, constitutions, read operations,
+  authorities, kind vocabulary, record field classification and admissibility table.
+  - The move kept the genesis at `49795f8d…`, which proves that no tool records a folder.
+  - `draft_proposal.py --shared ../registry` reads it as a second root.
+  - `parity.py` and `baseline_cases.py` take `registry:../registry`.
+- **A generator writes each platform's own lane artifacts (TR-11).**
+  - `tools/generator/platform_lanes.py` applies `catalogs/PLATFORM_LANE_MAP_V0.md` to the seeds and
+    writes the 12 artifacts named after the platform.
+  - The first 12 it wrote matched the hand-written machine blocks exactly.
+  - Only `local_unsigned`'s two capability side effects stay authored.
+  - `regression.sh --clean` deletes and regenerates the 12.
+- **`signed_federated` runs the same generator.** It refuses with the seven answers its designer has
+  not decided: A-16, B-9, B-12, C3-2, C7-3, C11-1 and C12-1. The run also exposed one gap in the map,
+  C6-2 "not allowed", and the map now leaves that field out.
+- **The evidence artifact takes the current answer directly.** `PBEV_LOCAL_UNSIGNED_V0` declares the
+  hash chain. Its V1 and the evidence change proposal retire. Baseline cases now flip the protection
+  the other way.
+- **A check holds the genesis to A-2.** `implied_set.py` requires the kind vocabulary to name exactly
+  the codes A-2 admits, and the proposal to list exactly their kind contracts.
+- **The 12 constitution reasons that described slice 1** now say what construction has to check.
+
+### Gate: PASSING
+- `regression.sh --clean` passed 296 of 296 on its second run.
+- Genesis `d98da997…`. Collatz's bindings snapshot is `fd952fe4…`.
+
+### Open
+- **The kind vocabulary is shared, yet A-2 can differ by platform.** A platform that admits fewer
+  kinds will need its own vocabulary, generated from A-2.
+- `CLAUDE.md` still names genesis `db9588c8…`. Its row-check loop must now read
+  `../registry/platform-policy/PLATFORM_CONSTITUTION/*.md`.
+- **Closing CR_0** still needs the steps of `CR0_PROCESS_CHECK.md` §3. The first is the owner's
+  confirmation of webmail's two read operations and cases 20 and 21.
+
+### Next session should start with
+Close CR_0, starting with the owner confirmations and R10.
+
+## SOTU Handoff — 2026-11-25 · Change requests fold into CR_0
+
+### What changed
+- **In development, a fix or an enhancement changes `CR_0` in place.** Change requests start once a
+  platform or domain is released.
+- **Each dossier now holds one full ledger, `CR_0_FULL_…`.**
+  - Both platforms' CR_1 (template V1) and CR_2 (the request log) fold into their CR_0, which
+    answers template V2.
+  - Webmail's CR_1 (list groups and review activity) folds into its CR_0. X-2 again parks mail for
+    CR_1 and CR_2.
+  - The diff files and the later full ledgers are deleted.
+  - The decision logs keep every entry as written.
+- **The seeds record the new ledger digests.** Nothing else changes, and the genesis stays
+  `49795f8d…`.
+- The regression and the runbook read `CR_0_FULL_…` and platform template V2.
+
+### Gate: PASSING after commit
+- `regression.sh --clean` passed 283 of 285. Only the two seed checks fail, and they compare
+  against git, so they pass once the new seeds are committed.
+
+### Next session should start with
+Close CR_0: the egress messages (R10), the check record shape (R9), the execution rows (R11), the
+remaining ledger laws (K1, K3 to K5, G2), then freeze the genesis and update `CLAUDE.md`.
+
+## SOTU Handoff — 2026-11-25 · M7: runtime enforcement and the address book page
+
+### What changed
+- **A run makes only the changes its operation declares (K2, K5).** The runtime works out a grant
+  from the intent's `affects`, and the store door refuses any other create, update or remove. An
+  operation that declares no change only reads.
+- **The intent contract gains `link: adds | ends`** for a link target, since a link has no state.
+  The ledger's model view and both generators read it from O-1 through one function,
+  `model_view.link_change`. The genesis reseals.
+- **The store keeps its declared rules at commit.** Before each commit, the runtime checks required
+  fields, `unique_within` and link ends over the whole store. A breach stops the run, and its
+  message names no value.
+- **A guard beside the store names its last commit.** `records.guard` holds the store's digest
+  before and after each commit. A store changed by hand stops the next run before any step. KISS:
+  no platform CR_3 and no new evidence field.
+- **Five planted defects prove the rules.** They cover an undeclared field, an undeclared change, a
+  read that writes, a skipped uniqueness check, and a removal that keeps its links. Each fails its
+  case with the runtime's own message (`fails_with`). `tools/tests/plant_module.py` makes each one
+  by one exact edit, and `run-cases` takes any number of them.
+- **Webmail CR_1 adds `list groups` and `review activity`.** It answers P-3, B-5, B-6, O-1, O-5
+  (cases 20 and 21), M-1 and T-1, and moves the mail work parked in X-2 to CR_2 and CR_3. The decision
+  log has 157 entries. `review activity` reads the caller's own request log entries, newest first,
+  through the door's new `log` command. A query now joins a link from either end.
+- **Generated modules read true and false,** which the log's decisions hold.
+- **The web edge serves a page per person,** `/home?caller=<name>`. The edge builds the page from
+  the snapshot alone:
+  - it runs each view (an operation that finds the account, takes no input and only reads) and
+    shows the view as a table;
+  - every other operation is a form that carries the caller's name.
+- **`run-cases` checks a list field by field** with `gives_each`, for a list whose times differ from
+  run to run.
+
+### Gate
+- `regression.sh --clean` passed 285 of 285 on its second run.
+- Genesis `49795f8d…`. Collatz's bindings snapshot is `ed43c257…`.
+- The runtime has 28 tests. Webmail's 21 cases pass, and the runtime catches all 5 planted defects.
+
+### M7 is complete
+No undeclared or unauthorized change reaches a domain's records. That holds through a module, a
+planted defect, the page and a hand edit of the store.
+
+### Open
+- **A domain outcome's message is not declared.** The egress maps outcomes to result classes only,
+  so the page shows "Refused email address already used". The object type's `refuses_with` holds
+  the message.
+- **Each page view runs three reads,** so the activity view lists the page's own views.
+- **Removing an account's entries** waits on account closing (webmail X-1).
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+Plan M8: one command builds a domain into its sealed, running snapshot.
+
+## SOTU Handoff — 2026-11-25 · Platform CR_2: the request log
+
+### What changed
+- **The owner placed C-5's operation record in the domain, not in platform evidence.** The account
+  owner reviews it, and the service removes it when the account closes, which evidence never allows.
+  The plan is `doc/PLAN_C5_REQUEST_LOG.md`.
+- **Platform ledger template V2 adds C13 · request log.** C13-1 asks whether the platform keeps a
+  request log for a domain that asks for one. C13-2 asks how an entry commits.
+- **Both platforms answer it in CR_2:** yes, with the run's changes, in one transaction. Their seeds
+  regenerate.
+- **`PBST_LOCAL_UNSIGNED_V0` gains the store `request_log`,** an append-only log that commits with
+  `domain_records`. The state-and-storage contract lets a store name the store it commits with.
+- **The domain profile contract gains `request_log`.** The policy generator writes it from C-5, so
+  webmail's profile asks for the log. Collatz asks no C-5, and its profile is unchanged.
+- **The runtime settles each run's store, then appends the entry.**
+  - A run that ends in a declared outcome keeps its changes.
+  - Any other run discards them.
+  - An entry joins the same commit, which meets `atomic_with: [sign in]`.
+  - A request refused before the domain runs leaves no entry.
+  - The store names a run's net changes by type and identifier.
+  - 23 runtime tests pass.
+- **`run-cases` checks the log in every webmail case:**
+  - one entry for each run that reached the domain;
+  - the case's entry names its operation, its outcome and exactly the records it changed;
+  - the log holds no content.
+
+### Gate: PASSING after commit
+- `regression.sh --clean` passed 247 of 249 on its second run. Only the two seed checks fail, and
+  they compare against git, so they pass once the new seeds are committed.
+- Genesis `eb7f02c5…`. Collatz's bindings snapshot is `f02216a3…`.
+
+### Open
+- **Reading the log** is the account owner's review, a read operation, and arrives with M7's page.
+- **Removing an account's entries** waits on account closing (webmail X-1).
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+Plan M7: the web page for contacts, with the account owner's review of the request log.
+
+## SOTU Handoff — 2026-11-24 · M6 step 6: the operation record holds no content; M6 closes
+
+### What changed
+- **The runtime names each captured input by digest.** The caller and each request entry appear in
+  `captured_inputs` as the digest of the input's name and its value (`captured_input`). The record
+  never writes the value, so a checker that knows a value can match two requests (C-5, EV-18).
+- **The evidence constitution declares `captured_inputs` as digests,** not identities. EV-18 names
+  each captured input by its record, and records are named by digest. The genesis reseals as
+  `652422c1…`.
+- **`run-cases` checks every record a webmail case writes,** earlier requests included. Each record
+  must name every entry sent by its digest, and must hold no value the requests sent and no caller's
+  name. A runtime planted to write raw values fails 17 of the 19 cases.
+- **The record store's error for a duplicate identity field no longer quotes the value.**
+
+### Gate: PASSING
+- `regression.sh --clean` passed 249 of 249 on its second run.
+- Genesis `652422c1…`. Collatz's bindings snapshot is `869b1616…`.
+
+### M6 is complete
+`webmail` keeps contacts and groups in a platform-governed record store, through generated store
+side effects and the platform's door. Its 19 cases run with state, every transition runs, a planted
+defect fails its case, and its records hold no content.
+
+### Open
+- **C-5 asks for two things the record cannot hold yet.** They are the identifiers of the objects a
+  request affects, and `atomic_with: [sign in]`, under which the record entry commits with the change.
+  The evidence constitution writes no field it does not declare, so both need a platform change.
+- `CLAUDE.md` still names genesis `db9588c8…`.
+- M7: the web page for contacts.
+
+### Next session should start with
+Decide the C-5 platform change, then plan M7.
+
+## SOTU Handoff — 2026-11-24 · M6 step 5e: webmail's cases run with state
+
+### What changed
+- **The owner confirmed the restated cases,** in `webmail/verification/CASE_REQUESTS_WEBMAIL_V0.md`:
+  - each case names a person as its caller: ann, bob, or carol, who never signs in;
+  - earlier requests reach its starting state, and `as` names what one creates;
+  - each case lists every record its request changes.
+- **O-5 gains four cases:**
+  - case 16 runs remove contact from group;
+  - cases 17 to 19 show rules WE-2, WE-5 and WE-3 refusing.
+- **The ledger reader opens a quote only where a value starts.** Before, `Carol's identifier`
+  swallowed the rest of its request. Five cases read differently now, with unchanged text, and
+  are re-logged. No other ledger changed. The log holds 145 entries.
+- **`generate_cases.py --requests` handles a domain that remembers state.** It works out where each
+  request stops, in the runtime's order, and refuses unless:
+  - every earlier request passes;
+  - each rule, the account check and the record check refuse one case, and their removal
+    changes one;
+  - every lifecycle transition runs.
+- **`run-cases` runs the earlier requests,** resolves `@name`, and checks the store changes exactly as
+  each case says.
+- **A planted add contact module writes an undeclared `phone` field.** The store refuses it, and
+  case 3 fails as it must.
+
+### Gate: PASSING
+- `regression.sh --clean` passed 249 of 249 on its second run. All 19 webmail cases pass.
+- Genesis `53b7bd69…` is unchanged.
+
+### Open
+- **Step 6:** the operation record keeps a digest in place of each content input (C-5).
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+M6 step 6.
+
+## SOTU Handoff — 2026-11-24 · M6 step 5a to 5d: webmail runs end to end
+
+### What changed
+- **The owner chose: the caller is the person.**
+  - The caller's name is the sign-in name, such as `ann`. B-5 admits any named caller.
+  - Sign in takes no entry, and creates the account for the caller's name.
+  - Every other operation refuses "Not authorized." when the caller has no account (case 15).
+  - The ledger logs 14 entries for it.
+- **Every webmail ingress names the account,** with `if_none: refuse`, or `admit` for sign in. The
+  ingress contract gains `if_none`, so the genesis reseals as `53b7bd69…`.
+- **The host links `pgc.store_records` into a domain side effect.** It runs the platform's store
+  module under the same fuel.
+- **The runtime keeps one scope over the store per run.** It:
+  - writes each record's owner and the account's sign-in name;
+  - hides other accounts' records;
+  - refuses any type or field the domain never declares;
+  - commits when the run ends in a declared outcome.
+  Four new tests prove it, for 22 runtime tests in all.
+- **`generate_modules.py` writes one Rust crate per operation** from O-1, C-1 and C-4. Nobody edits
+  them.
+- **`check-component` checks a store side effect** against input sets. Each set names a caller, a
+  starting store, the request, the outcome and the exact store afterwards. The developer writes the
+  sets, as `implementation/<operation>/INPUT_SETS.json`. All ten side effects pass.
+- **The owner answered M-1:** all ten bind to `domain_records`. `WEBMAIL_BINDING_V0` seals.
+- **A smoke run proves the door:**
+  - ann signs in and adds Carol;
+  - bob is refused before he signs in;
+  - after bob signs in, he cannot view Carol.
+- **Sign in gives no `id`.** The account's identifier stays with the platform.
+
+### Gate: PASSING
+- `regression.sh --clean` passed 243 of 243 on its second run.
+- Genesis `53b7bd69…`. Collatz's bindings snapshot is `630fe0b5…`.
+
+### Open
+- **Step 5e: run cases with state.** The worker restates the 15 O-5 cases as request sequences, and
+  the owner confirms each. `run-cases` runs the setup requests, the case's request and a state check.
+  Every transition runs at least once. A planted store step that writes an undeclared field must
+  fail its case.
+- **Step 6:** the operation record keeps a digest in place of each content input.
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+M6 step 5e, as above.
+
+## SOTU Handoff — 2026-11-24 · M6 step 4b: webmail's behavior lane is sealed
+
+### What changed
+- **The owner dropped three unreachable outcomes:** `details missing`, `email address not valid`
+  and `group name missing`. A failed O-2 rule ends in `refused`, and the person still sees the
+  rule's own message. The ledger logs 8 entries for it and checks clean under its laws.
+- **The generator writes a lane for many operations** (`generate_behavior.py`, `lane`). For each of
+  the 10 operations it writes an ingress, an egress, a workflow and one side effect. That makes 64
+  artifacts with the actor, the intents and three check contracts.
+  - Each side effect carries the operation's whole `affects`. It touches `domain_records` and
+    imports `store_records`, the platform's door.
+  - The ingress names the account by the one field unique within the service, `sign_in_name`.
+    Each `on_record` input names the C-1 state of the same name.
+  - No step names the caller. The runtime finds the caller's account through the ingress.
+  - Collatz still takes its own path, and its artifacts regenerate byte for byte.
+- **The ingress contract admits an empty `normalization`,** because list contacts takes no entries.
+- **The genesis reseals as `bc2a39d0…`.** Collatz and `webmail` redraft on it, and
+  `WEBMAIL_BEHAVIOR_V0` seals with no bindings.
+
+### Gate: PASSING
+- `regression.sh --clean` passed 200 of 200 on its second run. All 100 regenerated files reproduce
+  byte for byte.
+- Genesis `bc2a39d0…`. The bindings snapshot is `91310141…`.
+
+### Open
+- **Step 5:**
+  - generate one module per operation, reaching records through `pgc.store_records`;
+  - the host links that import to the platform door, and the runtime keeps one store per run and
+    commits it when the run ends in a declared outcome;
+  - the component checks and bindings;
+  - the 15 O-5 cases restated as request sequences, which the owner confirms.
+- **Step 6:** the operation record keeps a digest in place of each content input.
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+M6 step 5, as above.
+
+## SOTU Handoff — 2026-11-24 · M6 step 4a: the store door is sealed
+
+### What changed
+- **The owner kept Architecture §15.** Each domain declares its own store side effects. The plan's
+  decision 4 now says so, and `webmail` will generate one small module for each kind of change.
+- **The platform declares a door to a domain's records, `PBCS_STORE_RECORDS_V0`.** It serves the
+  import `store_records`, binds the store module `8210c24f…`, and touches the new store
+  `domain_records` (class `mutable_record`) in `PBST_LOCAL_UNSIGNED_V0`.
+- **`catalogs/CAPABILITY_MAP_V1.md` implies that door from C3-1 · mutable record,** as C6-1 implies
+  the effect module. Every other store class still implies no platform capability. The platform
+  ledger already answered C3-1, so no change request was needed.
+- **The ingress contract admits `account` and `on_record`,** the fields record authorization reads.
+- **The genesis reseals as `5c4d097b…`** (96 leaves). Collatz and `webmail`'s policy redraft on it.
+
+### Gate: PASSING
+- `regression.sh --clean` passed 141 of 141 on its second run, and all 44 regenerated files
+  reproduce byte for byte. The capability map check agrees with the genesis.
+- Genesis `5c4d097b…`. The bindings snapshot is `5efc9cdc…`.
+
+### Open
+- **Step 4b:** the host links `pgc.store_records` into a domain side effect and runs the door
+  beneath it. The runtime keeps one store per run and commits it when the run ends in a declared
+  outcome. The generator writes `webmail`'s store modules and its whole behavior lane.
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+M6 step 4b, as above.
+
+## SOTU Handoff — 2026-11-24 · M6 step 3: record authorization
+
+### What changed
+- **The runtime checks records before any step** (G3). When an ingress's authorization names
+  `on_record`, the runtime:
+  - finds the caller's account by the identity the caller gives, through the ingress's `account`
+    (an object type and the field that holds the identity), never by an identifier in the request;
+  - refuses with the ingress's message unless that account owns every record the request names.
+- **An unknown record, and a caller with no account, get the same refusal** as another account's
+  record.
+- **The runtime refuses a plan whose authorization names an object type the snapshot lacks,** or one
+  with no `object_owner`, when it opens the snapshot.
+- **The record store gains `get` and `find`.** `find` refuses a field value that more than one record
+  holds, since an identity field must be unique.
+- **Five unit tests prove it,** on a test snapshot and a real store. A mutation that drops the owner
+  comparison makes one of them fail.
+- **The owner chose option 1: the platform serves the store** (plan §5, decision 4).
+
+### Gate: PASSING
+- `regression.sh` passed 78 of 78 in scratch mode, with 18 runtime tests.
+- Genesis `8e2c7730…` and bindings `6bb3d5ca…` are unchanged.
+
+### Open
+- **Step 4 starts with one genesis reseal,** which carries:
+  - the ingress contract's `account` and `on_record`, so construction admits them;
+  - platform `CR_2`: the capability map lets `mutable_record` imply the platform's store capability,
+    with its state-and-storage store and its capability artifact.
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+M6 step 4: the reseal above, then the `webmail` behavior lane for many operations.
+
+## SOTU Handoff — 2026-11-24 · M6 step 2: the record store
+
+### What changed
+- **The runtime keeps a record store per domain** (`pgc-ri2-execution/crates/runtime/src/records.rs`).
+  One canonical JSON file holds every record by type and identifier. It answers `create`, `read`,
+  `update`, `remove` and `list`, and stages every write in memory.
+- **A commit is whole or absent.** The store writes a new file beside itself and renames it over
+  the old one. A run that never commits leaves the file as it was.
+- **The store assigns identifiers from a counter it keeps,** per type, and never reuses one. The same
+  commands give the same identifiers and bytes, so a replay assigns what the first run assigned. A
+  link is named by its ends, and is created once.
+- **The host links one primitive, `pgc.record`, into the platform's store module alone**
+  (`Host::run_store`). A module run any other way cannot reach a store.
+- **`local_unsigned/implementation/store_records` is that module.** It hands each command to the
+  store, and replies with the store's reply.
+- **Seven unit tests and seven end-to-end checks prove it.** `check-store` runs the real module through
+  the host against a real store. The regression builds the module and runs the checks.
+
+### Gate: PASSING
+- `regression.sh` passed 78 of 78 in scratch mode.
+- Genesis `8e2c7730…` and bindings `6bb3d5ca…` are unchanged. Nothing new is sealed.
+
+### Open
+- **Declaring the store capability needs the owner's choice.** The platform ledger template says a
+  store class implies no platform capability, because each domain declares the capabilities that
+  write its own stores. The plan has the platform serve the store. Either the capability map lets
+  `mutable_record` imply the platform's store capability, as a platform change request, or each domain
+  declares a store capability bound to the platform's module.
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+M6 step 3: record authorization and the account lookup, so that a request for another account's
+record is refused before any step.
+
+## SOTU Handoff — 2026-11-24 · M6 step 1: the genesis admits object types and link types
+
+### What changed
+- **`tools/ledger/change_request.py apply` applies change requests.** A diff names its predecessor's
+  exact bytes and its baseline, and lists each changed question whole. The tool refuses a wrong
+  predecessor, a gap, a foreign template, a misquoted question and a dropped answer. It reports the
+  reach, and writes the full ledger with the diffs it merges.
+- **Platform `CR_1` admits `DPOT` and `DPLT`.** `catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md` offers them
+  in A-2. The owner confirmed `local_unsigned`'s new answer (`CR_1_DIFF_ADMIT_OBJECT_AND_LINK_TYPES`).
+  `signed_federated` moved to V1 with no answer changed. Both seeds regenerate.
+- **The genesis reseals as `8e2c7730…`** (95 leaves), and seals:
+  - the vocabulary, with `object_type` and `link_type`;
+  - `PPAU_DOMAINS` governing both kinds;
+  - `PPKC_OBJECT_TYPE_V0` and `PPKC_LINK_TYPE_V0`;
+  - `PPKC_INTENT_V0` with `affects` and both sides of K2, folded from the staged V1;
+  - `PPKC_KIND_CONTRACT_V0` allowing `conditions`, folded from the staged V1.
+- **Both readers apply a kind contract's conditions** to the artifacts of its kind (Python
+  `condition_language.py`, Rust `conditions.rs`). Construction refuses a law breach by itself.
+- **Construction found three defects in the new kinds, now fixed:**
+  - `PPAU_DOMAINS` did not govern the new kinds;
+  - the object type's `identity` field hid its envelope identity, so it is now `identified_by`;
+  - `store_owner` referred from a definitional kind to a normative one, so it is gone. The
+    envelope's `governed_by` names the owning domain, and K2 matches on it.
+- **`webmail`'s policy seals** with its three object types and its link type. The regression seals it
+  in every mode, and regenerates it in `--clean`.
+- **A one-word domain name gives a two-letter rule prefix:** `WE-1` for `webmail`.
+- **Builds no longer depend on the machine.** The `rust-src` component, installed on Nov 23, made
+  rustc write local library paths into the Collatz transform. The regression and runbook now map them
+  back to `/rustc/<commit>`, which restores the module digest `40c35645…`.
+
+### Gate: PASSING after the seeds are committed
+- `regression.sh --clean` passed 136 of 138, and all 44 regenerated files reproduce byte for byte.
+  The two failures compare the regenerated seeds with git's copy, and pass once the new seeds are
+  committed.
+- Genesis `8e2c7730…`. The bindings snapshot is `6bb3d5ca…`.
+
+### Open
+- `CLAUDE.md` still names genesis `db9588c8…` and the `CR_0` platform ledger.
+- Collatz stays on domain template V0 until it takes its own change request.
+- A refusal of `declaration_value_misfits_contract` cites the rows that name it, including `DP-4`,
+  which reads oddly for an object type.
+
+### Next session should start with
+M6 step 2: the record store and its platform capability, with unit tests that a commit is whole or
+absent and that a replay assigns the same identifier.
+
+## SOTU Handoff — 2026-11-24 · M5: law breaches stop at the ledger
+
+### What changed
+- **`tools/ledger/model_view.py` defines the neutral model view.** It maps each identity to its
+  kind and declaration, in the artifacts' shape without provenance. `from_ledger` works it out from
+  C-1, C-4 and O-1. `from_blocks` reads it from machine blocks.
+- **`ledger.py check --laws <kind contract>...` applies the same laws to the ledger** that judge the
+  artifacts: each contract's fields, then its conditions. Each finding names the question to fix,
+  such as `C-1, O-1  DPOT_GROUP_V0: K2: …`. The laws are stated once, in the kind contracts.
+- **`ledger.py` drops the relation checks that the laws now state:** owner fields, lifecycle states,
+  link ends and the states in `affects`. It keeps the plain references: `written_by`, transitions'
+  operations, `on_record` and `atomic_with`.
+- **Derivation compares the two views.** `ledger.py view` prints the ledger's view, and
+  `check_models.py --view` prints the artifacts' view. For `webmail` they are equal byte for byte.
+- **`webmail/verification/defects/LEDGER_DEFECTS_V0.json` holds 10 one-edit mutations** of the real
+  ledger, covering S1, S2, S3, S4, G1 and K2. `ledger_cases.py --laws` finds all 10 at the ledger.
+
+### Gate: PASSING
+- `regression.sh` passed 74 of 74 in scratch mode.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- **The original 11 Collatz mistakes still need K3, K4, K5 and G2.** Four of them (R3, R4, R5 and R8)
+  still stop nowhere. Those laws judge workflows, endings, routes and roles, which `webmail` does not
+  declare yet.
+- **The generators still check the ledger without `--laws`.** A designer or the regression runs the
+  laws. Once the reseal seals the contracts, the generators can read them from the baseline.
+- The reseal, K1, K6 and G3 stand as before.
+
+### Next session should start with
+M6. Add the governed domain store, atomic commit and record authorization to the platform, then run
+the `webmail` `CR_0` model with run cases that assert the resulting state.
+
+## SOTU Handoff — 2026-11-24 · M4: the laws live in the kind contracts
+
+### What changed
+- **The staged kind contracts state their laws as conditions** in the condition language. Each
+  breach reports `declaration_value_misfits_contract`, and its message names the law:
+  - `PPKC_OBJECT_TYPE_V0`: S1, five parts of S4, G1, and K2's side that every transition belongs to
+    an intent;
+  - `PPKC_INTENT_V1`: K2's side that every declared state change is a transition, and that a link
+    carries no state.
+  - S2 and S3 stay in the field language: a closed type list, and references to object types.
+- **`PPKC_KIND_CONTRACT_V1` succeeds V0 as a staged contract.** It allows `conditions`. The staged
+  contracts drop `code`, `lane`, `category` and `laws`, which V0 would refuse and which belong to the
+  vocabulary.
+- **`check_models.py` holds no law.** It fits each artifact to its contract, then evaluates the
+  contract's conditions. It also checks the three staged contracts against `PPKC_KIND_CONTRACT_V1`.
+- **The condition language gains `reachable(edges, starts)`,** which S4 needs. Both readers
+  implement it, and 7 shared cases test it. `doc/CONDITION_LANGUAGE.md` lists it.
+- **13 planted defects** now cover every condition. Two are new: a non-final state that nothing
+  leaves, and a creation outside the initial states.
+
+### Gate: PASSING
+- `regression.sh` passed 72 of 72 in scratch mode, with 58 condition-language cases.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- **Laws still to state:** K1, K3, K4, K5, K6, G2 and G3. K6 has its data in `affects`, and G3 in
+  B-5's `on_record`, but neither reaches an artifact yet.
+- **The reseal takes in four staged contracts:** `PPKC_KIND_CONTRACT_V1`, `PPKC_OBJECT_TYPE_V0`,
+  `PPKC_LINK_TYPE_V0` and `PPKC_INTENT_V1`. The vocabulary must list `object_type` and `link_type`.
+- M5's work remains: a neutral model view built from the ledger and from the artifacts, compared by
+  derivation, and the ledger's hard-coded relations moved into conditions.
+
+### Next session should start with
+M5. Build the neutral model view from the ledger answers, and have the ledger check refuse a breach
+of S4 or K2 before anything is generated.
+
+## SOTU Handoff — 2026-11-24 · M3: intents name what they change
+
+### What changed
+- **`PPKC_INTENT_V1` succeeds `PPKC_INTENT_V0`** as a staged kind contract with no prose. It adds
+  `affects`: the object types and links an operation changes, with each state change. It carries
+  law K2.
+- **`generate_behavior.py` writes every intent through one function.** Its new `intents` mode writes
+  only `DBIN`, one per operation, for a domain whose other behavior it cannot write yet. `webmail`
+  gets 10 intents. Collatz's whole behavior lane regenerates byte for byte.
+- **`check_models.py` judges law K2 in both directions.** Each state change an intent declares is a
+  transition its object type declares, by that operation. A link carries no state. Every transition
+  belongs to its operation's intent.
+- **Four more planted defects** test K2 and the references, so the 11 cases cover M2 and M3.
+- **The Collatz derivation record changed one line,** the digest of `generate_behavior.py`. No
+  sealed artifact names that record.
+
+### Gate: PASSING
+- `regression.sh` passed 72 of 72 in scratch mode. It checks 14 `webmail` artifacts and their 11
+  planted defects.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- **Construction admits none of the new kinds yet.** The genesis reseal must add `DPOT` and `DPLT` to
+  the vocabulary, and replace `PPKC_INTENT_V0` with V1. It joins R9 to R11 and the renames.
+- The runbook does not yet list the `webmail` commands.
+
+### Next session should start with
+M4. Confirm that the condition language can state each law, and move S1 to S4, G1 and K2 from
+`check_models.py` into the kind contracts as conditions.
+
+## SOTU Handoff — 2026-11-24 · M2: the webmail semantic model, before the reseal
+
+### What changed
+- **Two kind contracts define the semantic model,** as machine blocks with no prose:
+  `PPKC_OBJECT_TYPE_V0` (`DPOT`) and `PPKC_LINK_TYPE_V0` (`DPLT`), in the `local_unsigned`
+  registry. Each lists the laws it carries: S1, S2, S4 and G1 for an object type, S3 for a link.
+- **`tools/generator/generate_models.py` writes them from a V1 ledger:** one `DPOT` per C-1 state,
+  one `DPLT` per C-4 link. `webmail` gets `DPOT_ACCOUNT`, `DPOT_CONTACT`, `DPOT_GROUP` and
+  `DPLT_GROUP_MEMBERSHIP`, and they regenerate byte for byte.
+- **`tools/checker/check_models.py` judges them independently.** It reads only the contracts and
+  the artifacts, never the ledger, and uses the reference checker's reader and field language.
+- **`tools/tests/model_cases.py` plants 7 defects** from `webmail/verification/defects/`, and the
+  checker refuses each one with its law or condition.
+- **S4 found a real gap, and the owner decided it.** The account had no end, because closing waits
+  for a later change request. In `CR_0`, `open` is the account's final state.
+- **The regression checks the `webmail` model** in four new checks.
+
+### Gate: PASSING
+- `regression.sh` passed 71 of 71 in scratch mode.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- **Construction cannot admit `DPOT` or `DPLT` yet.** The kind vocabulary `PPKV` must list both
+  kinds, and `PPKC_INTENT` must gain `affects` (M3). Both change the genesis, so both join the one
+  genesis reseal, with R9 to R11 and the renames.
+- Collatz stays on template V0 until the change request tools exist.
+- X-1: closing an account, for a later change request.
+
+### Next session should start with
+M3. Extend `DBIN` with `affects`, generate it, and check that it names only the declared object
+types, links and states.
+
+## SOTU Handoff — 2026-11-24 · the webmail CR_0 ledger is answered under template V1
+
+### What changed
+- **The domain owner answered the `webmail` `CR_0` ledger** with the worker, one question at a
+  time, in `pgc-ri2-domains/webmail/dossier/`. All 23 questions are answered, and
+  `DOMAIN_DECISIONS_WEBMAIL.md` holds 103 confirmed entries, each with an `origin`.
+- **The owner holds both roles,** domain owner and designer. The scope is §6 of
+  `doc/WEBMAIL_PROBLEM_STATEMENT.md`, and the owner kept the plan unchanged.
+- **`catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md` asks what the semantic model needs.** The owner
+  approved it as template steward:
+  - C-1 gives each field a type, a role, `required` and `unique_within`, and each state an
+    `object_owner` and a lifecycle. It seeds `DPOT`;
+  - C-4 declares links, and seeds `DPLT`;
+  - O-1 gains `affects`, the complete set each operation changes, committed atomically;
+  - B-5 gains `on_record`, the inputs that name a record the caller's account must own;
+  - C-5 declares the request record, and the requests the platform records at the boundary.
+- **`ledger.py` checks the V1 references** among states, lifecycles, links, `affects`,
+  `on_record` and `atomic_with`. It refuses an unknown `origin`, and counts the entries with none.
+- **The ledger declares 10 operations, 3 states, 1 link, 5 rules, 15 cases and 10 terms.** The
+  owner decided every open point of §6: assigned identifiers, unique email addresses and group
+  names within an account, many groups per contact, atomic removal and first sign-in, "Not
+  authorized." for unknown records, and identifiers only in the operation record.
+
+### Gate: LEDGER CHECKS PASSING
+- `webmail` under V1: 0 findings, 23 of 23 answered, nothing unplaced.
+- Collatz under V0: 0 findings, and its 11 ledger defect cases pass. The platform ledger: 0
+  findings. Collatz and the platform have no `origin` on any entry.
+- The regression did not run. No generator or construction code changed.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- **Collatz stays on template V0.** Its `CR_0` is sealed, so it moves to V1 only by a change
+  request, once the change request tools exist (M2 and M3). Moving it also changes the template
+  digest in its derivation record.
+- X-1: closing an account waits on the owner, for a later change request. Until it closes, the
+  `webmail` declaration measure is not full.
+- X-2: the owner's Gmail and IMAP description waits for `CR_1` and `CR_2`.
+- The earlier open items stand: §11 item 6, R10, C12-1 of `signed_federated`, and Collatz on
+  `1e228c0e…`.
+
+### Next session should start with
+M2. Write the meaning and kind contracts of `DPOT` and `DPLT` and the extended `DBIN`, then
+generate them from the `webmail` ledger. Decide with the owner whether account closing joins
+`CR_0`.
+
+## SOTU Handoff — 2026-11-24 · three decisions join the genesis reseal
+
+### What changed
+- **The owner decided three changes, and `doc/TODO_REFACTOR_CONSTRUCTION.md` records them.** Each
+  one rides the single genesis reseal of M2 and M3, beside R9 to R11.
+- **Artifacts carry no version** (§1 item 12). The snapshot is versioned, so an artifact keeps its
+  name when its content changes. A declared standard revision of `2c`, `4c`, `4e` and KV-8 comes
+  first. The reseal drops the `_V<n>` suffix from 576 names, and retires three refusals. This closes
+  the former open item 5 of §11.
+- **Each platform constitution takes the name of the standard document it restates** (§9). The name
+  is the document's file name without its code, in capitals: `4c_identity_and_addressing` gives
+  `PPCN_IDENTITY_AND_ADDRESSING`. Thirteen of the 23 names change, across 35 files. The census will
+  refuse a name that breaks the rule.
+- **Every platform shares one set of platform constitutions** (§1 item 13). They move to
+  `pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION/`, and their identities stay the
+  same. The draft tool gains a second root, and the 12 rows that describe slice 1 are rewritten
+  to describe what construction checks.
+- **The constitutions map exactly to the standard.** The 23 constitutions restate the 24 documents
+  of Parts I to VI. The profile leaves out `1a`, `7a` and `7b`.
+
+### Gate: PASSING
+- `regression.sh` passed 67 of 67. Only documents changed.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- §11 item 6: whether to merge the constitutions into one per part of the standard, six in all. The
+  recommendation keeps 23 and renames them. The owner decides before the genesis reseal.
+- R10 waits on the owner.
+- `signed_federated`: C12-2 requires C12-1, and C12-1 holds no answer.
+- The owner decides whether Collatz should build on the evidence change `1e228c0e…`.
+- After the reseal, `CLAUDE.md` and the runbook still show `_V0` names and per-platform constitution
+  paths. Both need updating.
+
+### Next session should start with
+Milestone M1, unchanged. The owner reviews `doc/WEBMAIL_PROBLEM_STATEMENT.md`. The worker then opens
+the `webmail` ledger and asks its questions for `CR_0`, one at a time. Build no new kind or tool
+before the owner confirms the ledger.
+
+## SOTU Handoff — 2026-11-22 · the construction refactor is planned
+
+### What changed
+- **`doc/TODO_REFACTOR_CONSTRUCTION.md` holds the agreed plan.** Design defects stop at the ledger,
+  and construction keeps its independent refusal authority and its sealing.
+- **The semantic and kinetic models become first-class governed objects:** `DPOT` (object type),
+  `DPLT` (link type) and an extended `DBIN`. Thirteen coherence laws judge them.
+- **`webmail` proves the direction, and grows into a complete sample domain beside Collatz.**
+  `doc/WEBMAIL_PROBLEM_STATEMENT.md` holds its problem and its plan of change requests. The mail
+  provider keeps the mail, and the service keeps what is personal. `CR_0` is accounts and an address
+  book. The domain owner considers each later change request once the slice before it meets its evidence gate.
+- **Two design reviews are reconciled into the plan.**
+- **The owner chose:** the change request tools and R9 to R11 join this refactor, in one genesis
+  reseal. New artifacts start with no prose.
+- **Every repository carries the tag `pre-refactor`,** the rollback point. No code changed.
+
+### Gate: PASSING
+- The last `--clean` passed 108 of 108 and reproduced every file. Only documents changed after it.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- R10 waits on the owner.
+- `signed_federated`: C12-2 requires C12-1, and C12-1 holds no answer.
+- The owner decides whether Collatz should build on the evidence change `1e228c0e…`.
+
+### Next session should start with
+Milestone M1. The owner reviews `doc/WEBMAIL_PROBLEM_STATEMENT.md`. The worker then opens the
+`webmail` ledger and asks its questions for `CR_0`, one at a time. Build no new kind or tool before
+the owner confirms the ledger.
+
+## SOTU Handoff — 2026-11-21 · a clean rebuild reproduces every file (D30)
+
+### What changed
+- **The runbook builds from nothing.** Sections 0a to 0c clean the workspace to ground zero, then
+  build a platform and a domain from their dossiers, step by step.
+- **The clock no longer reaches a snapshot.** Each check record's name hashed its time and duration.
+  The runtime bindings stored that name, so every rebuild sealed a new bindings snapshot.
+- **Sealed artifacts now name a record by the digest of its determinative part (D30).** The
+  generator, the derivation record and the `run_cases` record all use it. Evidence files keep their
+  whole-record names, so each run keeps its own time.
+- **`run_cases` lists its execution files in its observational part.** `record_shapes.py` checks that
+  each file has the determinative digest its case names.
+- **`regression.sh --clean` now requires every regenerated file to match.** The exception for the
+  bindings, the binding proposal and the derivation record is gone.
+
+### Gate: PASSING
+- Two `--clean` runs in a row. The first changed exactly the four expected files. The second passed
+  108 of 108 and reproduced those files byte for byte.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+- `.github/INSTANCES.md` keeps `a6a3fcb8…`: it records the `instance-1` tag, whose code still names
+  whole records.
+
+### Next session should start with
+Build the change request tools (apply a diff, merge), then run R11 as the first platform change
+request.
+
 ## SOTU Handoff — 2026-11-21 · tools by role, and construction proposals (D29)
 
 ### What changed

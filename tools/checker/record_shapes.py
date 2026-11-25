@@ -4,8 +4,10 @@
 
 The tool reads the determination record's shape from the one constitution in the registry that
 defines it, and checks each record with the field language `tools/checker/check_lanes.py` uses. Each record
-must be named by the SHA-256 of its bytes. `--executions-of` checks every execution record a
-`run_cases` record names, from the same folder, so one command checks a whole run of the run cases.
+must be named by the SHA-256 of its bytes. `--executions-of` checks a `run_cases` record and every
+execution record it lists, from the same folder, so one command checks a whole run of the run cases.
+The record lists each file in its observational part, and each file's determinative part must have
+the digest its `captured_inputs` names (D30).
 The tool prints one line per record that misses, and a count. It exits 1 when any record misses.
 Uses only the Python standard library.
 """
@@ -18,6 +20,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import check_lanes  # noqa: E402
+import ledger  # noqa: E402
 from parity import record_shape  # noqa: E402
 
 
@@ -42,11 +45,22 @@ def main(argv: list[str]) -> int:
     shape = record_shape(Path(argv[1]), check_lanes)
     todo = [Path(a) for a in args]
     for r in map(Path, runs):
-        det = json.loads(r.read_bytes())["determinative"]
+        run = json.loads(r.read_bytes())
+        det = run["determinative"]
         if det.get("record_type") != "run_cases":
             print(f"refused: {r.name} is no run_cases record")
             return 2
-        todo += [r.parent / f"{c['record']}.json" for c in det["captured_inputs"]]
+        todo.append(r)
+        files = run["observational"].get("environment_readings", [])
+        if len(files) != len(det["captured_inputs"]):
+            print(f"refused: {r.name} lists {len(files)} files for {len(det['captured_inputs'])} cases")
+            return 2
+        for captured, name in zip(det["captured_inputs"], files):
+            path = r.parent / f"{name}.json"
+            if ledger.digest(json.loads(path.read_bytes())["determinative"]) != captured:
+                print(f"refused: {path.name} is not the determination {captured[:12]}… the record names")
+                return 2
+            todo.append(path)
     wrong = [m for p in todo for m in misses(p, shape)]
     for m in wrong:
         print(m)

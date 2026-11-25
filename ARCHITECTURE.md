@@ -78,10 +78,10 @@ and one tool reads both.
 
 No tool holds a rule about a particular platform or domain.
 
-- **The templates hold the questions.** `catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md` and
+- **The templates hold the questions.** `catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md` and
   `catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md` list every question, its shape and the kinds it feeds.
   A question keeps its id for life.
-- **The capability map holds the implications.** `catalogs/CAPABILITY_MAP_V0.md` works out each
+- **The capability map holds the implications.** `catalogs/CAPABILITY_MAP_V1.md` works out each
   platform's read operations and capabilities from its answers. Nobody chooses them.
 - **The constitutions hold the rules.** A rule that spans artifacts is a condition in the condition
   language (`doc/CONDITION_LANGUAGE.md`). The checker evaluates it, and its code holds no rule.
@@ -139,7 +139,7 @@ Now ask the same of a platform still being designed:
 
 ```sh
 cd ../../pgc-ri2-platforms/signed_federated
-python3 -I $T/tools/ledger/ledger.py next $T/catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md \
+python3 -I $T/tools/ledger/ledger.py next $T/catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md \
   dossier/CR_0_FULL_PLATFORM_LEDGER_SIGNED_FEDERATED.md dossier/PLATFORM_DECISIONS_SIGNED_FEDERATED.md
 ```
 

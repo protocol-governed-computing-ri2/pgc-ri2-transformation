@@ -1,10 +1,11 @@
 """Plant one defect at a time in a copy of a ledger, and check that the ledger checker finds it.
 
-    python3 -I tools/tests/ledger_cases.py <template> <ledger> <decisions> <cases.json>
+    python3 -I tools/tests/ledger_cases.py <template> <ledger> <decisions> <cases.json> [--laws <kind contract>...]
 
 The case file belongs to the domain. Each case lists steps (`tools/tests/plant.py`) whose `file` is
 `ledger` or `decisions`, applied to copies in a temporary folder, and names the kind of finding it
-expects. The untouched ledger must check clean first. Uses only the Python standard library.
+expects. A case may also name `says`, a text the report must hold. With `--laws`, the checker also applies the kind contracts' laws (`ledger.py check --laws`).
+The untouched ledger must check clean first. Uses only the Python standard library.
 """
 
 from __future__ import annotations
@@ -22,20 +23,21 @@ import json  # noqa: E402
 import ledger  # noqa: E402
 import plant  # noqa: E402
 
-def run(template: Path, led: Path, dec: Path) -> tuple[int, str]:
+def run(template: Path, led: Path, dec: Path, laws: list | None = None) -> tuple[int, str]:
     out = io.StringIO()
     with redirect_stdout(out):
-        code = ledger.check(template, led, dec)
+        code = ledger.check(template, led, dec, laws)
     return code, out.getvalue()
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 5:
+    laws = [Path(a) for a in argv[6:]] if len(argv) > 6 and argv[5] == "--laws" else None
+    if len(argv) != 5 and laws is None:
         print(__doc__)
         return 1
-    template, led, dec, cases_file = map(Path, argv[1:])
+    template, led, dec, cases_file = map(Path, argv[1:5])
     cases = json.loads(cases_file.read_text())
-    code, _ = run(template, led, dec)
+    code, _ = run(template, led, dec, laws)
     if code != 0:
         print("refused: the untouched ledger does not check clean")
         return 1
@@ -48,8 +50,9 @@ def main(argv: list[str]) -> int:
             shutil.copy(dec, d2)
             for step in case["steps"]:
                 plant.apply(step, {"ledger": l2, "decisions": d2}.__getitem__)
-            code, report = run(template, l2, d2)
+            code, report = run(template, l2, d2, laws)
             hit = any(line.startswith(f"{kind}: ") and not line.startswith(f"{kind}: 0 ") for line in report.splitlines())
+            hit = hit and case.get("says", "") in report
             if code == 1 and hit:
                 print(f"found    {name} → {kind}")
             else:

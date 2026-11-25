@@ -28,7 +28,7 @@ REQUIREMENT = re.compile(r"^- \*\*([A-Z]{2,3}-\d+[a-z]?)\.\*\* (.*?)(?=^- \*\*|^
 # Why nothing refuses a property row yet.
 GAPS = {
     "pending": "Nothing yet. A later activity or a later slice will refuse it",
-    "by_construction": "No condition. Construction's own code makes it hold, and a test of construction proves it",
+    "by_construction": "No condition. The platform's own code, construction's or the runtime's, makes it hold, and a test proves it",
     "not_platform": "Nothing. The requirement binds the standard, not a platform",
 }
 

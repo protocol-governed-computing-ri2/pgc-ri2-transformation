@@ -1,9 +1,10 @@
 """Check a platform or domain ledger against its template and its decision log
 (`doc/DOSSIER_PROCESS_V0.md`).
 
-    python3 -I tools/ledger/ledger.py check <template> <ledger> <decisions>
+    python3 -I tools/ledger/ledger.py check <template> <ledger> <decisions> [--laws <kind contract>...]
     python3 -I tools/ledger/ledger.py next <template> <ledger> <decisions>
     python3 -I tools/ledger/ledger.py digest <ledger> <question> [<item>]
+    python3 -I tools/ledger/ledger.py view <ledger>
 
 `check` reads the three files and reports every finding, then the ledger's state:
 
@@ -13,16 +14,24 @@
   fields, and chooses only listed options, in the template's order;
 - requires: every question an answered question requires is answered, and every `when` rule holds;
 - terms: every input, request entry, written field and CEL name is a term the ledger defines;
-- references: every operation, outcome and actor an answer names is one the ledger declares;
+- references: every operation, outcome and actor an answer names is one the ledger declares. Under
+  template V1, every operation a state's `written_by` or transitions name, every `on_record` input
+  and every `atomic_with` operation is one the ledger declares;
 - types: a rule calls `matches` only on an input whose type is text;
+- model: with `--laws`, under template V1, the model view the answers give (`model_view.py`) fits
+  each kind contract's fields and meets its conditions, the same laws that judge the generated
+  artifacts. Each finding names the question to fix;
 - decisions: every answer has an `explicit` or `carried` entry in the log, matched by question and
-  digest.
+  digest. An entry's `origin` is one of `designer_supplied`, `designer_confirmed_translation`,
+  `pgc_constraint` or `baseline_fact`, and the summary counts the entries with none.
 
 It exits 0 when it finds nothing, and 1 otherwise. It writes nothing.
 
 `next` tells a worker where the ledger stands: the first unanswered question and its stage, the
 parked items that wait for it, the unplaced items, and how many findings `check` reports. The
 dossier is the only state, so any worker can start a session from it.
+
+`view` prints the model view a V1 ledger's answers give, as canonical JSON.
 
 `digest` prints the digest of one answer, or of one item of a list answer, for a log entry. A
 digest is the SHA-256 of the answer's canonical form: JSON with sorted keys and no whitespace.
@@ -55,7 +64,8 @@ def split_flow(s: str) -> list[str]:
             if ch == quote:
                 quote = None
             continue
-        if ch in "\"'":
+        if ch in "\"'" and (not cur.strip() or cur.rstrip().endswith(":")):
+            # a quote opens only where a value starts, as in YAML: "Carol's" is plain text
             quote = ch
         elif ch in "[{":
             depth += 1
@@ -308,7 +318,43 @@ def options_shape(mark: str, a, opts) -> list[str]:
     return []
 
 
-def check(template: Path, ledger: Path, decisions: Path) -> int:
+def model_findings(answers: dict, ledger_id: str, laws: list[Path]) -> list[tuple[str, str, str]]:
+    """Apply each kind contract's fields and conditions to the model view the answers give. Each
+    finding names the question to fix: C-1 for an object type, C-4 for a link type, O-1 for an
+    intent, and both C-1 and O-1 when a transition and an intent disagree."""
+    import check_lanes as cl
+    import model_view
+    contracts = {}
+    for p in laws:
+        blocks = cl.blocks_in(p)
+        d = cl.read_block(blocks[0])["declaration"]
+        contracts[d["contract_for"]] = d
+    view = model_view.from_ledger(answers, ledger_id.split("::")[0])
+    run = cl.Run(view, set(view), set(contracts))
+    where = {"object_type": "C-1", "link_type": "C-4", "intent": "O-1"}
+    out = []
+    for ident, b in view.items():
+        kind = b["envelope"]["kind"]
+        contract = contracts.get(kind)
+        if contract is None:
+            continue
+        name = ident.split("::")[1]
+        run.root = b["declaration"]
+        raw: list = []
+        traced = set(contract.get("trace_fields") or [])
+        fields = {k: v for k, v in contract["fields"].items() if k not in traced}
+        cl.fits_mapping(b["declaration"], fields, "declaration", run, raw)
+        for _, at, what in raw:
+            out.append(("model", where[kind], f"{name}: {at}: {what}"))
+        if raw:
+            continue
+        for _, (_, at, says) in cl.LANGUAGE.apply(contract.get("conditions") or [], [b], {"admitted": view}):
+            qid = "C-1, O-1" if str(says).startswith("K2") else where[kind]
+            out.append(("model", qid, f"{name}: {says}"))
+    return out
+
+
+def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None = None) -> int:
     found: list[tuple[str, str, str]] = []
     t, l = questions(template), questions(ledger)
     head, tid = header(ledger), template_identity(template)
@@ -429,6 +475,29 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
         for o in (i.get("result_classes") or {}):
             if o not in outcomes:
                 found.append(("references", "B-6", f"{o!r} is not an outcome O-1 declares"))
+        for o in (i.get("says") or {}):
+            if o not in (i.get("result_classes") or {}):
+                found.append(("references", "B-6", f"{i.get('operation')}: says {o!r}, which is not one of its result classes"))
+    # K3: every outcome an operation declares reaches the boundary with a result class
+    classes = {i.get("operation"): i.get("result_classes") or {} for i in answer("B-6")}
+    for name, op in operations.items():
+        for o in op.get("outcomes") or []:
+            if o not in classes.get(name, {}):
+                found.append(("references", "O-1, B-6", f"K3: {name}: outcome {o!r} has no result class in B-6"))
+    # K5: once the machine asks M-1, every change has a capability bound behind it
+    bound = {i.get("capability") for i in answer("M-1")}
+    if bound:
+        changes = [n for n, op in operations.items() if op.get("affects")] + [i.get("by") for i in answer("C-3")]
+        for name in changes:
+            if name not in bound:
+                found.append(("references", "M-1", f"K5: {name!r} changes what the domain keeps, and M-1 binds no capability for it"))
+    # every message a person sees has a source: the authorization, a rule, or an outcome (P-3)
+    sources = {str(i.get("refuses_with")) for q in ("B-5", "O-2") for i in answer(q)}
+    sources |= {str(s) for i in answer("B-6") for s in (i.get("says") or {}).values()}
+    for i in answer("P-3"):
+        for m in i.get("messages") or []:
+            if not any(m == s or m.startswith(s + " ") for s in sources):
+                found.append(("references", "P-3", f"message {m!r} has no source: no B-5 or O-2 `refuses_with` and no B-6 `says` gives it"))
     for i in answer("O-5"):
         operation("O-5", "when", i.get("when"))
         if i.get("then") not in outcomes:
@@ -438,6 +507,29 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
     for i in answer("C-3"):
         if i.get("after") not in outcomes:
             found.append(("references", "C-3", f"after {i.get('after')!r} is not an outcome O-1 declares"))
+
+    # references among the states and actions (template V1). The laws of the kind contracts judge
+    # every other relation among states, links and intents (`--laws`).
+    for st in answer("C-1"):
+        if not isinstance(st, dict):
+            continue
+        for w in st.get("written_by") or []:
+            operation("C-1", f"{st.get('state')}: written_by", w)
+        life = st.get("lifecycle")
+        for tr in (life.get("transitions") or []) if isinstance(life, dict) else []:
+            operation("C-1", f"{st.get('state')}: transition by", tr.get("by"))
+    for i in answer("B-5"):
+        inputs = set(operations.get(i.get("operation"), {}).get("inputs") or {})
+        for n in i.get("on_record") or []:
+            if n not in inputs:
+                found.append(("references", "B-5", f"{i.get('operation')}: on_record {n!r} is not an input of the operation"))
+    for i in answer("C-5"):
+        for w in i.get("atomic_with") or []:
+            operation("C-5", "atomic_with", w)
+
+    # model: the laws of the kind contracts, applied to the view the answers give (template V1)
+    if laws and "C-4" in l:
+        found += model_findings({qid: q.get("answer") for qid, q in l.items()}, header(ledger).get("identity", ""), laws)
 
     # requires and when
     given = {qid: q.get("answer") for qid, q in l.items()}
@@ -465,6 +557,13 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
     log = read_yaml(re.search(r"^```yaml\n(.*?)^```", decisions.read_text(), re.S | re.M).group(1))
     confirmed = {(e.get("question"), e.get("answer_digest")) for e in log
                  if isinstance(e, dict) and e.get("confirmation") in ("explicit", "carried")}
+    origins = ("designer_supplied", "designer_confirmed_translation", "pgc_constraint", "baseline_fact")
+    no_origin = 0
+    for n, e in enumerate(log if isinstance(log, list) else [], 1):
+        if not isinstance(e, dict) or "origin" not in e:
+            no_origin += 1
+        elif e["origin"] not in origins:
+            found.append(("decisions", str(e.get("question")), f"entry {n} has origin {e['origin']!r}, which is not one of {', '.join(origins)}"))
     unconfirmed = 0
     for qid, q in l.items():
         if qid.startswith("X-"):
@@ -476,7 +575,7 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
                 found.append(("decisions", qid, f"{where} has no confirmed entry ({digest(item)[:12]}…)"))
 
     # report
-    for kind in ("template", "shape", "requires", "terms", "references", "types", "decisions"):
+    for kind in ("template", "shape", "requires", "terms", "references", "types", "model", "decisions"):
         rows = [f for f in found if f[0] == kind]
         print(f"{kind}: {len(rows)} finding{'s' if len(rows) != 1 else ''}")
         seen: dict = {}
@@ -490,7 +589,7 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
     print()
     print(f"ledger: {len(asked) - len(unanswered)} of {len(asked)} questions answered"
           f"{' (unanswered: ' + ', '.join(unanswered) + ')' if unanswered else ''}")
-    print(f"open: {len(opened)}, parked: {len(parked)}, unplaced: {len(unplaced)}, log entries: {len(log)}, unconfirmed answers: {unconfirmed}")
+    print(f"open: {len(opened)}, parked: {len(parked)}, unplaced: {len(unplaced)}, log entries: {len(log)}, unconfirmed answers: {unconfirmed}, entries with no origin: {no_origin}")
     for o in opened:
         print(f"  open, blocks {', '.join(map(str, o.get('blocks') or []))}: {o.get('asks')}")
     return 1 if found else 0
@@ -530,6 +629,15 @@ def next_step(template: Path, ledger: Path, decisions: Path) -> int:
 def main(argv: list[str]) -> int:
     if len(argv) >= 2 and argv[1] == "check" and len(argv) == 5:
         return check(Path(argv[2]), Path(argv[3]), Path(argv[4]))
+    if len(argv) >= 7 and argv[1] == "check" and argv[5] == "--laws":
+        return check(Path(argv[2]), Path(argv[3]), Path(argv[4]), [Path(a) for a in argv[6:]])
+    if len(argv) == 3 and argv[1] == "view":
+        import model_view
+        led = Path(argv[2])
+        qs = questions(led)
+        answers = {qid: read_yaml(q["raw"]) if q["raw"] is not None else None for qid, q in qs.items()}
+        print(model_view.canonical(model_view.from_ledger(answers, header(led)["identity"].split("::")[0])), end="")
+        return 0
     if len(argv) >= 2 and argv[1] == "next" and len(argv) == 5:
         return next_step(Path(argv[2]), Path(argv[3]), Path(argv[4]))
     if len(argv) >= 2 and argv[1] == "digest" and len(argv) in (4, 5):

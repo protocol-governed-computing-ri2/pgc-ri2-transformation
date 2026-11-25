@@ -19,8 +19,13 @@ A proposal against a baseline lists only what changes. With `--baseline`, the to
 closure, because the baseline's admitted policy is the closure, and lists only the files named
 after the identity as candidates.
 
+Every platform shares one registry, `pgc-ri2-platforms/registry/`, for the artifacts no platform
+owns alone: the kind contracts, projection contracts, constitutions, read operations, authorities
+and defaults. `--shared <dir>` names it as a second root, and the draft lists its artifacts beside
+the platform's own.
+
 Usage: draft_proposal.py <registry-dir> <proposal-name> <claimed-profile> <proposed-by> <out.yaml>
-                         [--baseline <snapshot-identity> <file>...]
+                         [--shared <registry-dir>] [--baseline <snapshot-identity> <file>...]
 """
 
 from __future__ import annotations
@@ -35,8 +40,8 @@ IDENTITY_LINE = re.compile(r"^  identity: (\S+)$", re.M)
 KIND_LINE = re.compile(r"^  kind: (\S+)$", re.M)
 
 
-def declared(text: str, line: re.Pattern) -> str:
-    blocks = re.findall(r"^```yaml\n(.*?)^```", text, re.S | re.M)
+def declared(text: str, line: re.Pattern, generated: bool = False) -> str:
+    blocks = [text] if generated else re.findall(r"^```yaml\n(.*?)^```", text, re.S | re.M)
     if len(blocks) != 1:
         return "undeclared"
     found = line.findall(blocks[0])
@@ -46,24 +51,25 @@ def declared(text: str, line: re.Pattern) -> str:
 POLICY_FOLDERS = ("platform-policy", "domain-policy")
 
 
-def main(registry: Path, name: str, profile: str, proposer: str, out: Path, baseline: str = "none", only: list | None = None) -> int:
+def main(registry: Path | list, name: str, profile: str, proposer: str, out: Path, baseline: str = "none", only: list | None = None) -> int:
+    roots = registry if isinstance(registry, list) else [registry]
     policy, candidates = [], []
-    stray = sorted(f for f in registry.rglob("*.md") if f.parent.parent.parent != registry)
+    stray = sorted(f for root in roots for f in [*root.rglob("*.md"), *root.rglob("*.yaml")] if f.parent.parent.parent != root)
     if stray:
         print(f"refused: these files sit outside a <lane>/<KIND>/ folder: {', '.join(map(str, stray))}")
         return 1
     chosen = [Path(x).resolve() for x in only] if only is not None else None
-    for f in sorted(registry.glob("*/*/*.md")):
+    for f in sorted(f for root in roots for f in [*root.glob("*/*/*.md"), *root.glob("*/*/*.yaml")]):
         if chosen is not None and f.resolve() not in chosen:
             continue
         data = f.read_bytes()
         text = data.decode()
-        kind = declared(text, KIND_LINE)
+        kind = declared(text, KIND_LINE, f.suffix == ".yaml")
         if kind.upper() != f.parent.name:
             print(f"refused: {f} declares kind {kind}, so it belongs in {f.parent.parent / kind.upper()}/")
             return 1
         rel = os.path.relpath(f.resolve(), out.parent.resolve())
-        row = (declared(text, IDENTITY_LINE), rel, hashlib.sha256(data).hexdigest())
+        row = (declared(text, IDENTITY_LINE, f.suffix == ".yaml"), rel, hashlib.sha256(data).hexdigest())
         (policy if f.parent.parent.name in POLICY_FOLDERS and chosen is None else candidates).append(row)
     if chosen is not None and len(candidates) != len(chosen):
         print("refused: each file after --baseline must be a registry file under <lane>/<KIND>/")
@@ -80,16 +86,24 @@ def main(registry: Path, name: str, profile: str, proposer: str, out: Path, base
     ]
     lines += ["    - " + entry.format(*r) for r in sorted(policy)]
     lines += ["candidates:"] + ["  - " + entry.format(*r) for r in sorted(candidates)]
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n")
     print(f"wrote {out}: closure of {len(policy)} policy artifacts, {len(candidates)} candidates")
     return 0
 
 
 if __name__ == "__main__":
-    a = sys.argv
+    a = list(sys.argv)
+    roots = []
+    while "--shared" in a:
+        i = a.index("--shared")
+        if i + 1 >= len(a):
+            break
+        roots.append(Path(a[i + 1]))
+        del a[i:i + 2]
     if len(a) == 6:
-        sys.exit(main(Path(a[1]), a[2], a[3], a[4], Path(a[5])))
+        sys.exit(main([Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5])))
     if len(a) >= 9 and a[6] == "--baseline":
-        sys.exit(main(Path(a[1]), a[2], a[3], a[4], Path(a[5]), a[7], a[8:]))
+        sys.exit(main([Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5]), a[7], a[8:]))
     print(__doc__)
     sys.exit(2)

@@ -16,6 +16,7 @@ It uses only the Python standard library.
 from __future__ import annotations
 
 import re
+import shutil
 from pathlib import Path
 from typing import Callable
 
@@ -39,13 +40,24 @@ def apply(step: dict, path_of: Callable[[str], Path], target_of: Callable[[str, 
         raise SystemExit(f"unknown step {do!r}")
 
 
-def genesis_only(scratch: Path, genesis: Path, source: Path) -> None:
+def roots(registry) -> list[Path]:
+    """The registry roots a `<registry>` argument names: one folder, or several joined by `:`, such
+    as a platform's own registry and the shared platform registry."""
+    return [Path(r) for r in str(registry).split(":")]
+
+
+def copy_registry(registry, scratch: Path) -> None:
+    """Copy every root into one scratch registry. A scratch registry has one root."""
+    for r in roots(registry):
+        shutil.copytree(r, scratch, dirs_exist_ok=True)
+
+
+def genesis_only(scratch: Path, genesis: Path, source) -> None:
     """Keep only the files the genesis proposal lists, in a scratch copy of the `source` registry,
     so the cases start from genesis even after later changes add new versions."""
     listed = {(genesis.parent / f).resolve() for f in re.findall(r"file: (\S+),", genesis.read_text())}
-    source = source.resolve()
-    keep = {str(f.relative_to(source)) for f in listed if f.is_relative_to(source)}
-    for f in list(scratch.glob("*/*/*.md")):
+    keep = {str(f.relative_to(r)) for r in (x.resolve() for x in roots(source)) for f in listed if f.is_relative_to(r)}
+    for f in [*scratch.glob("*/*/*.md"), *scratch.glob("*/*/*.yaml")]:
         if str(f.relative_to(scratch)) not in keep:
             f.unlink()
 

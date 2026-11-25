@@ -45,7 +45,7 @@ def names(report: str, file: str, requirement: str) -> bool:
                 if ident.search(lines[j]):
                     return True
                 j += 1
-        elif file.removesuffix(".md") in line and ident.search(line):
+        elif Path(file).stem in line and ident.search(line):
             return True
     return False
 
@@ -60,7 +60,7 @@ def locate(registry: Path, short: str) -> Path:
 
 def refile(registry: Path) -> None:
     """Move each file into the folder of the kind it declares, as a person filing it would."""
-    for f in list(registry.glob("*/*/*.md")):
+    for f in [*registry.glob("*/*/*.md"), *registry.glob("*/*/*.yaml")]:
         kinds = re.findall(r"^  kind: (\S+)$", f.read_text(), re.M)
         if kinds and kinds[0].upper() != f.parent.name:
             target = f.parent.parent / kinds[0].upper() / f.name
@@ -120,7 +120,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
         name, steps, expect = case["name"], case["steps"], case["expect"]
         with tempfile.TemporaryDirectory() as tmp:
             t = Path(tmp)
-            shutil.copytree(source, t / "registry")
+            plant.copy_registry(source, t / "registry")
             reg = t / "registry"
             plant.genesis_only(reg, genesis, source)
             (t / "construction_proposals").mkdir()
