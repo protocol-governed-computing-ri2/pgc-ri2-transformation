@@ -2,6 +2,49 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-25 · The platform lanes from the seeds
+
+### What changed
+- **The process check, `doc/CR0_PROCESS_CHECK.md`, looks back over CR_0.** It covers what held up,
+  what cost the most, and how much of the snapshot people still write. The plan for what it found is
+  `doc/PLAN_PLATFORM_GENERATION.md`.
+- **One shared platform registry, `pgc-ri2-platforms/registry/`.** It holds the 77 artifacts every
+  platform shares: kind contracts, projection contracts, constitutions, read operations,
+  authorities, kind vocabulary, record field classification and admissibility table.
+  - The move kept the genesis at `49795f8d…`, which proves that no tool records a folder.
+  - `draft_proposal.py --shared ../registry` reads it as a second root.
+  - `parity.py` and `baseline_cases.py` take `registry:../registry`.
+- **A generator writes each platform's own lane artifacts (TR-11).**
+  - `tools/generator/platform_lanes.py` applies `catalogs/PLATFORM_LANE_MAP_V0.md` to the seeds and
+    writes the 12 artifacts named after the platform.
+  - The first 12 it wrote matched the hand-written machine blocks exactly.
+  - Only `local_unsigned`'s two capability side effects stay authored.
+  - `regression.sh --clean` deletes and regenerates the 12.
+- **`signed_federated` runs the same generator.** It refuses with the seven answers its designer has
+  not decided: A-16, B-9, B-12, C3-2, C7-3, C11-1 and C12-1. The run also exposed one gap in the map,
+  C6-2 "not allowed", and the map now leaves that field out.
+- **The evidence artifact takes the current answer directly.** `PBEV_LOCAL_UNSIGNED_V0` declares the
+  hash chain. Its V1 and the evidence change proposal retire. Baseline cases now flip the protection
+  the other way.
+- **A check holds the genesis to A-2.** `implied_set.py` requires the kind vocabulary to name exactly
+  the codes A-2 admits, and the proposal to list exactly their kind contracts.
+- **The 12 constitution reasons that described slice 1** now say what construction has to check.
+
+### Gate: PASSING
+- `regression.sh --clean` passed 296 of 296 on its second run.
+- Genesis `d98da997…`. Collatz's bindings snapshot is `fd952fe4…`.
+
+### Open
+- **The kind vocabulary is shared, yet A-2 can differ by platform.** A platform that admits fewer
+  kinds will need its own vocabulary, generated from A-2.
+- `CLAUDE.md` still names genesis `db9588c8…`. Its row-check loop must now read
+  `../registry/platform-policy/PLATFORM_CONSTITUTION/*.md`.
+- **Closing CR_0** still needs the steps of `CR0_PROCESS_CHECK.md` §3. The first is the owner's
+  confirmation of webmail's two read operations and cases 20 and 21.
+
+### Next session should start with
+Close CR_0, starting with the owner confirmations and R10.
+
 ## SOTU Handoff — 2026-11-25 · Change requests fold into CR_0
 
 ### What changed

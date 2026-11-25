@@ -92,7 +92,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
         expected, spoil = case["expect"], case["spoil"]
         with tempfile.TemporaryDirectory() as tmp:
             t = Path(tmp)
-            shutil.copytree(source, t / "registry")
+            plant.copy_registry(source, t / "registry")
             (t / "construction_proposals").mkdir()
             (t / "snapshots").mkdir()
             reg = t / "registry"

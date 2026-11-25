@@ -4,8 +4,12 @@ Usage: python3 -I tools/ledger/implied_set.py <platform ledger.md> <map.md> <pro
 
 The tool works out every read operation and capability the ledger's answers imply. It refuses
 when an applying row's need fails. It then lists each implied artifact the proposal leaves out, and
-each read operation or capability the proposal lists that no answer implies. It reads only the three
-files it is given. Exit 0 means the proposal matches the map.
+each read operation or capability the proposal lists that no answer implies.
+
+It also checks the kinds the platform admits (A-2). The kind vocabulary the proposal lists must name
+exactly the codes A-2 admits. The proposal must list the kind contract of each kind the vocabulary
+names, and no other. It reads only the three files it is given, and the vocabulary the proposal
+lists. Exit 0 means the proposal matches the map and A-2.
 """
 from __future__ import annotations
 
@@ -90,7 +94,35 @@ def main(argv: list[str]) -> int:
     for ident in extra:
         print(f"  EXTRA   {ident}  (no answer implies it)")
     missing = [i for i in implied if i not in listed]
-    return 1 if missing or extra else 0
+    return 1 if missing or extra or not admitted_kinds(led, proposal) else 0
+
+
+def admitted_kinds(led: Path, proposal: Path) -> bool:
+    """True when the proposal's kind vocabulary and kind contracts match the kinds A-2 admits."""
+    q = ledger.questions(led)["A-2"]
+    q["answer"] = ledger.read_yaml(q["raw"]) if q["raw"] is not None else None
+    codes = {o.split()[0] for o in ledger.chosen(q)}
+    prop = lanes.read_proposal(proposal)
+    entries = prop["closure"]["policy"] + prop["candidates"]
+    vocabularies = [e for e in entries if e["identity"].split("::", 1)[1].startswith("PPKV_")]
+    if len(vocabularies) != 1:
+        print(f"  the proposal lists {len(vocabularies)} kind vocabularies, and must list one")
+        return False
+    text = (proposal.parent / vocabularies[0]["file"]).read_text(encoding="utf-8")
+    block = re.search(r"^```yaml\n(.*?)^```", text, re.S | re.M).group(1)
+    vocabulary = ledger.read_yaml(block)["declaration"]["vocabulary"]
+    named = {v["code"] for v in vocabulary}
+    contracts = {f"platform::PPKC_{v['kind'].upper()}_V0" for v in vocabulary}
+    listed = {e["identity"] for e in entries if e["identity"].split("::", 1)[1].startswith("PPKC_")}
+    wrong = [f"A-2 admits {c}, and the vocabulary leaves it out" for c in sorted(codes - named)]
+    wrong += [f"the vocabulary names {c}, which A-2 does not admit" for c in sorted(named - codes)]
+    wrong += [f"the proposal leaves out {c}" for c in sorted(contracts - listed)]
+    wrong += [f"the proposal lists {c}, a contract for no admitted kind" for c in sorted(listed - contracts)]
+    for w in wrong:
+        print(f"  KIND    {w}")
+    if not wrong:
+        print(f"A-2 admits {len(codes)} kinds, and the proposal lists the vocabulary and the contract of each")
+    return not wrong
 
 
 if __name__ == "__main__":
