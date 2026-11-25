@@ -2,6 +2,42 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-24 · M4: the laws live in the kind contracts
+
+### What changed
+- **The staged kind contracts state their laws as conditions** in the condition language. Each
+  breach reports `declaration_value_misfits_contract`, and its message names the law:
+  - `PPKC_OBJECT_TYPE_V0`: S1, five parts of S4, G1, and K2's side that every transition belongs to
+    an intent;
+  - `PPKC_INTENT_V1`: K2's side that every declared state change is a transition, and that a link
+    carries no state.
+  - S2 and S3 stay in the field language: a closed type list, and references to object types.
+- **`PPKC_KIND_CONTRACT_V1` succeeds V0 as a staged contract.** It allows `conditions`. The staged
+  contracts drop `code`, `lane`, `category` and `laws`, which V0 would refuse and which belong to the
+  vocabulary.
+- **`check_models.py` holds no law.** It fits each artifact to its contract, then evaluates the
+  contract's conditions. It also checks the three staged contracts against `PPKC_KIND_CONTRACT_V1`.
+- **The condition language gains `reachable(edges, starts)`,** which S4 needs. Both readers
+  implement it, and 7 shared cases test it. `doc/CONDITION_LANGUAGE.md` lists it.
+- **13 planted defects** now cover every condition. Two are new: a non-final state that nothing
+  leaves, and a creation outside the initial states.
+
+### Gate: PASSING
+- `regression.sh` passed 72 of 72 in scratch mode, with 58 condition-language cases.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- **Laws still to state:** K1, K3, K4, K5, K6, G2 and G3. K6 has its data in `affects`, and G3 in
+  B-5's `on_record`, but neither reaches an artifact yet.
+- **The reseal takes in four staged contracts:** `PPKC_KIND_CONTRACT_V1`, `PPKC_OBJECT_TYPE_V0`,
+  `PPKC_LINK_TYPE_V0` and `PPKC_INTENT_V1`. The vocabulary must list `object_type` and `link_type`.
+- M5's work remains: a neutral model view built from the ledger and from the artifacts, compared by
+  derivation, and the ledger's hard-coded relations moved into conditions.
+
+### Next session should start with
+M5. Build the neutral model view from the ledger answers, and have the ledger check refuse a breach
+of S4 or K2 before anything is generated.
+
 ## SOTU Handoff — 2026-11-24 · M3: intents name what they change
 
 ### What changed

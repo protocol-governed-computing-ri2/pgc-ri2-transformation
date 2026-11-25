@@ -1,8 +1,10 @@
 # The condition language
 
 A constitution states each rule that spans artifacts as a condition, in its `conditions` field. The
-checker evaluates each condition, and refuses where its check fails. This page fixes the language:
-a small subset of the Common Expression Language (CEL). Every expression it accepts is valid CEL.
+checker evaluates each condition, and refuses where its check fails. A kind contract states the
+laws its kind must meet the same way, as `block` conditions over each artifact of that kind. This
+page fixes the language: a small subset of the Common Expression Language (CEL). Every expression it
+accepts is valid CEL.
 
 ## A condition
 
@@ -43,7 +45,9 @@ a small subset of the Common Expression Language (CEL). Every expression it acce
 - **Functions:** `size`, `string`, `get(v, "a.b")` reads a path and gives `null` where any step is
   absent, `lookup(list, key, value, field)` reads the last entry whose `key` equals `value`, `keys`,
   `values`, `as_list`, `join`, `sorted`, `distinct`, `duplicates`, `count`, `flatten`, `upper`,
-  `starts_with`, `identity_name`, `references(declaration, skip)` and `artifacts(kind)`.
+  `starts_with`, `identity_name`, `references(declaration, skip)`, `artifacts(kind)`, and
+  `reachable(edges, starts)`, which gives every value reached from `starts` along a list of
+  `[from, to]` pairs, the starts first.
 - **Matching text:** `text.matches(pattern)`, with a pattern from the subset below.
 
 ## Three rules of its own

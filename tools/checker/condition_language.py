@@ -311,6 +311,23 @@ def references(declaration, skip) -> list:
     return sorted(found)
 
 
+def reachable(edges, starts) -> list:
+    """Every value reached from `starts` along `edges`, a list of [from, to] pairs: the starts first,
+    then each value in the order it is first reached."""
+    if not isinstance(edges, list) or not isinstance(starts, list):
+        raise Fault("reachable() needs a list of [from, to] pairs and a list of starts")
+    out = list(dict.fromkeys(starts))
+    i = 0
+    while i < len(out):
+        for e in edges:
+            if not (isinstance(e, list) and len(e) == 2):
+                raise Fault("reachable() needs a list of [from, to] pairs")
+            if e[0] == out[i] and e[1] not in out:
+                out.append(e[1])
+        i += 1
+    return out
+
+
 def helpers(env: dict) -> dict:
     return {
         "size": len,
@@ -325,6 +342,7 @@ def helpers(env: dict) -> dict:
         "distinct": lambda items: list(dict.fromkeys(items)),
         "duplicates": lambda items: sorted({x for x in items if items.count(x) > 1}, key=text_of),
         "count": lambda items, v: items.count(v),
+        "reachable": reachable,
         "flatten": lambda items: [x for v in items for x in (v if isinstance(v, list) else [v])],
         "upper": lambda s: s.upper(),
         "starts_with": lambda s, p: isinstance(s, str) and s.startswith(p),
