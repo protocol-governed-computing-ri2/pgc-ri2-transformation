@@ -225,6 +225,7 @@ def main(argv: list[str]) -> int:
     for rel, body in written:
         (registry / rel).parent.mkdir(parents=True, exist_ok=True)
         (registry / rel).write_text(body)
+        print(f"wrote {registry / rel}")
     print(f"wrote {len(written)} artifacts for {platform} into {registry}")
     return 0
 
