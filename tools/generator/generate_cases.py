@@ -211,7 +211,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             "stops_at": at if at != "passes" else None,
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
                        "shows": case.get("shows"), "gives": r.get("gives"), "keeps": case.get("keeps"),
-                       "changes": r.get("changes") or []},
+                       "changes": r.get("changes") or [], **({"gives_each": r["gives_each"]} if r.get("gives_each") else {})},
         })
 
     # each rule, and each runtime check, holds in one case and refuses in another; removing it changes a case

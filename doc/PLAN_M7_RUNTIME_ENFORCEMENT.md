@@ -34,9 +34,10 @@ next run reads the edited store as if construction had produced it.
 
 The runtime grants each run only the changes its operation declares.
 
-- **The grant comes from the lifecycles.** Each object type and link type lists its transitions,
-  and each transition names the intent that takes it (`by`). A run may create, update or remove a
-  record only by a transition its own intent takes.
+- **The grant comes from the intent's `affects`.** Construction already checks each entry against
+  the object type's lifecycle (K2). An entry with no `from` creates a record, one that keeps its
+  state updates it, and one into a final state removes it. A link has no state, so its entry says
+  in `link` whether the operation `adds` or `ends` it.
 - **The door refuses any other write.** The run ends in a closure failure, and the store discards
   its changes. The entry in the request log records the failure.
 - **A read operation gets an empty grant.** `view contact` and `list contacts` change nothing.
@@ -55,14 +56,12 @@ address." The runtime's check catches only a faulty module.
 
 ### C. The store matches its last commit
 
-The runtime ties each commit to the platform's evidence:
+- **Each commit first writes a guard beside the store,** `records.guard`, which names the store's
+  digest before and after the commit.
+- **The store opens only when its digest is one of the two.** A commit cut short between the two
+  writes still opens. A store changed by hand stops the run before any step.
 
-- each execution record names the digest of the store after its commit;
-- before a run, the runtime compares the store's digest with the last recorded one, and refuses to
-  run on a mismatch.
-
-Collatz's `reconcile` already does this for its result log. The evidence constitution declares
-every field a record holds, so this part needs a platform change request (CR_3).
+The guard needs no platform change and no new evidence field.
 
 ### D. Planted defects, one per path
 
@@ -74,7 +73,7 @@ Each rule gets a planted defect that must fail, run by `run-cases` beside the 19
 | `view contact` updates the contact | closure failure, store unchanged |
 | `add contact` skips its email check | closure failure, store unchanged |
 | `remove contact` keeps its memberships | closure failure, store unchanged |
-| a hand-edited store | refusal before any step |
+| a hand-edited store | closure failure before any step |
 | the same requests through the web edge | the same outcomes and the same store as `run-cases` |
 
 ### E. Webmail CR_1: list groups and review activity
@@ -110,7 +109,7 @@ runtime.
 |---|---|---|
 | 1 | The transition grant (A) | Unit tests, and the planted defects for K5 and K2 fail |
 | 2 | The commit check (B) | The planted defects for uniqueness and link ends fail |
-| 3 | Platform CR_3 and the store digest (C) | A hand-edited store is refused. Collatz passes unchanged |
+| 3 | The store guard (C) | A hand-edited store stops the next run. Collatz passes unchanged |
 | 4 | Webmail CR_1 (E) | The ledger checks, the lanes regenerate, and the new cases pass |
 | 5 | The page (F), and the web-edge cases (D) | The same requests give the same outcomes through the page |
 

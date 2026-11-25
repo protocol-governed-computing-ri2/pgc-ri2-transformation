@@ -2,6 +2,58 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-25 · M7: runtime enforcement and the address book page
+
+### What changed
+- **A run makes only the changes its operation declares (K2, K5).** The runtime works out a grant
+  from the intent's `affects`, and the store door refuses any other create, update or remove. An
+  operation that declares no change only reads.
+- **The intent contract gains `link: adds | ends`** for a link target, since a link has no state.
+  The ledger's model view and both generators read it from O-1 through one function,
+  `model_view.link_change`. The genesis reseals.
+- **The store keeps its declared rules at commit.** Before each commit, the runtime checks required
+  fields, `unique_within` and link ends over the whole store. A breach stops the run, and its
+  message names no value.
+- **A guard beside the store names its last commit.** `records.guard` holds the store's digest
+  before and after each commit. A store changed by hand stops the next run before any step. KISS:
+  no platform CR_3 and no new evidence field.
+- **Five planted defects prove the rules.** They cover an undeclared field, an undeclared change, a
+  read that writes, a skipped uniqueness check, and a removal that keeps its links. Each fails its
+  case with the runtime's own message (`fails_with`). `tools/tests/plant_module.py` makes each one
+  by one exact edit, and `run-cases` takes any number of them.
+- **Webmail CR_1 adds `list groups` and `review activity`.** It answers P-3, B-5, B-6, O-1, O-5
+  (cases 20 and 21), M-1 and T-1, and moves the mail work parked in X-2 to CR_2 and CR_3. The decision
+  log has 157 entries. `review activity` reads the caller's own request log entries, newest first,
+  through the door's new `log` command. A query now joins a link from either end.
+- **Generated modules read true and false,** which the log's decisions hold.
+- **The web edge serves a page per person,** `/home?caller=<name>`. The edge builds the page from
+  the snapshot alone:
+  - it runs each view (an operation that finds the account, takes no input and only reads) and
+    shows the view as a table;
+  - every other operation is a form that carries the caller's name.
+- **`run-cases` checks a list field by field** with `gives_each`, for a list whose times differ from
+  run to run.
+
+### Gate
+- `regression.sh --clean` passed 285 of 285 on its second run.
+- Genesis `49795f8d…`. Collatz's bindings snapshot is `ed43c257…`.
+- The runtime has 28 tests. Webmail's 21 cases pass, and the runtime catches all 5 planted defects.
+
+### M7 is complete
+No undeclared or unauthorized change reaches a domain's records. That holds through a module, a
+planted defect, the page and a hand edit of the store.
+
+### Open
+- **A domain outcome's message is not declared.** The egress maps outcomes to result classes only,
+  so the page shows "Refused email address already used". The object type's `refuses_with` holds
+  the message.
+- **Each page view runs three reads,** so the activity view lists the page's own views.
+- **Removing an account's entries** waits on account closing (webmail X-1).
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+Plan M8: one command builds a domain into its sealed, running snapshot.
+
 ## SOTU Handoff — 2026-11-25 · Platform CR_2: the request log
 
 ### What changed

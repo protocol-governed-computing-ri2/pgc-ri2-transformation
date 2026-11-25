@@ -17,6 +17,7 @@ and the account's identity field, so no module names the caller. The module does
 | `create`, of an owned state | refuses a value another record of the account already holds in a field unique within the account, then creates the record |
 | `read` | reads the record the input names, and gives its fields |
 | `query` | lists the account's records of the state the operation names, each with the records it links to |
+| `query`, of the request record (C-5) | lists the account's own entries of the request log, newest first |
 | `change`, to a final state | ends every link the intent's `affects` names, then removes the record |
 | `change`, within a state | refuses a value another record already holds in a unique field, then updates the fields the inputs name |
 | `change`, of a link | adds the link, or ends it, as the `affects` entry says |
@@ -35,6 +36,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import ledger  # noqa: E402
+from model_view import link_change  # noqa: E402
 
 TOOLCHAIN = """[toolchain]
 channel = "1.100.0"
@@ -74,9 +76,10 @@ unsafe extern "C" {
     fn store_records(at: u32, len: u32) -> u64;
 }
 
-/// A JSON value as the store speaks it: text, lists and mappings.
+/// A JSON value as the store speaks it: text, true or false, lists and mappings.
 #[derive(Clone, PartialEq)]
 enum J {
+    B(bool),
     S(String),
     L(Vec<J>),
     M(BTreeMap<String, J>),
@@ -104,6 +107,7 @@ impl J {
     /// The canonical form: keys sorted, no space (SPECIFICATION.md §1).
     fn write(&self, out: &mut String) {
         match self {
+            J::B(b) => out.push_str(if *b { "true" } else { "false" }),
             J::S(s) => {
                 out.push('"');
                 for c in s.chars() {
@@ -207,6 +211,14 @@ fn value(b: &[u8], i: &mut usize) -> J {
             }
         }
         Some(b'"') => J::S(text(b, i)),
+        Some(b't') if b[*i..].starts_with(b"true") => {
+            *i += 4;
+            J::B(true)
+        }
+        Some(b'f') if b[*i..].starts_with(b"false") => {
+            *i += 5;
+            J::B(false)
+        }
         _ => panic!("a value the store never gives"),
     }
 }
@@ -313,7 +325,7 @@ def unexpected(_: str) -> str:
     return 'o => panic!("the store replied {o}"),'
 
 
-def body(op: dict, states: dict, links: dict, account: str | None) -> str:
+def body(op: dict, states: dict, links: dict, account: str | None, logs: set) -> str:
     """The Rust function `act` for one operation."""
     does, name = op["does"], op["operation"]
     acts = [o for o in op["outcomes"] if o != "refused"]
@@ -383,15 +395,24 @@ def body(op: dict, states: dict, links: dict, account: str | None) -> str:
     }}
 }}"""
 
+    if does == "query" and op["thing"] in logs:
+        return f"""fn act(_req: &J) -> (&'static str, J) {{
+    let reply = call(m(&[("op", t("log"))]));
+    match outcome(&reply) {{
+        "listed" => ({rs(done)}, m(&[("records", reply.get("outputs").get("records").clone())])),
+        {unexpected('o')}
+    }}
+}}"""
+
     if does == "query":
         t = state_named(op["thing"])
         shown = [f'({rs(f)}, record.get({rs(f)}).clone())' for f in own_fields(t)]
         joins = []
         for link_name, lk in sorted(links.items()):
-            if lk["from"] != t:
+            if t not in (lk["from"], lk["to"]):
                 continue
             lw = word(link_name)
-            other = lk["to"]
+            other = lk["to"] if lk["from"] == t else lk["from"]
             label = [word(f) for f, d in states[other]["fields"].items() if d.get("unique_within") == "account"]
             if len(label) != 1:
                 refuse(f"C-1 {other}: one field must be unique within the account, to show it in a list")
@@ -421,7 +442,9 @@ def body(op: dict, states: dict, links: dict, account: str | None) -> str:
             if len(nochange) != 1:
                 refuse(f"O-1 {name}: a change to a link needs one outcome that says nothing changed")
             ends = f'format!("{{}}/{{}}", req.get({rs(word(lk["from"]))}).s(), req.get({rs(word(lk["to"]))}).s())'
-            if change.startswith("adds"):
+            if not link_change(change):
+                refuse(f"O-1 {name}: a change to a link must say it adds or ends a link, not {change!r}")
+            if link_change(change) == "adds":
                 return f"""fn act(req: &J) -> (&'static str, J) {{
     let record = m(&[({rs(word(lk["from"]))}, req.get({rs(word(lk["from"]))}).clone()), ({rs(word(lk["to"]))}, req.get({rs(word(lk["to"]))}).clone())]);
     match outcome(&call(m(&[("id", t(&{ends})), ("op", t("create")), ("record", record), ("type", t({rs(lw)}))]))) {{
@@ -430,7 +453,7 @@ def body(op: dict, states: dict, links: dict, account: str | None) -> str:
         {unexpected('o')}
     }}
 }}"""
-            if change.startswith("ends one"):
+            else:
                 return f"""fn act(req: &J) -> (&'static str, J) {{
     match outcome(&call(m(&[("id", t(&{ends})), ("op", t("remove")), ("type", t({rs(lw)}))]))) {{
         "removed" => ({rs(done)}, m(&[])),
@@ -438,7 +461,6 @@ def body(op: dict, states: dict, links: dict, account: str | None) -> str:
         {unexpected('o')}
     }}
 }}"""
-            refuse(f"O-1 {name}: a change to a link must say it adds one link or ends one link, not {change!r}")
         t = state_named(op["thing"])
         a = affects.get(t) or {}
         if a.get("to") in (states[t]["lifecycle"].get("final") or []):
@@ -491,6 +513,7 @@ def main(template: Path, led: Path, dec: Path, implementation: Path) -> int:
     links = {lk["link"]: lk for lk in a["C-4"] or []}
     owners = {st["object_owner"] for st in states.values() if st.get("object_owner")}
     account = next(iter(owners)) if len(owners) == 1 else None
+    logs = {r["record"] for r in a.get("C-5") or []}
     written = 0
     for op in a["O-1"]:
         opw = word(op["operation"])
@@ -498,7 +521,7 @@ def main(template: Path, led: Path, dec: Path, implementation: Path) -> int:
         lib = (f"//! `{component}`: the side effect of `{op['operation']}` (ledger O-1), generated by\n"
                f"//! tools/generator/generate_modules.py. Nobody edits it.\n//!\n"
                f"//! It reaches the domain's records only through `pgc.store_records`, the platform's door.\n"
-               + COMMON + "\n" + body(op, states, links, account) + "\n")
+               + COMMON + "\n" + body(op, states, links, account, logs) + "\n")
         crate = implementation / opw
         for path, text in ((crate / "Cargo.toml", CARGO.format(crate=f"{word(ns)}-{opw}".replace("_", "-"), component=component)),
                            (crate / "rust-toolchain.toml", TOOLCHAIN), (crate / "src" / "lib.rs", lib)):

@@ -64,6 +64,13 @@ def _link(lk: dict, ns: str) -> dict:
             "when_to_goes": GOES.get(lk.get("when_to_goes"), lk.get("when_to_goes"))}
 
 
+def link_change(text) -> str | None:
+    """What an O-1 `affects` entry does to a link: `adds` when its change adds the link, `ends` when
+    it ends one or more, and None when it says neither. The intent declares it, so the runtime
+    grants exactly that change."""
+    return next((verb for verb in ("adds", "ends") if str(text or "").startswith(verb)), None)
+
+
 def _intent(op: dict, ns: str, links: set) -> dict:
     decl = {"operation": word(op.get("operation")),
             "inputs": {word(k): {"required": bool((v or {}).get("required")), "holds": (v or {}).get("type")}
@@ -75,6 +82,8 @@ def _intent(op: dict, ns: str, links: set) -> dict:
             code = "DPLT" if name in links else "DPOT"
             a = {"target": f"{ns}::{code}_{word(name).upper()}_V0", "change": change.get("change")}
             a.update({end: word(change[end]) for end in ("from", "to") if change.get(end) is not None})
+            if name in links and link_change(change.get("change")):
+                a["link"] = link_change(change.get("change"))
             affects.append(a)
         decl["affects"] = affects
     return decl
