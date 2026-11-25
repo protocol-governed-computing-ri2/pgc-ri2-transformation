@@ -36,13 +36,19 @@ These decisions are made, and the work below carries them out.
 6. **New artifacts start with no prose.** The reason for a rule stays in a data field, such as
    `means`, `reason` or `because`. A tool writes each reading view from the machine block.
 
-## 3. Next: one command builds a system (M8)
+## 3. What the one-command build leaves open
 
-`PLAN_M8_UNIFIED_BUILD.md` holds the plan:
+`tools/build/build.py` builds a platform, or a domain on its platform, from its dossier to an
+executable snapshot (`../ARCHITECTURE.md` §4). Three things remain:
 
-- `build.py platform` and `build.py domain` run every stage in order;
-- each generator lists the files it wrote, so nothing reaches construction by discovery;
-- each refusal names its cause: the ledger question, a generator, the baseline, or a row.
+- **Generators still raise on their own mistakes.** The build reports any crash as a generator
+  defect, naming the stage. Each generator should instead refuse with a sentence that names the
+  ledger question or the tool.
+- **The baseline cause has no planted case.** The build seals every baseline itself, so a damaged
+  snapshot store refuses at the genesis seal, as construction. The baseline cause appears when a
+  domain builds on a genesis sealed elsewhere.
+- **Whether policy and behavior can seal together** stays open. The bindings must seal after the
+  behavior, because the component checks run against it.
 
 ## 4. The release package
 

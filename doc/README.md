@@ -9,7 +9,6 @@ answers become checked artifacts. The documents below go deeper.
 |---|---|
 | `SOTU.md` | Where RI-2 stands now, and what the next session starts with |
 | `ROADMAP.md` | Every piece of agreed work that is not done yet, and the decisions still open |
-| `PLAN_M8_UNIFIED_BUILD.md` | The plan for the next milestone: one command builds a platform or a domain |
 | `PROPOSED_STANDARD_REVISION.md` | Every change RI-2 asks of the standard, gathered for revision `v2`, which the owner cuts once `webmail` is finished |
 
 ## The design

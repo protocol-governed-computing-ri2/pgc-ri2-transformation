@@ -97,6 +97,13 @@ The contracts, constitutions and defaults that every platform shares live in one
 | `generate_cases.py` | The run cases and planted defects, after checking each O-5 case against the rules |
 
 `generator/draft_proposal.py` then lists the artifacts a proposal hands to construction.
+
+**One command runs the whole chain.** `build/build.py` builds a platform, or a domain on its
+platform, from the dossier to an executable snapshot. It runs the generators, drafts and seals each
+proposal, builds and checks each component, binds it, runs the run cases and writes the derivation
+record. It decides nothing of its own. Each generator prints one `wrote <path>` line per file, and a
+proposal lists exactly those files. A refusal stops the build and names its stage and its cause: the
+designer's ledger, a generator, the baseline, or construction or a check.
 `generator/derivation.py` regenerates every element, compares it byte for byte with the registry,
 and writes the derivation record with its three measures of completeness.
 
@@ -245,7 +252,8 @@ tools/
                      check_rows.py census.py  a constitution's rows, and the standard's coverage
                      record_shapes.py     each record against the shape the platform defines
                      parity.py            the checker and construction, report for report
-    tests/           *_cases.py plant.py plant_module.py  the planted defects that prove each tool refuses
+    tests/           *_cases.py plant.py plant_module.py  the planted defects that prove each tool refuses,
+                     build_cases.py included: one planted mistake per cause of a build refusal
     build/           build.py             one command: every stage in order, each refusal with its cause
 
 catalogs/            the ledger templates, the capability map and the platform lane map

@@ -3,33 +3,40 @@
 Newest entry first. Read it before you start work, and update it before you stop. Entries before
 instance 2 live in the history of this repository, at the tag `instance-2`.
 
-## SOTU Handoff — 2026-11-25 · M8 step 1: one command builds a platform
+## SOTU Handoff — 2026-11-25 · M8: one command builds a platform or a domain
 
 ### What changed
-- **`tools/build/build.py platform <folder> --workspace <dir>` builds a platform in five stages.**
-  1. the seeds;
-  2. the lanes;
-  3. the genesis proposal;
-  4. the platform modules, one for each `PBCS` the proposal lists;
-  5. the genesis seal.
-
-  It runs the existing tools and decides nothing of its own. `--into` sends snapshots, evidence and
-  modules to another folder.
-- **A refusal names its stage and its cause:** the designer's ledger, a generator, the baseline or
-  construction. A crash is always a generator defect. On `signed_federated`, the build stops at
-  stage 2, names the ledger, and lists the seven undecided answers.
-- **Every generator prints one `wrote <path>` line per file.** `platform_lanes.py` now does too. The
-  build will read these lines to list a domain's proposal, in place of a `--list` flag.
-- **The standard revision is `v2`,** cut once `webmail` is finished. The proposal is now
-  `doc/PROPOSED_STANDARD_REVISION.md`.
+- **`tools/build/build.py` builds a system from its dossier to an executable snapshot.**
+  - `build.py platform <folder>` runs five stages: the seeds, the lanes, the genesis proposal, the
+    platform modules and the genesis seal.
+  - `build.py domain <folder> --platform <folder>` builds the platform first. It then runs seven
+    stages: declare, derive, seal the policy, seal the behavior, realize each component, bind, and
+    run the cases with the derivation record.
+  - It runs the existing tools and decides nothing of its own. Every file it reads follows from a
+    system's name. A proposal lists exactly the files the generators say they wrote.
+  - Collatz builds in about 3 seconds and webmail in about 13. Every instance 2 identity comes back.
+- **A refusal names its stage and its cause:** the designer's ledger, a generator, the baseline, or
+  construction or a check. `tools/tests/build_cases.py` plants one mistake per cause in a copy of
+  Collatz or of the tools (`BUILD_DEFECTS_V0.json`).
+- **The regression calls the build** for the platform and both domains. It keeps every check the
+  build leaves out: the defect suites, the planted modules, the probes, the record shapes and the web
+  pages. The runbook's section 0b shows the three commands.
+- **Webmail now has a derivation record,** `DERIVATION_WEBMAIL_V0.json`, and is complete on all three
+  measures. `derivation.py` regenerates the semantic model and takes the case requests
+  (`--requests`).
+- **`PLANTED_LOOP.json` is now `PLANTED_LOOP_DETECTED.json`.** The build finds a transform's planted
+  module by the outcome it plants.
+- **`PLAN_M8_UNIFIED_BUILD.md` retired.** `ROADMAP.md` §3 holds what M8 leaves open.
 
 ### Gate
-`regression.sh --clean` twice: 310 of 310. The build reproduces genesis `aec3d6fc…` and both
-platform module digests, and leaves every platform file unchanged.
+- `regression.sh --clean` twice: 271 of 271.
+- scratch: 132 of 132.
+- `--live`: 133 of 133, with no new snapshot.
+- Genesis `aec3d6fc…`, bindings `9f784ae9…`.
 
 ### Next session should start with
-M8 step 2: the domain path of `build.py` through the behavior seal. Both domains must seal policy and
-behavior to their instance 2 identities.
+Finish `webmail`, so that RI-2 is ready for release and the owner can cut standard revision `v2`.
+`ROADMAP.md` lists the work.
 
 ## SOTU Handoff — 2026-11-25 · Instance 2 cut, and the documents consolidated
 
@@ -73,10 +80,10 @@ documents.
 
 ### Open
 `ROADMAP.md` holds every open item. The most pressing:
-- M8, one build command, is approved, and starts now;
+- M8, one build command, is approved;
 - standard revision `v2` gathers changes in `PROPOSED_STANDARD_REVISION.md` until `webmail` is
   finished. The owner then cuts it, fully aligned with RI-2;
 - `CLAUDE.md` still names the old genesis `db9588c8…` and three old paths. That file is the owner's.
 
 ### Next session should start with
-M8, step 1 (`PLAN_M8_UNIFIED_BUILD.md`): build the platform path of `build.py`.
+M8: one command builds a platform or a domain.
