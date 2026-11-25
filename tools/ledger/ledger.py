@@ -13,10 +13,13 @@
   fields, and chooses only listed options, in the template's order;
 - requires: every question an answered question requires is answered, and every `when` rule holds;
 - terms: every input, request entry, written field and CEL name is a term the ledger defines;
-- references: every operation, outcome and actor an answer names is one the ledger declares;
+- references: every operation, outcome and actor an answer names is one the ledger declares. Under
+  template V1, every state, lifecycle state, link end, affected state, owner field and record input
+  an answer names is one the ledger declares;
 - types: a rule calls `matches` only on an input whose type is text;
 - decisions: every answer has an `explicit` or `carried` entry in the log, matched by question and
-  digest.
+  digest. An entry's `origin` is one of `designer_supplied`, `designer_confirmed_translation`,
+  `pgc_constraint` or `baseline_fact`, and the summary counts the entries with none.
 
 It exits 0 when it finds nothing, and 1 otherwise. It writes nothing.
 
@@ -439,6 +442,56 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
         if i.get("after") not in outcomes:
             found.append(("references", "C-3", f"after {i.get('after')!r} is not an outcome O-1 declares"))
 
+    # references among the states, links and actions (template V1)
+    states = {i.get("state"): i for i in answer("C-1") if isinstance(i, dict)}
+
+    def lifecycle_states(name):
+        life = (states.get(name) or {}).get("lifecycle")
+        return set((life.get("states") or [])) if isinstance(life, dict) else set()
+
+    for name, st in states.items():
+        fields = st.get("fields") if isinstance(st.get("fields"), dict) else {}
+        owner = st.get("object_owner")
+        if owner is not None and owner not in fields:
+            found.append(("references", "C-1", f"{name}: object_owner {owner!r} is not one of its fields"))
+        for w in st.get("written_by") or []:
+            operation("C-1", f"{name}: written_by", w)
+        life = st.get("lifecycle")
+        if isinstance(life, dict):
+            known = set(life.get("states") or [])
+            for s in [*(life.get("initial") or []), *(life.get("final") or [])]:
+                if s not in known:
+                    found.append(("references", "C-1", f"{name}: {s!r} is not one of its states"))
+            for tr in life.get("transitions") or []:
+                for end in ("from", "to"):
+                    if tr.get(end) is not None and tr.get(end) not in known:
+                        found.append(("references", "C-1", f"{name}: transition {end} {tr.get(end)!r} is not one of its states"))
+                operation("C-1", f"{name}: transition by", tr.get("by"))
+    for i in answer("C-4"):
+        for end in ("from", "to"):
+            if i.get(end) not in states:
+                found.append(("references", "C-4", f"{i.get('link')}: {end} {i.get(end)!r} is not a state C-1 declares"))
+    links = {i.get("link") for i in answer("C-4") if isinstance(i, dict)}
+    for op in operations.values():
+        for name, change in (op.get("affects") or {}).items():
+            if name in links:
+                continue
+            if name not in states:
+                found.append(("references", "O-1", f"{op.get('operation')}: affects {name!r}, which is neither a state C-1 nor a link C-4 declares"))
+                continue
+            for end in ("from", "to"):
+                s = (change or {}).get(end) if isinstance(change, dict) else None
+                if s is not None and s not in lifecycle_states(name):
+                    found.append(("references", "O-1", f"{op.get('operation')}: {name} {end} {s!r} is not one of its states"))
+    for i in answer("B-5"):
+        inputs = set(operations.get(i.get("operation"), {}).get("inputs") or {})
+        for n in i.get("on_record") or []:
+            if n not in inputs:
+                found.append(("references", "B-5", f"{i.get('operation')}: on_record {n!r} is not an input of the operation"))
+    for i in answer("C-5"):
+        for w in i.get("atomic_with") or []:
+            operation("C-5", "atomic_with", w)
+
     # requires and when
     given = {qid: q.get("answer") for qid, q in l.items()}
     for qid, q in l.items():
@@ -465,6 +518,13 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
     log = read_yaml(re.search(r"^```yaml\n(.*?)^```", decisions.read_text(), re.S | re.M).group(1))
     confirmed = {(e.get("question"), e.get("answer_digest")) for e in log
                  if isinstance(e, dict) and e.get("confirmation") in ("explicit", "carried")}
+    origins = ("designer_supplied", "designer_confirmed_translation", "pgc_constraint", "baseline_fact")
+    no_origin = 0
+    for n, e in enumerate(log if isinstance(log, list) else [], 1):
+        if not isinstance(e, dict) or "origin" not in e:
+            no_origin += 1
+        elif e["origin"] not in origins:
+            found.append(("decisions", str(e.get("question")), f"entry {n} has origin {e['origin']!r}, which is not one of {', '.join(origins)}"))
     unconfirmed = 0
     for qid, q in l.items():
         if qid.startswith("X-"):
@@ -490,7 +550,7 @@ def check(template: Path, ledger: Path, decisions: Path) -> int:
     print()
     print(f"ledger: {len(asked) - len(unanswered)} of {len(asked)} questions answered"
           f"{' (unanswered: ' + ', '.join(unanswered) + ')' if unanswered else ''}")
-    print(f"open: {len(opened)}, parked: {len(parked)}, unplaced: {len(unplaced)}, log entries: {len(log)}, unconfirmed answers: {unconfirmed}")
+    print(f"open: {len(opened)}, parked: {len(parked)}, unplaced: {len(unplaced)}, log entries: {len(log)}, unconfirmed answers: {unconfirmed}, entries with no origin: {no_origin}")
     for o in opened:
         print(f"  open, blocks {', '.join(map(str, o.get('blocks') or []))}: {o.get('asks')}")
     return 1 if found else 0

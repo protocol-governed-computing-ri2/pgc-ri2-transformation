@@ -1,0 +1,249 @@
+# DOMAIN_LEDGER_TEMPLATE_V1
+
+identity: `platform::DOMAIN_LEDGER_TEMPLATE_V1`
+
+This template holds every question a domain ledger asks. The process that answers it is
+`doc/DOSSIER_PROCESS_V0.md`. The machine starts each new ledger as a copy of it, as
+`CR_0_FULL_DOMAIN_LEDGER_<DOMAIN>.md`, and fills in only the domain's name and identity. So every ledger asks the same
+questions in the same order, whoever answers them. The domain owner answers each question by
+replacing its `~` with an answer. A machine reads the answers and writes both domain lanes. Nobody
+edits what the machine writes.
+
+The ledger has four parts, in the order a designer answers them: the problem, the boundary, the
+operations and the capabilities. The problem is stated in business words. Each later part
+translates it into the shapes the machine reads.
+
+## How to read a question
+
+Each question has a heading, one line of facts, the fields an answer holds, and its answer:
+
+````text
+### O-2 · rule · What must an operation meet?
+`many` · seeds `DPCN` · traces `6c` §5, DP-2
+fields: `applies_to`, `holds` in CEL, `refuses_with`, `reason`
+```yaml
+~
+```
+````
+
+| Mark | Meaning |
+|---|---|
+| `value` | One answer |
+| `one` | One of the answers the question lists |
+| `many` | A list of answers. `[]` means none |
+| `open` | Needs the template does not offer, as a list, or `[]` for none |
+| `~` | Not answered yet. The machine generates nothing that depends on it |
+| seeds | The artifact kinds the answer feeds |
+| traces | Where the question comes from: a part of the standard, a requirement, or `industry` for practice an expert must confirm |
+
+## Rules
+
+1. Every question stays in every ledger, answered or not.
+2. A ledger holds headings, fact lines and answers. All prose goes inside the answers, in fields
+   such as `statement`, `means`, `reason` and `because`.
+3. The machine refuses a ledger whose questions differ from this template's.
+4. The machine refuses a term that T-1 does not define.
+5. The same ledger always gives the same lanes.
+6. Changing a question makes a new version of this template, and every ledger moves to it.
+7. The machine generates nothing from an open question (X-1), a parked item (X-2) or an unplaced
+   item (X-3). A ledger that holds an unplaced item is incomplete.
+
+## P. Problem
+
+### Front office: the end user's view
+
+### P-1 · domain · Is this a new domain or a change to an existing one, and what is it called?
+`value` · seeds the domain profile · traces `6c` §10, DP-6
+fields: `change`, either `new` or `existing`; `name`, suggested for a new domain
+```yaml
+~
+```
+
+### P-2 · problem · What functional problem does the domain solve, in the designer's own words?
+`value` · seeds the domain profile and the reading views · traces `6c` §5 (its subjects)
+fields: `statement`, `leaves_out`. A worker may copyedit the statement only with the designer's confirmation, and asks every later question from it.
+```yaml
+~
+```
+
+### P-3 · interface · How does the end user interact with the domain?
+`many` · seeds `DBTI`, `DBTE` · traces `6c` §5 (its boundary exposure), `5a`
+fields: `through`, such as a web page; `enters`; `sees`; `updates`; `messages`
+```yaml
+~
+```
+
+### Back office: the support staff's view
+
+### P-4 · platform_support · What do support staff need from the platform to run the domain?
+`many` · seeds requests to the platform lanes · traces `3e`, `industry`
+fields: `need`, such as a console log for troubleshooting; `for`; `kept`
+```yaml
+~
+```
+
+### P-5 · application_support · What does the domain keep or do for support staff that the end user never sees?
+`many` · seeds `DBCS` · traces `6c` §5 (its stores), §6
+fields: `need`, `keeps`, `reviewed_by`, `removed_by`
+```yaml
+~
+```
+
+## B. Boundary
+
+### B-1 · owner · Who decides this ledger?
+`value` · seeds the domain profile · traces `6c` §3
+fields: `owner`
+```yaml
+~
+```
+
+### B-2 · authority_claim · Is the domain an authority, or a concern of one?
+`one` · seeds the domain profile, and `DPAU` for an authority · traces `6c` §4, §5, DP-3, DP-4
+answers: `authority`, with its `basis`; or `concern`, with the authority it is a concern `of`
+```yaml
+~
+```
+
+### B-3 · depends_on · Which other domains does it read, through what they declare?
+`many` · seeds the domain profile · traces `6c` §7, DP-8
+fields: `domain`, `surface`
+```yaml
+~
+```
+
+### B-4 · actor · Who may call the domain, and how does the platform identify them?
+`many` · seeds `DBAC` · traces `6c` §5 (its boundary exposure), `5a`
+fields: `actor`, `identified_by`
+```yaml
+~
+```
+
+### B-5 · authorization · Which actors may call each operation, and when?
+`many` · seeds `DBAC`, `DBTI` · traces `2e`, `6c` §5
+fields: `operation`, `actors`, `when` in CEL; `on_record`, the inputs that name a record the caller's account must own; `refuses_with`, `keeps`, `checked`, `reason`
+```yaml
+~
+```
+
+### B-6 · public_operation · Which operations are offered from outside?
+`many` · seeds `DBTI`, `DBTE` · traces `6c` §5 (its boundary exposure), `5a`
+fields: `operation`, `public_name`, `result_classes`, each outcome with its result class
+```yaml
+~
+```
+
+## O. Operations
+
+### O-1 · operation · What does the domain do when asked?
+`many` · seeds `DBIN`, `DBWF`, `DBCC` · traces `6c` §5 (its workflows), `3a`
+fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on; `creates`; `may_change`; `keeps`; `inputs` as name and type; `outcomes`; `ends`, each capability outcome and the operation outcome it ends with; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change` and, for a state, the `from` and `to` lifecycle states. The whole set commits as one atomic change
+```yaml
+~
+```
+
+### O-2 · rule · What must an operation meet?
+`many` · seeds `DPCN` · traces `6c` §5 (its governance), DP-2
+fields: `applies_to`, `holds` in CEL, `refuses_with`, `reason`
+```yaml
+~
+```
+
+### O-3 · table · Which named tables do the rules look up?
+`many` · seeds `DPCN` · traces `6c` §5 (its governance)
+fields: `table`, `columns`, `rows`
+```yaml
+~
+```
+
+### O-4 · announces · Which events does each operation announce?
+`many` · seeds `DBEV` · traces `3a` §8
+fields: `operation`, `event`, `carries`
+```yaml
+~
+```
+
+### O-5 · case · Given a state, which outcome does a request give, and why?
+`many` · seeds the run cases and planted defects · traces `industry`
+fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps`, `because`. Asked right after the problem.
+```yaml
+~
+```
+
+## C. Capabilities
+
+### C-1 · state · What does the domain remember?
+`many` · seeds `DPOT`, `DBCS` · traces `6c` §5 (its stores), DP-7, `3a` §6.2
+fields: `state`; `identity`, a field, several fields, or an identifier the service assigns; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within` and `refuses_with`; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
+```yaml
+~
+```
+
+### C-2 · computation · Which values does the domain work out?
+`many` · seeds `DBCT` · traces `6c` §5 (its capabilities), `3d`
+fields: `value`, `types`, each value's type; `by`, `from`, `reads_only`, `budget`, `outcomes`
+```yaml
+~
+```
+
+### C-3 · effect · What does the domain write out that it never reads back?
+`many` · seeds `DBCS` · traces `6c` §6 (its effects are enumerable), CP-8
+fields: `effect`, `by`, `after`, `writes`, each field with its `type` and what it `means`; `reads`, `mode`, `removed_by`, `when_it_fails`
+```yaml
+~
+```
+
+### C-4 · link · How does one thing the domain remembers link to another?
+`many` · seeds `DPLT` · traces `6c` §5 (its stores), `3a` §6.2
+fields: `link`; `from` and `to`, each a state C-1 declares; `cardinality`, one of one to one, one to many or many to many; `when_from_goes` and `when_to_goes`, each one of ends the link, removes the other or refuses
+```yaml
+~
+```
+
+### C-5 · request_record · What does the domain record about every request, answered or refused?
+`many` · seeds `DBCS`, and requests to the platform lanes · traces `3e`, `6c` §5 (its stores), SM-7a
+fields: `record`, `holds`, `leaves_out`, `reviewed_by`, `removed_by`; `atomic_with`, the operations whose entry commits with their change; `platform_records`, the requests the platform refuses before the domain runs
+```yaml
+~
+```
+
+## M. Asked by the machine
+
+### M-1 · binding · Where does a capability run, or keep its state?
+`many` · seeds `DBRB` · traces `3d`
+fields: `capability`, `place`. Answer only when the machine asks. `[]` means it has not asked.
+```yaml
+~
+```
+
+## T. Terms
+
+### T-1 · terms · What does each term the domain uses mean?
+`many` · seeds the names in every kind · traces `industry`
+fields: `term`, `means`. The worker adds a term when the designer first uses it, and the designer confirms its meaning.
+```yaml
+~
+```
+
+## X. Open and parked
+
+### X-1 · open · Which questions wait on someone?
+`many` · seeds nothing, and refuses what it blocks · traces `industry`
+fields: `asks`, `waits_on`, `blocks`, `undecided`. `undecided` lists the options still undecided when a `many` answer chooses only some of them
+```yaml
+~
+```
+
+### X-2 · parked · What did the designer say that belongs to a later question?
+`many` · seeds nothing · traces `industry`
+fields: `said`, the designer's own words; `for`, the question it waits for. The worker tells the designer when it parks an item, and brings it back when that question comes up.
+```yaml
+~
+```
+
+### X-3 · unplaced · What did the designer say that no question can hold?
+`many` · seeds nothing, and keeps the ledger incomplete · traces `industry`
+fields: `said`, the designer's own words; `nearest`, the closest question; `why`, why it fits none. The template steward resolves each item: it moves to an existing question, a new template version asks it, or the designer closes it with a reason.
+```yaml
+~
+```

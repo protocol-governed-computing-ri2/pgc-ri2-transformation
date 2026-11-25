@@ -2,6 +2,89 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-24 · the webmail CR_0 ledger is answered under template V1
+
+### What changed
+- **The domain owner answered the `webmail` `CR_0` ledger** with the worker, one question at a
+  time, in `pgc-ri2-domains/webmail/dossier/`. All 23 questions are answered, and
+  `DOMAIN_DECISIONS_WEBMAIL.md` holds 103 confirmed entries, each with an `origin`.
+- **The owner holds both roles,** domain owner and designer. The scope is §6 of
+  `doc/WEBMAIL_PROBLEM_STATEMENT.md`, and the owner kept the plan unchanged.
+- **`catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md` asks what the semantic model needs.** The owner
+  approved it as template steward:
+  - C-1 gives each field a type, a role, `required` and `unique_within`, and each state an
+    `object_owner` and a lifecycle. It seeds `DPOT`;
+  - C-4 declares links, and seeds `DPLT`;
+  - O-1 gains `affects`, the complete set each operation changes, committed atomically;
+  - B-5 gains `on_record`, the inputs that name a record the caller's account must own;
+  - C-5 declares the request record, and the requests the platform records at the boundary.
+- **`ledger.py` checks the V1 references** among states, lifecycles, links, `affects`,
+  `on_record` and `atomic_with`. It refuses an unknown `origin`, and counts the entries with none.
+- **The ledger declares 10 operations, 3 states, 1 link, 5 rules, 15 cases and 10 terms.** The
+  owner decided every open point of §6: assigned identifiers, unique email addresses and group
+  names within an account, many groups per contact, atomic removal and first sign-in, "Not
+  authorized." for unknown records, and identifiers only in the operation record.
+
+### Gate: LEDGER CHECKS PASSING
+- `webmail` under V1: 0 findings, 23 of 23 answered, nothing unplaced.
+- Collatz under V0: 0 findings, and its 11 ledger defect cases pass. The platform ledger: 0
+  findings. Collatz and the platform have no `origin` on any entry.
+- The regression did not run. No generator or construction code changed.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- **Collatz stays on template V0.** Its `CR_0` is sealed, so it moves to V1 only by a change
+  request, once the change request tools exist (M2 and M3). Moving it also changes the template
+  digest in its derivation record.
+- X-1: closing an account waits on the owner, for a later change request. Until it closes, the
+  `webmail` declaration measure is not full.
+- X-2: the owner's Gmail and IMAP description waits for `CR_1` and `CR_2`.
+- The earlier open items stand: §11 item 6, R10, C12-1 of `signed_federated`, and Collatz on
+  `1e228c0e…`.
+
+### Next session should start with
+M2. Write the meaning and kind contracts of `DPOT` and `DPLT` and the extended `DBIN`, then
+generate them from the `webmail` ledger. Decide with the owner whether account closing joins
+`CR_0`.
+
+## SOTU Handoff — 2026-11-24 · three decisions join the genesis reseal
+
+### What changed
+- **The owner decided three changes, and `doc/TODO_REFACTOR_CONSTRUCTION.md` records them.** Each
+  one rides the single genesis reseal of M2 and M3, beside R9 to R11.
+- **Artifacts carry no version** (§1 item 12). The snapshot is versioned, so an artifact keeps its
+  name when its content changes. A declared standard revision of `2c`, `4c`, `4e` and KV-8 comes
+  first. The reseal drops the `_V<n>` suffix from 576 names, and retires three refusals. This closes
+  the former open item 5 of §11.
+- **Each platform constitution takes the name of the standard document it restates** (§9). The name
+  is the document's file name without its code, in capitals: `4c_identity_and_addressing` gives
+  `PPCN_IDENTITY_AND_ADDRESSING`. Thirteen of the 23 names change, across 35 files. The census will
+  refuse a name that breaks the rule.
+- **Every platform shares one set of platform constitutions** (§1 item 13). They move to
+  `pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION/`, and their identities stay the
+  same. The draft tool gains a second root, and the 12 rows that describe slice 1 are rewritten
+  to describe what construction checks.
+- **The constitutions map exactly to the standard.** The 23 constitutions restate the 24 documents
+  of Parts I to VI. The profile leaves out `1a`, `7a` and `7b`.
+
+### Gate: PASSING
+- `regression.sh` passed 67 of 67. Only documents changed.
+- Genesis `db9588c8…` is unchanged. The bindings snapshot is `d9c352e3…`.
+
+### Open
+- §11 item 6: whether to merge the constitutions into one per part of the standard, six in all. The
+  recommendation keeps 23 and renames them. The owner decides before the genesis reseal.
+- R10 waits on the owner.
+- `signed_federated`: C12-2 requires C12-1, and C12-1 holds no answer.
+- The owner decides whether Collatz should build on the evidence change `1e228c0e…`.
+- After the reseal, `CLAUDE.md` and the runbook still show `_V0` names and per-platform constitution
+  paths. Both need updating.
+
+### Next session should start with
+Milestone M1, unchanged. The owner reviews `doc/WEBMAIL_PROBLEM_STATEMENT.md`. The worker then opens
+the `webmail` ledger and asks its questions for `CR_0`, one at a time. Build no new kind or tool
+before the owner confirms the ledger.
+
 ## SOTU Handoff — 2026-11-22 · the construction refactor is planned
 
 ### What changed
