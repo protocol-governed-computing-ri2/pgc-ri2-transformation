@@ -2,6 +2,51 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-24 · M6 step 5a to 5d: webmail runs end to end
+
+### What changed
+- **The owner chose: the caller is the person.**
+  - The caller's name is the sign-in name, such as `ann`. B-5 admits any named caller.
+  - Sign in takes no entry, and creates the account for the caller's name.
+  - Every other operation refuses "Not authorized." when the caller has no account (case 15).
+  - The ledger logs 14 entries for it.
+- **Every webmail ingress names the account,** with `if_none: refuse`, or `admit` for sign in. The
+  ingress contract gains `if_none`, so the genesis reseals as `53b7bd69…`.
+- **The host links `pgc.store_records` into a domain side effect.** It runs the platform's store
+  module under the same fuel.
+- **The runtime keeps one scope over the store per run.** It:
+  - writes each record's owner and the account's sign-in name;
+  - hides other accounts' records;
+  - refuses any type or field the domain never declares;
+  - commits when the run ends in a declared outcome.
+  Four new tests prove it, for 22 runtime tests in all.
+- **`generate_modules.py` writes one Rust crate per operation** from O-1, C-1 and C-4. Nobody edits
+  them.
+- **`check-component` checks a store side effect** against input sets. Each set names a caller, a
+  starting store, the request, the outcome and the exact store afterwards. The developer writes the
+  sets, as `implementation/<operation>/INPUT_SETS.json`. All ten side effects pass.
+- **The owner answered M-1:** all ten bind to `domain_records`. `WEBMAIL_BINDING_V0` seals.
+- **A smoke run proves the door:**
+  - ann signs in and adds Carol;
+  - bob is refused before he signs in;
+  - after bob signs in, he cannot view Carol.
+- **Sign in gives no `id`.** The account's identifier stays with the platform.
+
+### Gate: PASSING
+- `regression.sh --clean` passed 243 of 243 on its second run.
+- Genesis `53b7bd69…`. Collatz's bindings snapshot is `630fe0b5…`.
+
+### Open
+- **Step 5e: run cases with state.** The worker restates the 15 O-5 cases as request sequences, and
+  the owner confirms each. `run-cases` runs the setup requests, the case's request and a state check.
+  Every transition runs at least once. A planted store step that writes an undeclared field must
+  fail its case.
+- **Step 6:** the operation record keeps a digest in place of each content input.
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+M6 step 5e, as above.
+
 ## SOTU Handoff — 2026-11-24 · M6 step 4b: webmail's behavior lane is sealed
 
 ### What changed

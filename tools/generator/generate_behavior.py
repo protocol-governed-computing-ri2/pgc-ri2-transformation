@@ -202,20 +202,28 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         inputs = {word(k): f"{{required: {'true' if v.get('required') else 'false'}, holds: {v['type']}}}" for k, v in op["inputs"].items()}
         files.append(("INTENT", din, "intent", f"Intent: {name}", intent_declaration(op, a, led_id, ns)))
 
-        # ingress: the authorization, and the records the caller's account must own
+        # ingress: the authorization, the caller's account, and the records that account must own.
+        # The account is the one state that owns others. The caller's name finds it, through its one
+        # field unique within the service. Only an operation that creates the account admits a
+        # caller who has none.
+        owners = {st["object_owner"] for st in states.values() if st.get("object_owner")}
         guard = ""
-        if auth.get("on_record"):
-            owners = {states[i]["object_owner"] for i in auth["on_record"] if i in states}
-            if len(owners) != 1 or any(i not in states for i in auth["on_record"]):
-                return refuse(f"B-5 {name}: on_record names {auth['on_record']}, which must be states with one owner")
-            account = states.get(next(iter(owners)))
-            if account is None:
-                return refuse(f"B-5 {name}: the owner {next(iter(owners))!r} is no state C-1 declares")
+        if owners:
+            if len(owners) != 1 or next(iter(owners)) not in states:
+                return refuse(f"C-1: the states name owners {sorted(owners)}; the caller's account must be one state C-1 declares")
+            account = states[next(iter(owners))]
             keys = [f for f, d in account["fields"].items() if d.get("unique_within") == "the service"]
             if len(keys) != 1:
                 return refuse(f"C-1 {account['state']}: one field must be unique within the service, to find the caller's account")
-            rows = "\n".join(f"      - {{input: {word(i)}, object_type: {ident('DPOT', i)}}}" for i in auth["on_record"])
-            guard = f"\n    account: {{object_type: {ident('DPOT', account['state'])}, field: {word(keys[0])}}}\n    on_record:\n{rows}"
+            creates = any(t == account["state"] and "from" not in (c or {}) for t, c in (op.get("affects") or {}).items())
+            guard = f"\n    account: {{object_type: {ident('DPOT', account['state'])}, field: {word(keys[0])}, if_none: {'admit' if creates else 'refuse'}}}"
+            if auth.get("on_record"):
+                if any(i not in states or states[i].get("object_owner") != account["state"] for i in auth["on_record"]):
+                    return refuse(f"B-5 {name}: on_record names {auth['on_record']}, which must be states the account owns")
+                rows = "\n".join(f"      - {{input: {word(i)}, object_type: {ident('DPOT', i)}}}" for i in auth["on_record"])
+                guard += f"\n    on_record:\n{rows}"
+        elif auth.get("on_record"):
+            return refuse(f"B-5 {name}: on_record names records, and no state C-1 declares has an owner")
         norm = "\n".join(f"    - {{input: {word(k)}, from: {q(v.get('means', k))}}}" for k, v in op["inputs"].items())
         files.append(("TRANSPORT_INGRESS", ident("DBTI", name), "transport_ingress", f"Ingress: {pub['public_name']}", f"""declaration:
   operation_identity: {pub['public_name']}
@@ -229,7 +237,9 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
 
         # the action: the operation's side effect, and its outcomes
         acts = [o for o in op["outcomes"] if o != "refused"]
-        outputs = {"create": {"id": "{required: true, holds: text}"},
+        # a create gives the new record's identifier; the account's own stays with the platform
+        creates_account = op["does"] == "create" and states.get(op["thing"], {}) and any(st.get("object_owner") == op["thing"] for st in states.values())
+        outputs = {"create": {} if creates_account else {"id": "{required: true, holds: text}"},
                    "read": {word(f): "{required: true, holds: text}" for f, d in states.get(op["thing"], {}).get("fields", {}).items()
                             if word(f) != word(states.get(op["thing"], {}).get("object_owner", ""))},
                    "query": {"records": "{required: true, holds: list, of: mapping}"}}.get(op["does"], {})
@@ -307,6 +317,39 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
   normalization:{(chr(10) + shown) if shown else ' []'}
 {trace(("B-6", pub), ("O-1", op))}"""))
 
+    # runtime bindings: one per M-1 answer, from the side effect's one passing check record
+    before_checks = argv[7:] == ["--before-checks"]
+    checks = argv[8:] if argv[7] == "--checks" else []
+    if not before_checks and argv[7] != "--checks":
+        return refuse("give --before-checks, or --checks and the passing component-check records")
+    passing: dict[str, list[tuple[str, str]]] = {}
+    for name in checks:
+        path = Path(name)
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != path.stem:
+            return refuse(f"{path.name} is not named by its digest")
+        det = json.loads(data)["determinative"]
+        if det["record_type"] == "component_check" and det["consequence"] == "passed":
+            passing.setdefault(det["governing_ref"], []).append((det["subject_ref"], ledger.digest(det)))
+    operations = {op["operation"] for op in a["O-1"]}
+    for item in [] if before_checks else a["M-1"] or []:
+        if item["capability"] not in operations:
+            return refuse(f"M-1 binds {item['capability']!r}, which is no operation of O-1")
+        cap = ident("DBCS", item["capability"])
+        found = passing.get(cap, [])
+        if len(found) != 1:
+            return refuse(f"M-1 binds {item['capability']!r}; give exactly one passing component-check record for {cap} "
+                          f"with --checks, not {len(found)}")
+        digest, record = found[0]
+        files.append(("RUNTIME_BINDING", ident("DBRB", item["capability"]), "runtime_binding", f"Binding: {item['capability']}", f"""declaration:
+  capability: {cap}
+  component:
+    digest: {digest}
+  check:
+    record: {record}
+  place: {q(item['place'])}
+{trace(("M-1", item))}"""))
+
     write_files(files, registry, led_id, authority, profile, owner)
     return 0
 
@@ -314,7 +357,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
 def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if len(argv) > 1 and argv[1] == "intents":
         return intents(argv)
-    if len(argv) == 8 and argv[7] == "--before-checks" and "C-4" in ledger.questions(Path(argv[2])):
+    if len(argv) > 7 and "C-4" in ledger.questions(Path(argv[2])):
         return lane(argv)
     before_checks = argv[7:] == ["--before-checks"]
     checks = argv[8:] if len(argv) > 7 and argv[7] == "--checks" else []
