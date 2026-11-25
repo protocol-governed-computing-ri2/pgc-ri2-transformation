@@ -2,6 +2,34 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-25 · Closing CR_0: the ledger laws K1, K3, K4, K5 and G2
+
+### What changed
+- **K1, in `PPKC_INTENT_V0`:** an intent that changes something takes only fields of what it
+  changes, or the records it names. For a link, the records are its two ends.
+- **K3, a ledger law:** every outcome O-1 declares has a result class in B-6. Reachability by a
+  case waits, because 12 webmail outcomes have no case and the standard leaves it open.
+- **K4, in `PPKC_INTENT_V0`:** an optional input states `when_empty`. The templates' O-1 names it,
+  the generator writes it into the intent, and the runtime fills an empty entry with it. Collatz
+  already answered `when_empty: "1000"`, so its ledger is unchanged. Its component still treats an
+  empty budget as 1000. That code no longer runs.
+- **K5, a ledger law:** once M-1 is answered, every operation that changes state and every C-3
+  effect has a capability bound in M-1. The runtime grant of M7 already enforces the other half.
+- **G2, in `PPKC_DOMAIN_PROFILE_V0`:** no role that accepts a domain profile proposes a platform
+  artifact. Construction enforces it. The ledger cannot see the platform's roles.
+- **Each law proves it can fail.**
+  - Four new webmail ledger defects stop at the ledger, 15 in all.
+  - `ledger_cases.py` takes an optional `says`, so each defect must give its own law's message.
+  - A new Collatz suite, `POLICY_DEFECTS_V0.json`, shows construction refusing a profile that a
+    platform role accepts.
+  - A regression check shows that an empty budget and a budget of 1000 capture the same inputs.
+
+### Gate
+`regression.sh --clean` twice: 308 of 308. Genesis `aec3d6fc…`, bindings `9f784ae9…`.
+
+### Next session should start with
+Closing CR_0, step 6: freeze the genesis, and name it in `CLAUDE.md`. That file is the owner's.
+
 ## SOTU Handoff — 2026-11-25 · Closing CR_0: execution rows name their proof (R11)
 
 ### What changed

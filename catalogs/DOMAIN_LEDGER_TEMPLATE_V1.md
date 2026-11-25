@@ -137,7 +137,7 @@ fields: `operation`, `public_name`, `result_classes`, each outcome with its resu
 
 ### O-1 · operation · What does the domain do when asked?
 `many` · seeds `DBIN`, `DBWF`, `DBCC` · traces `6c` §5 (its workflows), `3a`
-fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on; `creates`; `may_change`; `keeps`; `inputs` as name and type; `outcomes`; `ends`, each capability outcome and the operation outcome it ends with; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change` and, for a state, the `from` and `to` lifecycle states. The whole set commits as one atomic change
+fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on; `creates`; `may_change`; `keeps`; `inputs` as name and type, and for an optional input `when_empty`, the value it takes when left empty; `outcomes`; `ends`, each capability outcome and the operation outcome it ends with; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change` and, for a state, the `from` and `to` lifecycle states. The whole set commits as one atomic change
 ```yaml
 ~
 ```

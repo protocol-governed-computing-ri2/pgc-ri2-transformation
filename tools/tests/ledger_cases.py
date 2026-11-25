@@ -4,7 +4,7 @@
 
 The case file belongs to the domain. Each case lists steps (`tools/tests/plant.py`) whose `file` is
 `ledger` or `decisions`, applied to copies in a temporary folder, and names the kind of finding it
-expects. With `--laws`, the checker also applies the kind contracts' laws (`ledger.py check --laws`).
+expects. A case may also name `says`, a text the report must hold. With `--laws`, the checker also applies the kind contracts' laws (`ledger.py check --laws`).
 The untouched ledger must check clean first. Uses only the Python standard library.
 """
 
@@ -52,6 +52,7 @@ def main(argv: list[str]) -> int:
                 plant.apply(step, {"ledger": l2, "decisions": d2}.__getitem__)
             code, report = run(template, l2, d2, laws)
             hit = any(line.startswith(f"{kind}: ") and not line.startswith(f"{kind}: 0 ") for line in report.splitlines())
+            hit = hit and case.get("says", "") in report
             if code == 1 and hit:
                 print(f"found    {name} → {kind}")
             else:

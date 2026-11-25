@@ -77,7 +77,8 @@ def intent_declaration(op: dict, a: dict, led_id: str, ns: str) -> str:
     set of states and links it affects. Its provenance is the operation's own O-1 item."""
     inputs = {word(k): v for k, v in op["inputs"].items()}
     lines = ["declaration:", f"  operation: {word(op['operation'])}", "  inputs:"]
-    lines += [f"    {k}: {{required: {'true' if v.get('required') else 'false'}, holds: {v['type']}}}" for k, v in inputs.items()]
+    lines += [f"    {k}: {{required: {'true' if v.get('required') else 'false'}, holds: {v['type']}"
+              + (f", when_empty: {q(str(v['when_empty']))}" if v.get("when_empty") is not None else "") + "}" for k, v in inputs.items()]
     if op.get("affects"):
         links = {lk["link"] for lk in (a.get("C-4") or [])}
         lines.append("  affects:")

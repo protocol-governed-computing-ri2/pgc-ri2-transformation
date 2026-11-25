@@ -478,6 +478,19 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for o in (i.get("says") or {}):
             if o not in (i.get("result_classes") or {}):
                 found.append(("references", "B-6", f"{i.get('operation')}: says {o!r}, which is not one of its result classes"))
+    # K3: every outcome an operation declares reaches the boundary with a result class
+    classes = {i.get("operation"): i.get("result_classes") or {} for i in answer("B-6")}
+    for name, op in operations.items():
+        for o in op.get("outcomes") or []:
+            if o not in classes.get(name, {}):
+                found.append(("references", "O-1, B-6", f"K3: {name}: outcome {o!r} has no result class in B-6"))
+    # K5: once the machine asks M-1, every change has a capability bound behind it
+    bound = {i.get("capability") for i in answer("M-1")}
+    if bound:
+        changes = [n for n, op in operations.items() if op.get("affects")] + [i.get("by") for i in answer("C-3")]
+        for name in changes:
+            if name not in bound:
+                found.append(("references", "M-1", f"K5: {name!r} changes what the domain keeps, and M-1 binds no capability for it"))
     # every message a person sees has a source: the authorization, a rule, or an outcome (P-3)
     sources = {str(i.get("refuses_with")) for q in ("B-5", "O-2") for i in answer(q)}
     sources |= {str(s) for i in answer("B-6") for s in (i.get("says") or {}).values()}
