@@ -128,7 +128,7 @@ def through_run(runs: list[str], cases_file: Path) -> tuple[list[int], list[dict
             raise SystemExit(f"refused: {path.name} is no run_cases record")
         why = "" if det["subject_ref"] == sha(cases_file) else "it ran another cases file"
         if not why:
-            held = sorted(int(r["rule"].split()[1]) for r in det["results"] if r["result"] == "holds")
+            held = sorted(int(r["rule"].removeprefix("case_")) for r in det["results"] if r["result"] == "holds")
         seen.append({"record": ledger.digest(det), "snapshot": det["input_ref"], "cases_held": len(held) if not why else 0,
                      "counts": not why, "why": why})
     return held, seen
@@ -144,6 +144,15 @@ def record_of(present: dict[str, Path], e: dict) -> str:
 
 def digest_of(present: dict[str, Path], e: dict) -> str:
     return binding_of(present, e)["component"]["digest"]
+
+
+def captured(folder: Path, d: str) -> dict:
+    """One captured input of a component check: its own file beside the record, named by its digest."""
+    path = folder / f"{d}.json"
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != d:
+        raise SystemExit(f"refused: {path.name} is not named by its digest")
+    return json.loads(data)["captured_input"]
 
 
 def verify(checks: list[str], components: list[str], present: dict[str, Path], inspect: Path,
@@ -166,17 +175,18 @@ def verify(checks: list[str], components: list[str], present: dict[str, Path], i
         if det["record_type"] != "component_check" or component not in components:
             refused.append(f"{path.name} checks no component of this domain")
             continue
+        ran = [captured(path.parent, c) for c in det["captured_inputs"]]
         snapshot = baseline.parent / det["input_ref"]
         reads = Baseline(inspect, snapshot)
         why = ""
-        if det["consequence"] != "passed":
+        if det["consequence"] != "admitted":
             why = "it failed"
         elif reads.declaration(component) != declared[component]:
             why = f"it checked a declaration that differs from the registry's, in {det['input_ref']}"
         checked.append({"record": ledger.digest(det), "component": component, "module": det["subject_ref"],
                         "snapshot": det["input_ref"], "inspector_reads": reads.asked,
-                        "cases": sorted(c["case"] for c in det["captured_inputs"] if "case" in c),
-                        "input_sets": sorted(c["input_set"] for c in det["captured_inputs"] if "input_set" in c), "counts": not why, "why": why})
+                        "cases": sorted(c["case"] for c in ran if "case" in c),
+                        "input_sets": sorted(c["input_set"] for c in ran if "input_set" in c), "counts": not why, "why": why})
     return checked, refused
 
 

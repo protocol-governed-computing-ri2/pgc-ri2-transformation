@@ -323,7 +323,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         if hashlib.sha256(data).hexdigest() != path.stem:
             return refuse(f"{path.name} is not named by its digest")
         det = json.loads(data)["determinative"]
-        if det["record_type"] == "component_check" and det["consequence"] == "passed":
+        if det["record_type"] == "component_check" and det["consequence"] == "admitted":
             passing.setdefault(det["governing_ref"], []).append((det["subject_ref"], ledger.digest(det)))
     operations = {op["operation"] for op in a["O-1"]}
     for item in [] if before_checks else a["M-1"] or []:
@@ -597,7 +597,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         if hashlib.sha256(data).hexdigest() != path.stem:
             return refuse(f"{path.name} is not named by its digest")
         det = json.loads(data)["determinative"]
-        if det["record_type"] == "component_check" and det["consequence"] == "passed":
+        if det["record_type"] == "component_check" and det["consequence"] == "admitted":
             passing.setdefault(det["governing_ref"], []).append((det["subject_ref"], ledger.digest(det)))
     capability_of = {comp["by"]: dbct, effect["by"]: dbcs}
     for item in [] if before_checks else a["M-1"] or []:

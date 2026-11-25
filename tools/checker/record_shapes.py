@@ -4,8 +4,8 @@
 
 The tool reads the determination record's shape from the one constitution in the registry that
 defines it, and checks each record with the field language `tools/checker/check_lanes.py` uses. Each record
-must be named by the SHA-256 of its bytes. `--executions-of` checks every execution record a
-`run_cases` record lists, from the same folder, so one command checks a whole run of the run cases.
+must be named by the SHA-256 of its bytes. `--executions-of` checks a `run_cases` record and every
+execution record it lists, from the same folder, so one command checks a whole run of the run cases.
 The record lists each file in its observational part, and each file's determinative part must have
 the digest its `captured_inputs` names (D30).
 The tool prints one line per record that misses, and a count. It exits 1 when any record misses.
@@ -50,14 +50,15 @@ def main(argv: list[str]) -> int:
         if det.get("record_type") != "run_cases":
             print(f"refused: {r.name} is no run_cases record")
             return 2
+        todo.append(r)
         files = run["observational"].get("environment_readings", [])
         if len(files) != len(det["captured_inputs"]):
             print(f"refused: {r.name} lists {len(files)} files for {len(det['captured_inputs'])} cases")
             return 2
         for captured, name in zip(det["captured_inputs"], files):
             path = r.parent / f"{name}.json"
-            if ledger.digest(json.loads(path.read_bytes())["determinative"]) != captured["record"]:
-                print(f"refused: {path.name} is not the determination case {captured['case']} names")
+            if ledger.digest(json.loads(path.read_bytes())["determinative"]) != captured:
+                print(f"refused: {path.name} is not the determination {captured[:12]}… the record names")
                 return 2
             todo.append(path)
     wrong = [m for p in todo for m in misses(p, shape)]

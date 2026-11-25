@@ -53,6 +53,9 @@ def main(argv: list[str]) -> int:
             shutil.copy(run_cases, root / "verification" / run_cases.name)
             (root / "checks").mkdir()
             copies = {f"check/{i}": Path(shutil.copy(c, root / "checks")) for i, c in enumerate(checks, 1)}
+            for c in checks:  # each check's captured inputs sit beside it (3e §5.3)
+                for d in json.loads(Path(c).read_bytes())["determinative"]["captured_inputs"]:
+                    shutil.copy(Path(c).parent / f"{d}.json", root / "checks")
             for step in case["steps"]:
                 plant.apply(step, lambda f: copies.get(f, root / f))
             out = io.StringIO()

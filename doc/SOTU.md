@@ -2,6 +2,29 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-25 · Closing CR_0: check records fit the record shape (R9)
+
+### What changed
+- **The component check and run case records now fit the determination record's shape.**
+  - Their consequence is `admitted` or `refused_by_rule`, never `passed` or `failed`.
+  - Each run case is the rule `case_<n>`.
+  - A component check writes each run's detail to its own captured-input file in the evidence
+    folder, named by its digest (`3e` §5.3). Its record lists those digests. The inspector skips
+    these files, because they hold no determinative part.
+  - A `run_cases` record lists the digest of each execution record's determinative part.
+- **`record_shapes.py` now checks the check records and the `run_cases` record itself.** Two
+  regression checks cover the Collatz and the webmail records.
+- `generate_behavior`, `derivation` and `derivation_cases` read the new form. The shape was already
+  right, so the genesis keeps its identity. The bindings change, because each names its check record.
+
+### Gate
+`regression.sh --clean` twice: 298 of 298. Genesis `ea8ad6ed…`, bindings `a03a024d…`.
+
+### Next session should start with
+Closing CR_0, step 4: R11, rows EX-5 and EX-14 of `PPCN_EXECUTION_V0` name the runtime's plan check
+as their proof, and EN-9 names the closure-failure probes. Then the ledger laws K1, K3, K4, K5 and
+G2, and freezing the genesis.
+
 ## SOTU Handoff — 2026-11-25 · Closing CR_0: confirmations, and each outcome's message (R10)
 
 ### What changed
