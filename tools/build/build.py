@@ -230,7 +230,7 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict]
           folder, "generator")
     capabilities = re.findall(r"\{identity: \w+::PBCS_(\w+),", (folder / proposal).read_text())
     modules = {c: build_module(4, folder / "implementation" / c.lower(), workspace / "modules") for c in capabilities}
-    out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence"],
+    out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence", "--modules", workspace / "modules"],
                 folder, "construction")
     genesis = sealed(out, 5, "genesis seal")
     print(f"genesis {genesis}")
@@ -291,7 +291,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         proposal = f"construction_proposals/{name}_{kind.upper()}.yaml"
         stage(n, f"the {kind} proposal", gen("draft_proposal.py") + ["registry", f"{name}_{kind.upper()}", profile,
               "domain_designer", proposal, "--baseline", baseline, *listed], folder, "generator")
-        identity = sealed(stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence],
+        identity = sealed(stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--modules", modules],
                                 folder, "construction", proposal=folder / proposal), n, f"the {kind} seal")
         print(f"{kind} {identity}")
         return identity
@@ -355,7 +355,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
             feature = json.loads(pfile.read_text())["feature"]
             planted = ["--planted", pfile, crate / "target" / feature / "wasm32-unknown-unknown" / "release"
                        / f"{re.search(r'^name = \"([^\"]+)\"', (crate / 'Cargo.toml').read_text(), re.M).group(1).replace('-', '_')}.wasm"]
-    out = stage(7, "the run cases", [x / "run-cases", snaps / b, run_cases, "--modules", modules, "--evidence", evidence,
+    out = stage(7, "the run cases", [x / "run-cases", snaps / b, run_cases, "--evidence", evidence,
                                      "--fuel", fuel, *planted], folder, "construction")
     run = evidence / f"{record(out)}.json"
     passed = re.findall(r"^\d+ of \d+ cases pass their run.*$", out, re.M)

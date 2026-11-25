@@ -103,8 +103,8 @@ outside the package, in a signed tag, so rewriting the chain is evident.
 
 | Stage | Delivers | Accepted when |
 |---|---|---|
-| P1 | Modules as component leaves | The run cases pass with `modules/` deleted |
-| P2 | The declared runtime requirement | A runtime that lacks a required import refuses before running |
+| P1 | Modules as component leaves (done) | The run cases pass with `modules/` deleted |
+| P2 | The declared runtime requirement (done) | A runtime that lacks a required import refuses before running |
 | P3 | The release package and its verifier, after M8 | The package verifies and runs from an empty folder, and verification refuses any altered member |
 | P4 | The inspector reads the package | The inspector traces an artifact back to its ledger question |
 | P5 | The release chain, with the first change request after P3 | Altering a past release breaks verification, and construction refuses a second head |
@@ -131,9 +131,6 @@ inside a component, and the enforcement rows still pending.
 
 **Still to do:**
 
-- **Plant a defect for K6.** The regression reports the four measures (`tools/tests/measures.py`).
-  Twelve of the 13 laws have a planted defect. K6, whole commits, needs a component that fails
-  between two changes.
 - **Give each outcome a case that reaches it.** Every outcome has a result class (K3). Twelve
   webmail outcomes still have no run case, and each new case needs the designer's confirmation.
 - **Replace the generators' three remaining prose rules with structured answers:**
@@ -153,33 +150,9 @@ inside a component, and the enforcement rows still pending.
 
 ## 7. Platform constitutions
 
-**Every platform shares 23 constitutions, one per document of the standard it restates.** Merging
-them into six, one per part, would need an artifact with several identities in one envelope. Every
-reader expects one identity per block, so the constitutions stay 23.
-
-**Each constitution takes the name of the document it restates.** The name is the document's file
-name without its code, in capitals: `4c_identity_and_addressing` gives
-`PPCN_IDENTITY_AND_ADDRESSING`. Ten constitutions already follow this rule. Thirteen change, in one
-genesis reseal:
-
-| Restates | Today | Becomes |
-|---|---|---|
-| `2a` | `PPCN_GOVERNANCE` | `PPCN_GOVERNANCE_STANDARD` |
-| `2b` | `PPCN_ONTOLOGY` | `PPCN_GOVERNANCE_ONTOLOGY` |
-| `2e` | `PPCN_CLOSURE_AUTHORITY` | `PPCN_GOVERNANCE_CLOSURE_AND_AUTHORITY` |
-| `2f` | `PPCN_ENFORCEMENT` | `PPCN_ENFORCEMENT_AND_REFUSAL` |
-| `3a` | `PPCN_EXECUTION` | `PPCN_EXECUTION_MODEL` |
-| `3e` | `PPCN_EVIDENCE` | `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` |
-| `4a` | `PPCN_CONSTRUCTION` | `PPCN_GOVERNED_CONSTRUCTION` |
-| `4c` | `PPCN_IDENTITY` | `PPCN_IDENTITY_AND_ADDRESSING` |
-| `5a` | `PPCN_INTERACTION_BOUNDARY` | `PPCN_GOVERNED_INTERACTION_BOUNDARY` |
-| `5b` | `PPCN_INSPECTION` | `PPCN_GOVERNED_INSPECTION` |
-| `6a` | `PPCN_PLATFORM_PROFILE` | `PPCN_NORMATIVE_PLATFORM_PROFILE` |
-| `6b` | `PPCN_ENVIRONMENT_PROFILE` | `PPCN_EXECUTION_ENVIRONMENT_PROFILES` |
-| `6c` | `PPCN_DOMAIN_PROFILE` | `PPCN_DOMAIN_PROFILES` |
-
-The new names carry no version suffix. Every refusal that cites `<constitution>#<requirement>`
-changes with them. The census then refuses a constitution whose name differs from its document's.
+**Every platform shares 23 constitutions, one per document of the standard it restates.** Each takes
+its document's name, in capitals, after `PPCN_`: `4c_identity_and_addressing` gives
+`PPCN_IDENTITY_AND_ADDRESSING`. The census refuses a constitution whose name differs.
 
 ## 8. Prose and reading views
 
@@ -193,9 +166,9 @@ changes with them. The census then refuses a constitution whose name differs fro
 
 ## 9. Verification still to build
 
-- **Rows still to prove.** 24 `by_construction` rows name a test still to write. Most need four
-  small tests: construct twice and compare, move a file, shuffle the candidates, and run without the
-  evidence folder. 146 rows are `pending` on a later activity.
+- **Rows still to prove.** 8 `by_construction` rows name a test still to write: AI-3, CA-1, DP-5,
+  EV-7, EV-15, GS-9, IB-15 and TR-3a. `tools/tests/construction_cases.py` proves 14 others, and an
+  acceptance case proves PJ-8 and PJ-9.
 - **EN-3 and EN-4.** Nothing checks yet that a condition refuses only what its requirement forbids.
 - **The independent conformance checker,** `pgc-ri2-conformance`, built from the written formats
   only.

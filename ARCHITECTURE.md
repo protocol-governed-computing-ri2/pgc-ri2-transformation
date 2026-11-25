@@ -270,6 +270,7 @@ tools/
     tests/           *_cases.py plant.py plant_module.py  the planted defects that prove each tool refuses,
                      build_cases.py included: one planted mistake per cause of a build refusal
                      measures.py          the four measures, from the laws and the suites' outputs
+                     construction_cases.py  what holds by construction's own code: twice, moved, shuffled
     build/           build.py             one command: every stage in order, each refusal with its cause
 
 catalogs/            the ledger templates, the capability map, the platform lane map, the

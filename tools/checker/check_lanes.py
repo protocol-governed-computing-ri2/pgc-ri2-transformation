@@ -16,7 +16,7 @@ carries the policy that judges it (SN-7). The rules live in the artifacts, not h
   - each constitution row names the condition it refuses, in `refuses_when`.
 
 The tool detects a condition, then finds every row whose `refuses_when` names it. It names a row by
-its constitution and requirement, as in `platform::PPCN_ONTOLOGY#GO-5`. When no row names a
+its constitution and requirement, as in `platform::PPCN_GOVERNANCE_ONTOLOGY#GO-5`. When no row names a
 condition, the tool reports a gap: a rule the authored set still has to write.
 
 Construction's index holds admitted artifacts only. So after a round of checks the tool drops each

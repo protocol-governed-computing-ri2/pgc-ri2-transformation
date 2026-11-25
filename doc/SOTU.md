@@ -3,6 +3,47 @@
 Newest entry first. Read it before you start work, and update it before you stop. Entries before
 instance 2 live in the history of this repository, at the tag `instance-2`.
 
+## SOTU Handoff — 2026-11-25 · Refactor sweep: renames, P1, P2, K6 and the construction proofs
+
+### What changed
+- **Each constitution takes its document's name** (`ROADMAP.md` §7). Thirteen were renamed, such as
+  `PPCN_IDENTITY_AND_ADDRESSING`. The census now refuses a constitution whose name differs from its
+  document's.
+- **P1: the snapshot holds every module.**
+  - Construction takes `--modules <dir>` when it seals. It keeps each module a binding names as a
+    component leaf, and refuses one whose bytes differ from the digest.
+  - Acceptance checks that every bound component has its leaf.
+  - The runtime loads modules only from those leaves. `run`, `run-cases` and `serve` take no
+    `--modules`, and refuse any flag they do not know.
+- **P2: the runtime refuses a snapshot it cannot honor.** When it opens a snapshot, it reads every
+  component leaf's imports, and refuses before running when one asks for an import the host lacks.
+  A runtime unit test plants an unknown import.
+- **K6 has its planted defect.** `PLANTED_HALF_A_CHANGE.json` fails `remove_contact` after it ends
+  the contact's memberships. The run commits neither change. All 13 laws now have a planted defect.
+- **Construction proves 14 more rows by test.** `tools/tests/construction_cases.py` covers:
+  - the same proposal twice: the same snapshot, byte for byte;
+  - a full evidence folder, shuffled candidates and moved files: the same result;
+  - acceptance right after sealing;
+  - a closure failure and a rule refusal: two different consequences.
+
+  Construction now sorts the closure it records, so the order of a proposal changes no decision.
+- **Acceptance derives each projection again**, and refuses an edited one even when every digest
+  was recomputed. An acceptance case proves PJ-8 and PJ-9. Eight rows still name a test to write.
+
+### Gate
+- `regression.sh --clean` twice: 261 of 261 on the second run, which regenerated every file
+  unchanged. The count fell because acceptance now checks every component leaf, and replaces the
+  per-module store checks.
+- scratch: 122 of 122. `--live`: 123 of 123.
+- The four measures: 13 of 13 laws, 198 of 198 planted defects refused, 10 of 10 removed rules
+  noticed, and no unplanned escape.
+- Genesis `0b4a1995…`.
+- Collatz: policy `1376f78b…`, behavior `56de1267…`, binding `7aa318eb…`.
+- Webmail: policy `3755d660…`, behavior `c8a7a1c0…`, binding `9c2960ae…`.
+
+### Next session should start with
+CR_1, with the owner's new ideas. P3, the release package, is the next refactor stage.
+
 ## SOTU Handoff — 2026-11-25 · Nothing carries a version
 
 ### What changed
