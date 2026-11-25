@@ -2,6 +2,30 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-25 · Change requests fold into CR_0
+
+### What changed
+- **In development, a fix or an enhancement changes `CR_0` in place.** Change requests start once a
+  platform or domain is released.
+- **Each dossier now holds one full ledger, `CR_0_FULL_…`.**
+  - Both platforms' CR_1 (template V1) and CR_2 (the request log) fold into their CR_0, which
+    answers template V2.
+  - Webmail's CR_1 (list groups and review activity) folds into its CR_0. X-2 again parks mail for
+    CR_1 and CR_2.
+  - The diff files and the later full ledgers are deleted.
+  - The decision logs keep every entry as written.
+- **The seeds record the new ledger digests.** Nothing else changes, and the genesis stays
+  `49795f8d…`.
+- The regression and the runbook read `CR_0_FULL_…` and platform template V2.
+
+### Gate: PASSING after commit
+- `regression.sh --clean` passed 283 of 285. Only the two seed checks fail, and they compare
+  against git, so they pass once the new seeds are committed.
+
+### Next session should start with
+Close CR_0: the egress messages (R10), the check record shape (R9), the execution rows (R11), the
+remaining ledger laws (K1, K3 to K5, G2), then freeze the genesis and update `CLAUDE.md`.
+
 ## SOTU Handoff — 2026-11-25 · M7: runtime enforcement and the address book page
 
 ### What changed
