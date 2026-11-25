@@ -58,8 +58,8 @@ The behavior generator handles one operation today. It grows to write the whole 
 - one actor, and one ingress and one egress per operation;
 - one workflow per operation, built from the ledger: the input rules of O-2, record authorization,
   uniqueness checks from C-1, and one store step per entry of the intent's `affects`;
-- capability contracts for the store steps. `webmail` needs no WebAssembly component of its own,
-  because every step is a check or a platform-served store step.
+- capability contracts for the store steps, and one domain side effect for each kind of change,
+  generated as a small WebAssembly module that reaches the records only through the platform's door.
 
 Collatz's lane must still regenerate byte for byte.
 
@@ -107,6 +107,7 @@ domain marks as content, in place of its value.
    uses. The worker restates each O-5 `given` as requests, and the owner confirms each one.
 3. **The operation record keeps a digest of each content input,** in place of its value. A checker
    can match two requests without reading their content.
-4. **The platform serves the record store.** A platform change request lets the capability map
-   imply the platform's store capability from the store class `mutable_record`. A domain declares no
-   store code.
+4. **Each domain declares its own store side effects, and Architecture §15 holds.** `webmail`
+   declares one side effect for each kind of change, as small generated modules. Each reaches its
+   records only through the platform's door, `PBCS_STORE_RECORDS`, as Collatz's side effect reaches
+   the world only through the effect module. The capability map lets `mutable_record` imply that door.

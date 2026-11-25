@@ -81,7 +81,7 @@ No tool holds a rule about a particular platform or domain.
 - **The templates hold the questions.** `catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md` and
   `catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md` list every question, its shape and the kinds it feeds.
   A question keeps its id for life.
-- **The capability map holds the implications.** `catalogs/CAPABILITY_MAP_V0.md` works out each
+- **The capability map holds the implications.** `catalogs/CAPABILITY_MAP_V1.md` works out each
   platform's read operations and capabilities from its answers. Nobody chooses them.
 - **The constitutions hold the rules.** A rule that spans artifacts is a condition in the condition
   language (`doc/CONDITION_LANGUAGE.md`). The checker evaluates it, and its code holds no rule.

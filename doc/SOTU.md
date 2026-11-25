@@ -2,6 +2,34 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-24 · M6 step 4a: the store door is sealed
+
+### What changed
+- **The owner kept Architecture §15.** Each domain declares its own store side effects. The plan's
+  decision 4 now says so, and `webmail` will generate one small module for each kind of change.
+- **The platform declares a door to a domain's records, `PBCS_STORE_RECORDS_V0`.** It serves the
+  import `store_records`, binds the store module `8210c24f…`, and touches the new store
+  `domain_records` (class `mutable_record`) in `PBST_LOCAL_UNSIGNED_V0`.
+- **`catalogs/CAPABILITY_MAP_V1.md` implies that door from C3-1 · mutable record,** as C6-1 implies
+  the effect module. Every other store class still implies no platform capability. The platform
+  ledger already answered C3-1, so no change request was needed.
+- **The ingress contract admits `account` and `on_record`,** the fields record authorization reads.
+- **The genesis reseals as `5c4d097b…`** (96 leaves). Collatz and `webmail`'s policy redraft on it.
+
+### Gate: PASSING
+- `regression.sh --clean` passed 141 of 141 on its second run, and all 44 regenerated files
+  reproduce byte for byte. The capability map check agrees with the genesis.
+- Genesis `5c4d097b…`. The bindings snapshot is `5efc9cdc…`.
+
+### Open
+- **Step 4b:** the host links `pgc.store_records` into a domain side effect and runs the door
+  beneath it. The runtime keeps one store per run and commits it when the run ends in a declared
+  outcome. The generator writes `webmail`'s store modules and its whole behavior lane.
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+M6 step 4b, as above.
+
 ## SOTU Handoff — 2026-11-24 · M6 step 3: record authorization
 
 ### What changed
