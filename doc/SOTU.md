@@ -2,6 +2,29 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-25 · Closing CR_0: execution rows name their proof (R11)
+
+### What changed
+- **Four rows now name the runtime's code and a regression probe as their proof.**
+  - EX-5 and EX-18: an outcome its step does not route stops the run. The proof is the plan check
+    tests and a probe that runs Collatz out of fuel.
+  - EX-14: where the snapshot gives no answer, the run refuses or stops. Two probes prove it: a
+    module the store lacks, and an entry the operation does not declare.
+  - EN-9: a closure failure and a rule refusal look different. Four probes prove it: two runs
+    record `refused_closure_failure`, and two record `refused_by_rule`.
+- **The regression keeps the probes** in a new section, "closure failures and rule refusals". Each
+  probe record fits the shape.
+- **`by_construction` now covers the runtime's own code** for an execution row
+  (`doc/CONSTITUTION_ROWS.md`, `check_rows.py`). The counts are 146 `pending`, 92
+  `by_construction`, and 24 proofs still to write.
+
+### Gate
+`regression.sh --clean` twice: 306 of 306. Genesis `44268ffb…`, bindings `c13b532d…`.
+
+### Next session should start with
+Closing CR_0, step 5: the ledger laws K1, K3, K4, K5 and G2 stop their mistakes at the ledger.
+Then freeze the genesis.
+
 ## SOTU Handoff — 2026-11-25 · Closing CR_0: check records fit the record shape (R9)
 
 ### What changed

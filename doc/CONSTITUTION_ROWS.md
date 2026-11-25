@@ -45,8 +45,8 @@ Each constitution restates one part of the standard and names the standard's rev
 The gap says who catches a violation when no condition does:
 
 - **`pending`:** a later activity or a later slice refuses it.
-- **`by_construction`:** construction's own code makes it hold, and a test of construction proves
-  it.
+- **`by_construction`:** the platform's own code makes it hold, and a test proves it. The code is
+  construction's for a construction row, and the runtime's for an execution row.
 - **`not_platform`:** the requirement binds the standard's own documents.
 
 A constitution's `conditions` field defines the rules its rows need, in the condition language
@@ -107,8 +107,8 @@ who catches a violation:
 | Row | Who catches it | Rows |
 |---|---|---|
 | Refusal | Construction refuses it under a named condition | 83 |
-| `pending` | A later activity or slice. 14 of these need only a condition written now | 149 |
-| `by_construction` | Construction's own code, proved by the test the row names. 25 name `test to write` | 89 |
+| `pending` | A later activity or slice. 14 of these need only a condition written now | 146 |
+| `by_construction` | The platform's own code, construction's or the runtime's, proved by the test the row names. 24 name `test to write` | 92 |
 | `not_platform` | Nobody: it binds the standard | 4 |
 
 ## Decisions
@@ -127,7 +127,7 @@ who catches a violation:
 
 ## What is open
 
-1. **Conditions and tests to write.** 14 rows need only a condition. 25 `by_construction` rows
+1. **Conditions and tests to write.** 14 rows need only a condition. 24 `by_construction` rows
    need their test, mostly four small ones: construct twice and compare, move a file, shuffle the
    candidates, and run without the evidence folder.
 2. **EN-3 and EN-4.** Nothing yet checks that a condition refuses only what its requirement
