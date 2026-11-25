@@ -2,6 +2,40 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-24 · M6 step 2: the record store
+
+### What changed
+- **The runtime keeps a record store per domain** (`pgc-ri2-execution/crates/runtime/src/records.rs`).
+  One canonical JSON file holds every record by type and identifier. It answers `create`, `read`,
+  `update`, `remove` and `list`, and stages every write in memory.
+- **A commit is whole or absent.** The store writes a new file beside itself and renames it over
+  the old one. A run that never commits leaves the file as it was.
+- **The store assigns identifiers from a counter it keeps,** per type, and never reuses one. The same
+  commands give the same identifiers and bytes, so a replay assigns what the first run assigned. A
+  link is named by its ends, and is created once.
+- **The host links one primitive, `pgc.record`, into the platform's store module alone**
+  (`Host::run_store`). A module run any other way cannot reach a store.
+- **`local_unsigned/implementation/store_records` is that module.** It hands each command to the
+  store, and replies with the store's reply.
+- **Seven unit tests and seven end-to-end checks prove it.** `check-store` runs the real module through
+  the host against a real store. The regression builds the module and runs the checks.
+
+### Gate: PASSING
+- `regression.sh` passed 78 of 78 in scratch mode.
+- Genesis `8e2c7730…` and bindings `6bb3d5ca…` are unchanged. Nothing new is sealed.
+
+### Open
+- **Declaring the store capability needs the owner's choice.** The platform ledger template says a
+  store class implies no platform capability, because each domain declares the capabilities that
+  write its own stores. The plan has the platform serve the store. Either the capability map lets
+  `mutable_record` imply the platform's store capability, as a platform change request, or each domain
+  declares a store capability bound to the platform's module.
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+M6 step 3: record authorization and the account lookup, so that a request for another account's
+record is refused before any step.
+
 ## SOTU Handoff — 2026-11-24 · M6 step 1: the genesis admits object types and link types
 
 ### What changed
