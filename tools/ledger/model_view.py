@@ -1,5 +1,5 @@
 """The neutral model view of a domain: its object types, link types and intents, as a mapping from
-identity to `{envelope: {identity, kind}, declaration}`.
+identity to `{envelope: {identity, kind, governance: {governed_by}}, declaration}`.
 
 The view has the shape of the generated artifacts' machine blocks, without their governance and
 provenance. So one set of conditions, the laws in the kind contracts, judges both the ledger and the
@@ -45,10 +45,9 @@ def _object(st: dict, ns: str) -> dict:
     for t in life.get("transitions") or []:
         m = {"from": word(t["from"])} if t.get("from") is not None else {}
         moves.append({**m, "to": word(t.get("to")), "by": word(t.get("by"))})
-    decl = {"object": word(st.get("state")), "identity": identity, "fields": fields}
+    decl = {"object": word(st.get("state")), "identified_by": identity, "fields": fields}
     if owner is not None:
         decl["object_owner"] = word(owner)
-    decl["store_owner"] = f"{ns}::DPNP_{word(ns).upper()}_V0"
     decl["lifecycle"] = {"states": [word(s) for s in life.get("states") or []],
                          "initial": [word(s) for s in life.get("initial") or []],
                          "final": [word(s) for s in life.get("final") or []],
@@ -85,9 +84,12 @@ def from_ledger(answers: dict, ns: str) -> dict:
     """The view a V1 ledger's answers give. A domain with no states, links or operations gives none."""
     view = {}
 
+    profile = f"{ns}::DPNP_{word(ns).upper()}_V0"
+
     def put(code: str, name: str, kind: str, decl: dict) -> None:
         ident = f"{ns}::{code}_{word(name).upper()}_V0"
-        view[ident] = {"envelope": {"identity": ident, "kind": kind}, "declaration": decl}
+        view[ident] = {"envelope": {"identity": ident, "kind": kind, "governance": {"governed_by": [profile]}},
+                       "declaration": decl}
 
     links = {lk.get("link") for lk in answers.get("C-4") or [] if isinstance(lk, dict)}
     for st in answers.get("C-1") or []:
@@ -108,7 +110,9 @@ def from_blocks(blocks: list) -> dict:
     for b in blocks:
         env = b.get("envelope", {})
         decl = {k: v for k, v in (b.get("declaration") or {}).items() if k != "provenance"}
-        view[env.get("identity")] = {"envelope": {"identity": env.get("identity"), "kind": env.get("kind")}, "declaration": decl}
+        governed = (env.get("governance") or {}).get("governed_by")
+        view[env.get("identity")] = {"envelope": {"identity": env.get("identity"), "kind": env.get("kind"),
+                                                  "governance": {"governed_by": governed}}, "declaration": decl}
     return view
 
 

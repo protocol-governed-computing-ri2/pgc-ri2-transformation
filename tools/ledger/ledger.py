@@ -348,7 +348,7 @@ def model_findings(answers: dict, ledger_id: str, laws: list[Path]) -> list[tupl
         if raw:
             continue
         for _, (_, at, says) in cl.LANGUAGE.apply(contract.get("conditions") or [], [b], {"admitted": view}):
-            qid = "C-1, O-1" if kind == "object_type" and str(says).startswith("K2") else where[kind]
+            qid = "C-1, O-1" if str(says).startswith("K2") else where[kind]
             out.append(("model", qid, f"{name}: {says}"))
     return out
 

@@ -2,6 +2,52 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-24 · M6 step 1: the genesis admits object types and link types
+
+### What changed
+- **`tools/ledger/change_request.py apply` applies change requests.** A diff names its predecessor's
+  exact bytes and its baseline, and lists each changed question whole. The tool refuses a wrong
+  predecessor, a gap, a foreign template, a misquoted question and a dropped answer. It reports the
+  reach, and writes the full ledger with the diffs it merges.
+- **Platform `CR_1` admits `DPOT` and `DPLT`.** `catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md` offers them
+  in A-2. The owner confirmed `local_unsigned`'s new answer (`CR_1_DIFF_ADMIT_OBJECT_AND_LINK_TYPES`).
+  `signed_federated` moved to V1 with no answer changed. Both seeds regenerate.
+- **The genesis reseals as `8e2c7730…`** (95 leaves), and seals:
+  - the vocabulary, with `object_type` and `link_type`;
+  - `PPAU_DOMAINS` governing both kinds;
+  - `PPKC_OBJECT_TYPE_V0` and `PPKC_LINK_TYPE_V0`;
+  - `PPKC_INTENT_V0` with `affects` and both sides of K2, folded from the staged V1;
+  - `PPKC_KIND_CONTRACT_V0` allowing `conditions`, folded from the staged V1.
+- **Both readers apply a kind contract's conditions** to the artifacts of its kind (Python
+  `condition_language.py`, Rust `conditions.rs`). Construction refuses a law breach by itself.
+- **Construction found three defects in the new kinds, now fixed:**
+  - `PPAU_DOMAINS` did not govern the new kinds;
+  - the object type's `identity` field hid its envelope identity, so it is now `identified_by`;
+  - `store_owner` referred from a definitional kind to a normative one, so it is gone. The
+    envelope's `governed_by` names the owning domain, and K2 matches on it.
+- **`webmail`'s policy seals** with its three object types and its link type. The regression seals it
+  in every mode, and regenerates it in `--clean`.
+- **A one-word domain name gives a two-letter rule prefix:** `WE-1` for `webmail`.
+- **Builds no longer depend on the machine.** The `rust-src` component, installed on Nov 23, made
+  rustc write local library paths into the Collatz transform. The regression and runbook now map them
+  back to `/rustc/<commit>`, which restores the module digest `40c35645…`.
+
+### Gate: PASSING after the seeds are committed
+- `regression.sh --clean` passed 136 of 138, and all 44 regenerated files reproduce byte for byte.
+  The two failures compare the regenerated seeds with git's copy, and pass once the new seeds are
+  committed.
+- Genesis `8e2c7730…`. The bindings snapshot is `6bb3d5ca…`.
+
+### Open
+- `CLAUDE.md` still names genesis `db9588c8…` and the `CR_0` platform ledger.
+- Collatz stays on domain template V0 until it takes its own change request.
+- A refusal of `declaration_value_misfits_contract` cites the rows that name it, including `DP-4`,
+  which reads oddly for an object type.
+
+### Next session should start with
+M6 step 2: the record store and its platform capability, with unit tests that a commit is whole or
+absent and that a replay assigns the same identifier.
+
 ## SOTU Handoff — 2026-11-24 · M5: law breaches stop at the ledger
 
 ### What changed

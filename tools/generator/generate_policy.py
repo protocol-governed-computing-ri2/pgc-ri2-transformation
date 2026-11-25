@@ -15,6 +15,7 @@ Then it writes, under <registry>/domain-policy/:
 (`tools/generator/baseline.py`). The profile the baseline claims judges the domain profile. Each rule's
 requirement is the
 domain's prefix, the initials of its name, and the rule's place in O-2: CC-1 for collatz_conjecture.
+A one-word name gives its first two letters: WE-1 for webmail.
 The same ledger always gives the same bytes. Nobody edits what it writes. Uses only the Python
 standard library.
 """
@@ -105,7 +106,8 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         print("refused: only a domain that is a concern is generated so far")
         return 1
     authority = claim["concern"]["of"]
-    prefix = "".join(p[0] for p in domain.split("_")).upper()
+    words = domain.split("_")
+    prefix = (words[0][:2] if len(words) == 1 else "".join(p[0] for p in words)).upper()
     if not re.fullmatch(r"[A-Z]{2,3}", prefix):
         print(f"refused: the prefix {prefix!r} from {domain!r} is not two or three letters")
         return 1

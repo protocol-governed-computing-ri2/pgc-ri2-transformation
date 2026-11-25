@@ -78,7 +78,7 @@ and one tool reads both.
 
 No tool holds a rule about a particular platform or domain.
 
-- **The templates hold the questions.** `catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md` and
+- **The templates hold the questions.** `catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md` and
   `catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md` list every question, its shape and the kinds it feeds.
   A question keeps its id for life.
 - **The capability map holds the implications.** `catalogs/CAPABILITY_MAP_V0.md` works out each
@@ -139,8 +139,8 @@ Now ask the same of a platform still being designed:
 
 ```sh
 cd ../../pgc-ri2-platforms/signed_federated
-python3 -I $T/tools/ledger/ledger.py next $T/catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md \
-  dossier/CR_0_FULL_PLATFORM_LEDGER_SIGNED_FEDERATED.md dossier/PLATFORM_DECISIONS_SIGNED_FEDERATED.md
+python3 -I $T/tools/ledger/ledger.py next $T/catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md \
+  dossier/CR_1_FULL_PLATFORM_LEDGER_SIGNED_FEDERATED.md dossier/PLATFORM_DECISIONS_SIGNED_FEDERATED.md
 ```
 
 ```

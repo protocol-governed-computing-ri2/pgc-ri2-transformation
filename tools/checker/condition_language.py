@@ -452,9 +452,17 @@ def truth(v) -> bool:
 # ---------- applying the conditions ----------
 
 def conditions_in(admitted: dict, over: str) -> list:
-    """Every condition the admitted constitutions define for the point `over`, in admission order."""
-    return [c for b in admitted.values() if b["envelope"]["kind"] == "platform_constitution"
-            for c in b["declaration"].get("conditions", []) if c["over"] == over]
+    """Every condition the admitted constitutions and kind contracts define for the point `over`, in
+    admission order. A kind contract's condition ranges over the kind the contract is for."""
+    out = []
+    for b in admitted.values():
+        kind = b["envelope"]["kind"]
+        if kind not in ("platform_constitution", "kind_contract"):
+            continue
+        for c in b["declaration"].get("conditions", []):
+            if c["over"] == over:
+                out.append({**c, "kind": b["declaration"]["contract_for"]} if kind == "kind_contract" else c)
+    return out
 
 
 def apply(rules: list, subjects: list, env: dict) -> list:

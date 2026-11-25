@@ -80,7 +80,7 @@ def object_type(st: dict, ns: str, head: str, prov: str) -> str:
         identity = "assigned"
     else:
         refuse(f"C-1 {st.get('state')!r}: identity names neither fields nor an identifier the service assigns")
-    lines = [head, "declaration:", f"  object: {word(st['state'])}", f"  identity: {identity}", "  fields:"]
+    lines = [head, "declaration:", f"  object: {word(st['state'])}", f"  identified_by: {identity}", "  fields:"]
     for name, f in (st.get("fields") or {}).items():
         if not isinstance(f, dict):
             refuse(f"C-1 {st['state']!r}: field {name!r} gives no type and role")
@@ -95,7 +95,6 @@ def object_type(st: dict, ns: str, head: str, prov: str) -> str:
         lines.append("    - {" + ", ".join(parts) + "}")
     if st.get("object_owner") is not None:
         lines.append(f"  object_owner: {word(st['object_owner'])}")
-    lines.append(f"  store_owner: {ns}::DPNP_{word(ns).upper()}_V0")
     life = st.get("lifecycle") or {}
     lines += ["  lifecycle:", f"    states: {words(life.get('states') or [])}",
               f"    initial: {words(life.get('initial') or [])}", f"    final: {words(life.get('final') or [])}",
