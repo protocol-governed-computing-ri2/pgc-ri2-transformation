@@ -46,7 +46,7 @@ baseline that already exists.**
 ## 3. The designer decides, the machine checks
 
 Every platform and every domain answers one ledger, through one process
-(`doc/DOSSIER_PROCESS_V0.md`):
+(`doc/DOSSIER_PROCESS.md`):
 
 | Role | Does |
 |---|---|
@@ -79,7 +79,7 @@ questions, and one tool reads both.
 **A platform** goes through two machines:
 
 1. `ledger/platform_seeds.py` turns the platform ledger into one seed per lane: every answer as data.
-2. `generator/platform_lanes.py` applies the rules of `catalogs/PLATFORM_LANE_MAP_V0.md` to the
+2. `generator/platform_lanes.py` applies the rules of `catalogs/PLATFORM_LANE_MAP.md` to the
    seeds, and writes the platform's 12 own lane artifacts. It refuses, naming each answer the
    designer has not decided yet.
 
@@ -141,11 +141,11 @@ question to fix. Construction applies the same conditions again.
 | G3 | An operation on a record checks that the caller owns that record | The ingress's `on_record`; the runtime |
 
 A law that judges answers outside the model view, such as result classes, bindings and messages,
-lives in `catalogs/DOMAIN_LEDGER_LAWS_V0.md`, again as a condition. The ledger checker applies these
+lives in `catalogs/DOMAIN_LEDGER_LAWS.md`, again as a condition. The ledger checker applies these
 too, and reports a breach under `laws`.
 
 Each law has a planted defect that a real ledger carries in one small edit. A law that cannot fail
-does not count. `catalogs/COHERENCE_LAWS_V0.md` lists the laws as data, with the stage where each
+does not count. `catalogs/COHERENCE_LAWS.md` lists the laws as data, with the stage where each
 stops a defect: the ledger, construction or the runtime. The regression reports four measures from
 it (`tests/measures.py`):
 
@@ -161,12 +161,13 @@ from the candidate's provenance.
 
 No tool holds a rule about a particular platform or domain.
 
-- **The templates hold the questions.** `catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md` and
-  `catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md` list every question, its shape and the kinds it feeds. A
-  question keeps its id for life. Collatz still answers `DOMAIN_LEDGER_TEMPLATE_V0.md`.
-- **The capability map holds the implications.** `catalogs/CAPABILITY_MAP_V1.md` works out each
+- **The templates hold the questions.** `catalogs/PLATFORM_LEDGER_TEMPLATE.md` and
+  `catalogs/DOMAIN_LEDGER_TEMPLATE.md` list every question, its shape and the kinds it feeds. A
+  question keeps its id for life. Each template is one file with no version, and every ledger
+  answers the current one.
+- **The capability map holds the implications.** `catalogs/CAPABILITY_MAP.md` works out each
   platform's read operations and capabilities from its answers. Nobody chooses them.
-- **The lane map holds the platform's transformation rules.** `catalogs/PLATFORM_LANE_MAP_V0.md`
+- **The lane map holds the platform's transformation rules.** `catalogs/PLATFORM_LANE_MAP.md`
   says how each field of each platform artifact comes from the seeds.
 - **The constitutions and kind contracts hold the rules.** A rule that spans artifacts is a
   condition in the condition language (`doc/CONDITION_LANGUAGE.md`). The checker evaluates it, and
@@ -208,9 +209,9 @@ From a domain folder, check the webmail ledger under its laws:
 cd ~/protocol-governed-computing-ri2/pgc-ri2-domains/webmail
 T=../../pgc-ri2-transformation
 K=../../pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
-python3 -I $T/tools/ledger/ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md \
+python3 -I $T/tools/ledger/ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE.md \
   dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md dossier/DOMAIN_DECISIONS_WEBMAIL.md \
-  --laws $K/PPKC_OBJECT_TYPE_V0.md $K/PPKC_LINK_TYPE_V0.md $K/PPKC_INTENT_V0.md
+  --laws $K/PPKC_OBJECT_TYPE.md $K/PPKC_LINK_TYPE.md $K/PPKC_INTENT.md
 ```
 
 ```text
@@ -227,7 +228,7 @@ Now ask the same of a platform still being designed:
 ```sh
 cd ../../pgc-ri2-platforms/platforms/signed_federated
 T=../../../pgc-ri2-transformation
-python3 -I $T/tools/ledger/ledger.py next $T/catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md \
+python3 -I $T/tools/ledger/ledger.py next $T/catalogs/PLATFORM_LEDGER_TEMPLATE.md \
   dossier/CR_0_FULL_PLATFORM_LEDGER_SIGNED_FEDERATED.md dossier/PLATFORM_DECISIONS_SIGNED_FEDERATED.md
 ```
 
@@ -281,7 +282,8 @@ doc/                 the architecture, the process, the reference documents, the
 
 1. **The designer decides.** The machine writes only what the designer confirmed, and refuses an
    answer without a confirmed log entry.
-2. **Every ledger asks exactly its template's questions.** A template changes only by a new version.
+2. **Every ledger asks exactly its template's questions.** When a template changes, the machine
+   migrates every ledger by question id.
 3. **A generated artifact has one producer.** Nobody edits it. Derivation refuses one that differs
    from its regeneration.
 4. **Every generated field records where it came from.**

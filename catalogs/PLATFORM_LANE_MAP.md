@@ -1,4 +1,4 @@
-# PLATFORM_LANE_MAP_V0
+# PLATFORM_LANE_MAP
 
 The rules that turn a platform's seeds into the platform's own lane artifacts. Every platform answers
 the same template questions with the same options, so one map serves every platform.
@@ -33,10 +33,10 @@ choice or several, and an option that `values` does not list. It names the item.
 ## Machine block
 
 ```yaml
-platform_authority: platform::PPAU_PLATFORM_V0
-owner_authority: platform::PPAU_OWNER_V0
+platform_authority: platform::PPAU_PLATFORM
+owner_authority: platform::PPAU_OWNER
 artifacts:
-  - name: PPNP_{P}_V0
+  - name: PPNP_{P}
     kind: platform_profile
     lane: platform-policy
     authority: owner
@@ -72,10 +72,10 @@ artifacts:
         discharged_by: {chosen: A-15, values: [["every node verifies a signed manifest", signed_manifest_verified_by_every_node], ["independent rebuild reproduces the identity", independent_rebuild_reproduces_identity], ["checker re-derives the closure", checker_rederives_closure], ["acceptance recomputes integrity from every artifact's bytes", integrity_recomputed_from_constituent_bytes], ["composition conformance rules pass", composition_conformance_rules_pass]]}
         pending: {value: [externality]}
       refers_to:
-        environment_profile: {value: "platform::PPEP_{P}_V0"}
-        kind_vocabulary: {value: platform::PPKV_V0}
-        record_field_classification: {value: platform::PPEC_V0}
-        admissibility_table: {value: platform::PPAD_V0}
+        environment_profile: {value: "platform::PPEP_{P}"}
+        kind_vocabulary: {value: platform::PPKV}
+        record_field_classification: {value: platform::PPEC}
+        admissibility_table: {value: platform::PPAD}
         constitutions: {value: derived_from_facilities}
       standard_coverage:
         value:
@@ -84,7 +84,7 @@ artifacts:
             - {part: 1a, reason: specification_subject}
             - {part: 7a, reason: conformance_subject}
             - {part: 7b, reason: conformance_subject}
-  - name: PPEP_{P}_V0
+  - name: PPEP_{P}
     kind: environment_profile
     lane: platform-policy
     authority: owner
@@ -94,7 +94,7 @@ artifacts:
     seed: policy
     items: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-11, B-12, B-13]
     fields:
-      serves: {value: "platform::PPNP_{P}_V0"}
+      serves: {value: "platform::PPNP_{P}"}
       environment: {one: B-1}
       availability:
         reachable_before_execution: {chosen: B-2}
@@ -108,10 +108,10 @@ artifacts:
       distribution: {chosen: B-9}
       excludes: {chosen: B-11}
       claims: {chosen: B-12}
-  - name: PBPL_{P}_V0
+  - name: PBPL_{P}
     kind: placement
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0, platform::PPEP_{P}_V0]
+    governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
     seed: behavior
     items: [C1-1, C1-2, C1-3, C1-4]
     fields:
@@ -119,20 +119,20 @@ artifacts:
       acceptance_location: {one: C1-2, values: [["every node accepts", every_node], ["the coordinator accepts", the_coordinator]]}
       assignment: {one: C1-3}
       isolation: {one: C1-4}
-  - name: PBSC_{P}_V0
+  - name: PBSC_{P}
     kind: scheduling
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0, platform::PPEP_{P}_V0]
+    governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
     seed: behavior
     items: [C2-1, C2-2, C2-3]
     fields:
       schedule: {one: C2-1}
       write_order_unit: {one: C2-2}
       independent_steps: {one: C2-3}
-  - name: PBST_{P}_V0
+  - name: PBST_{P}
     kind: state_and_storage
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0]
+    governed_by: [platform::PPNP_{P}]
     seed: behavior
     items: [C3-1, C3-2, C3-3, C13-1, C13-2]
     fields:
@@ -145,64 +145,64 @@ artifacts:
           - {when: [C13-2, on its own], item: {store: request_log, class: append_only_log}}
       writers: {one: C3-2}
       commit: {one: C3-3}
-  - name: PBRC_{P}_V0
+  - name: PBRC_{P}
     kind: recovery
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0, platform::PPEP_{P}_V0]
+    governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
     seed: behavior
     items: [C4-1, C4-2]
     fields:
       attempts: {one: C4-1, values: [["no", not_recorded]]}
-  - name: PBEF_{P}_V0
+  - name: PBEF_{P}
     kind: external_effects
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0]
+    governed_by: [platform::PPNP_{P}]
     seed: behavior
     items: [C6-1, C6-2]
     fields:
       effects:
         observing: {has: [C6-1, observing]}
         mutating: {one: C6-2, values: [["not allowed", null], ["intent, receipt and reconcile", intent_receipt_and_reconcile]]}
-  - name: PBBD_{P}_V0
+  - name: PBBD_{P}
     kind: interaction_binding
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0]
+    governed_by: [platform::PPNP_{P}]
     seed: behavior
     items: [C7-1, C7-2, C7-3]
     fields:
       protocols: {chosen: C7-1}
       actor_identity: {one: C7-2, values: [["declared by caller", declared_by_caller], ["verified credential at the adapter", verified_credential_at_adapter]]}
       reach: {one: C7-3}
-  - name: PBEV_{P}_V0
+  - name: PBEV_{P}
     kind: platform_evidence
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0, platform::PPEP_{P}_V0]
+    governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
     seed: behavior
     items: [C9-1, C9-2]
     fields:
       location: {one: C9-1, values: [["per node", per_node], ["a shared store that no executing node holds", shared_store_held_by_no_executing_node]]}
       protection: {one: C9-2}
-  - name: PBBG_{P}_V0
+  - name: PBBG_{P}
     kind: budget
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0]
+    governed_by: [platform::PPNP_{P}]
     seed: behavior
     items: [C10-1]
     fields:
       budgets: {one: C10-1, values: [["no", none], ["yes, with a routable BUDGET_EXHAUSTED outcome", deterministic_with_routable_exhaustion]]}
-  - name: PBUP_{P}_V0
+  - name: PBUP_{P}
     kind: change_and_versioning
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0]
+    governed_by: [platform::PPNP_{P}]
     seed: behavior
     items: [C11-1, C11-2]
     fields:
       switch: {one: C11-1, values: [["stop and switch", stop_and_switch], ["each node accepts and switches on its own", each_node_accepts_and_switches]]}
       schema_change: {one: C11-2, values: [["no schema changes allowed", not_allowed], ["the transformation declares a migration", migration_declared_by_transformation]]}
-  - name: PBDL_{P}_V0
+  - name: PBDL_{P}
     kind: debug_log
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0]
+    governed_by: [platform::PPNP_{P}]
     seed: behavior
     items: [C12-1, C12-2, C12-3, C12-4]
     fields:

@@ -1,4 +1,4 @@
-# COHERENCE_LAWS_V0
+# COHERENCE_LAWS
 
 The coherence laws every design meets, as data. `../ARCHITECTURE.md` §5 explains each one and its
 home. The regression measures the laws against this list (`tools/tests/measures.py`).

@@ -1,4 +1,4 @@
-"""Apply change requests to a full ledger (`doc/DOSSIER_PROCESS_V0.md` §6).
+"""Apply change requests to a full ledger (`doc/DOSSIER_PROCESS.md` §6).
 
     python3 -I tools/ledger/change_request.py apply <template> <predecessor full ledger> <out> <diff>...
 

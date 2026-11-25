@@ -5,11 +5,11 @@
 It checks the ledger first (tools/ledger/ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-policy/:
 
-- DOMAIN_PROFILE/DPNP_<DOMAIN>_V0.yaml, from P-1, P-2, B-1, B-2 and B-3, and from C-5 the request log it asks the platform to keep;
-- DOMAIN_CONSTITUTION/DPCN_<DOMAIN>_V0.yaml, one row and one condition per rule of O-2. It restates
+- DOMAIN_PROFILE/DPNP_<DOMAIN>.yaml, from P-1, P-2, B-1, B-2 and B-3, and from C-5 the request log it asks the platform to keep;
+- DOMAIN_CONSTITUTION/DPCN_<DOMAIN>.yaml, one row and one condition per rule of O-2. It restates
   O-2 by digest, so a change elsewhere in the ledger leaves it as it is. Each row is the rule in
   force, and a refusal names it by constitution and requirement, as in
-  `collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1`.
+  `collatz_conjecture::DPCN_COLLATZ_CONJECTURE#CC-1`.
 
 <baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
 (`tools/generator/baseline.py`). The profile the baseline claims judges the domain profile. Each rule's
@@ -49,7 +49,6 @@ def word(s: str) -> str:
 def envelope(identity: str, kind: str, authority: str, governed_by: str, owner: str) -> str:
     return f"""envelope:
   identity: {identity}
-  version: 0
   kind: {kind}
   governance:
     authority: {authority}
@@ -108,7 +107,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     written = []
 
     # the domain profile
-    dpnp = f"{ns}::DPNP_{name}_V0"
+    dpnp = f"{ns}::DPNP_{name}"
     deps = a["B-3"] or []
     # the request log the domain asks the platform to keep (C-5, platform C13)
     records = a.get("C-5") or []
@@ -140,15 +139,15 @@ It leaves out: {a["P-2"].get("leaves_out", "nothing stated")}
 names the caller's account, the operation, how the run ended and the records it changed, and holds
 no content. {records[0]['reviewed_by'][0].upper() + records[0]['reviewed_by'][1:]} reviews it, and {records[0]['removed_by']} removes it.
 """ if records else "")
-    written.append((base / "DOMAIN_PROFILE" / f"DPNP_{name}_V0.yaml", page(
-        f"DPNP_{name}_V0 — Domain profile: {domain}", dpnp,
+    written.append((base / "DOMAIN_PROFILE" / f"DPNP_{name}.yaml", page(
+        f"DPNP_{name} — Domain profile: {domain}", dpnp,
         f"This profile says what the domain `{domain}` is, what it owns, and whose concern it is.",
         [("Kind", "`domain_profile`, code `DPNP`"), ("Lane", "Domain policy"), ("Authority", f"`{authority}`"),
          ("Governed by", f"`{profile}`"), ("From", f"`{led_id}`, questions P-1, P-2, B-1, B-2 and B-3")],
         body, block)))
 
     # the domain constitution: one row and one condition per rule
-    dpcn = f"{ns}::DPCN_{name}_V0"
+    dpcn = f"{ns}::DPCN_{name}"
     rows, conds = [], []
     for n, rule in enumerate(a["O-2"] or [], 1):
         req = f"{prefix}-{n}"
@@ -186,8 +185,8 @@ condition runs against each request, and refuses it when the check fails.
 |---|---|---|---|
 {table}
 """
-    written.append((base / "DOMAIN_CONSTITUTION" / f"DPCN_{name}_V0.yaml", page(
-        f"DPCN_{name}_V0 — Domain constitution: {domain}", dpcn,
+    written.append((base / "DOMAIN_CONSTITUTION" / f"DPCN_{name}.yaml", page(
+        f"DPCN_{name} — Domain constitution: {domain}", dpcn,
         f"This constitution holds the rules of the domain `{domain}`.",
         [("Kind", "`domain_constitution`, code `DPCN`"), ("Lane", "Domain policy"), ("Authority", f"`{authority}`"),
          ("Governed by", f"`{dpnp}`"), ("Restates", f"`{led_id}`, question O-2")],

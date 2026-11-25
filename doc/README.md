@@ -16,7 +16,7 @@ answers become checked artifacts. The documents below go deeper.
 | Document | Read it to learn |
 |---|---|
 | `RI-2_ARCHITECTURE_DISCUSSION.md` | The whole design of RI-2: its principles, the determination contract, the lanes, the repositories, and every decision with its reason |
-| `DOSSIER_PROCESS_V0.md` | The process every designer and worker follows to answer a ledger |
+| `DOSSIER_PROCESS.md` | The process every designer and worker follows to answer a ledger |
 | `DOMAIN_DESIGN_PROPOSAL.md` | Why a domain is designed through a ledger, what the machine works out from it, and the three measures of completeness |
 
 ## Reference

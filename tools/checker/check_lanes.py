@@ -16,7 +16,7 @@ carries the policy that judges it (SN-7). The rules live in the artifacts, not h
   - each constitution row names the condition it refuses, in `refuses_when`.
 
 The tool detects a condition, then finds every row whose `refuses_when` names it. It names a row by
-its constitution and requirement, as in `platform::PPCN_ONTOLOGY_V0#GO-5`. When no row names a
+its constitution and requirement, as in `platform::PPCN_ONTOLOGY#GO-5`. When no row names a
 condition, the tool reports a gap: a rule the authored set still has to write.
 
 Construction's index holds admitted artifacts only. So after a round of checks the tool drops each
@@ -71,7 +71,6 @@ BUILT_IN = sorted([
     "declaration_value_misfits_contract", "block_part_missing_or_unlisted", "transform_reaches_an_effecting_capability",
     "proposal_carries_policy_artifact", "candidate_differs_from_proposal", "candidate_has_no_block_or_more_than_one",
     "two_candidates_declare_one_identity", "reference_to_superseded_identity", "vocabulary_not_named_by_profile",
-    "version_raised_without_semantic_change", "identity_kept_while_canonical_form_changed",
 ])
 
 

@@ -347,7 +347,7 @@ def helpers(env: dict) -> dict:
         "upper": lambda s: s.upper(),
         "starts_with": lambda s, p: isinstance(s, str) and s.startswith(p),
         "matches": matches,
-        "identity_name": lambda i: re.sub(r"_V\d+$", "", i.split("::", 1)[1].split("_", 1)[1]),
+        "identity_name": lambda i: i.split("::", 1)[1].split("_", 1)[1],
         "references": references,
         "artifacts": lambda kind: [b for b in env["admitted"].values() if b["envelope"]["kind"] == kind],
     }

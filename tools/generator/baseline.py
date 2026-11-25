@@ -16,9 +16,9 @@ import subprocess
 from pathlib import Path
 
 # The inspection read surface every RI-2 platform declares.
-SELF = "platform::PBRO_SNAPSHOT_SELF_V0"
-BY_KIND = "platform::PBRO_ARTIFACTS_BY_KIND_V0"
-BY_IDENTITY = "platform::PBRO_ARTIFACT_BY_IDENTITY_V0"
+SELF = "platform::PBRO_SNAPSHOT_SELF"
+BY_KIND = "platform::PBRO_ARTIFACTS_BY_KIND"
+BY_IDENTITY = "platform::PBRO_ARTIFACT_BY_IDENTITY"
 
 
 class Baseline:

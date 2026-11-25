@@ -11,7 +11,7 @@ and is 100000000 unless given.
 The build runs the existing tools in a fixed order and decides nothing of its own. Each tool still
 decides what it decides. Every folder and file the build reads follows from a system's name:
 `dossier/CR_0_FULL_<TYPE>_LEDGER_<NAME>.md`, `implementation/<capability>/`,
-`verification/RUN_CASES_<NAME>_V0.json` and so on. The build never scans a folder for candidates.
+`verification/RUN_CASES_<NAME>.json` and so on. The build never scans a folder for candidates.
 Each generator prints one `wrote <path>` line per file, and a proposal lists exactly those files.
 
 A platform builds in five stages:
@@ -64,8 +64,8 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent.parent
 CATALOGS = TOOLS.parent / "catalogs"
-LANE_MAP = CATALOGS / "PLATFORM_LANE_MAP_V0.md"
-LEDGER_LAWS = CATALOGS / "DOMAIN_LEDGER_LAWS_V0.md"
+LANE_MAP = CATALOGS / "PLATFORM_LANE_MAP.md"
+LEDGER_LAWS = CATALOGS / "DOMAIN_LEDGER_LAWS.md"
 FUEL = "100000000"
 CAUSES = {
     "ledger": "the designer's ledger",
@@ -222,20 +222,20 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict]
 
     print(f"platform {folder.name}")
     stage(1, "seeds", py + [TOOLS / "ledger" / "platform_seeds.py", template_of(led), led, dec, seeds], folder, "ledger")
-    stage(2, "lanes", py + [TOOLS / "generator" / "platform_lanes.py", seeds / f"SEED_POLICY_{name}_V0.yaml",
-                            seeds / f"SEED_BEHAVIOR_{name}_V0.yaml", LANE_MAP, folder / "registry"], folder, "ledger")
-    proposal = f"construction_proposals/GENESIS_{name}_V0.yaml"
-    stage(3, "genesis proposal", py + [TOOLS / "generator" / "draft_proposal.py", "registry", f"GENESIS_{name}_V0",
-                                       f"platform::PPNP_{name}_V0", "platform_architect", proposal, "--shared", "../../registry"],
+    stage(2, "lanes", py + [TOOLS / "generator" / "platform_lanes.py", seeds / f"SEED_POLICY_{name}.yaml",
+                            seeds / f"SEED_BEHAVIOR_{name}.yaml", LANE_MAP, folder / "registry"], folder, "ledger")
+    proposal = f"construction_proposals/GENESIS_{name}.yaml"
+    stage(3, "genesis proposal", py + [TOOLS / "generator" / "draft_proposal.py", "registry", f"GENESIS_{name}",
+                                       f"platform::PPNP_{name}", "platform_architect", proposal, "--shared", "../../registry"],
           folder, "generator")
-    capabilities = re.findall(r"\{identity: \w+::PBCS_(\w+)_V\d+,", (folder / proposal).read_text())
+    capabilities = re.findall(r"\{identity: \w+::PBCS_(\w+),", (folder / proposal).read_text())
     modules = {c: build_module(4, folder / "implementation" / c.lower(), workspace / "modules") for c in capabilities}
     out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence"],
                 folder, "construction")
     genesis = sealed(out, 5, "genesis seal")
     print(f"genesis {genesis}")
     for c, (_, d) in modules.items():
-        print(f"module {d} platform::PBCS_{c}_V0")
+        print(f"module {d} platform::PBCS_{c}")
     return name, genesis, modules
 
 
@@ -253,9 +253,9 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     template = template_of(led)
     answers = {q: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for q, v in ledger.questions(led).items()}
     keeps_records = bool(answers.get("C-1"))
-    run_cases = verification / f"RUN_CASES_{name}_V0.json"
-    requests = verification / f"CASE_REQUESTS_{name}_V0.md"
-    profile = f"platform::PPNP_{pname}_V0"
+    run_cases = verification / f"RUN_CASES_{name}.json"
+    requests = verification / f"CASE_REQUESTS_{name}.md"
+    profile = f"platform::PPNP_{pname}"
     snaps, evidence, modules = into / "snapshots", into / "evidence", workspace / "modules"
     inspect = workspace / "pgc-ri2-snapshot" / "target" / "release" / "inspect"
     construct = workspace / "pgc-ri2-construction" / "target" / "release" / "construct"
@@ -267,14 +267,14 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     print(f"\ndomain {folder.name}")
     # 1. declare: the ledger, under the kind contracts the genesis admits
     proposals = platform_folder / "construction_proposals"
-    genesis_proposal = (proposals / f"GENESIS_{pname}_V0.yaml").read_text()
+    genesis_proposal = (proposals / f"GENESIS_{pname}.yaml").read_text()
     contracts = [(proposals / f).resolve() for f in re.findall(r"file: (\S+/KIND_CONTRACT/PPKC_\w+\.md)", genesis_proposal)]
     stage(1, "declare", [sys.executable, "-I", TOOLS / "ledger" / "ledger.py", "check", *lt, "--laws", *contracts, LEDGER_LAWS],
           folder, "ledger")
 
     # 2. derive
     written = []
-    if "C-4" in answers:
+    if ledger.keeps_state(ledger.questions(led)):
         written += wrote(stage(2, "the semantic model", gen("generate_models.py") + lt + ["registry"], folder, "ledger"), folder)
         written += wrote(stage(2, "the intents", gen("generate_behavior.py") + ["intents"] + lt + ["registry"], folder, "ledger"), folder)
     written += wrote(stage(2, "the policy", gen("generate_policy.py") + lt + ["registry"] + base, folder, "ledger"), folder)
@@ -288,8 +288,8 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     behavior = sorted({f for f in written if f.startswith("registry/domain-behavior/") and "/RUNTIME_BINDING/" not in f})
 
     def seal(n: int, kind: str, baseline: str, listed: list[str]) -> str:
-        proposal = f"construction_proposals/{name}_{kind.upper()}_V0.yaml"
-        stage(n, f"the {kind} proposal", gen("draft_proposal.py") + ["registry", f"{name}_{kind.upper()}_V0", profile,
+        proposal = f"construction_proposals/{name}_{kind.upper()}.yaml"
+        stage(n, f"the {kind} proposal", gen("draft_proposal.py") + ["registry", f"{name}_{kind.upper()}", profile,
               "domain_designer", proposal, "--baseline", baseline, *listed], folder, "generator")
         identity = sealed(stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence],
                                 folder, "construction", proposal=folder / proposal), n, f"the {kind} seal")
@@ -306,15 +306,15 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     for item in answers.get("M-1") or []:
         cap = word(item["capability"])
         crate = folder / "implementation" / cap
-        transform = folder / f"registry/domain-behavior/DOMAIN_CAPABILITY_TRANSFORM/DBCT_{cap.upper()}_V0.yaml"
-        effect = folder / f"registry/domain-behavior/DOMAIN_CAPABILITY_SIDE_EFFECT/DBCS_{cap.upper()}_V0.yaml"
+        transform = folder / f"registry/domain-behavior/DOMAIN_CAPABILITY_TRANSFORM/DBCT_{cap.upper()}.yaml"
+        effect = folder / f"registry/domain-behavior/DOMAIN_CAPABILITY_SIDE_EFFECT/DBCS_{cap.upper()}.yaml"
         is_transform = transform.is_file()
         artifact = transform if is_transform else effect
         files(artifact)
         decl = block(artifact)
         component = decl["envelope"]["identity"]
         realizes = decl["declaration"]["realizes"]
-        workflows = [f for f in behavior if "/WORKFLOW/" in f and f"contract: {realizes}" in (folder / f).read_text()]
+        workflows = [f for f in behavior if "/WORKFLOW/" in f and re.search(rf"\bcontract: {re.escape(realizes)}\b", (folder / f).read_text())]
         if len(workflows) != 1:
             raise Refused(f"refused at stage 5: {len(workflows)} workflows run {realizes}, and the check needs one")
         workflow = block(folder / workflows[0])["envelope"]["identity"]
@@ -335,7 +335,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
                 raise Refused(f"refused at stage 5: {component} imports {imports}, and the platform serves {sorted(platform_modules)}")
             pwasm = platform_modules[imports[0].upper()][0]
             files(crate / "INPUT_SETS.json")
-            extra = ["--platform", f"platform::PBCS_{imports[0].upper()}_V0", pwasm, "--inputs", crate / "INPUT_SETS.json"]
+            extra = ["--platform", f"platform::PBCS_{imports[0].upper()}", pwasm, "--inputs", crate / "INPUT_SETS.json"]
         out = stage(5, f"check {component}", [x / "check-component", snaps / s, workflow, component, wasm, run_cases,
                                                "--fuel", fuel, "--evidence", evidence, *extra], folder, "construction")
         checks.append(evidence / f"{record(out)}.json")
@@ -350,7 +350,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     planted = []
     for d in cases.get("planted_defects", []):
         if d.get("kind") == "capability_outcome":
-            crate = folder / "implementation" / word(d["in"].split("::")[1][5:-3])
+            crate = folder / "implementation" / word(d["in"].split("::")[1][5:])
             pfile = crate / f"PLANTED_{d['outcome'].upper()}.json"
             feature = json.loads(pfile.read_text())["feature"]
             planted = ["--planted", pfile, crate / "target" / feature / "wasm32-unknown-unknown" / "release"
@@ -362,7 +362,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     print(passed[-1] if passed else "the run cases report no count")
     print(f"run {run.stem}")
     out = stage(7, "the derivation record", [sys.executable, "-I", TOOLS / "generator" / "derivation.py", *lt, "registry", *base,
-                                             verification / f"DERIVATION_{name}_V0.json", "--cases", run_cases,
+                                             verification / f"DERIVATION_{name}.json", "--cases", run_cases,
                                              *(["--requests", requests] if keeps_records else []),
                                              "--checks", *checks, "--runs", run], folder, "ledger")
     verdict = [line for line in out.splitlines() if line.endswith(("is complete", "is not complete"))]

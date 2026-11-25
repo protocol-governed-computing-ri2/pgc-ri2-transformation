@@ -9,7 +9,7 @@ current state.
 **Instance 2 runs two domains on one generated platform.**
 
 - **The platform.** The lanes of `local_unsigned` come from its seeds, through
-  `catalogs/PLATFORM_LANE_MAP_V0.md`. Every platform shares one registry of contracts and
+  `catalogs/PLATFORM_LANE_MAP.md`. Every platform shares one registry of contracts and
   constitutions.
 - **The domains.** `collatz_conjecture` and `webmail` are each generated from one ledger. Webmail
   keeps records, and its store modules are generated too.
@@ -110,20 +110,13 @@ outside the package, in a signed tag, so rewriting the chain is evident.
 | P5 | The release chain, with the first change request after P3 | Altering a past release breaks verification, and construction refuses a second head |
 | P6 | Runtime attestations | The package lists each tested runtime with its results |
 
-## 5. Dropping artifact versions
+## 5. Artifact versions
 
-These steps land with standard revision `v2`, which the owner cuts once `webmail` is finished. They
-join one genesis reseal with P1, P2 and §7.
-
-- Remove the `_V<n>` suffix from every name, and the `version` field from every envelope.
-- Have construction re-admit the whole package for every release. The policy in force judges the
-  change, and the resulting policy judges the whole package.
-- Rerun every run case for every release.
-- List each changed artifact in the package. The verifier works out the same list from the two
-  release roots.
-- Retire two refusals: `identity_kept_while_canonical_form_changed` and
-  `version_raised_without_semantic_change`. `reference_to_superseded_identity` stays, because SU-5
-  still governs supersession between two identities.
+**No artifact carries a version.** An artifact keeps its identity when its meaning changes, and the
+change arrives in a new snapshot. Construction admits an amendment against a baseline, then judges
+the whole resulting package again. RI-2 runs ahead of the standard here, under Changes 1 to 3 of
+`PROPOSED_STANDARD_REVISION.md`. The release package still has to list each changed artifact (RP14,
+P3).
 
 ## 6. Prevention
 
@@ -166,8 +159,8 @@ reader expects one identity per block, so the constitutions stay 23.
 
 **Each constitution takes the name of the document it restates.** The name is the document's file
 name without its code, in capitals: `4c_identity_and_addressing` gives
-`PPCN_IDENTITY_AND_ADDRESSING`. Ten constitutions already follow this rule. Thirteen change, in the
-genesis reseal of §5:
+`PPCN_IDENTITY_AND_ADDRESSING`. Ten constitutions already follow this rule. Thirteen change, in one
+genesis reseal:
 
 | Restates | Today | Becomes |
 |---|---|---|

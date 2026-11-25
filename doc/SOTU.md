@@ -3,6 +3,46 @@
 Newest entry first. Read it before you start work, and update it before you stop. Entries before
 instance 2 live in the history of this repository, at the tag `instance-2`.
 
+## SOTU Handoff — 2026-11-25 · Nothing carries a version
+
+### What changed
+- **No name carries `_V<n>` any more.** That covers every artifact identity and file, and every
+  seed, proposal, run cases file, derivation record, case request and planted-defect file.
+  `PPKV`, `PPEC` and `PPAD` are the bare kind code. No envelope carries `version`.
+- **Each catalog is one file.** The platform and domain templates, the capability map, the lane map,
+  both law catalogs and `doc/DOSSIER_PROCESS.md` dropped their suffixes. The unused older templates
+  and the old capability map are gone. A template now changes in place, and every ledger migrates
+  by question id.
+- **Collatz answers the current domain template.** Its ledger took the template's new question
+  lines. The Collatz designer answered the new C-4 and C-5 with `[]`. Its generated output is byte
+  for byte unchanged, binding `5a7278ce…` before and after.
+- **Construction admits an amendment.** A candidate that keeps a baseline identity with another
+  canonical form replaces that artifact. Construction then judges the whole resulting package again,
+  and refuses the proposal when any artifact no longer holds. The two version refusals retired.
+- **Rows ID-5, KV-8, SU-11 and NP-9 carry the new gap `revised_in_v2`.** Each row's reason names its
+  change in `PROPOSED_STANDARD_REVISION.md`. RI-2 runs ahead of the standard until `v2` is cut.
+- **Three gaps the work exposed, now closed:**
+  - the side-effect contract named `touched_store_is_declared` and nothing enforced it. A
+    condition now does, and a baseline case plants an amendment that breaks it;
+  - the model view dropped an optional input's `when_empty`, which K4 then misread;
+  - the tools picked the stateful generators by the presence of question C-4. They now ask whether
+    C-1 names a state (`ledger.keeps_state`).
+- **Names that are now prefixes of other names** exposed three substring matches, in the build, a
+  baseline test and the identity index check. Each now matches whole names.
+
+### Gate
+- `regression.sh --clean` twice: 272 of 274. The second run regenerated every file unchanged.
+- scratch: 133 of 135. `--live`: 134 of 136.
+- The two failures are the seed checks, which compare with the committed seeds. The seeds
+  regenerate byte for byte, so both pass once the rename is committed.
+- Genesis `3a195bae…`.
+- Collatz: policy `db2f6c8f…`, behavior `0638b0e7…`, binding `5a7278ce…`.
+- Webmail: policy `a0324038…`, behavior `206c0e4a…`, binding `b080e963…`.
+
+### Next session should start with
+Commit, rerun the gate for 274 of 274, then CR_1 with the owner's new ideas. The constitution
+renames (`ROADMAP.md` §7) and P1 are unblocked.
+
 ## SOTU Handoff — 2026-11-25 · Closing the open items before CR_1
 
 ### What changed

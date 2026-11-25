@@ -10,7 +10,7 @@ its field language and the shared condition language (`check_lanes.py`, `conditi
 For each artifact it checks:
 
 - the kind: a contract given here is for the artifact's `envelope.kind`;
-- the identity: it fits the contract's pattern, and its version suffix equals the envelope's;
+- the identity: it fits the contract's pattern;
 - the declaration: it fits the contract's fields, and names no other field;
 - the contract's `conditions`, each in the condition language. A condition reads the artifact as
   `x`, and every artifact given here as `admitted`. The laws live in the conditions, and this code
@@ -61,11 +61,9 @@ def main(contract_paths: list[Path], artifact_paths: list[Path]) -> int:
         else:
             rules = contract["identity_rules"]
             code = rules["pattern"].split("_<")[0]
-            m = re.fullmatch(r"([a-z_]+)::" + code + r"_([A-Z0-9_]+)_V(\d+)", str(env_.get("identity")))
+            m = re.fullmatch(r"([a-z_]+)::" + code + r"_([A-Z0-9_]+)", str(env_.get("identity")))
             if not m:
                 found.append(("candidate_declares_no_identity", f"{env_.get('identity')!r} does not fit {rules['pattern']}"))
-            elif int(m.group(3)) != env_.get("version"):
-                found.append(("candidate_declares_no_identity", f"suffix V{m.group(3)} differs from version {env_.get('version')}"))
             run.root = b.get("declaration", {})
             raw: list = []
             cl.fits_mapping(b.get("declaration", {}), contract["fields"], "declaration", run, raw)

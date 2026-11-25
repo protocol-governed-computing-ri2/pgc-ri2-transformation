@@ -1,5 +1,5 @@
 """Check a platform or domain ledger against its template and its decision log
-(`doc/DOSSIER_PROCESS_V0.md`).
+(`doc/DOSSIER_PROCESS.md`).
 
     python3 -I tools/ledger/ledger.py check <template> <ledger> <decisions> [--laws <kind contract>...]
     python3 -I tools/ledger/ledger.py next <template> <ledger> <decisions>
@@ -228,6 +228,13 @@ def facts_of(fact: str) -> dict:
     return out
 
 
+def keeps_state(qs: dict) -> bool:
+    """True when the domain remembers something: its C-1 answer names at least one state. Such a
+    domain gets the semantic model and the generators for records."""
+    q = qs.get("C-1")
+    return bool(q and q.get("raw") is not None and read_yaml(q["raw"]))
+
+
 def questions(path: Path) -> dict:
     """Each question: its heading, fact line, field line, field names, options, facts, section and
     answer, in the order the file asks them."""
@@ -320,7 +327,7 @@ def options_shape(mark: str, a, opts) -> list[str]:
 
 def split_laws(paths: list[Path]) -> tuple[list[Path], list[dict]]:
     """The kind contracts among `paths`, and the ledger laws of each ledger-law catalog among them
-    (`catalogs/DOMAIN_LEDGER_LAWS_V0.md`)."""
+    (`catalogs/DOMAIN_LEDGER_LAWS.md`)."""
     import check_lanes as cl
     contracts, ledger_laws = [], []
     for p in paths:

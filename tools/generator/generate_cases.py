@@ -101,7 +101,7 @@ def disagrees(case: dict, at: str, message: str | None, says: dict | None = None
 
 
 ACCOUNT, ON_RECORD = "account", "on_record"
-# the coherence law each runtime check of a stateful domain enforces (catalogs/COHERENCE_LAWS_V0.md)
+# the coherence law each runtime check of a stateful domain enforces (catalogs/COHERENCE_LAWS.md)
 LAW_OF = {ACCOUNT: {"makes": "the run skips the check that the caller has an account (G1)"},
           ON_RECORD: {"makes": "the run skips the check that the caller owns each record it names (G3)"}}
 
@@ -120,15 +120,15 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         print(f"refused: {requests_path} restates cases {sorted(by_case)}, and O-5 states cases 1 to {len(cases)}")
         return 1
     ops = {o["operation"]: o for o in a["O-1"]}
-    dpcn_id = f"{ns}::DPCN_{ns.upper()}_V0"
-    dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}_V0.yaml")
+    dpcn_id = f"{ns}::DPCN_{ns.upper()}"
+    dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}.yaml")
     row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"]}
     behavior = {}
     for name, op in ops.items():
         stem = word(name).upper()
-        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}_V0.yaml")
+        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}.yaml")
         dbti = dbti_block["declaration"]
-        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}_V0.yaml")["declaration"]
+        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
         acts = [o for o in op["outcomes"] if o != "refused" and not o.startswith(("refused", "no change"))]
         behavior[name] = {
             "ingress": dbti_block["envelope"]["identity"], "intent": dbti["intent"], "public": dbti["operation_identity"],
@@ -302,17 +302,17 @@ def main(argv: list[str]) -> int:
             return 1
         return stateful(argv, a, led, registry, out, requests)
     ops = {o["operation"]: o for o in a["O-1"]}
-    dpcn_id = f"{ns}::DPCN_{ns.upper()}_V0"
-    dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}_V0.yaml")
+    dpcn_id = f"{ns}::DPCN_{ns.upper()}"
+    dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}.yaml")
     row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"]}
 
     run_cases, findings, verdicts = [], [], {}
     behavior = {}
     for name, op in ops.items():
         stem = word(name).upper()
-        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}_V0.yaml")
+        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}.yaml")
         dbti = dbti_block["declaration"]
-        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}_V0.yaml")["declaration"]
+        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
         rules = [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                  for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)]
         behavior[name] = {"ingress": dbti_block["envelope"]["identity"], "intent": dbti["intent"], "public": dbti["operation_identity"], "auth": dbti["authorization"],
@@ -345,7 +345,7 @@ def main(argv: list[str]) -> int:
                 continue
             capability = comp[source[0]]["by"]
             against = "a planted defect"
-            planted.append({"kind": "capability_outcome", "in": f"{ns}::DBCT_{word(capability).upper()}_V0",
+            planted.append({"kind": "capability_outcome", "in": f"{ns}::DBCT_{word(capability).upper()}",
                             "makes": case["given"], "outcome": word(source[0]), "for_case": n})
             at, message = "passes", None
         else:

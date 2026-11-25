@@ -1,4 +1,4 @@
-# DOMAIN_LEDGER_LAWS_V0
+# DOMAIN_LEDGER_LAWS
 
 The laws a domain ledger's answers must meet across questions, where no kind contract can judge
 them. A kind contract judges the model view: object types, link types and intents. These laws judge

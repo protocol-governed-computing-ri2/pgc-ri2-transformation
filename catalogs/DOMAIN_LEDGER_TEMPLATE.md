@@ -1,9 +1,9 @@
-# DOMAIN_LEDGER_TEMPLATE_V0
+# DOMAIN_LEDGER_TEMPLATE
 
-identity: `platform::DOMAIN_LEDGER_TEMPLATE_V0`
+identity: `platform::DOMAIN_LEDGER_TEMPLATE`
 
 This template holds every question a domain ledger asks. The process that answers it is
-`doc/DOSSIER_PROCESS_V0.md`. The machine starts each new ledger as a copy of it, as
+`doc/DOSSIER_PROCESS.md`. The machine starts each new ledger as a copy of it, as
 `CR_0_FULL_DOMAIN_LEDGER_<DOMAIN>.md`, and fills in only the domain's name and identity. So every ledger asks the same
 questions in the same order, whoever answers them. The domain owner answers each question by
 replacing its `~` with an answer. A machine reads the answers and writes both domain lanes. Nobody
@@ -44,7 +44,7 @@ fields: `applies_to`, `holds` in CEL, `refuses_with`, `reason`
 3. The machine refuses a ledger whose questions differ from this template's.
 4. The machine refuses a term that T-1 does not define.
 5. The same ledger always gives the same lanes.
-6. Changing a question makes a new version of this template, and every ledger moves to it.
+6. This template changes in place. When a question changes, every ledger migrates by question id.
 7. The machine generates nothing from an open question (X-1), a parked item (X-2) or an unplaced
    item (X-3). A ledger that holds an unplaced item is incomplete.
 
@@ -121,14 +121,14 @@ fields: `actor`, `identified_by`
 
 ### B-5 · authorization · Which actors may call each operation, and when?
 `many` · seeds `DBAC`, `DBTI` · traces `2e`, `6c` §5
-fields: `operation`, `actors`, `when` in CEL, `refuses_with`, `keeps`, `checked`, `reason`
+fields: `operation`, `actors`, `when` in CEL; `on_record`, the inputs that name a record the caller's account must own; `refuses_with`, `keeps`, `checked`, `reason`
 ```yaml
 ~
 ```
 
 ### B-6 · public_operation · Which operations are offered from outside?
 `many` · seeds `DBTI`, `DBTE` · traces `6c` §5 (its boundary exposure), `5a`
-fields: `operation`, `public_name`, `result_classes`, each outcome with its result class
+fields: `operation`, `public_name`, `result_classes`, each outcome with its result class; `says`, for an outcome a rule or the authorization does not refuse, the sentence a person sees (P-3)
 ```yaml
 ~
 ```
@@ -137,7 +137,7 @@ fields: `operation`, `public_name`, `result_classes`, each outcome with its resu
 
 ### O-1 · operation · What does the domain do when asked?
 `many` · seeds `DBIN`, `DBWF`, `DBCC` · traces `6c` §5 (its workflows), `3a`
-fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on; `creates`; `may_change`; `keeps`; `inputs` as name and type, and for an optional input `when_empty`, the value it takes when left empty; `outcomes`; `ends`, each capability outcome and the operation outcome it ends with; `routes`, each with `when` in CEL and `to`
+fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on; `creates`; `may_change`; `keeps`; `inputs` as name and type, and for an optional input `when_empty`, the value it takes when left empty; `outcomes`; `ends`, each capability outcome and the operation outcome it ends with; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change` and, for a state, the `from` and `to` lifecycle states. The whole set commits as one atomic change
 ```yaml
 ~
 ```
@@ -173,8 +173,8 @@ fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `show
 ## C. Capabilities
 
 ### C-1 · state · What does the domain remember?
-`many` · seeds `DBCS` · traces `6c` §5 (its stores), DP-7, `3a` §6.2
-fields: `state`, `identity`, `fields`, `lifecycle`, `written_by`
+`many` · seeds `DPOT`, `DBCS` · traces `6c` §5 (its stores), DP-7, `3a` §6.2
+fields: `state`; `identity`, a field, several fields, or an identifier the service assigns; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within` and `refuses_with`; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
 ```yaml
 ~
 ```
@@ -189,6 +189,20 @@ fields: `value`, `types`, each value's type; `by`, `from`, `reads_only`, `budget
 ### C-3 · effect · What does the domain write out that it never reads back?
 `many` · seeds `DBCS` · traces `6c` §6 (its effects are enumerable), CP-8
 fields: `effect`, `by`, `after`, `writes`, each field with its `type` and what it `means`; `reads`, `mode`, `removed_by`, `when_it_fails`
+```yaml
+~
+```
+
+### C-4 · link · How does one thing the domain remembers link to another?
+`many` · seeds `DPLT` · traces `6c` §5 (its stores), `3a` §6.2
+fields: `link`; `from` and `to`, each a state C-1 declares; `cardinality`, one of one to one, one to many or many to many; `when_from_goes` and `when_to_goes`, each one of ends the link, removes the other or refuses
+```yaml
+~
+```
+
+### C-5 · request_record · What does the domain record about every request, answered or refused?
+`many` · seeds `DBCS`, and requests to the platform lanes · traces `3e`, `6c` §5 (its stores), SM-7a
+fields: `record`, `holds`, `leaves_out`, `reviewed_by`, `removed_by`; `atomic_with`, the operations whose entry commits with their change; `platform_records`, the requests the platform refuses before the domain runs
 ```yaml
 ~
 ```
@@ -229,7 +243,7 @@ fields: `said`, the designer's own words; `for`, the question it waits for. The 
 
 ### X-3 · unplaced · What did the designer say that no question can hold?
 `many` · seeds nothing, and keeps the ledger incomplete · traces `industry`
-fields: `said`, the designer's own words; `nearest`, the closest question; `why`, why it fits none. The template steward resolves each item: it moves to an existing question, a new template version asks it, or the designer closes it with a reason.
+fields: `said`, the designer's own words; `nearest`, the closest question; `why`, why it fits none. The template steward resolves each item: it moves to an existing question, the template changes to ask it, or the designer closes it with a reason.
 ```yaml
 ~
 ```

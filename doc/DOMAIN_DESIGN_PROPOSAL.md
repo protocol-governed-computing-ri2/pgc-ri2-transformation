@@ -224,7 +224,7 @@ When a designer says "an account can be suspended", a worker may ask who suspend
 can come back, and what a suspended account may still do. It writes down only what the designer
 answers.
 
-**Every ledger starts as a copy of one template**, `catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md`. The template
+**Every ledger starts as a copy of one template**, `catalogs/DOMAIN_LEDGER_TEMPLATE.md`. The template
 lists every question above, in a fixed order, and traces each to the standard. The machine copies
 it and fills in only the domain's name and identity. So every domain gets the same questions,
 whoever answers them. The template works like the platform template: changing a question makes a new
@@ -304,7 +304,7 @@ the template. The designer says what should change. The machine lists the answer
 touches and every element that depends on them. The worker asks only about those, and writes the
 change as a delta (§7). Each changed answer needs its own confirmed entry in the log.
 
-`doc/DOSSIER_PROCESS_V0.md` §5 gives any worker, human or model, the rules for one session.
+`doc/DOSSIER_PROCESS.md` §5 gives any worker, human or model, the rules for one session.
 
 ### Rules in CEL
 
@@ -361,7 +361,7 @@ proposal against the baseline ──► construction ──► sealed snapshot �
 - **Domain policy follows the platform's pattern.** Each `rule` answer becomes a requirement of the
   domain, such as CC-1. The generated domain constitution decides each one in a row, and the
   rule's CEL becomes the row's condition. The row is the rule, and a refusal names it as
-  `collatz_conjecture::DPCN_COLLATZ_CONJECTURE_V0#CC-1`. `tools/generator/generate_policy.py` writes the
+  `collatz_conjecture::DPCN_COLLATZ_CONJECTURE#CC-1`. `tools/generator/generate_policy.py` writes the
   profile and the constitution. A domain arrives policy first: its policy is one change, judged
   by the platform, and its behavior a later change, judged by that policy.
 - **Domain behavior is built from blocks.** RI-1's blocks (`check`, `form`, `look up`, `resolve`,
@@ -381,7 +381,7 @@ proposal against the baseline ──► construction ──► sealed snapshot �
   any other case must pass every rule. Each rule must hold in one case, refuse in another, and
   change some case when removed. A case with a `given` in a domain that remembers nothing runs
   against a planted defect in the capability whose outcome it expects. The tool writes
-  `pgc-ri2-domains/<domain>/verification/RUN_CASES_<DOMAIN>_V0.json`, which the component checks and the run read.
+  `pgc-ri2-domains/<domain>/verification/RUN_CASES_<DOMAIN>.json`, which the component checks and the run read.
 - **Every generated element regenerates to identical bytes.** Construction refuses an element with
   no answer behind it, and an element that differs from its regeneration. So nobody edits one.
 
@@ -394,7 +394,7 @@ baseline itself. A design built on a stale answer fails there.
 **`tools/generator/derivation.py` regenerates both domain lanes into a scratch folder and compares each
 element with the registry, byte for byte.** It refuses an element that differs from its
 regeneration, an element no generator wrote, and an element the registry lacks. Then it writes
-one record, `pgc-ri2-domains/<domain>/verification/DERIVATION_<DOMAIN>_V0.json`. The record is provenance, not
+one record, `pgc-ri2-domains/<domain>/verification/DERIVATION_<DOMAIN>.json`. The record is provenance, not
 evidence (`3e` §2, §7): it says where each element came from, and decides nothing. So it sits
 in the domain's `verification/` folder, not in `evidence/`. It holds no time, and the same inputs give the same bytes.
 

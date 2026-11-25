@@ -4,14 +4,14 @@ Run: python3 -I tools/checker/check_rows.py <constitution.md> <standard-part.md>
 
 The constitution's `enforcement` holds one row for each requirement of the part it restates. Each
 row is the rule in force for its requirement, and a refusal names it by constitution and
-requirement, as in `platform::PPCN_KIND_VOCABULARY_V0#KV-8`. The tool reads the rows and the part's
+requirement, as in `platform::PPCN_KIND_VOCABULARY#KV-8`. The tool reads the rows and the part's
 "Normative invariants" section. With `--view`, it writes a reading view that joins each
 requirement's text with its row and the conformance cases that prove it. Nobody commits the view.
 
 The caller passes the part file at the revision the constitution names. The tool refuses when any
 row disagrees with the part, when a refusal row lacks observational evidence, when a property row
 names no gap, and when a `by_construction` row names no proof. It reports each property row as a
-coverage finding (EN-1), grouped by its gap: `pending`, `by_construction` or `not_platform`. Two
+coverage finding (EN-1), grouped by its gap: `pending`, `by_construction`, `not_platform` or `revised_in_v2`. Two
 runs over the same inputs write identical bytes. It uses only the Python standard library.
 """
 from __future__ import annotations
@@ -30,6 +30,7 @@ GAPS = {
     "pending": "Nothing yet. A later activity or a later slice will refuse it",
     "by_construction": "No condition. The platform's own code, construction's or the runtime's, makes it hold, and a test proves it",
     "not_platform": "Nothing. The requirement binds the standard, not a platform",
+    "revised_in_v2": "The proposed revision v2 changes the requirement. The row's reason states the rule the platform keeps",
 }
 
 

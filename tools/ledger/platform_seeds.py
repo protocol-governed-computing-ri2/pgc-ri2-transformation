@@ -1,4 +1,4 @@
-"""Generate a platform's seeds from its platform ledger (`doc/DOSSIER_PROCESS_V0.md`).
+"""Generate a platform's seeds from its platform ledger (`doc/DOSSIER_PROCESS.md`).
 
     python3 -I tools/ledger/platform_seeds.py <template> <ledger> <decisions> <output-dir>
 
@@ -148,7 +148,7 @@ def main(argv: list[str]) -> int:
     digest = hashlib.sha256(led.read_bytes()).hexdigest()
     out_dir.mkdir(parents=True, exist_ok=True)
     for lane, entries in seeds.items():
-        seed_name = f"{SEED_PREFIX[lane]}{stem}_V0"
+        seed_name = f"{SEED_PREFIX[lane]}{stem}"
         document = {
             "identity": f"{namespace}::{seed_name}",
             "lane": LANES[lane],

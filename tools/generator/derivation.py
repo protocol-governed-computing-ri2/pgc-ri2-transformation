@@ -224,7 +224,7 @@ def main(argv: list[str]) -> int:
     led_id = re.search(r"identity: `([^`]+)`", led.read_text()).group(1)
 
     # derivation: regenerate into a scratch registry, and compare
-    models = "C-4" in qs
+    models = ledger.keeps_state(qs)
     used = (["tools/generator/generate_models.py"] if models else []) + list(GENERATORS)
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp)

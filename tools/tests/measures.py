@@ -2,7 +2,7 @@
 
     python3 -I tools/tests/measures.py <laws catalog> <outputs folder> --run-cases <file>... --defects <file>...
 
-- **Law coverage:** the laws of `catalogs/COHERENCE_LAWS_V0.md` that at least one planted defect
+- **Law coverage:** the laws of `catalogs/COHERENCE_LAWS.md` that at least one planted defect
   proves, in a defect file or among a run cases file's `planted_defects`. A defect proves a law when its case name starts with the law, as in `K1: …`, or when what
   it `makes` ends with the law in brackets, as in `… (K5)`.
 - **Defect detection:** the planted defects the suites refused. The tool reads each check's output

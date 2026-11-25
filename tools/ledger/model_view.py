@@ -57,8 +57,8 @@ def _object(st: dict, ns: str) -> dict:
 
 def _link(lk: dict, ns: str) -> dict:
     return {"link": word(lk.get("link")),
-            "from": f"{ns}::DPOT_{word(lk.get('from')).upper()}_V0",
-            "to": f"{ns}::DPOT_{word(lk.get('to')).upper()}_V0",
+            "from": f"{ns}::DPOT_{word(lk.get('from')).upper()}",
+            "to": f"{ns}::DPOT_{word(lk.get('to')).upper()}",
             "cardinality": word(lk.get("cardinality")),
             "when_from_goes": GOES.get(lk.get("when_from_goes"), lk.get("when_from_goes")),
             "when_to_goes": GOES.get(lk.get("when_to_goes"), lk.get("when_to_goes"))}
@@ -72,15 +72,20 @@ def link_change(text) -> str | None:
 
 
 def _intent(op: dict, ns: str, links: set) -> dict:
+    def given(v: dict) -> dict:
+        out = {"required": bool(v.get("required")), "holds": v.get("type")}
+        if v.get("when_empty") is not None:
+            out["when_empty"] = str(v["when_empty"])
+        return out
+
     decl = {"operation": word(op.get("operation")),
-            "inputs": {word(k): {"required": bool((v or {}).get("required")), "holds": (v or {}).get("type")}
-                       for k, v in (op.get("inputs") or {}).items()}}
+            "inputs": {word(k): given(v or {}) for k, v in (op.get("inputs") or {}).items()}}
     if op.get("affects"):
         affects = []
         for name, change in op["affects"].items():
             change = change if isinstance(change, dict) else {}
             code = "DPLT" if name in links else "DPOT"
-            a = {"target": f"{ns}::{code}_{word(name).upper()}_V0", "change": change.get("change")}
+            a = {"target": f"{ns}::{code}_{word(name).upper()}", "change": change.get("change")}
             a.update({end: word(change[end]) for end in ("from", "to") if change.get(end) is not None})
             if name in links and link_change(change.get("change")):
                 a["link"] = link_change(change.get("change"))
@@ -93,10 +98,10 @@ def from_ledger(answers: dict, ns: str) -> dict:
     """The view a V1 ledger's answers give. A domain with no states, links or operations gives none."""
     view = {}
 
-    profile = f"{ns}::DPNP_{word(ns).upper()}_V0"
+    profile = f"{ns}::DPNP_{word(ns).upper()}"
 
     def put(code: str, name: str, kind: str, decl: dict) -> None:
-        ident = f"{ns}::{code}_{word(name).upper()}_V0"
+        ident = f"{ns}::{code}_{word(name).upper()}"
         view[ident] = {"envelope": {"identity": ident, "kind": kind, "governance": {"governed_by": [profile]}},
                        "declaration": decl}
 

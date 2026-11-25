@@ -8,7 +8,7 @@ case lists its candidates, each one step:
 
 | `do` | Fields | Gives the candidate |
 |---|---|---|
-| `successor` | `file`, `name`, `edits` | A new version of `file` named `name`: version 1, `supersedes` the old, then each `{old, new}` edit |
+| `successor` | `file`, `name`, `edits` | A successor of `file` named `name`, which `supersedes` the old, then each `{old, new}` edit |
 | `listed` | `file` | The baseline's own file, listed again |
 | `edit` | `file`, `old`, `new` | The baseline's own file, changed in place |
 | `fixture` | `folder` | Every artifact under `folder`, beside the case file, copied into the registry |
@@ -35,10 +35,10 @@ REPO = Path(__file__).resolve().parent.parent.parent
 
 
 def successor(reg: Path, src: str, new_name: str, edits: list[tuple[str, str]], supersede: bool = True) -> Path:
-    """Write a new version of `src` beside it: a new identity, version 1, `supersedes` the old."""
+    """Write a successor of `src` beside it: a new identity that `supersedes` the old."""
     s = reg / src
     ns, old = re.search(r"^  identity: (\w+)::(\S+)$", s.read_text(), re.M).groups()
-    t = s.read_text().replace(old, new_name).replace("  version: 0\n", "  version: 1\n")
+    t = s.read_text().replace(old, new_name)
     if supersede:
         t = re.sub(r"^(    accepted_by: .*\n)", rf"\1    supersedes: {ns}::{old}\n", t, count=1, flags=re.M)
     for a, b in edits:
@@ -111,7 +111,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
             if spoil == "policy":
                 edit(t / prop, "  policy:\n", f"  policy:\n    - {{identity: {profile}, file: {profile_file}, sha256: {'0' * 64}}}\n")
             if spoil == "profile":
-                edit(t / prop, f"claimed_profile: {profile}", "claimed_profile: platform::PPNP_OTHER_V0")
+                edit(t / prop, f"claimed_profile: {profile}", "claimed_profile: platform::PPNP_OTHER")
             args = [binary, prop, "--evidence", "evidence"] + ([] if spoil == "no_snapshots" else ["--snapshots", "snapshots", "--seal", "snapshots"])
             out = run(args, t)
             ok = out.returncode == 0 if expected == "admitted" else (out.returncode == 1 and expected in out.stdout)
@@ -125,7 +125,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
                 for c in case["candidates"]:
                     if c["do"] == "successor":
                         ns, old = re.search(r"^  identity: (\w+)::(\S+)$", (reg / c["file"]).read_text(), re.M).groups()
-                        ok = ok and f'"superseded_by":"{ns}::{c["name"]}"' in root and old not in held
+                        ok = ok and f'"superseded_by":"{ns}::{c["name"]}"' in root and f'"{ns}::{old}"' not in held
                     else:
                         ok = ok and all(f.stem in held for f in files)
                 note = f"  successor {new[:8]}…, baseline {base[:8]}…"

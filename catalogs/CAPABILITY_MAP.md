@@ -1,6 +1,6 @@
-# CAPABILITY_MAP_V1 — What each answer implies
+# CAPABILITY_MAP — What each answer implies
 
-identity: `platform::CAPABILITY_MAP_V1`
+identity: `platform::CAPABILITY_MAP`
 
 Nobody chooses a platform's capabilities or read operations. This map works them out from a
 platform ledger's answers. Every platform ledger shares it. The transformation reads the map with
@@ -24,13 +24,13 @@ operation reads the projections its needs name.
 
 | When | Implies | Needs |
 |---|---|---|
-| A-1 · inspection read surface | `platform::PBRO_ARTIFACT_BY_IDENTITY_V0` | A-5 · identity index; A-5 · canonical form |
-| A-1 · inspection read surface | `platform::PBRO_ARTIFACTS_BY_KIND_V0` | A-5 · kind index |
-| A-1 · inspection read surface | `platform::PBRO_GOVERNANCE_OF_V0` | A-5 · identity index; A-5 · canonical form |
-| A-1 · inspection read surface | `platform::PBRO_DETERMINATIONS_ABOUT_V0` | A-5 · identity index |
-| A-1 · inspection read surface | `platform::PBRO_SNAPSHOT_SELF_V0` | A-5 · store index; A-5 · identity index |
-| A-1 · inspection read surface | `platform::PBRO_WRITERS_OF_V0` | A-5 · identity index; A-5 · kind index; A-5 · canonical form |
-| A-1 · inspection read surface | `platform::PBRO_TRANSITIONS_OF_V0` | A-5 · identity index; A-5 · kind index; A-5 · canonical form |
+| A-1 · inspection read surface | `platform::PBRO_ARTIFACT_BY_IDENTITY` | A-5 · identity index; A-5 · canonical form |
+| A-1 · inspection read surface | `platform::PBRO_ARTIFACTS_BY_KIND` | A-5 · kind index |
+| A-1 · inspection read surface | `platform::PBRO_GOVERNANCE_OF` | A-5 · identity index; A-5 · canonical form |
+| A-1 · inspection read surface | `platform::PBRO_DETERMINATIONS_ABOUT` | A-5 · identity index |
+| A-1 · inspection read surface | `platform::PBRO_SNAPSHOT_SELF` | A-5 · store index; A-5 · identity index |
+| A-1 · inspection read surface | `platform::PBRO_WRITERS_OF` | A-5 · identity index; A-5 · kind index; A-5 · canonical form |
+| A-1 · inspection read surface | `platform::PBRO_TRANSITIONS_OF` | A-5 · identity index; A-5 · kind index; A-5 · canonical form |
 
 ## Capabilities
 
@@ -42,13 +42,13 @@ world. Every other store class implies no platform capability.
 
 | When | Implies | Needs |
 |---|---|---|
-| A-8 · days: a number | `platform::PBCT_EVIDENCE_EXPIRY_DUE_V0` | — |
-| A-8 · days: a number | `platform::PBCS_EXPIRE_EVIDENCE_V0` | — |
-| C3-1 · mutable record | `platform::PBCS_STORE_RECORDS_V0` | C3-3 · one transaction per execution |
-| C4-1 · yes | `platform::PBCS_RECORD_ATTEMPT_V0` | B-8 · crash-recovery or crash-recovery with partitions |
-| C6-1 · observing | `platform::PBCS_OBSERVE_EXTERNAL_V0` | — |
-| C6-1 · mutating | `platform::PBCS_MUTATE_EXTERNAL_V0` | C6-2 · intent, receipt and reconcile |
-| C10-1 · yes, with a routable BUDGET_EXHAUSTED outcome | `platform::PBCT_BUDGET_REMAINING_V0` | — |
+| A-8 · days: a number | `platform::PBCT_EVIDENCE_EXPIRY_DUE` | — |
+| A-8 · days: a number | `platform::PBCS_EXPIRE_EVIDENCE` | — |
+| C3-1 · mutable record | `platform::PBCS_STORE_RECORDS` | C3-3 · one transaction per execution |
+| C4-1 · yes | `platform::PBCS_RECORD_ATTEMPT` | B-8 · crash-recovery or crash-recovery with partitions |
+| C6-1 · observing | `platform::PBCS_OBSERVE_EXTERNAL` | — |
+| C6-1 · mutating | `platform::PBCS_MUTATE_EXTERNAL` | C6-2 · intent, receipt and reconcile |
+| C10-1 · yes, with a routable BUDGET_EXHAUSTED outcome | `platform::PBCT_BUDGET_REMAINING` | — |
 
 ## Checking a platform against the map
 

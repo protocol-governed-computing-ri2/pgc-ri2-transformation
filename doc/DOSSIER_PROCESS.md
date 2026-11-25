@@ -1,12 +1,12 @@
 # The Dossier Process
 
-identity: `DOSSIER_PROCESS_V0`
+identity: `DOSSIER_PROCESS`
 
 Every RI-2 system, platform or domain, starts from a dossier: the documents in which its owner
 says what the system must do. A designer answers one ledger, a worker helps, and a machine checks
 the answers and generates from them. The same process creates a system and changes it. Any worker
 can follow it, whether a person, a local model or a frontier model, and any worker can pick up
-where another stopped. A change to this process makes a new version of this document.
+where another stopped. This document changes in place, and its history lives in the repository.
 
 ---
 
@@ -39,8 +39,8 @@ and identity:
 
 | Template | For |
 |---|---|
-| `catalogs/PLATFORM_LEDGER_TEMPLATE_V<n>.md` | Every platform |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE_V<n>.md` | Every domain |
+| `catalogs/PLATFORM_LEDGER_TEMPLATE.md` | Every platform |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | Every domain |
 
 Both templates use one grammar, and one tool reads both. Each question has a heading, one fact
 line, its fields or options, and one fenced `yaml` answer:
@@ -72,9 +72,9 @@ one operator key
 
 **A question keeps its id for life.** Generated artifacts name question ids in their provenance.
 
-**A template changes by version.** Adding, removing or reshaping a question makes a new template
-version. The machine migrates each ledger by question id, as a change request. A new question
-starts as `~`. The machine refuses to remove a question that holds an answer, and names the answer.
+**A template changes in place.** Each kind of system has one template, and it carries no version.
+When a question is added, removed or reshaped, the machine migrates every ledger by question id. A
+new question starts as `~`, and the designer answers it. The machine refuses to remove a question that holds an answer, and names the answer.
 
 ---
 
@@ -82,7 +82,7 @@ starts as `~`. The machine refuses to remove a question that holds an answer, an
 
 | Role | Who | Does |
 |---|---|---|
-| **Owner** | The authority the system answers to | Accepts what the designer decides, and accepts template versions |
+| **Owner** | The authority the system answers to | Accepts what the designer decides, and accepts each template change |
 | **Designer** | A platform architect, a domain expert, an analyst or a team | Makes every decision: the purpose, the choices, the cases and the rules |
 | **Worker** | A person, a local model or a frontier model | Asks, records and translates. Points out gaps and contradictions. Decides nothing |
 | **Machine** | RI-2's tools and construction | Checks the ledger, reports what comes next, generates, merges, and measures completeness. Never edits an answer |
@@ -115,7 +115,7 @@ template asks. The process gives every idea one place to wait:
 **The template steward resolves each unplaced item** in one of three ways:
 
 - shows that an existing question holds it, and the worker moves it there with the designer;
-- proposes a template version that asks it, and every ledger migrates (§2);
+- proposes a template change that asks it, and every ledger migrates (§2);
 - records, with the designer, that the system does not need it, and closes it with that reason.
 
 ---
@@ -169,8 +169,8 @@ digest and its baseline snapshot by identity. It lists the answers it adds, chan
 each with its log entry. Numbers run from 1 with no gaps.
 
 **The machine applies a diff** to its predecessor, regenerates, and drafts a change proposal that
-holds only the elements that changed. A changed artifact gets a successor version that supersedes
-the old one. Before anything is sealed, the machine reports the diff's reach: every artifact it
+holds only the elements that changed. A changed artifact keeps its identity, and the new snapshot
+fixes its meaning. Before anything is sealed, the machine reports the diff's reach: every artifact it
 changes, and every answer whose `requires` or `when` it touches. The machine refuses a diff whose
 predecessor differs from the ledger the baseline was built from.
 
