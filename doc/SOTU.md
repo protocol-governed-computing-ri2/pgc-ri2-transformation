@@ -2,6 +2,38 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-24 · M6 step 3: record authorization
+
+### What changed
+- **The runtime checks records before any step** (G3). When an ingress's authorization names
+  `on_record`, the runtime:
+  - finds the caller's account by the identity the caller gives, through the ingress's `account`
+    (an object type and the field that holds the identity), never by an identifier in the request;
+  - refuses with the ingress's message unless that account owns every record the request names.
+- **An unknown record, and a caller with no account, get the same refusal** as another account's
+  record.
+- **The runtime refuses a plan whose authorization names an object type the snapshot lacks,** or one
+  with no `object_owner`, when it opens the snapshot.
+- **The record store gains `get` and `find`.** `find` refuses a field value that more than one record
+  holds, since an identity field must be unique.
+- **Five unit tests prove it,** on a test snapshot and a real store. A mutation that drops the owner
+  comparison makes one of them fail.
+- **The owner chose option 1: the platform serves the store** (plan §5, decision 4).
+
+### Gate: PASSING
+- `regression.sh` passed 78 of 78 in scratch mode, with 18 runtime tests.
+- Genesis `8e2c7730…` and bindings `6bb3d5ca…` are unchanged.
+
+### Open
+- **Step 4 starts with one genesis reseal,** which carries:
+  - the ingress contract's `account` and `on_record`, so construction admits them;
+  - platform `CR_2`: the capability map lets `mutable_record` imply the platform's store capability,
+    with its state-and-storage store and its capability artifact.
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+M6 step 4: the reseal above, then the `webmail` behavior lane for many operations.
+
 ## SOTU Handoff — 2026-11-24 · M6 step 2: the record store
 
 ### What changed

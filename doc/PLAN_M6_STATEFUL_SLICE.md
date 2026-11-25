@@ -107,3 +107,6 @@ domain marks as content, in place of its value.
    uses. The worker restates each O-5 `given` as requests, and the owner confirms each one.
 3. **The operation record keeps a digest of each content input,** in place of its value. A checker
    can match two requests without reading their content.
+4. **The platform serves the record store.** A platform change request lets the capability map
+   imply the platform's store capability from the store class `mutable_record`. A domain declares no
+   store code.
