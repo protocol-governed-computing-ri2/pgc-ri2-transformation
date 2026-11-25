@@ -44,7 +44,7 @@ def successor(reg: Path, src: str, new_name: str, edits: list[tuple[str, str]], 
     for a, b in edits:
         assert a in t, a
         t = t.replace(a, b)
-    out = s.parent / f"{new_name}.md"
+    out = s.parent / f"{new_name}{s.suffix}"
     out.write_text(t)
     return out
 
@@ -85,7 +85,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
     binary = str(Path(binary).resolve())
     cases = json.loads(cases_file.read_text())
     name, profile = plant.proposal_and_profile(genesis)
-    profile_file = f"../registry/platform-policy/PLATFORM_PROFILE/{profile.split('::')[1]}.md"
+    profile_file = f"../registry/platform-policy/PLATFORM_PROFILE/{profile.split('::')[1]}.yaml"
     failed = 0
     draft = REPO / "tools/generator/draft_proposal.py"
     for case in cases:

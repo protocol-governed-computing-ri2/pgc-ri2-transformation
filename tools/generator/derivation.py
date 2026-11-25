@@ -77,7 +77,7 @@ def files_in(registry: Path, ns: str) -> dict[str, Path]:
     """Each domain-lane file whose machine block declares an identity in the namespace `ns`."""
     found = {}
     for lane in LANES:
-        for f in sorted((registry / lane).glob("*/*.md")):
+        for f in sorted([*(registry / lane).glob("*/*.md"), *(registry / lane).glob("*/*.yaml")]):
             m = re.search(r"^  identity: (\S+)$", f.read_text(), re.M)
             if m and m.group(1).startswith(f"{ns}::"):
                 found[str(f.relative_to(registry))] = f

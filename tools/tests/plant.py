@@ -57,7 +57,7 @@ def genesis_only(scratch: Path, genesis: Path, source) -> None:
     so the cases start from genesis even after later changes add new versions."""
     listed = {(genesis.parent / f).resolve() for f in re.findall(r"file: (\S+),", genesis.read_text())}
     keep = {str(f.relative_to(r)) for r in (x.resolve() for x in roots(source)) for f in listed if f.is_relative_to(r)}
-    for f in list(scratch.glob("*/*/*.md")):
+    for f in [*scratch.glob("*/*/*.md"), *scratch.glob("*/*/*.yaml")]:
         if str(f.relative_to(scratch)) not in keep:
             f.unlink()
 

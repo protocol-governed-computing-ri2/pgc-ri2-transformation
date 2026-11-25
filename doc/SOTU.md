@@ -2,6 +2,38 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-25 · Platforms under platforms/, and generated files in .yaml
+
+### What changed
+- **Each platform's folder now sits under `pgc-ri2-platforms/platforms/`,** beside the shared
+  `pgc-ri2-platforms/registry/`. "Profile" stays the name of the `PPNP` kind, so the folder is named
+  for what it holds, a whole platform.
+- **A file's extension says who writes it (D31).**
+  - A person writes `.md`: prose that no reader keeps, and one YAML machine block.
+  - A tool writes `.yaml`: the machine block alone, under one comment line that names the tool and
+    its source. Nobody edits it.
+  - The platform lanes and every domain registry are now `.yaml`. The shared registry and the two
+    capability side effects stay `.md`.
+- **Every reader takes both.** That covers construction (`check.rs`), the Python checker
+  (`check_lanes.blocks_in`), the draft tool, parity, derivation and the test tools. The defect files
+  name generated artifacts by their `.yaml` names.
+- **The snapshot keeps canonical JSON.** It is the one byte form a digest can name. Construction
+  turns either input form into it, so neither the move nor the new extension changed the genesis
+  identity, `d98da997…`.
+- The runbook, the regression and both repositories' architecture documents follow the new paths.
+
+### Gate
+- `regression.sh --clean` passed 296 of 296.
+- Genesis `d98da997…`, unchanged. Collatz's bindings snapshot is `fd952fe4…`.
+
+### Open
+- `CLAUDE.md` names the old genesis and the old platform paths. Its row-check loop must read
+  `../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md` from `platforms/local_unsigned`.
+- **Closing CR_0** follows `doc/CR0_PROCESS_CHECK.md` §3.
+
+### Next session should start with
+Close CR_0, starting with the owner confirmations and R10.
+
 ## SOTU Handoff — 2026-11-25 · The platform lanes from the seeds
 
 ### What changed

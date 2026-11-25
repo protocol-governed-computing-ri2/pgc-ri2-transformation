@@ -114,14 +114,14 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         return 1
     ops = {o["operation"]: o for o in a["O-1"]}
     dpcn_id = f"{ns}::DPCN_{ns.upper()}_V0"
-    dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}_V0.md")
+    dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}_V0.yaml")
     row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"]}
     behavior = {}
     for name, op in ops.items():
         stem = word(name).upper()
-        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}_V0.md")
+        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}_V0.yaml")
         dbti = dbti_block["declaration"]
-        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}_V0.md")["declaration"]
+        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}_V0.yaml")["declaration"]
         acts = [o for o in op["outcomes"] if o != "refused" and not o.startswith(("refused", "no change"))]
         behavior[name] = {
             "ingress": dbti_block["envelope"]["identity"], "intent": dbti["intent"], "public": dbti["operation_identity"],
@@ -295,16 +295,16 @@ def main(argv: list[str]) -> int:
         return stateful(argv, a, led, registry, out, requests)
     ops = {o["operation"]: o for o in a["O-1"]}
     dpcn_id = f"{ns}::DPCN_{ns.upper()}_V0"
-    dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}_V0.md")
+    dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}_V0.yaml")
     row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"]}
 
     run_cases, findings, verdicts = [], [], {}
     behavior = {}
     for name, op in ops.items():
         stem = word(name).upper()
-        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}_V0.md")
+        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}_V0.yaml")
         dbti = dbti_block["declaration"]
-        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}_V0.md")["declaration"]
+        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}_V0.yaml")["declaration"]
         rules = [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                  for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)]
         behavior[name] = {"ingress": dbti_block["envelope"]["identity"], "intent": dbti["intent"], "public": dbti["operation_identity"], "auth": dbti["authorization"],

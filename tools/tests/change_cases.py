@@ -39,7 +39,7 @@ def main(argv: list[str]) -> int:
             shutil.copytree(registry, root / "registry")
             for step in case["steps"]:
                 plant.apply(step, lambda f: root / f)
-            files = sorted(str(f.relative_to(root)) for f in (root / "registry" / spec["lists"]).glob("*/*.md")
+            files = sorted(str(f.relative_to(root)) for f in (root / "registry" / spec["lists"]).glob("*/*.*")
                            if f.parent.name not in spec.get("leaves_out", []))
             proposal = root / "proposal.yaml"
             drafted = subprocess.run([sys.executable, "-I", str(HERE.parent / "generator" / "draft_proposal.py"), "registry", spec["proposal"], spec["profile"],

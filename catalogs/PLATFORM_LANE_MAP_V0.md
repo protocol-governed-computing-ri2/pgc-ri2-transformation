@@ -39,8 +39,6 @@ artifacts:
   - name: PPNP_{P}_V0
     kind: platform_profile
     lane: platform-policy
-    title: Platform profile
-    says: what the platform is, and what it claims, as its policy answers declare
     authority: owner
     governed_by: genesis
     accepted_by: [platform_architect, domain_side_party]
@@ -89,8 +87,6 @@ artifacts:
   - name: PPEP_{P}_V0
     kind: environment_profile
     lane: platform-policy
-    title: Environment profile
-    says: where the platform runs and what it may rely on there
     authority: owner
     governed_by: genesis
     accepted_by: [platform_architect, domain_side_party]
@@ -115,8 +111,6 @@ artifacts:
   - name: PBPL_{P}_V0
     kind: placement
     lane: platform-behavior
-    title: Placement
-    says: which nodes exist, which accept a snapshot, and what runs each execution
     governed_by: [platform::PPNP_{P}_V0, platform::PPEP_{P}_V0]
     seed: behavior
     items: [C1-1, C1-2, C1-3, C1-4]
@@ -128,8 +122,6 @@ artifacts:
   - name: PBSC_{P}_V0
     kind: scheduling
     lane: platform-behavior
-    title: Scheduling
-    says: how the platform orders executions and their writes
     governed_by: [platform::PPNP_{P}_V0, platform::PPEP_{P}_V0]
     seed: behavior
     items: [C2-1, C2-2, C2-3]
@@ -140,8 +132,6 @@ artifacts:
   - name: PBST_{P}_V0
     kind: state_and_storage
     lane: platform-behavior
-    title: State and storage
-    says: which stores the platform keeps, and how a run commits to them
     governed_by: [platform::PPNP_{P}_V0]
     seed: behavior
     items: [C3-1, C3-2, C3-3, C13-1, C13-2]
@@ -158,8 +148,6 @@ artifacts:
   - name: PBRC_{P}_V0
     kind: recovery
     lane: platform-behavior
-    title: Recovery
-    says: whether the platform records each execution as an attempt, and what a restart does with it
     governed_by: [platform::PPNP_{P}_V0, platform::PPEP_{P}_V0]
     seed: behavior
     items: [C4-1, C4-2]
@@ -168,8 +156,6 @@ artifacts:
   - name: PBEF_{P}_V0
     kind: external_effects
     lane: platform-behavior
-    title: External effects
-    says: which effects on the outside world the platform allows, and how it governs them
     governed_by: [platform::PPNP_{P}_V0]
     seed: behavior
     items: [C6-1, C6-2]
@@ -180,8 +166,6 @@ artifacts:
   - name: PBBD_{P}_V0
     kind: interaction_binding
     lane: platform-behavior
-    title: Interaction binding
-    says: which protocols reach the boundary, who can reach it, and how it knows the actor
     governed_by: [platform::PPNP_{P}_V0]
     seed: behavior
     items: [C7-1, C7-2, C7-3]
@@ -192,8 +176,6 @@ artifacts:
   - name: PBEV_{P}_V0
     kind: platform_evidence
     lane: platform-behavior
-    title: Platform evidence
-    says: where the platform keeps its evidence, and what protects it
     governed_by: [platform::PPNP_{P}_V0, platform::PPEP_{P}_V0]
     seed: behavior
     items: [C9-1, C9-2]
@@ -203,8 +185,6 @@ artifacts:
   - name: PBBG_{P}_V0
     kind: budget
     lane: platform-behavior
-    title: Budget
-    says: whether each capability carries a deterministic budget
     governed_by: [platform::PPNP_{P}_V0]
     seed: behavior
     items: [C10-1]
@@ -213,8 +193,6 @@ artifacts:
   - name: PBUP_{P}_V0
     kind: change_and_versioning
     lane: platform-behavior
-    title: Change and versioning
-    says: how the platform moves to a new snapshot, and what a schema change may do
     governed_by: [platform::PPNP_{P}_V0]
     seed: behavior
     items: [C11-1, C11-2]
@@ -224,8 +202,6 @@ artifacts:
   - name: PBDL_{P}_V0
     kind: debug_log
     lane: platform-behavior
-    title: Debug log
-    says: what the platform's debug log keeps, for how long, and who reads it
     governed_by: [platform::PPNP_{P}_V0]
     seed: behavior
     items: [C12-1, C12-2, C12-3, C12-4]

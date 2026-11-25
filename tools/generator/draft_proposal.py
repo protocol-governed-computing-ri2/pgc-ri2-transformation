@@ -40,8 +40,8 @@ IDENTITY_LINE = re.compile(r"^  identity: (\S+)$", re.M)
 KIND_LINE = re.compile(r"^  kind: (\S+)$", re.M)
 
 
-def declared(text: str, line: re.Pattern) -> str:
-    blocks = re.findall(r"^```yaml\n(.*?)^```", text, re.S | re.M)
+def declared(text: str, line: re.Pattern, generated: bool = False) -> str:
+    blocks = [text] if generated else re.findall(r"^```yaml\n(.*?)^```", text, re.S | re.M)
     if len(blocks) != 1:
         return "undeclared"
     found = line.findall(blocks[0])
@@ -54,22 +54,22 @@ POLICY_FOLDERS = ("platform-policy", "domain-policy")
 def main(registry: Path | list, name: str, profile: str, proposer: str, out: Path, baseline: str = "none", only: list | None = None) -> int:
     roots = registry if isinstance(registry, list) else [registry]
     policy, candidates = [], []
-    stray = sorted(f for root in roots for f in root.rglob("*.md") if f.parent.parent.parent != root)
+    stray = sorted(f for root in roots for f in [*root.rglob("*.md"), *root.rglob("*.yaml")] if f.parent.parent.parent != root)
     if stray:
         print(f"refused: these files sit outside a <lane>/<KIND>/ folder: {', '.join(map(str, stray))}")
         return 1
     chosen = [Path(x).resolve() for x in only] if only is not None else None
-    for f in sorted(f for root in roots for f in root.glob("*/*/*.md")):
+    for f in sorted(f for root in roots for f in [*root.glob("*/*/*.md"), *root.glob("*/*/*.yaml")]):
         if chosen is not None and f.resolve() not in chosen:
             continue
         data = f.read_bytes()
         text = data.decode()
-        kind = declared(text, KIND_LINE)
+        kind = declared(text, KIND_LINE, f.suffix == ".yaml")
         if kind.upper() != f.parent.name:
             print(f"refused: {f} declares kind {kind}, so it belongs in {f.parent.parent / kind.upper()}/")
             return 1
         rel = os.path.relpath(f.resolve(), out.parent.resolve())
-        row = (declared(text, IDENTITY_LINE), rel, hashlib.sha256(data).hexdigest())
+        row = (declared(text, IDENTITY_LINE, f.suffix == ".yaml"), rel, hashlib.sha256(data).hexdigest())
         (policy if f.parent.parent.name in POLICY_FOLDERS and chosen is None else candidates).append(row)
     if chosen is not None and len(candidates) != len(chosen):
         print("refused: each file after --baseline must be a registry file under <lane>/<KIND>/")
