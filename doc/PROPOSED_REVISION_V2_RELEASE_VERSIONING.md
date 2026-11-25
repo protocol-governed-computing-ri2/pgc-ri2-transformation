@@ -1,0 +1,162 @@
+# Proposed revision `v2`: the snapshot carries the version, not the artifact
+
+This proposal asks the owner of the Open PGC Standard to declare revision `v2`, which supersedes
+`v1`. It is written in the form of the standard's `revisions.md`, so the owner can carry each change
+into that record and into `spec/` as written. RI-2 changes nothing until the owner declares it.
+
+## Why
+
+**Today every artifact carries a version.** The envelope requires a `version` field (`2c` §6). A
+change of meaning must be a new identity (ID-5), so an artifact's name ends in `_V<n>`, and each
+change makes a new name and a supersession (`4e`). In RI-2 that rule shows three costs:
+
+- **Every change ripples through names.** Changing one kind contract renames it, and every artifact
+  that names it must change too, though their meaning stays the same.
+- **The version says less than the snapshot already says.** A sealed snapshot is immutable, and its
+  identity covers every constituent (SN-1, SN-2). Inside one snapshot, an identity already names
+  exactly one semantic object (ID-4, SN-3). The `_V<n>` suffix repeats what the snapshot pins.
+- **A counter invites error.** KV-8 exists only to stop a version from rising without a change of
+  meaning. Both RI-2 refusals behind it check a number against a canonical form that already decides
+  the question.
+
+**The proposal.** An artifact keeps its identity when its meaning changes. The new meaning arrives
+in a new snapshot. Each snapshot names the snapshot it replaces. A comparison of the two snapshots'
+canonical forms determines which artifacts changed meaning. Any reference made from outside a
+snapshot names that snapshot. The snapshot is then the one thing people version, as the standard's
+own `VERSION` is for the family.
+
+## `v2` supersedes `v1`
+
+**Predecessor:** `v1`.
+
+**In sum.** Two obligations are added: ID-16 and SU-13. Five obligations change: ID-5, KV-8, SU-11,
+NP-9 and the envelope rule of `2c` §6. The envelope loses one element, `version`. A claim discharged
+against `v1` keeps standing against `v1` (SU-10, `0z` §5.1).
+
+### Change 1 — an artifact keeps its identity when its meaning changes
+
+**Documents:** `1a` (the terms *artifact* and *version*); `4c` §2.4 and §9 (ID-5 revised); `4e` §7
+and §11 (SU-11 revised).
+
+**Occasioned by** the cost of renaming every artifact on every change of meaning, and by the
+snapshot already pinning each artifact's meaning.
+
+**What changes.**
+
+- ***Version* is redefined in `1a`:** "A declared identifier of a snapshot's content. A change of
+  meaning in any artifact is a new snapshot. The artifact keeps its identity, and the snapshot that
+  holds it fixes its meaning."
+- **The term *artifact* in `1a` loses "versioned".** It reads: "Things are governed, superseded and
+  referenced one artifact at a time, and versioned one snapshot at a time."
+- **`4c` §2.4 becomes "Identity and snapshot".** An identity names an artifact across snapshots.
+  Within one snapshot, it names exactly one semantic object (ID-4). Two snapshots may hold different
+  semantic objects under one identity. Their canonical forms tell them apart.
+- **ID-5 is revised:** "A change of declared semantics MUST arrive in a new snapshot, and that
+  snapshot MUST name the snapshot it replaces (§2.4, SU-13)."
+- **SU-11 is revised:** "An amendment MUST NOT change an artifact's declared semantics within one
+  snapshot. Such a change MUST arrive in a new snapshot (§7, ID-5)."
+- **`4e` §7 keeps both acts.** A designer still supersedes one identity with another when the old
+  name must go, such as when one artifact splits in two. That supersession stays declared, and SU-1
+  to SU-10 still govern it.
+
+**What it invalidates.**
+
+- **Nothing that a `v1` realization did becomes wrong in itself.** A realization may still give a
+  changed artifact a new identity and supersede the old one. `v2` stops requiring it.
+- **A claim that named an artifact by identity alone, from outside a snapshot,** no longer names one
+  meaning. Change 4 closes that gap.
+
+### Change 2 — the envelope carries no version
+
+**Documents:** `2c` §6 (the envelope table) and §6.1.
+
+**Occasioned by** Change 1. A version field would count changes the snapshot already records.
+
+**What changes.**
+
+- **The envelope carries identity, classification and the governance assertion.** The `version` row
+  leaves the table.
+- **MB-5 is unchanged:** the envelope stays closed. An envelope that still carries `version` holds an
+  unrecognized element, and a realization refuses it (§11).
+
+**What it invalidates.** Every artifact that declares `version` must drop it before a `v2` claim. A
+`v1` claim is unaffected.
+
+### Change 3 — a change of meaning is read from canonical forms, never from a counter
+
+**Documents:** `2d` §8 and §10 (KV-8 revised).
+
+**Occasioned by** Change 2. With no version field, KV-8 has nothing to guard. The rule behind it
+stays: a representation change is not a semantic change.
+
+**What changes.**
+
+- **KV-8 is revised:** "A realization MUST determine whether an artifact's semantics changed by
+  comparing its canonical forms in the two snapshots. A representation change leaves the canonical
+  form, and so the semantics, unchanged (§8, MB-3)."
+- **`2d` §8 drops the sentence about incrementing a version.** The paragraph on regenerating
+  integrity values and attestations stays.
+
+**What it invalidates.** Nothing. A realization that never raised a version without a change of
+meaning already met the new KV-8.
+
+### Change 4 — a reference from outside a snapshot names the snapshot
+
+**Documents:** `4c` §6 and §9 (**ID-16** added); `6a` §9 and §12 (NP-9 revised); `0z` §2 (the Identity range
+becomes ID-1 … ID-16).
+
+**Occasioned by** Change 1. An identity alone names one meaning only inside one snapshot. Evidence,
+claims and attestations live outside it.
+
+**What changes.**
+
+- **ID-16 is added:** "A reference from outside a snapshot to an artifact MUST name the snapshot
+  that holds it, together with the artifact's identity (§6)."
+- **NP-9 is revised:** "A profile MUST have an identity. A claim MUST name the profile together with
+  the snapshot that holds it, so a change to the profile's obligations is a new claim target (§9)."
+  `6a` §9 keeps its reason: a checker must be able to obtain exactly the profile a system claimed.
+  The snapshot identity now carries that guarantee.
+
+**What it invalidates.** A record or claim that names an artifact or profile without its snapshot
+does not conform to `v2`. A realization whose records already name the snapshot, as RI-2's do,
+conforms already.
+
+### Change 5 — each snapshot names the snapshot it replaces
+
+**Documents:** `4e` §3, §9 and §11 (**SU-13** added); `0z` §2 (the Supersession range becomes
+SU-1 … SU-13).
+
+**Occasioned by** Change 1. A change of meaning is now visible only between two snapshots, so the
+relation between them must be declared, never inferred.
+
+**What changes.**
+
+- **SU-13 is added:** "A snapshot that replaces another MUST name it, and the relation MUST be
+  declared on the successor. The artifacts whose canonical forms differ between the two MUST be
+  determined from the two snapshots, never declared by hand (§3, §9)."
+- **`4e` §9 gains one sentence:** "A snapshot supersedes the snapshot it replaces in the same way a
+  revision of this family supersedes its predecessor."
+
+**What it invalidates.** A realization that seals a later snapshot with no named predecessor does
+not conform to `v2`.
+
+## What RI-2 changes once `v2` is declared
+
+RI-2 makes these changes in M8, beside its single build command. Its restatements cite `v2`.
+
+| Area | Change |
+|---|---|
+| Names | The `_V<n>` suffix leaves every identity in the registries, the generators and the lane map. The `version` field leaves every envelope |
+| Kind contracts | `PPKC_KIND_CONTRACT` and each contract drop the `version` envelope field. `PPCN_MACHINE_BLOCK` restates the envelope without it |
+| Constitutions | Rows ID-5, ID-16, KV-8, SU-11, SU-13 and NP-9 restate the new text. The census reads the new ranges |
+| Construction | It re-admits the whole package for every snapshot. The policy in force judges the change, and the resulting policy judges the whole package. Every run case reruns |
+| Release | Each snapshot names its predecessor, and construction lists the artifacts whose canonical forms differ |
+| Refusals | `version_raised_without_semantic_change` and `identity_kept_while_canonical_form_changed` retire. `reference_to_superseded_identity` stays, because SU-5 still governs supersession between two identities |
+| Evidence | No change. Every record already names its snapshot |
+
+## The cost
+
+**Two meanings of one artifact can no longer sit in one snapshot.** Under `v1`, a domain could keep
+using `PPKC_INTENT_V0` while another moved to `PPKC_INTENT_V1`. Under `v2`, the designer gives the
+second meaning a new name and supersedes the first, or moves every user at once. RI-2 has never kept
+two meanings side by side, and whole-package re-admission favors moving everyone at once.

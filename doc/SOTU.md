@@ -2,6 +2,26 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-25 · Proposed standard revision v2: no artifact versions
+
+### What changed
+- **`doc/PROPOSED_REVISION_V2_RELEASE_VERSIONING.md` proposes standard revision `v2`.** Under it,
+  the snapshot carries the version, not the artifact. It is written in the form of the standard's
+  `revisions.md`, with five changes:
+  1. An artifact keeps its identity when its meaning changes (`1a`, ID-5, SU-11).
+  2. The envelope carries no `version` (`2c` §6).
+  3. A change of meaning is read from canonical forms (KV-8).
+  4. A reference from outside a snapshot names the snapshot (ID-16 added, NP-9 revised).
+  5. Each snapshot names the snapshot it replaces (SU-13 added).
+- RI-2 changes nothing until the owner declares `v2` in the standards repository.
+
+### Gate
+No code changed. The last gate stands: 296 of 296, genesis `d98da997…`.
+
+### Next session should start with
+The owner reviews and declares `v2`, or revises it. Meanwhile, close CR_0. Dropping versions
+follows in M8, beside the single build command.
+
 ## SOTU Handoff — 2026-11-25 · Platforms under platforms/, and generated files in .yaml
 
 ### What changed
