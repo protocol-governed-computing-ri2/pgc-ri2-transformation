@@ -2,6 +2,33 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-25 · CR_0 closes, and instance 2 freezes the genesis
+
+### What changed
+- **`CR_0` is closed** for `local_unsigned`, `collatz_conjecture` and `webmail`. All six closing steps
+  are done:
+  1. the owner confirmations;
+  2. R10;
+  3. R9;
+  4. R11;
+  5. the laws K1, K3, K4, K5 and G2;
+  6. the frozen genesis.
+- **`.github/INSTANCES.md` gains instance 2.** It names all seven snapshot identities, the 16 module
+  digests, the standard revision and the regression results. A clean rebuild must give every
+  identity, the bindings included.
+- **Freezing works with dev mode.** A platform fix still changes `CR_0` in place and reseals the
+  genesis. The next instance then records the new identity.
+
+### Gate
+- `--clean`: 308 of 308.
+- scratch: 148 of 148.
+- `--live`: 149 of 149, sealing every proposal to an identity already present.
+- Genesis `aec3d6fc…`.
+
+### Next session should start with
+The owner cuts instance 2 (runbook §9) and updates `CLAUDE.md`. M8 follows: the single build
+command, and standard revision `v2` once the owner declares it.
+
 ## SOTU Handoff — 2026-11-25 · Closing CR_0: the ledger laws K1, K3, K4, K5 and G2
 
 ### What changed
