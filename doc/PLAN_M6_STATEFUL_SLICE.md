@@ -89,7 +89,7 @@ domain marks as content, in place of its value.
 | 2 | The record store and its capability (B) | Unit tests: a commit is whole or absent, and a replay assigns the same identifier |
 | 3 | Record authorization and the account lookup (B) | A request for another account's record is refused before any step |
 | 4 | The `webmail` behavior lane (C) | Construction admits it, and Collatz is unchanged |
-| 5 | Run cases with state (D) | The 15 cases pass, and each transition runs at least once |
+| 5 | One module per operation, linked to the store door, and run cases with state (D) | The component checks pass. The 15 cases pass, and each transition runs at least once |
 | 6 | The operation record (E) | The record shape check finds no content |
 
 ## 4. What M6 leaves out

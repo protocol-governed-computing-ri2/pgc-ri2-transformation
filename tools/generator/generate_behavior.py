@@ -3,6 +3,9 @@
     python3 -I tools/generator/generate_behavior.py <template> <ledger> <decisions> <registry> <inspect> <baseline> [--checks <record.json>... | --before-checks]
     python3 -I tools/generator/generate_behavior.py intents <template> <ledger> <decisions> <registry>
 
+A ledger that answers template V1 gets the lane for many operations (`lane`): one ingress, egress,
+workflow and side effect per operation of O-1, before the component checks.
+
 It checks the ledger first (tools/ledger/ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-behavior/, one artifact per kind the ledger calls for:
 
@@ -143,9 +146,176 @@ def intents(argv: list[str]) -> int:
     return 0
 
 
+BLOCKS = {"create": "write", "change": "change", "read": "read", "query": "query"}
+
+
+def lane(argv: list[str], baseline: Baseline | None = None) -> int:
+    """The behavior lane of a domain whose ledger answers template V1 with states: one ingress, egress,
+    workflow and side effect for each operation of O-1. Each side effect is the operation's action. It
+    reaches the domain's records only through the platform's door, `store_records`, and carries the
+    operation's whole `affects`. The runtime finds the caller's account through the ingress, so no step
+    names the caller. The runtime bindings wait for the component checks."""
+    template, led, dec, registry = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4])
+    baseline = baseline or Baseline(Path(argv[5]), Path(argv[6]))
+    out = io.StringIO()
+    with redirect_stdout(out):
+        clean = ledger.check(template, led, dec) == 0
+    if not clean:
+        print(out.getvalue())
+        return refuse("the ledger does not check clean, so nothing is generated")
+    qs = ledger.questions(led)
+    a = {qid: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for qid, v in qs.items()}
+    led_id = re.search(r"identity: `([^`]+)`", led.read_text()).group(1)
+    ns = a["P-1"]["name"]
+    authority, profile, owner = a["B-2"]["concern"]["of"], f"{ns}::DPNP_{ns.upper()}_V0", word(a["B-1"]["owner"])
+    identifies = baseline.declaration(baseline.only("interaction_binding"))["actor_identity"]
+    identified_by = {"declared_by_caller": "declared_name", "verified_credential_at_adapter": "verified_credential"}[identifies]
+    states = {st["state"]: st for st in a["C-1"] or []}
+    rules = {r["applies_to"] for r in a["O-2"] or []}
+
+    def ident(code: str, name: str) -> str:
+        return f"{ns}::{code}_{word(name).upper()}_V0"
+
+    def trace(*items: tuple[str, object]) -> str:
+        rows = "\n".join(f"      - {{question: {qid}, digest: {ledger.digest(item)}}}" for qid, item in items)
+        return f"  provenance:\n    ledger: {led_id}\n    answers:\n{rows}"
+
+    def defs(fields: dict, indent: str) -> str:
+        return "\n".join(f"{indent}{k}: {v}" for k, v in fields.items()) if fields else ""
+
+    def block(name: str, fields: dict, indent: str) -> str:
+        return f"{indent[:-2]}{name}:\n{defs(fields, indent)}" if fields else f"{indent[:-2]}{name}: {{}}"
+
+    files: list = []
+    for act in a["B-4"]:
+        files.append(("ACTOR", ident("DBAC", act["actor"]), "actor", f"Actor: {act['actor']}", f"""declaration:
+  actor: {word(act['actor'])}
+  identified_by: {identified_by}
+  declared_as: {q(act['actor'])}
+{trace(("B-4", act))}"""))
+
+    for op in a["O-1"]:
+        name, opw = op["operation"], word(op["operation"])
+        din, dbcc, dbcs = ident("DBIN", name), ident("DBCC", name), ident("DBCS", name)
+        auth = next(x for x in a["B-5"] if x["operation"] == name)
+        pub = next(x for x in a["B-6"] if x["operation"] == name)
+        inputs = {word(k): f"{{required: {'true' if v.get('required') else 'false'}, holds: {v['type']}}}" for k, v in op["inputs"].items()}
+        files.append(("INTENT", din, "intent", f"Intent: {name}", intent_declaration(op, a, led_id, ns)))
+
+        # ingress: the authorization, and the records the caller's account must own
+        guard = ""
+        if auth.get("on_record"):
+            owners = {states[i]["object_owner"] for i in auth["on_record"] if i in states}
+            if len(owners) != 1 or any(i not in states for i in auth["on_record"]):
+                return refuse(f"B-5 {name}: on_record names {auth['on_record']}, which must be states with one owner")
+            account = states.get(next(iter(owners)))
+            if account is None:
+                return refuse(f"B-5 {name}: the owner {next(iter(owners))!r} is no state C-1 declares")
+            keys = [f for f, d in account["fields"].items() if d.get("unique_within") == "the service"]
+            if len(keys) != 1:
+                return refuse(f"C-1 {account['state']}: one field must be unique within the service, to find the caller's account")
+            rows = "\n".join(f"      - {{input: {word(i)}, object_type: {ident('DPOT', i)}}}" for i in auth["on_record"])
+            guard = f"\n    account: {{object_type: {ident('DPOT', account['state'])}, field: {word(keys[0])}}}\n    on_record:\n{rows}"
+        norm = "\n".join(f"    - {{input: {word(k)}, from: {q(v.get('means', k))}}}" for k, v in op["inputs"].items())
+        files.append(("TRANSPORT_INGRESS", ident("DBTI", name), "transport_ingress", f"Ingress: {pub['public_name']}", f"""declaration:
+  operation_identity: {pub['public_name']}
+  intent: {din}
+  authorization:
+    when: {q(auth['when'])}
+    refuses_with: {q(auth['refuses_with'])}
+    checked: before_the_entries{guard}
+  normalization:{(chr(10) + norm) if norm else ' []'}
+{trace(("B-5", auth), ("B-6", pub), ("O-1", op))}"""))
+
+        # the action: the operation's side effect, and its outcomes
+        acts = [o for o in op["outcomes"] if o != "refused"]
+        outputs = {"create": {"id": "{required: true, holds: text}"},
+                   "read": {word(f): "{required: true, holds: text}" for f, d in states.get(op["thing"], {}).get("fields", {}).items()
+                            if word(f) != word(states.get(op["thing"], {}).get("object_owner", ""))},
+                   "query": {"records": "{required: true, holds: list, of: mapping}"}}.get(op["does"], {})
+        rows = "\n".join(f"    - outcome: {word(o)}\n      failure: {'true' if o.startswith('refused') else 'false'}\n"
+                         + block("outputs", {} if o.startswith(("refused", "no change")) else outputs, "        ") for o in acts)
+        files.append(("CAPABILITY_CONTRACT", dbcc, "capability_contract", f"Contract: {name}", f"""declaration:
+  inputs:
+{defs(inputs, "    ")}
+  blocks: [{BLOCKS[op['does']]}]
+  outcomes:
+{rows}
+{trace(("O-1", op))}"""))
+        reads_only = op["does"] in ("read", "query")
+        files.append(("DOMAIN_CAPABILITY_SIDE_EFFECT", dbcs, "domain_capability_side_effect", f"Side effect: {name}", f"""declaration:
+  realizes: {dbcc}
+  inputs:
+{defs(inputs, "    ")}
+  outcomes:
+{rows}
+  effect:
+    store: domain_records
+    access: {'read' if reads_only else 'read_and_write'}
+  determinism: deterministic
+  idempotent: {'true' if reads_only else 'false'}
+  imports: [store_records]
+{trace(("O-1", op), *(("C-1", states[t]) for t in (op.get('affects') or {}) if t in states))}"""))
+
+        # the workflow: the rules first, when the operation has any, then the action
+        steps = []
+        source = "request"
+        if name in rules:
+            check = ident("DBCC", f"check {name}")
+            passed = block("outputs", inputs, "        ")
+            files.append(("CAPABILITY_CONTRACT", check, "capability_contract", f"Contract: check {name}", f"""declaration:
+  inputs:
+{defs(inputs, "    ")}
+  blocks: [check]
+  outcomes:
+    - outcome: passed
+      failure: false
+{passed}
+    - outcome: refused
+      failure: true
+      outputs: {{}}
+{trace(("O-1", op), *(("O-2", r) for r in a["O-2"] if r["applies_to"] == name))}"""))
+            fed = "\n".join(f"        - {{input: {k}, from: request, field: {k}}}" for k in inputs)
+            steps.append(f"""    - contract: {check}
+      inputs:
+{fed}
+      on:
+        - {{outcome: passed, next: {dbcc}}}
+        - {{outcome: refused, next: {{end: refused}}}}""")
+            source = check
+        fed = "\n".join(f"        - {{input: {k}, from: {source}, field: {k}}}" for k in inputs)
+        ends = "\n".join(f"        - {{outcome: {word(o)}, next: {{end: {word(o)}}}}}" for o in acts)
+        steps.append(f"""    - contract: {dbcc}
+      inputs:{(chr(10) + fed) if fed else ' []'}
+      on:
+{ends}""")
+        files.append(("WORKFLOW", ident("DBWF", name), "workflow", f"Workflow: {name}", f"""declaration:
+  intent: {din}
+  outcomes: [{", ".join(word(o) for o in op['outcomes'])}]
+  steps:
+{chr(10).join(steps)}
+{trace(("O-1", op))}"""))
+
+        # egress: each outcome's class, and what each output becomes
+        classes = "\n".join(f"    - {{outcome: {word(k)}, result_class: {v}}}" for k, v in pub["result_classes"].items())
+        shown = "\n".join(f"    - {{output: {k}, to: {q('the ' + k.replace('_', ' '))}}}" for k in outputs)
+        files.append(("TRANSPORT_EGRESS", ident("DBTE", name), "transport_egress", f"Egress: {pub['public_name']}", f"""declaration:
+  operation_identity: {pub['public_name']}
+  intent: {din}
+  result_classes:
+{classes}
+  normalization:{(chr(10) + shown) if shown else ' []'}
+{trace(("B-6", pub), ("O-1", op))}"""))
+
+    write_files(files, registry, led_id, authority, profile, owner)
+    return 0
+
+
 def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if len(argv) > 1 and argv[1] == "intents":
         return intents(argv)
+    if len(argv) == 8 and argv[7] == "--before-checks" and "C-4" in ledger.questions(Path(argv[2])):
+        return lane(argv)
     before_checks = argv[7:] == ["--before-checks"]
     checks = argv[8:] if len(argv) > 7 and argv[7] == "--checks" else []
     if not before_checks and (len(argv) != 7 + bool(checks) + len(checks) or (len(argv) > 7 and not checks)):

@@ -2,6 +2,43 @@
 
 Newest entry first. Read it before you start work, and update it before you stop.
 
+## SOTU Handoff — 2026-11-24 · M6 step 4b: webmail's behavior lane is sealed
+
+### What changed
+- **The owner dropped three unreachable outcomes:** `details missing`, `email address not valid`
+  and `group name missing`. A failed O-2 rule ends in `refused`, and the person still sees the
+  rule's own message. The ledger logs 8 entries for it and checks clean under its laws.
+- **The generator writes a lane for many operations** (`generate_behavior.py`, `lane`). For each of
+  the 10 operations it writes an ingress, an egress, a workflow and one side effect. That makes 64
+  artifacts with the actor, the intents and three check contracts.
+  - Each side effect carries the operation's whole `affects`. It touches `domain_records` and
+    imports `store_records`, the platform's door.
+  - The ingress names the account by the one field unique within the service, `sign_in_name`.
+    Each `on_record` input names the C-1 state of the same name.
+  - No step names the caller. The runtime finds the caller's account through the ingress.
+  - Collatz still takes its own path, and its artifacts regenerate byte for byte.
+- **The ingress contract admits an empty `normalization`,** because list contacts takes no entries.
+- **The genesis reseals as `bc2a39d0…`.** Collatz and `webmail` redraft on it, and
+  `WEBMAIL_BEHAVIOR_V0` seals with no bindings.
+
+### Gate: PASSING
+- `regression.sh --clean` passed 200 of 200 on its second run. All 100 regenerated files reproduce
+  byte for byte.
+- Genesis `bc2a39d0…`. The bindings snapshot is `91310141…`.
+
+### Open
+- **Step 5:**
+  - generate one module per operation, reaching records through `pgc.store_records`;
+  - the host links that import to the platform door, and the runtime keeps one store per run and
+    commits it when the run ends in a declared outcome;
+  - the component checks and bindings;
+  - the 15 O-5 cases restated as request sequences, which the owner confirms.
+- **Step 6:** the operation record keeps a digest in place of each content input.
+- `CLAUDE.md` still names genesis `db9588c8…`.
+
+### Next session should start with
+M6 step 5, as above.
+
 ## SOTU Handoff — 2026-11-24 · M6 step 4a: the store door is sealed
 
 ### What changed
