@@ -22,9 +22,11 @@ ledger → ledger/ checks it → generator/ writes the lanes → derivation prov
 | `tools/ledger/` | Ledger checks, platform seeds, and the capability comparison |
 | `tools/generator/` | The domain generators, derivation, the proposal draft tool and the baseline reader |
 | `tools/checker/` | The reference checker, the condition language, and the row, census, record shape and parity checks |
+| `tools/build/` | The one-command build of a platform, or of a domain on its platform |
+| `tools/release/` | The release package builder, and the public copy that withholds decision logs |
 | `tools/tests/` | The planted-defect tests for every tool |
 | `catalogs/` | The platform and domain ledger templates, and the capability map |
-| `doc/` | The architecture discussion, the dossier process, the condition language, the session handoff and the design papers |
+| `doc/` | The design, the dossier process, the release package, the reference documents, the roadmap and the session handoff. `doc/README.md` lists them |
 
 ## Use
 

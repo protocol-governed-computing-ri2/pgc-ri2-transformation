@@ -104,7 +104,7 @@ def admitted_kinds(led: Path, proposal: Path) -> bool:
     codes = {o.split()[0] for o in ledger.chosen(q)}
     prop = lanes.read_proposal(proposal)
     entries = prop["closure"]["policy"] + prop["candidates"]
-    vocabularies = [e for e in entries if e["identity"].split("::", 1)[1].startswith("PPKV_")]
+    vocabularies = [e for e in entries if e["identity"].split("::", 1)[1] == "PPKV"]
     if len(vocabularies) != 1:
         print(f"  the proposal lists {len(vocabularies)} kind vocabularies, and must list one")
         return False
@@ -112,7 +112,7 @@ def admitted_kinds(led: Path, proposal: Path) -> bool:
     block = re.search(r"^```yaml\n(.*?)^```", text, re.S | re.M).group(1)
     vocabulary = ledger.read_yaml(block)["declaration"]["vocabulary"]
     named = {v["code"] for v in vocabulary}
-    contracts = {f"platform::PPKC_{v['kind'].upper()}_V0" for v in vocabulary}
+    contracts = {f"platform::PPKC_{v['kind'].upper()}" for v in vocabulary}
     listed = {e["identity"] for e in entries if e["identity"].split("::", 1)[1].startswith("PPKC_")}
     wrong = [f"A-2 admits {c}, and the vocabulary leaves it out" for c in sorted(codes - named)]
     wrong += [f"the vocabulary names {c}, which A-2 does not admit" for c in sorted(named - codes)]

@@ -6,8 +6,11 @@ It checks the ledger first (tools/ledger/ledger.py) and writes nothing unless th
 The ledger must answer template V1 or later, which asks C-4. Then it writes, under
 <registry>/domain-policy/:
 
-- OBJECT_TYPE/DPOT_<STATE>_V0.yaml, one per state of C-1, under `PPKC_OBJECT_TYPE_V0`;
-- LINK_TYPE/DPLT_<LINK>_V0.yaml, one per link of C-4, under `PPKC_LINK_TYPE_V0`.
+- OBJECT_TYPE/DPOT_<STATE>.yaml, one per state of C-1, under `PPKC_OBJECT_TYPE`;
+- LINK_TYPE/DPLT_<LINK>.yaml, one per link of C-4, under `PPKC_LINK_TYPE`.
+
+An object type whose identity compares ignoring case and repeated spaces says so in `same_when`, and
+the runtime checks it before every commit, as it checks a link's cardinality.
 
 Each artifact names the C-1 or C-4 item it comes from by digest, so a change elsewhere in the ledger
 leaves it as it is. A domain with no states and no links gets no file. The same ledger always gives
@@ -50,7 +53,6 @@ def words(xs) -> str:
 def envelope(identity: str, kind: str, authority: str, profile: str, owner: str) -> str:
     return f"""envelope:
   identity: {identity}
-  version: 0
   kind: {kind}
   governance:
     authority: {authority}
@@ -79,7 +81,11 @@ def object_type(st: dict, ns: str, head: str, prov: str) -> str:
         identity = "assigned"
     else:
         refuse(f"C-1 {st.get('state')!r}: identity names neither fields nor an identifier the service assigns")
-    lines = [head, "declaration:", f"  object: {word(st['state'])}", f"  identified_by: {identity}", "  fields:"]
+    lines = [head, "declaration:", f"  object: {word(st['state'])}", f"  identified_by: {identity}"]
+    # how two identities compare, written only when it is not `exactly`, so the runtime can check it
+    if st.get("same_when", "exactly") != "exactly":
+        lines.append(f"  same_when: {word(st['same_when'])}")
+    lines.append("  fields:")
     for name, f in (st.get("fields") or {}).items():
         if not isinstance(f, dict):
             refuse(f"C-1 {st['state']!r}: field {name!r} gives no type and role")
@@ -110,8 +116,8 @@ def link_type(lk: dict, ns: str, head: str, prov: str) -> str:
             refuse(f"C-4 {lk.get('link')!r}: {side} {lk.get(side)!r} is not one of {', '.join(GOES)}")
     return "\n".join([
         head, "declaration:", f"  link: {word(lk['link'])}",
-        f"  from: {ns}::DPOT_{word(lk['from']).upper()}_V0",
-        f"  to: {ns}::DPOT_{word(lk['to']).upper()}_V0",
+        f"  from: {ns}::DPOT_{word(lk['from']).upper()}",
+        f"  to: {ns}::DPOT_{word(lk['to']).upper()}",
         f"  cardinality: {word(lk.get('cardinality'))}",
         f"  when_from_goes: {GOES[lk['when_from_goes']]}",
         f"  when_to_goes: {GOES[lk['when_to_goes']]}",
@@ -132,17 +138,17 @@ def main(template: Path, ledger_path: Path, decisions: Path, registry: Path) -> 
     ledger_id = ledger.header(ledger_path)["identity"]
     ns = ledger_id.split("::")[0]
     b2 = ans["B-2"] or {}
-    authority = (b2.get("concern") or {}).get("of") if "concern" in b2 else f"{ns}::DPAU_{word(ns).upper()}_V0"
-    profile = f"{ns}::DPNP_{word(ns).upper()}_V0"
+    authority = (b2.get("concern") or {}).get("of") if "concern" in b2 else f"{ns}::DPAU_{word(ns).upper()}"
+    profile = f"{ns}::DPNP_{word(ns).upper()}"
     owner = (ans["B-1"] or {}).get("owner", "")
     written = []
     for st in ans["C-1"] or []:
-        ident = f"{ns}::DPOT_{word(st['state']).upper()}_V0"
+        ident = f"{ns}::DPOT_{word(st['state']).upper()}"
         head = envelope(ident, "object_type", authority, profile, owner)
         body = object_type(st, ns, head, provenance(ledger_id, "C-1", st))
         written.append((registry / "domain-policy" / "OBJECT_TYPE" / f"{ident.split('::')[1]}.yaml", page(ident, body)))
     for lk in ans["C-4"] or []:
-        ident = f"{ns}::DPLT_{word(lk['link']).upper()}_V0"
+        ident = f"{ns}::DPLT_{word(lk['link']).upper()}"
         head = envelope(ident, "link_type", authority, profile, owner)
         body = link_type(lk, ns, head, provenance(ledger_id, "C-4", lk))
         written.append((registry / "domain-policy" / "LINK_TYPE" / f"{ident.split('::')[1]}.yaml", page(ident, body)))
@@ -158,4 +164,4 @@ if __name__ == "__main__":
     if len(sys.argv) != 5:
         print(__doc__)
         sys.exit(2)
-    sys.exit(main(*map(Path, sys.argv[1:])))
+    sys.exit(ledger.guarded("tools/generator/generate_models.py", main, *map(Path, sys.argv[1:])))

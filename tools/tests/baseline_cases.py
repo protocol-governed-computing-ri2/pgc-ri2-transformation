@@ -1,6 +1,6 @@
 """Run the cases that need a baseline through the Rust construction.
 
-Usage: python3 -I tools/tests/baseline_cases.py <construct> <registry> <genesis-proposal> <cases.json>
+Usage: python3 -I tools/tests/baseline_cases.py <construct> <registry> <genesis-proposal> <cases.json> --modules <dir>
 
 The tool copies the registry to a scratch folder, keeps what the genesis proposal lists, seals the
 genesis there, and then judges each change in the platform's case file against that snapshot. A
@@ -8,7 +8,7 @@ case lists its candidates, each one step:
 
 | `do` | Fields | Gives the candidate |
 |---|---|---|
-| `successor` | `file`, `name`, `edits` | A new version of `file` named `name`: version 1, `supersedes` the old, then each `{old, new}` edit |
+| `successor` | `file`, `name`, `edits` | A successor of `file` named `name`, which `supersedes` the old, then each `{old, new}` edit |
 | `listed` | `file` | The baseline's own file, listed again |
 | `edit` | `file`, `old`, `new` | The baseline's own file, changed in place |
 | `fixture` | `folder` | Every artifact under `folder`, beside the case file, copied into the registry |
@@ -35,10 +35,10 @@ REPO = Path(__file__).resolve().parent.parent.parent
 
 
 def successor(reg: Path, src: str, new_name: str, edits: list[tuple[str, str]], supersede: bool = True) -> Path:
-    """Write a new version of `src` beside it: a new identity, version 1, `supersedes` the old."""
+    """Write a successor of `src` beside it: a new identity that `supersedes` the old."""
     s = reg / src
     ns, old = re.search(r"^  identity: (\w+)::(\S+)$", s.read_text(), re.M).groups()
-    t = s.read_text().replace(old, new_name).replace("  version: 0\n", "  version: 1\n")
+    t = s.read_text().replace(old, new_name)
     if supersede:
         t = re.sub(r"^(    accepted_by: .*\n)", rf"\1    supersedes: {ns}::{old}\n", t, count=1, flags=re.M)
     for a, b in edits:
@@ -81,7 +81,7 @@ def candidates(reg: Path, here: Path, steps: list[dict]) -> list[Path]:
     return out
 
 
-def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
+def main(binary: str, source: Path, genesis: Path, cases_file: Path, modules: Path) -> int:
     binary = str(Path(binary).resolve())
     cases = json.loads(cases_file.read_text())
     name, profile = plant.proposal_and_profile(genesis)
@@ -99,7 +99,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
             plant.genesis_only(reg, genesis, source)
             gen = f"construction_proposals/{name}.yaml"
             run([sys.executable, "-I", str(draft), "registry", name, profile, "platform_architect", gen], t)
-            sealed = run([binary, gen, "--seal", "snapshots", "--evidence", "evidence"], t)
+            sealed = run([binary, gen, "--seal", "snapshots", "--evidence", "evidence", "--modules", str(modules)], t)
             base = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
             files = candidates(reg, cases_file.parent, case["candidates"])
             prop = "construction_proposals/CHANGE.yaml"
@@ -111,8 +111,8 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
             if spoil == "policy":
                 edit(t / prop, "  policy:\n", f"  policy:\n    - {{identity: {profile}, file: {profile_file}, sha256: {'0' * 64}}}\n")
             if spoil == "profile":
-                edit(t / prop, f"claimed_profile: {profile}", "claimed_profile: platform::PPNP_OTHER_V0")
-            args = [binary, prop, "--evidence", "evidence"] + ([] if spoil == "no_snapshots" else ["--snapshots", "snapshots", "--seal", "snapshots"])
+                edit(t / prop, f"claimed_profile: {profile}", "claimed_profile: platform::PPNP_OTHER")
+            args = [binary, prop, "--evidence", "evidence"] + ([] if spoil == "no_snapshots" else ["--snapshots", "snapshots", "--seal", "snapshots", "--modules", str(modules)])
             out = run(args, t)
             ok = out.returncode == 0 if expected == "admitted" else (out.returncode == 1 and expected in out.stdout)
             note = ""
@@ -125,7 +125,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
                 for c in case["candidates"]:
                     if c["do"] == "successor":
                         ns, old = re.search(r"^  identity: (\w+)::(\S+)$", (reg / c["file"]).read_text(), re.M).groups()
-                        ok = ok and f'"superseded_by":"{ns}::{c["name"]}"' in root and old not in held
+                        ok = ok and f'"superseded_by":"{ns}::{c["name"]}"' in root and f'"{ns}::{old}"' not in held
                     else:
                         ok = ok and all(f.stem in held for f in files)
                 note = f"  successor {new[:8]}…, baseline {base[:8]}…"
@@ -139,7 +139,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5:
+    if len(sys.argv) != 7 or sys.argv[5] != "--modules":
         print(__doc__)
         sys.exit(2)
-    sys.exit(main(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])))
+    sys.exit(main(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[6]).resolve()))

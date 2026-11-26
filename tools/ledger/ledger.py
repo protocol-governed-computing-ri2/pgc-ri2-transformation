@@ -1,10 +1,12 @@
 """Check a platform or domain ledger against its template and its decision log
-(`doc/DOSSIER_PROCESS_V0.md`).
+(`doc/DOSSIER_PROCESS.md`).
 
     python3 -I tools/ledger/ledger.py check <template> <ledger> <decisions> [--laws <kind contract>...]
     python3 -I tools/ledger/ledger.py next <template> <ledger> <decisions>
     python3 -I tools/ledger/ledger.py digest <ledger> <question> [<item>]
     python3 -I tools/ledger/ledger.py view <ledger>
+    python3 -I tools/ledger/ledger.py apply <full ledger> <change request> <next full ledger>
+    python3 -I tools/ledger/ledger.py rebase <change request> <full ledger before it> <predecessor release>
 
 `check` reads the three files and reports every finding, then the ledger's state:
 
@@ -32,6 +34,19 @@ parked items that wait for it, the unplaced items, and how many findings `check`
 dossier is the only state, so any worker can start a session from it.
 
 `view` prints the model view a V1 ledger's answers give, as canonical JSON.
+
+`apply` applies change request `n`, `CR_<n>_DIFF_<NAME>.md`, to the full ledger of change request
+`n - 1`, and writes `CR_<n>_FULL_…`. The change request's header names the ledger and the change
+request number, then on the next line the SHA-256 of the full ledger it applies to and the snapshot
+it builds on: ``predecessor: `<digest>` · baseline `<identity>` ``. It holds each question it
+changes whole: the heading, fact and field lines exactly as the ledger asks them, and the complete
+new answer. The full ledger it writes names what it merges, the predecessor's digest and the change
+request's, on the line after its header. `apply` refuses a change request whose ledger, number or
+predecessor differs, or that asks a question differently.
+
+`rebase` points a change request at the full ledger before it and at its predecessor release's head.
+A platform change re-identifies every snapshot, so a change request drafted before it names a
+baseline that no longer exists. Only the header line changes, never an answer.
 
 `digest` prints the digest of one answer, or of one item of a list answer, for a log entry. A
 digest is the SHA-256 of the answer's canonical form: JSON with sorted keys and no whitespace.
@@ -228,6 +243,47 @@ def facts_of(fact: str) -> dict:
     return out
 
 
+DEFECT = "stopped on a defect of its own"
+
+
+def guarded(tool: str, fn, *args) -> int:
+    """Run a tool. A crash is the tool's defect, never the designer's. The tool then refuses with one
+    sentence that names itself and the error, and gives exit status 3, so the build names a
+    generator as the cause."""
+    try:
+        return fn(*args)
+    except SystemExit:
+        raise
+    except Exception as e:  # noqa: BLE001 — every crash becomes one refusal that names the tool
+        print(f"refused: {tool} {DEFECT}: {type(e).__name__}: {e}. Fix the tool; the ledger is not the cause.")
+        return 3
+
+
+def reaches_outside(qs: dict) -> bool:
+    """True when an operation reaches an outside system: the C-6 answer names at least one. Such a
+    domain gets the many-operation lane, with a door to the outside in place of a store."""
+    q = qs.get("C-6")
+    return bool(q and q.get("raw") is not None and read_yaml(q["raw"]))
+
+
+def has_lane(qs: dict) -> bool:
+    """True when the domain gets one ingress, workflow and side effect per operation: it remembers
+    state, or it reaches an outside system."""
+    return keeps_state(qs) or reaches_outside(qs)
+
+
+REACHES = {"a mail server": "mail_server"}
+# how two values compare (C-1 same_when, O-1 filters): each option names one closed rule
+SAME_WHEN = ("exactly", "ignoring case and repeated spaces")
+
+
+def keeps_state(qs: dict) -> bool:
+    """True when the domain remembers something: its C-1 answer names at least one state. Such a
+    domain gets the semantic model and the generators for records."""
+    q = qs.get("C-1")
+    return bool(q and q.get("raw") is not None and read_yaml(q["raw"]))
+
+
 def questions(path: Path) -> dict:
     """Each question: its heading, fact line, field line, field names, options, facts, section and
     answer, in the order the file asks them."""
@@ -316,6 +372,29 @@ def options_shape(mark: str, a, opts) -> list[str]:
     if a != [o for o in opts if o in a]:
         return ["a `many` answer lists its options in the template's order"]
     return []
+
+
+def split_laws(paths: list[Path]) -> tuple[list[Path], list[dict]]:
+    """The kind contracts among `paths`, and the ledger laws of each ledger-law catalog among them
+    (`catalogs/DOMAIN_LEDGER_LAWS.md`)."""
+    import check_lanes as cl
+    contracts, ledger_laws = [], []
+    for p in paths:
+        block = cl.read_block(cl.blocks_in(p)[0])
+        if "ledger_laws" in block:
+            ledger_laws += block["ledger_laws"]
+        else:
+            contracts.append(p)
+    return contracts, ledger_laws
+
+
+def law_findings(answers: dict, rules: list[dict]) -> list[tuple[str, str, str]]:
+    """Apply each declared ledger law to the answers. Each finding names the questions the law
+    gives."""
+    import check_lanes as cl
+    subject = {"answers": answers, "envelope": {"identity": "ledger"}}
+    return [("laws", str(rule.get("question", "")), str(says))
+            for rule in rules for _, (_, _, says) in cl.LANGUAGE.apply([rule], [subject], {"admitted": {}})]
 
 
 def model_findings(answers: dict, ledger_id: str, laws: list[Path]) -> list[tuple[str, str, str]]:
@@ -463,6 +542,13 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for n in re.findall(r"(?<![.\w])([A-Za-z_]\w*)\.matches\(", str(i.get("holds", ""))):
             if n in types and types[n] != "text":
                 found.append(("types", "O-2", f"the rule calls matches() on {n!r}, whose type is {types[n]!r}, not text"))
+        # each pattern lies in the subset both readers evaluate (`doc/CONDITION_LANGUAGE.md`)
+        import condition_language
+        for p in re.findall(r"\.matches\('((?:[^'\\]|\\.)*)'\)", str(i.get("holds", ""))):
+            try:
+                condition_language.pattern(p)
+            except condition_language.Fault as e:
+                found.append(("types", "O-2", f"the rule's pattern is outside the subset: {e}"))
     for i in answer("B-5"):
         operation("B-5", "operation", i.get("operation"))
         for a in i.get("actors") or []:
@@ -475,29 +561,6 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for o in (i.get("result_classes") or {}):
             if o not in outcomes:
                 found.append(("references", "B-6", f"{o!r} is not an outcome O-1 declares"))
-        for o in (i.get("says") or {}):
-            if o not in (i.get("result_classes") or {}):
-                found.append(("references", "B-6", f"{i.get('operation')}: says {o!r}, which is not one of its result classes"))
-    # K3: every outcome an operation declares reaches the boundary with a result class
-    classes = {i.get("operation"): i.get("result_classes") or {} for i in answer("B-6")}
-    for name, op in operations.items():
-        for o in op.get("outcomes") or []:
-            if o not in classes.get(name, {}):
-                found.append(("references", "O-1, B-6", f"K3: {name}: outcome {o!r} has no result class in B-6"))
-    # K5: once the machine asks M-1, every change has a capability bound behind it
-    bound = {i.get("capability") for i in answer("M-1")}
-    if bound:
-        changes = [n for n, op in operations.items() if op.get("affects")] + [i.get("by") for i in answer("C-3")]
-        for name in changes:
-            if name not in bound:
-                found.append(("references", "M-1", f"K5: {name!r} changes what the domain keeps, and M-1 binds no capability for it"))
-    # every message a person sees has a source: the authorization, a rule, or an outcome (P-3)
-    sources = {str(i.get("refuses_with")) for q in ("B-5", "O-2") for i in answer(q)}
-    sources |= {str(s) for i in answer("B-6") for s in (i.get("says") or {}).values()}
-    for i in answer("P-3"):
-        for m in i.get("messages") or []:
-            if not any(m == s or m.startswith(s + " ") for s in sources):
-                found.append(("references", "P-3", f"message {m!r} has no source: no B-5 or O-2 `refuses_with` and no B-6 `says` gives it"))
     for i in answer("O-5"):
         operation("O-5", "when", i.get("when"))
         if i.get("then") not in outcomes:
@@ -507,6 +570,111 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
     for i in answer("C-3"):
         if i.get("after") not in outcomes:
             found.append(("references", "C-3", f"after {i.get('after')!r} is not an outcome O-1 declares"))
+    # in a domain that remembers state, an operation names what it acts on, and its link changes and
+    # refusals, in fields (template O-1)
+    states_of = {st.get("state"): st for st in answer("C-1") if isinstance(st, dict)}
+    links_of = {lk.get("link") for lk in answer("C-4") if isinstance(lk, dict)}
+    records_of = {r.get("record") for r in answer("C-5") if isinstance(r, dict)}
+    for op in operations.values() if states_of else []:
+        name, thing = op.get("operation"), op.get("thing")
+        if thing not in set(states_of) | links_of | records_of:
+            found.append(("references", "O-1", f"{name!r} acts on {thing!r}, which is no state of C-1, link of C-4 or record of C-5"))
+        for target, change in (op.get("affects") or {}).items():
+            if target in links_of and (change or {}).get("link") not in ("adds", "ends"):
+                found.append(("references", "O-1", f"{name!r} changes the link {target!r}, and its `link` says neither adds nor ends"))
+        mine = op.get("outcomes") or []
+        affects = op.get("affects") or {}
+        for outcome, field in (op.get("refuses") or {}).items():
+            if outcome not in mine:
+                found.append(("references", "O-1", f"{name!r} refuses with {outcome!r}, which is not one of its outcomes"))
+            if field in states_of:
+                if field not in affects:
+                    found.append(("references", "O-1", f"{name!r} reports the identity of {field!r}, which it does not affect"))
+                elif not isinstance(states_of[field].get("identity"), list):
+                    found.append(("references", "O-1", f"{name!r} reports the identity of {field!r}, whose identity names no fields"))
+            elif field in links_of:
+                card = next((x.get("cardinality") for x in answer("C-4") if isinstance(x, dict) and x.get("link") == field), None)
+                if (affects.get(field) or {}).get("link") != "adds" or card != "one to one":
+                    found.append(("references", "O-1", f"{name!r} reports {field!r} already held; it must be a one to one link the operation adds"))
+            elif field not in (states_of.get(thing, {}).get("fields") or {}):
+                found.append(("references", "O-1", f"{name!r} reports {field!r}, which is no field of {thing!r}, no state it affects and no link it adds"))
+        for given, f in (op.get("finds") or {}).items():
+            if given not in (op.get("inputs") or {}) or given not in states_of:
+                found.append(("references", "O-1", f"{name!r} finds {given!r}, which is not both an input and a C-1 state"))
+            if not isinstance(f, dict) or set(f) - {"missing", "out_of_state", "in"} or "missing" not in f or ("in" in f) != ("out_of_state" in f and given not in affects):
+                found.append(("shape", "O-1", f"{name!r} finds {given!r} with `missing`, and `out_of_state` with `in` for a record it does not change, and nothing else"))
+                continue
+            for k, o in f.items():
+                if k != "in" and o not in mine:
+                    found.append(("references", "O-1", f"{name!r} finds {given!r}: {k} {o!r} is not one of its outcomes"))
+            life = (states_of.get(given, {}).get("lifecycle") or {}).get("states") or []
+            for s_ in f.get("in") or []:
+                if s_ not in life:
+                    found.append(("references", "O-1", f"{name!r} finds {given!r} in {s_!r}, which is no lifecycle state of {given!r}"))
+            if "out_of_state" in f and "in" not in f and (affects.get(given) or {}).get("from") is None:
+                found.append(("references", "O-1", f"{name!r} finds {given!r} out of state, and `affects` gives it no `from` state"))
+        if op.get("works_out") is not None:
+            comp = next((c for c in answer("C-2") if isinstance(c, dict) and c.get("by") == op["works_out"]), None)
+            ends = op.get("ends") or {}
+            if comp is None:
+                found.append(("references", "O-1", f"{name!r} works out {op['works_out']!r}, which no C-2 computation does"))
+            elif set(ends) != set(comp.get("outcomes") or []) or not any(v == "goes on" for v in ends.values()):
+                found.append(("references", "O-1", f"{name!r}: `ends` names each outcome of {op['works_out']!r} once, and at least one goes on"))
+            else:
+                for o, to in ends.items():
+                    if to != "goes on" and to not in mine:
+                        found.append(("references", "O-1", f"{name!r} ends {o!r} with {to!r}, which is not one of its outcomes"))
+                for i in comp.get("from") or []:
+                    if i not in (op.get("inputs") or {}):
+                        found.append(("references", "O-1", f"{name!r} works out {op['works_out']!r} from {i!r}, which is not one of its inputs"))
+        filters = op.get("filters")
+        if filters is not None:
+            fields = states_of.get(thing, {}).get("fields") or {}
+            life = (states_of.get(thing, {}).get("lifecycle") or {}).get("states") or []
+            if op.get("does") != "query" or not isinstance(filters, dict) or set(filters) - {"match", "same_when", "states", "when_none_given"}:
+                found.append(("shape", "O-1", f"{name!r}: only a query filters, with `match`, `same_when`, `states` and `when_none_given`"))
+            else:
+                for i, fld in (filters.get("match") or {}).items():
+                    if i not in (op.get("inputs") or {}) or fld not in fields:
+                        found.append(("references", "O-1", f"{name!r} matches {i!r} to {fld!r}; it must be an input and a field of {thing!r}"))
+                if filters.get("same_when", "exactly") not in SAME_WHEN:
+                    found.append(("references", "O-1", f"{name!r}: same_when is one of {', '.join(SAME_WHEN)}"))
+                for s_ in filters.get("states") or []:
+                    if s_ not in life:
+                        found.append(("references", "O-1", f"{name!r} lists the state {s_!r}, which is no lifecycle state of {thing!r}"))
+                if filters.get("when_none_given") not in ("lists nothing", "lists every record"):
+                    found.append(("references", "O-1", f"{name!r}: when_none_given is either lists nothing or lists every record"))
+        for lk in op.get("shows") or []:
+            ends = next(((x.get("from"), x.get("to")) for x in answer("C-4") if isinstance(x, dict) and x.get("link") == lk), None)
+            if op.get("does") != "read" or ends is None or thing not in ends:
+                found.append(("references", "O-1", f"{name!r} shows {lk!r}; only a read shows, and only a C-4 link of its thing"))
+    seen_events = set()
+    for i in answer("O-4"):
+        if not isinstance(i, dict):
+            continue
+        operation("O-4", "operation", i.get("operation"))
+        if i.get("event") in seen_events:
+            found.append(("references", "O-4", f"the event {i.get('event')!r} is named twice; each event is announced by one operation"))
+        seen_events.add(i.get("event"))
+        affected = set((operations.get(i.get("operation"), {}).get("affects") or {})) & set(states_of)
+        for c in i.get("carries") or []:
+            if c not in affected:
+                found.append(("references", "O-4", f"{i.get('event')!r} carries {c!r}, which is no C-1 state {i.get('operation')!r} affects"))
+    for st in answer("C-1"):
+        if isinstance(st, dict) and st.get("same_when", "exactly") not in SAME_WHEN:
+            found.append(("references", "C-1", f"{st.get('state')!r}: same_when is one of {', '.join(SAME_WHEN)}"))
+    for i in answer("C-6"):
+        if not isinstance(i, dict):
+            continue
+        operation("C-6", "operation", i.get("operation"))
+        if i.get("reaches") not in REACHES:
+            found.append(("references", "C-6", f"reaches {i.get('reaches')!r}, and the outside systems are {sorted(REACHES)}"))
+        if not isinstance(i.get("asks"), str) or not i["asks"]:
+            found.append(("references", "C-6", f"asks {i.get('asks')!r}, which names no request; a platform door's `asks` lists each request it answers"))
+        mine = set((operations.get(i.get("operation"), {}).get("outcomes") or []))
+        for answer_word, o in (i.get("answers") or {}).items():
+            if o not in mine:
+                found.append(("references", "C-6", f"{i.get('operation')!r} ends {answer_word!r} with {o!r}, which is not an outcome of that operation"))
 
     # references among the states and actions (template V1). The laws of the kind contracts judge
     # every other relation among states, links and intents (`--laws`).
@@ -527,9 +695,12 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for w in i.get("atomic_with") or []:
             operation("C-5", "atomic_with", w)
 
-    # model: the laws of the kind contracts, applied to the view the answers give (template V1)
-    if laws and "C-4" in l:
-        found += model_findings({qid: q.get("answer") for qid, q in l.items()}, header(ledger).get("identity", ""), laws)
+    # laws: the declared ledger laws, and the laws of the kind contracts applied to the model view
+    contracts, ledger_laws = split_laws(laws or [])
+    answers = {qid: q.get("answer") for qid, q in l.items()}
+    found += law_findings(answers, ledger_laws)
+    if contracts and "C-4" in l:
+        found += model_findings(answers, header(ledger).get("identity", ""), contracts)
 
     # requires and when
     given = {qid: q.get("answer") for qid, q in l.items()}
@@ -575,7 +746,7 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                 found.append(("decisions", qid, f"{where} has no confirmed entry ({digest(item)[:12]}…)"))
 
     # report
-    for kind in ("template", "shape", "requires", "terms", "references", "types", "model", "decisions"):
+    for kind in ("template", "shape", "requires", "terms", "references", "types", "laws", "model", "decisions"):
         rows = [f for f in found if f[0] == kind]
         print(f"{kind}: {len(rows)} finding{'s' if len(rows) != 1 else ''}")
         seen: dict = {}
@@ -626,7 +797,91 @@ def next_step(template: Path, ledger: Path, decisions: Path) -> int:
     return code
 
 
+DIFF = re.compile(r"^predecessor: `([0-9a-f]{64})` · baseline `([0-9a-f]{64})`$", re.M)
+
+
+def diff_of(path: Path) -> dict:
+    """A change request's header: the ledger it changes, the digest of the full ledger it applies
+    to, and the snapshot it builds on."""
+    h, m = header(path), DIFF.search(path.read_text())
+    if not h or not m:
+        raise SystemExit(f"refused: {path.name} names no ledger, predecessor and baseline in its header")
+    return h | {"predecessor": m.group(1), "baseline": m.group(2)}
+
+
+def decisions_at(dec: Path, n: int) -> str:
+    """The decision log as it stood at change request `n`. The log only grows, so it then ended with
+    its last entry of change request `n` or before. A restated ledger restarts the numbering, and
+    its entries follow the earlier ones, so the rule holds there too."""
+    text = dec.read_text()
+    starts = [m.start() for m in re.finditer(r"^- question: ", text, re.M)]
+    crs = [int(m.group(1)) if m else 0 for m in (re.match(r"- question: [^\n]*\n  cr: (\d+)", text[s:]) for s in starts)]
+    kept = [i for i, c in enumerate(crs) if c <= n]
+    if not kept or kept[-1] == len(starts) - 1:
+        return text
+    return text[:starts[kept[-1] + 1]] + text[text.rindex("```"):]
+
+
+def apply(ledger: Path, change: Path, out: Path) -> int:
+    """Apply one change request to the full ledger before it, and write the full ledger after it.
+    The change holds whole questions, each with its heading, fact and field lines as the ledger asks
+    them, and the complete new answer. Every other answer stays as it is."""
+    before, d = header(ledger), diff_of(change)
+    text = ledger.read_text()
+    found = []
+    if (d["identity"], d["template"]) != (before.get("identity"), before.get("template")):
+        found.append(f"{change.name} changes {d['identity']} under {d['template']}, and {ledger.name} is {before.get('identity')} under {before.get('template')}")
+    if d["cr"] != before.get("cr", -1) + 1:
+        found.append(f"{change.name} is change request {d['cr']}, and {ledger.name} stands at {before.get('cr')}")
+    if d["predecessor"] != hashlib.sha256(text.encode()).hexdigest():
+        found.append(f"{change.name} applies to the ledger {d['predecessor'][:12]}…, and {ledger.name} is {hashlib.sha256(text.encode()).hexdigest()[:12]}…")
+    old, new = questions(ledger), questions(change)
+    if not new:
+        found.append(f"{change.name} changes no question")
+    for qid, q in new.items():
+        if qid not in old:
+            found.append(f"{change.name} changes {qid}, which the ledger does not ask")
+        elif (q["heading"], q["fact"], q["spec"]) != (old[qid]["heading"], old[qid]["fact"], old[qid]["spec"]):
+            found.append(f"{change.name} asks {qid} with other heading, fact or field lines than the ledger")
+        elif q["raw"] is None:
+            found.append(f"{change.name} gives {qid} no answer")
+    if found:
+        print("\n".join(f"refused: {f}" for f in found))
+        return 1
+    for qid, q in new.items():
+        pat = re.compile(rf"(^#{{3,4}} {re.escape(qid)} · .*?\n```yaml\n).*?(^```)", re.M | re.S)
+        text = pat.sub(lambda m: m.group(1) + q["raw"] + m.group(2), text, count=1)
+    title = re.sub(r"^CR_\d+_", f"CR_{d['cr']}_", ledger.stem)
+    text = re.sub(r"\A# \S+", f"# {title}", text, count=1)
+    text = HEADER.sub(f"identity: `{d['identity']}` · template `{d['template']}` · cr {d['cr']}\n"
+                      f"merges: `{d['predecessor']}` · `{hashlib.sha256(change.read_bytes()).hexdigest()}`", text, count=1)
+    out.write_text(text)
+    print(f"wrote {out}")
+    print(f"{change.name} changes {', '.join(new)}")
+    return 0
+
+
+def rebase(change: Path, before: Path, release: Path) -> int:
+    """Point a change request at the full ledger before it and at the head of its predecessor
+    release. A platform change re-identifies every snapshot, so a change request drafted before it
+    names a baseline that no longer exists. Only the header line changes."""
+    import json
+    d = diff_of(change)
+    head = json.loads((release / "release.json").read_text())["head"]
+    digest = hashlib.sha256(before.read_bytes()).hexdigest()
+    if (d["predecessor"], d["baseline"]) == (digest, head):
+        print(f"{change.name} already builds on {head}")
+        return 0
+    change.write_text(DIFF.sub(f"predecessor: `{digest}` · baseline `{head}`", change.read_text(), count=1))
+    print(f"{change.name} now applies to {before.name} {digest[:12]}… and builds on {head}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) == 5 and argv[1] == "rebase":
+        return rebase(Path(argv[2]), Path(argv[3]), Path(argv[4]))
+    if len(argv) == 5 and argv[1] == "apply":
+        return apply(Path(argv[2]), Path(argv[3]), Path(argv[4]))
     if len(argv) >= 2 and argv[1] == "check" and len(argv) == 5:
         return check(Path(argv[2]), Path(argv[3]), Path(argv[4]))
     if len(argv) >= 7 and argv[1] == "check" and argv[5] == "--laws":

@@ -1,10 +1,12 @@
 """Write a domain's derivation record, and report its three measures of completeness.
 
-    python3 -I tools/generator/derivation.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <record.json> --cases <run cases.json> [--checks <check.json>...] [--runs <run_cases.json>]
+    python3 -I tools/generator/derivation.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <record.json> --cases <run cases.json> [--requests <case requests.md>] [--checks <check.json>...] [--runs <run_cases.json>]
 
 The tool regenerates both of the domain's lanes from its ledger into a scratch folder, with
 `tools/generator/generate_policy.py` and `tools/generator/generate_behavior.py`, and compares each element with the
-registry byte for byte. It regenerates the run cases with `tools/generator/generate_cases.py` and compares
+registry byte for byte. For a domain whose ledger declares links (template V1), it also regenerates the
+semantic model with `tools/generator/generate_models.py`. A domain that keeps records names its
+restated case requests with `--requests`, which the tool hands to `generate_cases.py`. It regenerates the run cases with `tools/generator/generate_cases.py` and compares
 them with the file `--cases` names the same way. It refuses, and writes no record, when the
 ledger does not check clean, when an element or the run cases differ from their regeneration, or
 when an element in the domain's namespace has no generator behind it. Nobody edits a generated element, and this is where
@@ -17,7 +19,7 @@ each generator by file name and sha256, never by folder, so the record has the s
 the tool runs, and the baseline snapshot with each inspector read the generators asked of it. It lists what the machine left out and the question that
 blocks it. It holds no time, so the same inputs always give the same bytes.
 
-The three measures, each on its own (`doc/DOMAIN_DESIGN_PROPOSAL.md` §6):
+The three measures, each on its own (`doc/DESIGN.md` §28):
 
 - **declaration:** every question answered, and no open question;
 - **derivation:** every element matches its regeneration, and nothing is blocked;
@@ -52,6 +54,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in (
 import check_lanes  # noqa: E402
 import generate_behavior  # noqa: E402
 import generate_cases  # noqa: E402
+import generate_models  # noqa: E402
 import generate_policy  # noqa: E402
 import ledger  # noqa: E402
 from baseline import Baseline  # noqa: E402
@@ -101,11 +104,12 @@ def seeds_of(qs: dict, qid: str) -> str:
 
 
 def options(rest: list[str]) -> dict[str, list[str]] | None:
-    """Read `--cases <file>`, `--checks <file>...` and `--runs <file>...`. Gives None for anything else."""
+    """Read `--cases <file>`, `--requests <file>`, `--checks <file>...` and `--runs <file>...`. Gives None for
+    anything else."""
     out: dict[str, list[str]] = {}
     flag = None
     for a in rest:
-        if a in ("--cases", "--checks", "--runs"):
+        if a in ("--cases", "--requests", "--checks", "--runs"):
             flag = a
             out.setdefault(a, [])
         elif flag is None:
@@ -203,6 +207,10 @@ def main(argv: list[str]) -> int:
         print("refused: name the domain's run cases with --cases <file>")
         return 1
     cases_file = Path(lists["--cases"][0])
+    requests = lists.get("--requests", [])
+    if len(requests) > 1:
+        print("refused: give one file of case requests with --requests")
+        return 1
     template, led, dec, registry, out = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[7])
     baseline = Baseline(Path(argv[5]), Path(argv[6]))
     code, report = quiet(ledger.check, template, led, dec)
@@ -216,8 +224,16 @@ def main(argv: list[str]) -> int:
     led_id = re.search(r"identity: `([^`]+)`", led.read_text()).group(1)
 
     # derivation: regenerate into a scratch registry, and compare
+    models = ledger.keeps_state(qs)
+    used = (["tools/generator/generate_models.py"] if models else []) + list(GENERATORS)
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp)
+        if models:
+            code, said = quiet(generate_models.main, template, led, dec, scratch)
+            if code != 0:
+                print(said)
+                print("refused: tools/generator/generate_models.py refused the ledger")
+                return 1
         for tool in ("tools/generator/generate_policy.py", "tools/generator/generate_behavior.py"):
             extra = ["--checks", *checks] if tool == "tools/generator/generate_behavior.py" and checks else []
             code, said = quiet(GENERATORS[tool].main, [tool, str(template), str(led), str(dec), str(scratch),
@@ -228,7 +244,8 @@ def main(argv: list[str]) -> int:
                 return 1
         regenerated = {rel: f.read_bytes() for rel, f in files_in(scratch, ns).items()}
         code, said = quiet(generate_cases.main, ["tools/generator/generate_cases.py", str(template), str(led), str(dec),
-                                                  str(registry), str(scratch / "cases.json")])
+                                                  str(registry), str(scratch / "cases.json"),
+                                                  *(["--requests", requests[0]] if requests else [])])
         if code != 0:
             print(said)
             print("refused: tools/generator/generate_cases.py refused the cases")
@@ -293,9 +310,10 @@ def main(argv: list[str]) -> int:
         "record": "derivation",
         "domain": ns,
         "ledger": {"identity": led_id, "file": led.name, "sha256": sha(led)},
-        "decisions": {"file": dec.name, "sha256": sha(dec)},
+        # the log as it stood at the ledger's change request, as the release package carries it
+        "decisions": {"file": dec.name, "sha256": hashlib.sha256(ledger.decisions_at(dec, ledger.header(led)["cr"]).encode()).hexdigest()},
         "template": {"file": template.name, "sha256": sha(template)},
-        "generators": [{"tool": t, "sha256": sha(HERE.parent.parent / t)} for t in GENERATORS],
+        "generators": [{"tool": t, "sha256": sha(HERE.parent.parent / t)} for t in used],
         "baseline": baseline.identity,
         "inspector_reads": baseline.asked,
         "elements": elements,
@@ -330,4 +348,4 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(ledger.guarded("tools/generator/derivation.py", main, sys.argv))

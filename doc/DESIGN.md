@@ -1,6 +1,7 @@
-# RI-2 Architecture Discussion
+# RI-2 design
 
-This document sets out the architecture of RI-2, a reference realization of the Open PGC Standard.
+This document sets out the design of RI-2, a reference realization of the Open PGC Standard, with
+every decision and its reason.
 RI-2 writes its code in Rust by default, and builds each capability as a WebAssembly module by
 default (D22).
 
@@ -120,7 +121,7 @@ version it, and no snapshot ever admits it. Transformation reads one revision of
 produces lane artifacts from it.
 
 A **ledger** is the dossier document a designer answers, through a worker. Every platform and every
-domain answers one, through one process, `doc/DOSSIER_PROCESS_V0.md` (D28). A ledger starts as a
+domain answers one, through one process, `doc/DOSSIER_PROCESS.md` (D28). A ledger starts as a
 copy of its template, and lists every question with its answer. A platform ledger also lists every
 option of each choice, chosen or not. Each question names the lane it feeds. A decision log beside
 the ledger records each confirmed answer in the designer's own words. A change after the first
@@ -147,16 +148,16 @@ artifact is what a person accepts. Slice 1's dossier is `pgc-ri2-platforms/local
 
 ### The snapshot
 
-The snapshot is a Merkle tree. Each leaf is one authored artifact or one projection. Component
-modules live in the `modules/` store, each named by its digest, and a runtime binding names the
-digest (D25). The root describes the snapshot itself, and the digest of the root is the snapshot's
+The snapshot is a Merkle tree. Each leaf is one authored artifact, one projection or one
+component module. A runtime binding names its module's digest, and construction keeps that module
+as a component leaf, so the snapshot holds everything that runs (D25, RP1). The root describes the snapshot itself, and the digest of the root is the snapshot's
 identity. So the identity covers every part of the snapshot, including its self-description.
 
 Every node in the tree carries two things:
 
 | Field | For | Rule |
 |---|---|---|
-| **Name** | People | The declared identity, such as `blockchain::DBWF_CREATE_WALLET_V1`. People read and navigate the tree by name. No path or file name ever supplies a name (ID-1) |
+| **Name** | People | The declared identity, such as `blockchain::DBWF_CREATE_WALLET`. People read and navigate the tree by name. No path or file name ever supplies a name (ID-1) |
 | **Digest** | Machines | The hash of the node's canonical content. A machine computes it, and nobody writes one by hand. Editing prose or reformatting changes no digest |
 
 Construction refuses two parts with one name (ID-4). Acceptance recomputes every digest from the
@@ -165,7 +166,7 @@ digest. `pgc-ri2-snapshot/SPECIFICATION.md` fixes the bytes: canonical JSON (RFC
 every leaf and the root, SHA-256 for every digest, and a folder named by the snapshot's identity.
 
 **The produced set lives outside every repository.** Construction writes each snapshot to
-`snapshots/<identity>/` at the workspace's top, and evidence will go to `evidence/` beside it. Git
+`snapshots/<identity>/` at the workspace's top, and evidence to `evidence/` beside it. Git
 keeps the recipe, the lanes and the proposal, and never the output. Sealing the same proposal again
 gives the same identity, so a proposal names its baseline by identity and anyone can rebuild it.
 One snapshot covers the whole platform composition: every lane and every domain composed into it.
@@ -213,25 +214,34 @@ compile and run it.**
 | D10 | Conformance is a purpose that a set of domains serves, with fixtures and an independent checker. The set can change, and there can be several | Later |
 | D11 | A tool generates each invariant from one row of its constitution's decision table. Replaced by D16 | Slice 1 |
 | D12 | Constitutions state every rule that spans artifacts as data, in a subset of CEL. Each reader holds one evaluator and no rule (`doc/CONDITION_LANGUAGE.md`) | Slice 1 |
-| D13 | A domain owner answers one ledger, copied from one template, and a machine generates both domain lanes from it. Nobody edits a generated element (`doc/DOMAIN_DESIGN_PROPOSAL.md`) | Slice 2 |
+| D13 | A domain owner answers one ledger, copied from one template, and a machine generates both domain lanes from it. Nobody edits a generated element (Part VIII) | Slice 2 |
 | D14 | A domain changes by a delta against a pinned predecessor ledger. Once sealed, a chain of deltas may be consolidated into one ledger that regenerates identical bytes | Slice 3 |
 | D15 | A domain arrives policy first. Its policy is a change judged by the platform's policy, and its behavior a later change judged by its sealed policy. A change never carries platform policy, nor domain policy beside the behavior it judges. The domains authority, which the owner constitutes, governs every domain kind | Slice 2 |
 | D16 | Each rule is one row of its constitution: the requirement is the obligation, and the row's condition is its assertion (`2f` §3, §4.1). No invariant artifact exists. A refusal names the row as `<constitution>#<requirement>` (`doc/CONSTITUTION_ROWS.md`) | Slice 2 |
 | D17 | Repositories follow the people who do the work. `pgc-ri2-platforms` holds every platform and `pgc-ri2-domains` every domain, each in its own folder. `pgc-ri2-transformation` holds the neutral tools, the shared catalogs and the documents. A content repository reads another only through a sealed snapshot (Part VII) | Slice 3 |
 | D18 | Support staff's operational log is one platform facility. The platform's ledger declares what it keeps and for how long, and a domain only says what it contributes. The log is observational and never evidence (`3e` §2) | Slice 3 |
-| D19 | Platform changes arrive in batches, each sealed in one genesis reseal, because every reseal makes each domain redraft its proposals. Slice 3's batch holds the operational log, the external-effect support (`PBEF`, `PBCS_MUTATE_EXTERNAL_V0`, the intent and receipt store) and the record types `component_check` and `run_cases`. Standard conformance waits for a declared set of domains (D10, D20) | Slice 3 |
+| D19 | Platform changes arrive in batches, each sealed in one genesis reseal, because every reseal makes each domain redraft its proposals. Slice 3's batch holds the operational log, the external-effect support (`PBEF`, `PBCS_MUTATE_EXTERNAL`, the intent and receipt store) and the record types `component_check` and `run_cases`. Standard conformance waits for a declared set of domains (D10, D20) | Slice 3 |
 | D20 | Component checks run in `pgc-ri2-execution`, in the WebAssembly host that runs components, never in construction, which never runs a component. They run each component against its contract and the domain's run cases, and write a record named by its digest. Amended (step 8): construction never reads a record, because evidence is never an input to a determination (AI-15, EV-4). The generator writes a `DBRB` only from a passing record, and the `DBRB` names that record as provenance. The derivation measure, which decides nothing, proves each binding's digest matches a passing record that checked the same declaration. Amended: component checks are part of running any domain, and are not standard conformance. Standard conformance waits for a declared set of domains (D10), and no domain gets a design of its own for it | Slice 3 |
-| D21 | Construction tokenizes each snapshot at sealing, as RI-1 did. It seals two more projections. `PPPJ_ADDRESSES_V0` gives each identity in force an address from 1 and each word the plan uses an address from 100001, both in sorted order. `PPPJ_EXECUTION_PLAN_V0` holds the operations and workflows: each step's inputs, handler and routing, written in addresses only, with each module named by its digest. Execution reads the plan and dispatches by integer. The interaction boundary, the evidence and the debug log translate through the addresses. This realizes D6 and the profile's claim `COMPILED_INVOCATION_RESOLUTION`, and keeps execution from planning structure (`3a` §3.1, EX-2, EX-7). Sealed in genesis `f31bd77c…` (step 9b). The runtime refuses a snapshot without them | Slice 3 |
+| D21 | Construction tokenizes each snapshot at sealing, as RI-1 did. It seals two more projections. `PPPJ_ADDRESSES` gives each identity in force an address from 1 and each word the plan uses an address from 100001, both in sorted order. `PPPJ_EXECUTION_PLAN` holds the operations and workflows: each step's inputs, handler and routing, written in addresses only, with each module named by its digest. Execution reads the plan and dispatches by integer. The interaction boundary, the evidence and the debug log translate through the addresses. This realizes D6 and the profile's claim `COMPILED_INVOCATION_RESOLUTION`, and keeps execution from planning structure (`3a` §3.1, EX-2, EX-7). Sealed in genesis `f31bd77c…` (step 9b). The runtime refuses a snapshot without them | Slice 3 |
 | D22 | Components are core WebAssembly modules, run in the `wasmi` interpreter with fuel metering. Each module exports `memory`, `alloc(len)` and `run(ptr, len)`, and takes and returns canonical JSON. A transform imports nothing. A side effect imports only the host functions its contract names, such as `pgc.mutate_external`. Rust builds each module for `wasm32-unknown-unknown` with a pinned toolchain. RI-2 keeps execution simple and leaves the component model and other hosts to later work | Slice 3 |
-| D23 | A side effect reaches the world only through the platform. The host offers two plain primitives: append to the platform's `intents_and_receipts` log, and append to the place a `DBRB` binds. It links them only into `PBCS_MUTATE_EXTERNAL_V0`, a WebAssembly module that writes the intent, performs the effect and writes the receipt. A domain side effect imports only `pgc.mutate_external`. Each entry carries its intent id, the intent's position in the log, so no clock is read. The runtime reconciles an intent without a receipt when it starts (step 9). Machine-written state lives in a top-level `state/<domain>/` folder, beside `snapshots/` and `evidence/` | Slice 3 |
-| D24 | Each workflow step declares its inputs (EX-7). For each input it names `request.<field>` or `<contract>.<output>`. Construction refuses a reference that resolves to nothing or to a value of another type. A transform outputs every value a later step needs, so Collatz's transform also outputs the start and the step budget it used (ledger C-2). `PPKC_WORKFLOW_V0` gains the field, and `platform::PPCN_EXECUTION_V0#EX-7` refuses under `step_input_unresolved`. First sealed in genesis `1d4cf3df…`, and kept in every genesis since | Slice 3 |
-| D25 | The runtime runs a request by name through the sealed workflow: the ingress's authorization, the check step's domain rules, then each component by the module its binding names, routed by outcome to an end. Construction and the runtime share one evaluator, `pgc-ri2-conditions` in `pgc-ri2-snapshot`. Modules live in a top-level `modules/` store as `<digest>.wasm`, and the runtime refuses bytes whose digest differs. A request is written in canonical form without the YAML refusals of SPECIFICATION.md §1.3, because it never passes through YAML (§1.5). Step 9b moved the runtime onto the execution plan (D21) | Slice 3 |
+| D23 | A side effect reaches the world only through the platform. The host offers two plain primitives: append to the platform's `intents_and_receipts` log, and append to the place a `DBRB` binds. It links them only into `PBCS_MUTATE_EXTERNAL`, a WebAssembly module that writes the intent, performs the effect and writes the receipt. A domain side effect imports only `pgc.mutate_external`. Each entry carries its intent id, the intent's position in the log, so no clock is read. The runtime reconciles an intent without a receipt when it starts (step 9). Machine-written state lives in a top-level `state/<domain>/` folder, beside `snapshots/` and `evidence/` | Slice 3 |
+| D24 | Each workflow step declares its inputs (EX-7). For each input it names `request.<field>` or `<contract>.<output>`. Construction refuses a reference that resolves to nothing or to a value of another type. A transform outputs every value a later step needs, so Collatz's transform also outputs the start and the step budget it used (ledger C-2). `PPKC_WORKFLOW` gains the field, and `platform::PPCN_EXECUTION_MODEL#EX-7` refuses under `step_input_unresolved`. First sealed in genesis `1d4cf3df…`, and kept in every genesis since | Slice 3 |
+| D25 | The runtime runs a request by name through the sealed workflow: the ingress's authorization, the check step's domain rules, then each component by the module its binding names, routed by outcome to an end. Construction and the runtime share one evaluator, `pgc-ri2-conditions` in `pgc-ri2-snapshot`. Each module is a component leaf of the snapshot, and the runtime refuses bytes whose digest differs. A request is written in canonical form without the YAML refusals of SPECIFICATION.md §1.3, because it never passes through YAML (§1.5). Step 9b moved the runtime onto the execution plan (D21) | Slice 3 |
 | D26 | Every platform and domain folder groups its files by who writes them, in five folders: `dossier/`, `registry/`, `implementation/`, `construction_proposals/` and `verification/` (§21 rule 3). System folders use snake_case. No tool records a folder, so a move changes no identity, digest or record. The artifacts every platform shares sit once, in `pgc-ri2-platforms/registry/` | Slice 3.1 |
-| D27 | Every run leaves a full record (EV-3). The runtime checks the execution plan when it opens a snapshot (EX-5, EX-14), and reads the plan with no defaults. A run that cannot go on stops with a closure failure (EN-9) and still writes its record: fuel run out with no `budget_exhausted` route, a trap, an unrouted outcome, a step with no module, or a rule that faults. The runtime refuses a request field the intent never declares. The execution record fits the shape `PPCN_EVIDENCE_V0` defines, and `tools/checker/record_shapes.py` checks it. A side effect's import links to the platform capability that declares it `serves` that import. The plan names the debug log and each operation's actors. The web edge answers only its own pages | Slice 3.2 |
-| D28 | One process for every dossier, `doc/DOSSIER_PROCESS_V0.md`. Every platform and every domain answers one ledger, `CR_0_FULL_<TYPE>_LEDGER_<SYSTEM>.md`, copied from its template, `PLATFORM_LEDGER_TEMPLATE_V0` or `DOMAIN_LEDGER_TEMPLATE_V0`. The platform ledger replaces the checklist and keeps its closed options, `requires` and configuration items. A decision log records each answer as `explicit` or `carried`. X-3 holds what no question can hold yet, and keeps a ledger incomplete until the template steward resolves it. The platform designer stewards the templates, and a domain designer co-signs when a second voice is needed. A change is a diff, `CR_<n>_DIFF_<NAME>.md`, and a mechanical merge writes `CR_<n>_FULL_…`. The ledger's identity carries no version, so a merge changes no generated byte. The conversion changed no platform artifact: the genesis kept its identity | Slice 3.3 |
+| D27 | Every run leaves a full record (EV-3). The runtime checks the execution plan when it opens a snapshot (EX-5, EX-14), and reads the plan with no defaults. A run that cannot go on stops with a closure failure (EN-9) and still writes its record: fuel run out with no `budget_exhausted` route, a trap, an unrouted outcome, a step with no module, or a rule that faults. The runtime refuses a request field the intent never declares. The execution record fits the shape `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` defines, and `tools/checker/record_shapes.py` checks it. A side effect's import links to the platform capability that declares it `serves` that import. The plan names the debug log and each operation's actors. The web edge answers only its own pages | Slice 3.2 |
+| D28 | One process for every dossier, `doc/DOSSIER_PROCESS.md`. Every platform and every domain answers one ledger, `CR_0_FULL_<TYPE>_LEDGER_<SYSTEM>.md`, copied from its template, `PLATFORM_LEDGER_TEMPLATE` or `DOMAIN_LEDGER_TEMPLATE`. The platform ledger replaces the checklist and keeps its closed options, `requires` and configuration items. A decision log records each answer as `explicit` or `carried`. X-3 holds what no question can hold yet, and keeps a ledger incomplete until the template steward resolves it. The platform designer stewards the templates, and a domain designer co-signs when a second voice is needed. A change is a diff, `CR_<n>_DIFF_<NAME>.md`, and a mechanical merge writes `CR_<n>_FULL_…`. The ledger's identity carries no version, so a merge changes no generated byte. The conversion changed no platform artifact: the genesis kept its identity | Slice 3.3 |
 | D29 | Two folders take names that say what they hold and who reads them. `tools/` splits into four role folders: `ledger/`, `generator/`, `checker/` and `tests/`. Each system's `proposals/` becomes `construction_proposals/`, since construction is its only reader. Tool paths appear only in provenance prose and records, never in a sealed leaf, so every snapshot identity stays | Slice 3.3 |
 | D30 | A sealed artifact names a record by the digest of its determinative part, never by the digest of the whole record. Each evidence file keeps its whole-record name, so every run keeps its own time and duration. A runtime binding, the derivation record and a `run_cases` record's `captured_inputs` all use the determinative digest. A `run_cases` record lists its execution files in its observational part, because those names hold the run's time. The time of a run therefore stays out of every snapshot identity (EV-5, EV-6), and a clean rebuild reproduces every file. Amends D20 | Slice 3.3 |
 | D31 | A file's extension says who writes it. A person writes `.md`: one YAML machine block, and any prose that helps a reader, which no reader keeps. A tool writes `.yaml`: the machine block alone, under one comment line that names the tool and its source, and nobody edits it. Both are authoritative inputs to construction. The snapshot holds each artifact in its canonical JSON form, the one byte form a digest can name, and the inspector shows it to people. A platform's own folder sits under `pgc-ri2-platforms/platforms/`, beside the shared registry | CR_0 |
+| D32 | A side effect may reach an outside system, a mail server first (platform ledger C6-3 to C6-6, domain ledger C-6). The platform has two doors: `PBCS_OBSERVE_EXTERNAL` serves `observe_external` and answers a question, and `PBCS_MUTATE_EXTERNAL` serves `mutate_external` and runs a change under intent, receipt and reconcile. A change ends `mutated`, `unchanged`, `not_mutated` or `unknown`; an `unknown` change gets no receipt, and the runtime reconciles it at the next start. A domain side effect declares what its place `reaches` and what it `asks`. The runtime opens a mail server from `state/<domain>/<place>.secrets`, which no snapshot, ledger, request or record holds. `pgc-ri2-mail` holds the IMAP and SMTP client, over TLS, and a stand-in server that run cases and component checks reach in place of Gmail. A plan lists an intent's inputs in sorted order, so acceptance derives the same plan from the canonical leaves | Webmail CR_0 |
+| D33 | A domain release is one folder, the release package. Its root lists each member by digest: the chain of seals with every module as a component leaf, the dossier at the release's change request, the run cases, the derivation record, the reading views and the records. The inspector verifies it, and the run cases run from it with nothing else. The package attests each runtime that ran its cases (`doc/RELEASE_PACKAGE.md`) | P1 to P6 |
+| D34 | A change request builds on its predecessor release. The build applies the diff, writes the next full ledger, seals each lane against the snapshot before it, and lists only the artifacts that changed. The release names its predecessor, and the verifier checks the whole chain. Construction keeps one successor of each snapshot in a system's chain, and refuses a second head (RP7). Each domain keeps its own chain, and every chain starts from one platform release | P5 |
+| D35 | A change may remove an artifact. A proposal against a baseline lists `removes`, and construction judges the whole package again without it. Construction refuses a removal the baseline lacks, a platform artifact, one the change also proposes, and one that something still names. The build removes each artifact the ledger no longer implies | Instance 3 |
+| D36 | No artifact carries a version. An artifact keeps its identity when its meaning changes, and the change arrives in a new snapshot. Construction admits an amendment against a baseline, then judges the whole resulting package again. RI-2 runs ahead of the standard here (`doc/PROPOSED_STANDARD_REVISION.md`, Changes 1 to 3) | Instance 3 |
+| D37 | The runtime checks every commit against the declared identities and links: no two records share an identity, compared as `same_when` says, and no link breaks its cardinality. The generated module enforces both too, so the runtime is a backstop | Instance 3 |
+| D38 | Five owner decisions take the simplest option. Policy and behavior seal separately, because a refused policy should stop the build before any behavior is drafted. A domain's package carries no platform prose: it names the platform release it stands on. The case requests, the input sets and the planted defects stay authored. A signed tag the owner makes publishes each release's identity (RP11, `tools/release/tag.py`) | Instance 3 |
+| D39 | A profile whose genesis discharge names a signed manifest (A-7, A-15) has the operator sign every snapshot that claims it, and every node verify it before running anything. Construction signs at sealing with `--sign`, and acceptance, construction's baseline check and every runtime binary verify with `--trust`. The Ed25519 signature covers the snapshot identity, so it sits beside the snapshot, in `<store>/signatures/<identity>.json`, and changes no identity. The verifier names the key it trusts, as a reader names a certificate, so a new key needs no new profile. The private key stays in the store's `state/keys/` (`pgc-ri2-snapshot/SPECIFICATION.md` §5) | Signed federated |
+| D40 | A domain promotes to another platform by building its unchanged dossier on that platform's genesis. Its modules keep their digests, and every generated artifact stays byte for byte the same except the domain profile, which names the profile it claims, and each runtime binding, which names its check record. Construction refuses a domain that needs a capability the target lacks, before anything runs | Signed federated |
 
 ### 3. Requirements the slices must meet
 
@@ -248,7 +258,7 @@ compile and run it.**
 | A refusal leaves nothing behind, by design | SM-7, AI-8 | Slice 3 |
 | A domain profile exists | `6c` | Slice 2 |
 | Each read declares its class, and read policy decides every read | IN-4, IN-12 | Later |
-| Every rule is seen refusing | EN-5 | Parking lot item P2 |
+| Every rule is seen refusing | EN-5 | Each of the 34 conditions has a planted defect that it refuses (`tools/tests/refusal_coverage.py`) |
 
 ### 4. Working rules
 
@@ -291,9 +301,10 @@ that work first on purpose.
 **A generator writes each platform's own lane artifacts from its seeds (TR-11).** In slice 1,
 people wrote both platform lanes by hand, from the seeds. Those artifacts became the target the
 generator had to reproduce, and it did: `tools/generator/platform_lanes.py` applies the rules of
-`catalogs/PLATFORM_LANE_MAP_V0.md`, and the 12 artifacts it writes seal to the same identity. The
-artifacts every platform shares sit once, in `pgc-ri2-platforms/registry/`, and a platform's answers
-select them. Only a platform's capability side effects stay authored, because each binds that
+`catalogs/PLATFORM_LANE_MAP.md`, and the 12 artifacts it writes seal to the same identity. It also
+writes the seven read operations for each platform, each governed by that platform's profile, and
+the capability map decides which ones a genesis lists. The policy artifacts every platform shares
+sit once, in `pgc-ri2-platforms/registry/`, and a platform's answers select them. Only a platform's capability side effects stay authored, because each binds that
 platform's own module.
 
 ### 6. Validation in slice 1
@@ -316,8 +327,7 @@ rule 8 of the spine, the domain owns its own `DBCT` and `DBCS`. Slice 2 closes a
 domain design's build order: the domain is designed, generated and sealed. Slice 3 runs it.
 
 **The domain owner writes one ledger** (D13). Its template asks every domain the same questions,
-and a machine generates both domain lanes from the answers. `doc/DOMAIN_DESIGN_PROPOSAL.md` gives
-the design and the order slice 2 builds it in.
+and a machine generates both domain lanes from the answers. Part VIII gives the design.
 
 **It carries bad content too.** Each domain-lane rule has a breaking case that construction or
 execution must refuse. A suite of good cases alone proves only the happy path.
@@ -351,7 +361,15 @@ declaration, derivation and verification.
 
 Each later slice adds a domain or a capability the domains need. The master list of platform
 questions is the platform ledger template (D28), and the generator that turns seeds into the
-platform lanes exists (TR-11).
+platform lanes exists (TR-11). Five domains run on `local_unsigned`:
+
+| Domain | What it added |
+|---|---|
+| `collatz_conjecture` | The first domain: one operation, a computation and an append-only log |
+| `address_book` | State: object types, links, lifecycles, and generated store modules. Frozen as a test domain |
+| `webmail` | An outside system, reached through the platform's two doors (D32) |
+| `book_library` | The breadth test: ten operations over three linked objects, every module generated (§27) |
+| `crypto_wallet` | The release chain: two change requests, and a transform a developer wrote (D34). It also builds on `signed_federated`, the second platform, unchanged (D40) |
 
 ---
 
@@ -396,7 +414,7 @@ DeterminationRecord = {
 | Execution | The claimed profile of the snapshot that runs | The digest of the interaction: the operation, the caller and the request | `<request digest>@<snapshot>` |
 | Derivation (Part V) | The authored registers | The generated artifact field | The ledger |
 
-`governing_ref` names an artifact identity, because the record shape (`PPCN_EVIDENCE_V0`) says so.
+`governing_ref` names an artifact identity, because the record shape (`PPCN_EVIDENCE_ATTESTATION_PROVENANCE`) says so.
 A snapshot's identity is a digest, a different form of identity (EV-15), so `input_ref` carries the
 snapshot. The execution record's `closure` lists every artifact the run read its rules or steps
 from, each with its authority. Its `environment_readings` name the condition evaluator by the
@@ -485,7 +503,7 @@ removes that dependency:
 ### 16. Family codes
 
 Every kind code has four letters: two for the lane, then two for the kind. The code starts the
-artifact's name, as in `blockchain::DBWF_CREATE_WALLET_V1`.
+artifact's name, as in `blockchain::DBWF_CREATE_WALLET`.
 
 | Lane | Prefix | Codes |
 |---|---|---|
@@ -506,7 +524,7 @@ passes on owner: each authority is constituted by another authority's act, never
 it governs (`2e` §3.1). So `PPAU` is its own kind. At genesis the owner is the one root authority.
 It accepts the profiles and constitutes the platform authority, which governs everything else on
 the platform side. That keeps the profile external to the platform that claims it (spine rule 6). When a concept later gains its own rhythm, a governed
-refactoring splits it out (parking lot item P5).
+refactoring splits it out (idea P5 in `ROADMAP.md`).
 
 The product architect sees every lane, so a uniform code that names its lane serves the reader who
 sees the most. Parallel kinds in two lanes, such as `PBCT` and `DBCT`, read as parallel. They are
@@ -520,7 +538,7 @@ from a code.
 **The four letters name the kind, not its authority.** An identifier must not carry authority
 alongside identity (ID-12, GO-11, MB-7). So `DBWF` names a kind. The kind vocabulary declares each
 kind's lane in a `lane` field. Each artifact declares its authority in its own `authority` field. No
-tool reads a lane or an authority from a code. The full code set is still open (Part VIII, item 1).
+tool reads a lane or an authority from a code.
 
 ---
 
@@ -538,7 +556,9 @@ machine can generate. It writes the lane family files, and it decides who writes
   declared outcomes, the routine parts of capability contracts, and the capabilities and read
   operations a platform ledger implies.
 
-Each lane family declares this split, kind by kind (Part VIII, item 4).
+For a domain, the ledger settles the split: a machine generates both domain lanes (D13). For the
+platform lanes, a generator writes each platform's own artifacts from its seeds, and the shared
+registry stays authored (§5).
 
 ### 18. The three rules
 
@@ -552,6 +572,11 @@ Each lane family declares this split, kind by kind (Part VIII, item 4).
 Each generation is a determination under Part III, and the front end writes a `derivation` record
 for it.
 
+**No prose names what its block lacks.** New artifacts start with no prose. The reason for a rule
+sits in a data field, such as `means`, `reason` or `because`. `tools/checker/reading_views.py`
+writes a reading view of each artifact from its machine block, and with `--compare` it reports
+prose that its block does not back.
+
 ---
 
 ## Part VI — The Platform Policy Lane
@@ -559,7 +584,7 @@ for it.
 ### 19. Its roles
 
 1. **It holds the closure for every activity.** Construction, execution and transformation each read
-   their rules from it. Parking lot item P17 puts the transformation phases here too.
+   their rules from it. Idea P17 in `ROADMAP.md` puts the transformation phases here too.
 2. **It holds the determination contract's rules.** The record field classification and the
    admissibility table of Principle 5 live here.
 3. **It keeps meaning apart from mechanism.** A constitution states each rule that spans artifacts
@@ -574,12 +599,15 @@ for it.
    Every condition has one home: construction's own steps, or exactly one constitution.
    The profile names each document no constitution restates, with a reason, so every requirement
    of the standard sits in exactly one place.
-5. **It proves each rule.** Each row names its evidence class (D4) and ships the evidence of
-   parking lot item P2. A rule that says something *cannot* happen needs
+5. **It proves each rule.** Each row names its evidence class (D4), and a planted defect shows it
+   refusing. A rule that says something *cannot* happen needs
    structural evidence. Watching one refusal proves only what happened, never what cannot happen
    (`7a` §7.5). A row takes one of two forms. A **refusal** names a condition construction
    refuses, and observation proves it. A **property** says how construction itself behaves, such as
    "it never runs a component", and structure, comparison or re-derivation proves it.
+6. **Every platform shares 23 constitutions**, one per document of the standard it restates. Each
+   takes its document's name in capitals after `PPCN_`: `4c_identity_and_addressing` gives
+   `PPCN_IDENTITY_AND_ADDRESSING`. The census refuses a constitution whose name differs.
 
 ---
 
@@ -599,12 +627,12 @@ domain behavior. Every name starts with `pgc-ri2-`.
 |---|---|---|
 | `pgc-ri2-platforms` | The platform architect and the owner | One folder per platform, in the five folders of §21 rule 3: its platform ledger, decision log and seeds, its registry (the lane artifacts a tool generates from its seeds, and its capability side effects), the source of its `PBCT` and `PBCS` components, its genesis and change proposals, and its planted defects |
 | `pgc-ri2-domains` | Domain designers and domain developers | One folder per domain, in the five folders of §21 rule 3: its ledger and decision log, its generated registry (domain policy and domain behavior), the source of its `DBCT` and `DBCS` components (spine rule 8), its proposals, and its run cases, derivation record and planted defects |
-| `pgc-ri2-transformation` | Tool builders | The tools every platform and domain uses, in `tools/`, one folder per role: `ledger/` reads ledgers and writes seeds, `generator/` writes lanes, run cases and proposals, `checker/` holds the checker that construction must match and the condition language, and `tests/` tests every tool. The shared catalogs: the platform and domain ledger templates and the capability map. The documents about building RI-2 (`doc/`): this architecture, the session handoff and the design papers |
+| `pgc-ri2-transformation` | Tool builders | The tools every platform and domain uses, in `tools/`, one folder per role: `ledger/` reads ledgers and writes seeds, `generator/` writes lanes, run cases and proposals, `checker/` holds the checker that construction must match and the condition language, and `tests/` tests every tool. The shared catalogs: the platform and domain ledger templates and the capability map. The documents about building RI-2 (`doc/`): this design, the session handoff, the roadmap and the reference papers |
 | `pgc-ri2-snapshot` | Machine builders | How artifacts become a snapshot and how anyone reads one, in three crates. The format crate holds the canonical form, the digest, the layout and acceptance checks 1 to 5, with `SPECIFICATION.md` fixing each byte for byte. The inspector answers the snapshot's declared reads on the command line and in a local web page. The conditions crate holds the one evaluator that construction and the runtime share (D25). It holds no snapshot |
 | `pgc-ri2-construction` | Machine builders | Admission, resolution, rule checking, sealing and acceptance |
 | `pgc-ri2-execution` | Machine builders | From slice 3: the WebAssembly host, the component checks that run each component against its contract before a runtime binding names it (D20), the runtime that runs a sealed snapshot's workflows through the interaction boundary and writes evidence, and the web edge that offers each operation in a browser |
 | `pgc-ri2-conformance` | Machine builders | Later: the independent checker of standard conformance (D10), run over a declared set of domains. It holds no content: each platform and domain keeps its own cases |
-| `.github` | Everyone | Only what applies to every repository: the runbook |
+| `.github` | Everyone | Only what applies to every repository: the architecture, the runbook and the regression |
 
 **The rule scales with the authorities.** Today every domain is a concern of the domains
 authority, so one repository holds them all. A domain that claims an authority of its own, or
@@ -646,94 +674,268 @@ We create a repository when a slice first needs it.
 4. **The produced set stays outside every repository**, in `snapshots/` and `evidence/` at the
    workspace's top (The Spine).
 
-### 22. What moved where
+---
 
-Everything below lived in `pgc-ri2-transformation` until slice 3 moved it. Slice 3.1 then grouped
-each system folder into the five folders of §21 rule 3. The table shows where each part lives now.
+## Part VIII — Designing a Domain
 
-| Was | Now |
+### 22. Why a ledger
+
+RI-1 built two routes from a business problem to a domain's artifacts. The first passed each change
+through nine phase documents, P0 to P8, under 992 rules. One small change, "search excludes
+retired", took about 25,000 words. The second route was a ledger: the owner answered typed questions
+from a catalog, and a composer worked out the design. Three domains came through it at 100%
+construction.
+
+The ledger route taught five lessons, and RI-2 keeps each one:
+
+- **Owners answer questions better than they write designs.** A small change is one answer.
+- **Closed answer shapes make derivation deterministic.** The checker refuses an answer outside its
+  shape, and never interprets it.
+- **Small blocks beat whole-operation patterns.** One-step blocks joined by `then`, `branch` and
+  `end` stopped growing. A held-out third domain needed no new block.
+- **Every derived element traces** to an answer, a rule of the standard or the baseline.
+- **Cases come first,** and an open question refuses everything that depends on it.
+
+RI-1's catalog also grew with every domain, from 14 questions to 31, because each new shape of rule
+needed its own question. RI-2 stops that growth with one `rule` question whose condition is written
+in CEL (§24). RI-2 also drops the phase documents, which the ledger had already made ceremony.
+
+The ledger borrows proven techniques from three families of practice, in RI-2's own format:
+
+| Family | Technique | Where the ledger uses it |
+|---|---|---|
+| Spec-driven design | The specification is the source of truth | The ledger. A machine generates both domain lanes from it |
+| | Specification by example | The `case` answers, written early |
+| Policy-based design | The decision stays apart from its enforcement | The policy lanes judge the behavior lanes |
+| | Rules as data, in an expression language | `rule` answers in CEL, compiled into the conditions both readers evaluate |
+| | Decision tables | The `table` question |
+| Model-driven design | A business model becomes a platform model | The ledger in business words becomes the generated lanes in platform terms |
+| | One vocabulary for people and code | The terms. The checker refuses a term the ledger has not defined |
+| | Entities with identity and a lifecycle | The `state` answers |
+| | Model checking | Workflows never loop, so a checker finds every reachable outcome |
+
+The ledger leaves out graphical notations, which tie a design to one tool, and full formal methods,
+which cost more than a domain repays. Spec-driven tools test the code they generate. RI-2 also has
+construction judge the generated design against a sealed baseline.
+
+### 23. The ledger
+
+**A domain owner answers one ledger, and it is the domain's complete source.** Every ledger starts
+as a copy of `catalogs/DOMAIN_LEDGER_TEMPLATE.md`, so every domain gets the same questions in the
+same order. The machine works out both domain lanes from the answers, and nobody edits what it
+writes. A change of mind is a change to the ledger. `doc/DOSSIER_PROCESS.md` gives the process:
+who decides, how a worker asks and records, and how the decision log confirms each answer.
+
+| Part | The designer answers | The machine generates |
+|---|---|---|
+| **P. Problem** | The domain, its problem in the designer's words, how the end user interacts, and what support staff need | The domain profile and the reading views |
+| **B. Boundary** | The owner, the authority claim, the domains it reads, the actors, who may call each operation, and the public operations | `DBAC`, `DBTI`, `DBTE`, and `DPAU` for an authority |
+| **O. Operations** | Each operation, its rules, its tables, the events it announces, and its cases | `DBIN`, `DBWF`, `DBEV`, the domain constitution, and the run cases |
+| **C. Capabilities** | What the domain remembers and links, works out, writes out, records about each request, and reaches outside | Object and link types, `DBCC`, `DBCT`, `DBCS`, and the store modules |
+| **M. Asked by the machine** | Where a capability runs or keeps its state, when the baseline offers a choice | `DBRB` |
+| **T. Terms** and **X. Open** | Each term's meaning; what waits on someone; what belongs to a later question | Nothing. An open question blocks what depends on it |
+
+**The ledger keeps four things apart.** The owner decides the ledger, and owning a domain grants no
+right to call it. The authority claim says whether the domain is an authority or a concern of one
+(DP-4). Only a domain that claims authority gets a `DPAU`. An actor is whoever calls a public
+operation. An authorization names an operation, the actors it admits, and a CEL condition. The
+boundary resolves it before the workflow starts, so a workflow never branches on who is asking.
+
+**An open question refuses everything that depends on it.** The machine generates nothing that needs
+the answer, lists each blocked element in the derivation record, and counts the question as open.
+
+### 24. Rules, routes and two limits
+
+**Every rule is one question, answered in CEL.** A rule names the operation it applies to, its
+condition, and the refusal the operation gives when the condition fails. A rule only refuses. An
+operation chooses between paths through its routes, each guarded by its own CEL condition.
+`doc/CONDITION_LANGUAGE.md` fixes the subset. A domain rule reads only the names the ledger
+declares, and each evaluation runs within a fixed budget. Construction and the runtime run the same
+evaluator, and the Python checker stays the reference that parity keeps equal.
+
+Two limits keep behavior analyzable:
+
+1. **CEL decides, and capabilities compute.** A rule refuses and a route chooses. A `DBCT` works out
+   each result, and a `DBCS` makes every other effect.
+2. **Workflows never loop.** A workflow is a finite path of contracts, so a checker finds every
+   reachable outcome and refuses one that goes unanswered (CP-13, GC-15). Repetition lives inside a
+   capability, bounded by its budget.
+
+### 25. Capabilities, by what they can observe
+
+The machine classifies a capability by its observable effect, never by its name.
+
+- **A `DBCT` reads only its inputs and returns only its outputs.** The same inputs always give the
+  same outputs, and its module imports nothing.
+- **A `DBCS` covers every other effect:** reading or changing the domain's state, or reaching outside.
+  Its module imports only the host functions its contract names.
+
+**A budget belongs to the computation, and a request may only lower it.** The ledger states the
+maximum. When a request may lower it, the machine adds the input and a rule that refuses any value
+above the maximum.
+
+**People write one kind of content outside the ledger: the code behind a capability the generators
+cannot write.** The generators write every store module. A developer writes each other component to
+the contract the machine generated, such as crypto_wallet's address transform, and it passes its
+checks before a runtime binding names it (§29).
+
+### 26. What the machine works out
+
+```text
+domain ledger
+   │ check: each answer fits its shape; each term is defined; each reference resolves;
+   │        each rule reads only declared names; the coherence laws hold
+   │ ask:   the inspector answers what the baseline offers
+   ▼
+problem and boundary ──► the domain profile, DBAC, DBTI, DBTE
+rules ─────────────────► the domain constitution: one row per rule, its CEL the condition
+state and links ───────► object types and link types
+operations ────────────► DBIN, DBWF, DBEV, and DBCC built from blocks
+capabilities ──────────► DBCT and DBCS contracts, store modules, and DBRB from passing checks
+cases ─────────────────► run cases
+   ▼
+proposals against the baseline ──► construction ──► sealed snapshot ──► run ──► evidence
+```
+
+- **A domain arrives policy first.** Its policy is one change, judged by the platform's policy. Its
+  behavior is a later change, judged by that policy. Its bindings follow, after the component checks.
+- **Thirteen coherence laws stop a defective design.** `catalogs/COHERENCE_LAWS.md` lists each law
+  and where it stops a defect: at the ledger, at construction or at the runtime. Most stop at the
+  ledger, before anything is generated.
+- **Cases become run cases.** `tools/generator/generate_cases.py` evaluates each case against the
+  generated rules and authorizations before any component exists. Each rule must hold in one case,
+  refuse in another, and change some case when removed.
+- **Every generated element regenerates to identical bytes.** The derivation check refuses an
+  element that differs from its regeneration, so nobody edits one.
+- **The inspector advises, and construction decides.** The generators read the baseline through the
+  inspector. Construction judges the finished proposal against the sealed baseline itself.
+
+### 27. The breadth test
+
+`book_library` tested whether one template can express a rich domain: a library catalog of works,
+books and copies, with ten operations, three linked objects, natural identities and an append-only
+trail. It passed. The generators wrote every module, 40 of 40 run cases passed, and all 92 domain
+artifacts trace to a confirmed answer. The template grew by four fields, `same_when`, `finds`,
+`filters` and `shows`, and two fields became stricter. Each change is general and closed, the generators
+read it as data, and the earlier domains regenerated byte for byte. The test also
+found a platform defect: an event referred to its workflow, which broke the category rule (GO-5).
+The workflow now names its events in `announces`.
+
+### 28. The derivation record and three measures
+
+**`tools/generator/derivation.py` regenerates both domain lanes and compares each element with the
+registry, byte for byte.** It refuses an element that differs, one no generator wrote, and one the
+registry lacks. Then it writes `verification/DERIVATION_<DOMAIN>.json`. The record is provenance,
+not evidence (`3e` §2, §7). It names each element's answers by question and digest, the ledger, the
+log, the template, each generator and each baseline read, and it holds no time.
+
+**A domain is complete only when all three measures are full:**
+
+| Measure | Asks | Full when |
+|---|---|---|
+| **Declaration** | Has the owner answered everything? | Every required question has an answer, and none stays open |
+| **Derivation** | Did the machine generate every element? | Every element traces to an answer, and matches its regeneration |
+| **Verification** | Do the code and the cases hold? | Every component passes its checks, and every case passes its run |
+
+### 29. Component checks
+
+**A runtime binding names only a component that passed its checks.** The checks run in
+`pgc-ri2-execution` (D20), and write a record named by its digest. The generator writes each `DBRB`
+from a passing record. Construction admits the binding on its declaration alone, and never reads
+evidence (AI-15).
+
+| Check | Passes when |
 |---|---|
-| `registry/platform-policy/`, `registry/platform-behavior/` | `pgc-ri2-platforms/local_unsigned/registry/` |
-| `dossiers/local-unsigned/`, `dossiers/signed-federated/` | `pgc-ri2-platforms/<platform>/dossier/` |
-| `proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml`, `proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml` | `pgc-ri2-platforms/local_unsigned/construction_proposals/` |
-| `registry/domain-policy/`, `registry/domain-behavior/` | `pgc-ri2-domains/collatz_conjecture/registry/` |
-| `dossiers/collatz_conjecture/`: the ledger and decision log | `pgc-ri2-domains/collatz_conjecture/dossier/` |
-| `dossiers/collatz_conjecture/`: the run cases and derivation record | `pgc-ri2-domains/collatz_conjecture/verification/` |
-| `proposals/COLLATZ_CONJECTURE_*.yaml` | `pgc-ri2-domains/collatz_conjecture/construction_proposals/` |
-| `dossiers/local-unsigned/cases/`: the parity, baseline and acceptance cases, and the domain fixture | `pgc-ri2-platforms/local_unsigned/verification/defects/` |
-| `dossiers/collatz_conjecture/cases/`: the ledger, case and derivation defects | `pgc-ri2-domains/collatz_conjecture/verification/defects/` |
-| `dossiers/LEDGER_TEMPLATE_V0.md`, `dossiers/CAPABILITY_MAP_V0.md` | Stay, in `pgc-ri2-transformation/catalogs/`. The template became `DOMAIN_LEDGER_TEMPLATE_V0.md` (D28) |
+| Interface | The module exports `memory`, `alloc` and `run`, and replies in canonical JSON |
+| Imports | A `DBCT` imports nothing. A `DBCS` imports only what its contract names |
+| Budget | The module stops within its fuel and reports the contract's outcome for it |
+| Determinism | Two runs on the same inputs give identical bytes |
+| Cases | Every run case that reaches the component gives the outcome it expects |
+| Identity | The module is named by its digest, and the `DBRB` binds that digest |
 
-Each new repository started on `dev/1` with its files as they were. Their history stays in
-`pgc-ri2-transformation`'s log. Neither move changed a byte of any artifact. Every snapshot seals to
-the same identity, every module builds to the same digest, and every generated element, seed and
-run case regenerates identically. The regrouping renamed the run cases file to
-`RUN_CASES_<DOMAIN>_V0.json`, and the derivation record now names each input by file name and
-digest, never by folder.
+### 30. Principles of domain design
+
+1. **The machine invents no decision.** Every generated element traces to an answer, a requirement
+   of the standard or the baseline. Where none decides, the machine asks.
+2. **The ledger is the one source of truth.** No file, prose or setting beside it decides anything.
+3. **The machine reports completeness honestly.** It reports the three measures apart, and counts
+   every open question as open.
+4. **Every freedom of the code is accounted for.** A component does only what its contract states,
+   and the component checks prove it.
+5. **No worker decides.** A worker asks, records and translates. Only a confirmed designer decision
+   enters the ledger, and the machine checks each one against the decision log.
 
 ---
 
-## Part VIII — Open Decisions
+## Part IX — Releases and Change Requests
 
-Two decisions stay open:
+### 31. The release package
 
-1. **The human/machine split.** Each lane family declares which fields of each kind a person writes
-   and which a machine generates. For a domain, the ledger answers this: a machine generates both
-   domain lanes (D13). The platform lanes still wait for the generator of §8.
-2. **The independent checker.** We build the checker from the written formats only. Its language and
-   its slice are open.
+**Each change request produces exactly one release** (RP8). The build packages a domain into one
+folder whose root lists each member by digest (D33). The inspector verifies the package before
+anyone reads it: its identity, every member, each snapshot, the chain, and the changed artifacts.
+`--trace` follows an artifact back to the ledger question and the log entry behind it. The run cases
+run from the package with nothing else. A public copy may withhold the decision logs and keep their
+digests. `doc/RELEASE_PACKAGE.md` fixes what the package holds and what the verifier checks.
 
-The work has closed five others:
+### 32. A change request
 
-| Decision | Closed by |
-|---|---|
-| The domain policy codes | Collatz fixed `DPNP` and `DPCN` (§16) |
-| The predicate language | A subset of CEL, one evaluator shared by every reader (D12, D25) |
-| Closure at execution | The sealed execution plan (§12, D21) |
-| The object store | An index resolves governed content. The `modules/` store keeps modules by digest (D25) |
-| Domain side effects | `DBCS` is a domain kind (§13), and reaches the world through the platform (D23) |
+**A change is a diff against the full ledger before it** (D14, D34). `CR_<n>_DIFF_<NAME>.md` names
+its predecessor ledger by digest and its baseline by the predecessor release's head. It holds only
+the questions it changes, each with its whole new answer.
+
+1. The build applies the diff and writes `CR_<n>_FULL_…`, which the next diff applies to.
+2. It regenerates both lanes, and seals the policy, the behavior and the bindings against the
+   snapshot before each. Each proposal lists only the artifacts that changed, and `removes` each
+   artifact the ledger no longer implies (D35).
+3. It runs every run case, old and new, and packages the release with its predecessor beside it.
+
+Construction keeps one successor of each snapshot in a system's chain, and refuses a second head
+(RP7). A platform change re-identifies every snapshot, so each domain's chain starts again from the
+new platform release. `ledger.py rebase` then points a drafted change request at the rebuilt
+predecessor release. The owner publishes each release's identity as a signed tag (RP11).
+
+**In development, a fix changes `CR_0` in place.** Change requests start once a system is released.
+
+### 33. What a platform answer changes
+
+Each platform ledger question says what its answer feeds, and that decides what a change of answer
+costs:
+
+| Questions | Feed | A changed answer |
+|---|---|---|
+| A-1 to A-23, 22 questions | The normative profile (`6a`): `PPNP`, `PPKV`, `PPEC`, `PPAD`, `PPCN` | Makes a new profile, so a new genesis. Two parties accept it (spine rule 6) |
+| B-1 to B-13, except B-10 | The environment profile (`6b`): `PPEP` | Makes a new genesis, because construction seals the environment profile with the platform |
+| B-10, and C1-1 to C13-2 except C1-5 and C1-6, 35 questions | Platform behavior: the `PB` kinds | Makes a new genesis, judged by the same profile |
+| C1-5 and C1-6 | The deployment file: the substrate, and how many nodes run each role | Changes where the platform runs and never its results. The snapshot stays the same |
+| P-1 and X-1 to X-3 | Nothing | Changes nothing the machine generates |
+
+So one snapshot runs unchanged on one node or on many. Every other platform change seals a new
+genesis, and each domain reseals on it (D40). crypto_wallet's first release builds on both
+`local_unsigned` and `signed_federated` from one dossier. Its modules and 33 of its 38 artifacts are
+byte for byte the same. The domain profile names the profile it claims, and each runtime binding
+names its own check record. Collatz cannot move to `signed_federated`: its side effect reaches the
+platform's effect door, which a platform with no external effects does not offer, and construction
+refuses it at the behavior seal.
 
 ---
 
-## Part IX — Parking Lot
+## Part X — What RI-2 Can Prove
 
-The parking lot holds ideas we take up when the work reaches them. We then keep, adapt, defer or
-drop each one, and the disposition column records which.
+### 34. The prevention claim
 
-### 23. High value, direct fit
+> Every design-defect class covered by a declared coherence law is rejected before construction.
+> The regression shows this for each declared law. Undeclared defect classes stay outside the
+> guarantee.
 
-| # | Idea | What it gives RI-2 | Disposition |
-|---|---|---|---|
-| P1 | **Keep closure apart from proposal for every deciding value.** Each input to a deciding step declares its position in `determine(S, π, C)`: closure, proposal or state. Only the closure carries rule parameters, taken from sealed content or governed state. Construction refuses a closure value taken from the payload, and refuses an undeclared outcome-changing constant in code. The determination record shows each deciding value, its position and its source (AI-2, SM-3, SM-8) | A requester never helps write the rule that judges it, and every rule appears in a declaration | Open |
-| P2 | **Evidence that a rule can refuse.** Each rule ships a passing fixture, a breaking fixture, a mutation that lets the breaking fixture through, and a check that the refusal names the right rule | Every rule is shown able to refuse, for the right reason | Open |
-| P3 | **Act view.** Inspection returns a whole act on one page: the workflow, its intent, contracts, events and transport contracts | A readable view of a whole act, while the domain family stays authoritative | Open |
-| P4 | **Impact queries.** Declared inspection queries such as "who uses this contract?" and "what writes this store?" | Reviewers see the reach of a change before they make it | Open |
-| P5 | **Refactoring as transformation.** Rename, promote and split rewrite every reference and declare the supersession | Nobody renames by hand | Open |
-| P6 | **Measure which fields a machine can generate.** Envelope fields, runtime bindings and an intent's workflow follow from other content | Evidence for the human/machine split of Part V | Open |
-| P7 | **Prose and formatting change no identity.** Editing prose or reformatting leaves every digest unchanged | A test the canonical form must pass | Open |
-| P23 | **A shared catalog with coherence rules.** A catalog holds the items, the answers to choose from, and rules that tie answers together, such as "if C4-1 is yes then B-8 is crash-recovery". Each checklist names the catalog version it answers and keeps the full list, so it stays readable on its own. The seed tool refuses a checklist whose items differ from its catalog, and refuses one that breaks a rule, quoting the rule. A coherence rule that repeats a policy invariant cites the invariant instead of copying it. Changing a rule makes a new catalog version | Every new checklist starts coherent, and rules change in one place | Adapted: the ledger templates are the shared catalogs, and a question's `when` fact states a coherence rule (D28) |
+The regression reports four measures:
 
-### 24. Valuable, more work
+- **law coverage:** each coherence law has a planted defect;
+- **defect detection:** the check each case names refuses its planted defect;
+- **mutation detection:** removing any generated rule makes some run case notice;
+- **escapes:** no defect passes unplanned. Three laws stop at their declared later point by design:
+  K6 and G3 at the runtime, and G2 at construction.
 
-| # | Idea | What it gives RI-2 | Disposition |
-|---|---|---|---|
-| P8 | **Checks over the whole composition:** effect chains, write authority, identity continuity against the previous snapshot, effect placement | Construction checks properties of the whole build | Open |
-| P9 | **Acceptance as a determination.** Snapshot acceptance writes a determination record, admitted or refused | Part III already has it. This item tracks showing it working | Open |
-| P10 | **Three acceptance checks kept apart:** snapshot integrity, runtime identity, execution trust | Nobody mistakes an intact snapshot for a trusted run | Open |
-| P11 | **Intent, receipt, reconcile** for effects that change the outside world, with a sealed effect authorization | The platform never repeats or loses an external effect on restart | Kept, built in slice 3 (D23) |
-| P12 | **Port classes** declared on capabilities: state read, captured input, observing effect, changing effect | Component imports enforce the difference between effects | Adapted: a transform imports nothing, and a side effect imports only the host functions its contract names (D22) |
-| P13 | **Deterministic budget** as a declared, routable `BUDGET_EXHAUSTED` outcome, separate from the wall-clock deadline | Resource limits become governed outcomes | Adapted in slice 3.2: a component that runs out of fuel gives `budget_exhausted`. A step may route it. Otherwise the run stops with a closure failure (D27) |
-| P14 | **Proof by scenario.** Each refusal a business declares has a scenario that triggers it (TR-23) | Every declared refusal is shown to happen | Open |
-| P15 | **Declared gate acceptors.** Each gate names who may accept at it: a human role, an independent worker or a quorum | No single human bottleneck, and no unnamed acceptor | Open |
-| P16 | **Demonstrations as artifacts.** The harness works out which demonstrations apply from the snapshot. Every demonstration proves it can fail | Conformance becomes a product, not a set of scripts | Open |
-
-### 25. Later or optional
-
-| # | Idea | What it gives RI-2 | Disposition |
-|---|---|---|---|
-| P17 | **Declared transformation phases** in a sealed transformation constitution | The pipeline governs its own repository (AI-17) | Open |
-| P18 | **Read and write sets for each operation**, conflict units, chained state roots | Safe parallel execution and an order a checker can verify | Open |
-| P19 | **Hash-chained evidence log**, and an attestation that names who made it | Evidence and attestation a third party can check | Open |
-| P20 | **Profile completeness**, with environment and domain profiles | Every profile states what its claims depend on | Open |
-| P21 | **Secret inputs and an MCP binding.** `class: secret` on inputs; MCP as a binding at the interaction boundary | The boundary marks sensitive data; a second interaction protocol | Open |
-| P22 | **Extensions:** erasure under an append-only record, an emergency path that can only narrow, separation of duties for governance change | Capabilities the standard does not require yet | Open |
+The claim leaves out a wrong design, a class no law covers yet, a law that is itself wrong, and a
+bug inside a component. The owner and the run cases catch a wrong design. A machine cannot tell
+that a consistent design solves the wrong problem.

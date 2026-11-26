@@ -14,16 +14,22 @@ operation. Then it checks five things, and writes nothing when any fails:
 1. **Each case agrees with the rules.** A case that expects a refusal is refused, with the message
    the case shows. A case that expects any other outcome passes every rule.
 2. **Each rule holds in one case and refuses in another,** so a mistranslated rule shows up as a
-   failing case (`doc/DOMAIN_DESIGN_PROPOSAL.md` §5).
+   failing case (`doc/DESIGN.md` §26).
 3. **The cases kill each rule's mutant.** With the rule removed, at least one case disagrees.
 4. **The cases kill the authorization's mutant** in the same way.
 5. **Each case with a `given` names an outcome a capability gives.** A domain that remembers
    nothing (C-1 is empty) has no state a request can reach, so such a case runs against a planted
-   defect in the capability whose outcome it expects.
+   defect in the capability whose outcome it expects. A case of an operation that reaches an
+   outside system (C-6) is the exception: its `given` is what the outside system holds, and the run
+   case names it as its `mailbox`, with the `place` M-1 binds and what the mailbox must hold `after`.
+   The tool works out `after` from the case's outcome: a mark the mailbox took sets the message's
+   flag, a send it took adds one sent message, and every other run leaves the mailbox as it was.
 
 **A domain that remembers state** (C-1 is not empty) gives `--requests`: the owner-confirmed file that
 restates each case's `given` as earlier requests, names its caller as a person, and lists every
-record its request changes. The tool then works out where each request stops, in the order the
+record its request changes. A restated case names the change request it arrived in with `cr`, 0
+when absent, and the ledger at change request `n` reads only the cases up to `n`. So one file serves
+every release. The tool then works out where each request stops, in the order the
 runtime checks: the authorization, the caller's account, the records the request names, then the
 rules. It also checks:
 
@@ -34,6 +40,10 @@ rules. It also checks:
    They are the runtime's own checks, so the tool asks this across the domain. When an ingress
    names an account, the account check is the gate, and the authorization need not refuse a case.
 9. **Every transition of every object type runs,** in an earlier request or in a case.
+
+In a domain that announces events (O-4), each such run case also names the events its run
+announces: every event of its operation when the case ends in the outcome that does it, and none
+otherwise.
 
 The file holds the run cases, which conformance and the run read in the next slice, and the
 planted defects. The same ledger and registry always give the same bytes. Nobody edits the file.
@@ -70,16 +80,47 @@ def value(expr: str, env: dict):
     return cl.evaluate(cl.parse(expr), env, cl.helpers(env))
 
 
-def stop(case: dict, inputs: list[str], auth: dict | None, rules: list[dict]) -> tuple[str, str | None]:
+def empties(op: dict) -> dict:
+    """Each optional input's value when its entry is empty (O-1 `when_empty`)."""
+    return {word(k): str(v["when_empty"]) for k, v in op["inputs"].items() if v.get("when_empty") is not None}
+
+
+def filled(request: dict, inputs: list[str], empty: dict) -> dict:
+    """The entries the rules read: as the runtime does, an empty entry takes its `when_empty` value."""
+    return {k: str(request.get(k, "")) or empty.get(k, "") for k in inputs}
+
+
+def stop(case: dict, inputs: list[str], auth: dict | None, rules: list[dict], empty: dict | None = None) -> tuple[str, str | None]:
     """Where a request stops: (`authorization` or a rule's address, its message), or ("passes", None).
     The authorization runs before the entries."""
-    request = {k: str(case["request"].get(k, "")) for k in inputs}
+    request = filled(case["request"], inputs, empty or {})
     if auth is not None and not cl.truth(value(auth["when"], {"admitted": {}, "actor": {"name": str(case["caller"])}})):
         return AUTHORIZATION, auth["refuses_with"]
     for r in rules:
         if not cl.truth(value(r["check"], {"admitted": {}, **request})):
             return r["rule"], value(r["says"], {"admitted": {}})
     return "passes", None
+
+
+MARKS = {"read": ("seen", True), "unread": ("seen", False), "flagged": ("flagged", True), "unflagged": ("flagged", False)}
+
+
+def after(case: dict, o6: dict) -> dict:
+    """What a mailbox holds after a case's run: each inbox message's marks, and how many messages it
+    sent. Only an answer that means the mailbox took the request changes it."""
+    inbox = [{"message": str(i), "seen": bool(m.get("seen")), "flagged": bool(m.get("flagged"))}
+             for i, m in enumerate(case["given"].get("inbox") or [], 1)]
+    took = {w for w, o in (o6.get("answers") or {}).items() if o == case["then"]} & {"mutated", "unchanged"}
+    sent = 0
+    if took and o6["asks"] == "mark":
+        req = {word(k): str(v) for k, v in case["request"].items()}
+        flag, value = MARKS[req["mark"]]
+        for m in inbox:
+            if m["message"] == req["message"]:
+                m[flag] = value
+    if took and o6["asks"] == "send":
+        sent = 1
+    return {"inbox": inbox, "sent": sent}
 
 
 def disagrees(case: dict, at: str, message: str | None, says: dict | None = None) -> str | None:
@@ -101,6 +142,9 @@ def disagrees(case: dict, at: str, message: str | None, says: dict | None = None
 
 
 ACCOUNT, ON_RECORD = "account", "on_record"
+# the coherence law each runtime check of a stateful domain enforces (catalogs/COHERENCE_LAWS.md)
+LAW_OF = {ACCOUNT: {"makes": "the run skips the check that the caller has an account (G1)"},
+          ON_RECORD: {"makes": "the run skips the check that the caller owns each record it names (G3)"}}
 
 
 def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, requests_path: Path) -> int:
@@ -112,24 +156,28 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
     if not isinstance(restated, list):
         print(f"refused: {requests_path} holds no list of restated cases")
         return 1
+    # each restated case names the change request it arrived in (`cr`, 0 when absent). The ledger at
+    # change request n reads the cases up to n, and a later change request's cases wait for it
+    at = ledger.header(led)["cr"]
+    restated = [r for r in restated if r.get("cr", 0) <= at]
     by_case = {r["case"]: r for r in restated}
     if sorted(by_case) != list(range(1, len(cases) + 1)):
         print(f"refused: {requests_path} restates cases {sorted(by_case)}, and O-5 states cases 1 to {len(cases)}")
         return 1
     ops = {o["operation"]: o for o in a["O-1"]}
-    dpcn_id = f"{ns}::DPCN_{ns.upper()}_V0"
-    dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}_V0.yaml")
+    dpcn_id = f"{ns}::DPCN_{ns.upper()}"
+    dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}.yaml")
     row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"]}
     behavior = {}
     for name, op in ops.items():
         stem = word(name).upper()
-        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}_V0.yaml")
+        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}.yaml")
         dbti = dbti_block["declaration"]
-        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}_V0.yaml")["declaration"]
+        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
         acts = [o for o in op["outcomes"] if o != "refused" and not o.startswith(("refused", "no change"))]
         behavior[name] = {
             "ingress": dbti_block["envelope"]["identity"], "intent": dbti["intent"], "public": dbti["operation_identity"],
-            "auth": dbti["authorization"], "inputs": [word(k) for k in op["inputs"]],
+            "auth": dbti["authorization"], "inputs": [word(k) for k in op["inputs"]], "empty": empties(op),
             "rules": [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                       for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)],
             "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
@@ -151,7 +199,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                 if not (ref.startswith("@") and owner.get(ref[1:]) == caller and caller in signed):
                     return f"{b['ingress']}#{ON_RECORD}", auth["refuses_with"]
         for r in b["rules"]:
-            if r["rule"] != drop and not cl.truth(value(r["check"], {"admitted": {}, **{k: str(request.get(k, "")) for k in b["inputs"]}})):
+            if r["rule"] != drop and not cl.truth(value(r["check"], {"admitted": {}, **filled(request, b["inputs"], b["empty"])})):
                 return r["rule"], value(r["says"], {"admitted": {}})
         return "passes", None
 
@@ -216,7 +264,10 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             "stops_at": at if at != "passes" else None,
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
                        "shows": case.get("shows"), "gives": r.get("gives"), "keeps": case.get("keeps"),
-                       "changes": r.get("changes") or [], **({"gives_each": r["gives_each"]} if r.get("gives_each") else {})},
+                       "changes": r.get("changes") or [], **({"gives_each": r["gives_each"]} if r.get("gives_each") else {}),
+                       **({"announces": sorted(f"{ns}::DBEV_{word(e['event']).upper()}" for e in a["O-4"]
+                                               if e["operation"] == name and at == "passes" and word(case["then"]) == b["done"])}
+                          if a.get("O-4") else {})},
         })
 
     # each rule, and each runtime check, holds in one case and refuses in another; removing it changes a case
@@ -248,7 +299,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         if not killed:
             findings.append(f"{label}: removing it changes no case")
         coverage.append({"rule": label, "holds_in": reached, "refuses_in": refused})
-        planted.append({"kind": "rule_removed", "in": label, "killed_by": killed})
+        planted.append({"kind": "rule_removed", "in": label, "killed_by": killed, **LAW_OF.get(drop, {})})
     for i, (state, t) in enumerate(transitions):
         if not taken[i]:
             findings.append(f"C-1 {state}: no case runs the transition to {t['to']} by {t['by']}")
@@ -299,31 +350,33 @@ def main(argv: list[str]) -> int:
             return 1
         return stateful(argv, a, led, registry, out, requests)
     ops = {o["operation"]: o for o in a["O-1"]}
-    dpcn_id = f"{ns}::DPCN_{ns.upper()}_V0"
-    dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}_V0.yaml")
+    dpcn_id = f"{ns}::DPCN_{ns.upper()}"
+    dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}.yaml")
     row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"]}
 
     run_cases, findings, verdicts = [], [], {}
     behavior = {}
     for name, op in ops.items():
         stem = word(name).upper()
-        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}_V0.yaml")
+        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}.yaml")
         dbti = dbti_block["declaration"]
-        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}_V0.yaml")["declaration"]
+        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
         rules = [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                  for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)]
         behavior[name] = {"ingress": dbti_block["envelope"]["identity"], "intent": dbti["intent"], "public": dbti["operation_identity"], "auth": dbti["authorization"],
                           "rules": rules, "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
-                          "inputs": [word(k) for k in op["inputs"]], "raw_inputs": list(op["inputs"])}
+                          "inputs": [word(k) for k in op["inputs"]], "raw_inputs": list(op["inputs"]), "empty": empties(op)}
 
     def predict(case: dict, drop: str | None = None) -> tuple[str, str | None]:
         b = behavior[case["when"]]
         req = {word(k): v for k, v in case["request"].items()}
         auth = None if drop == AUTHORIZATION else b["auth"]
         rules = [r for r in b["rules"] if r["rule"] != drop]
-        return stop({"request": req, "caller": case["caller"]}, b["inputs"], auth, rules)
+        return stop({"request": req, "caller": case["caller"]}, b["inputs"], auth, rules, b["empty"])
 
     comp = {o: c for c in (a["C-2"] or []) for o in c["outcomes"]}
+    outside = {i["operation"]: i for i in a.get("C-6") or []}
+    places = {m["capability"]: m["place"] for m in a.get("M-1") or []}
     planted = []
     for n, case in enumerate(cases, 1):
         if case["when"] not in behavior:
@@ -331,7 +384,16 @@ def main(argv: list[str]) -> int:
             continue
         b = behavior[case["when"]]
         against = "the component"
-        if case.get("given"):
+        mailbox = None
+        if case.get("given") and case["when"] in outside:
+            at, message = predict(case)
+            why = disagrees(case, at, message)
+            if why:
+                findings.append(f"case {n}: {why}")
+            verdicts[n] = (at, message)
+            mailbox = {"place": places[case["when"]], "given": case["given"],
+                       "after": after(case, outside[case["when"]])}
+        elif case.get("given"):
             if a["C-1"]:
                 findings.append(f"case {n}: a domain that remembers state sets `given` through its state, which this tool does not do yet")
                 continue
@@ -342,7 +404,7 @@ def main(argv: list[str]) -> int:
                 continue
             capability = comp[source[0]]["by"]
             against = "a planted defect"
-            planted.append({"kind": "capability_outcome", "in": f"{ns}::DBCT_{word(capability).upper()}_V0",
+            planted.append({"kind": "capability_outcome", "in": f"{ns}::DBCT_{word(capability).upper()}",
                             "makes": case["given"], "outcome": word(source[0]), "for_case": n})
             at, message = "passes", None
         else:
@@ -351,15 +413,19 @@ def main(argv: list[str]) -> int:
             if why:
                 findings.append(f"case {n}: {why}")
             verdicts[n] = (at, message)
-        request = {word(k): (str(case["request"].get(k, "")) if not case.get("given") else None) for k in b["raw_inputs"]}
+        request = {word(k): (str(case["request"].get(k, "")) if not case.get("given") or mailbox else None) for k in b["raw_inputs"]}
         run_cases.append({
             "case": n,
             "answer": {"question": "O-5", "item": n, "digest": ledger.digest(case)},
             "intent": b["intent"], "public_name": b["public"], "caller": str(case["caller"]),
-            "request": request, "given": case.get("given"), "runs_against": against,
+            "request": request, "given": None if mailbox else case.get("given"), "runs_against": against,
+            **({"mailbox": mailbox} if mailbox else {}),
             "stops_at": (f"{b['ingress']}#{AUTHORIZATION}" if at == AUTHORIZATION else at) if at != "passes" else None,
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
-                       "shows": case.get("shows"), "gives": case.get("gives"), "keeps": case.get("keeps")},
+                       "shows": case.get("shows"), "gives": case.get("gives"), "keeps": case.get("keeps"),
+                       # an event that carries nothing announces whenever no rule refuses the run
+                       **({"announces": sorted(f"{ns}::DBEV_{word(e['event']).upper()}" for e in a["O-4"]
+                                               if e["operation"] == case["when"] and at == "passes")} if a.get("O-4") else {})},
         })
 
     # each rule holds in one case and refuses in another; the cases kill every mutant
@@ -368,7 +434,7 @@ def main(argv: list[str]) -> int:
         mine = [n for n, c in enumerate(cases, 1) if c["when"] == name and n in verdicts]
         checks = [(AUTHORIZATION, lambda c: value(b["auth"]["when"], {"admitted": {}, "actor": {"name": str(c["caller"])}}))]
         for r in b["rules"]:
-            checks.append((r["rule"], lambda c, r=r: value(r["check"], {"admitted": {}, **{k: str({word(x): v for x, v in c["request"].items()}.get(k, "")) for k in b["inputs"]}})))
+            checks.append((r["rule"], lambda c, r=r: value(r["check"], {"admitted": {}, **filled({word(x): v for x, v in c["request"].items()}, b["inputs"], b["empty"])})))
         for rule, check in checks:
             results = {n: cl.truth(check(cases[n - 1])) for n in mine}
             killed = [n for n in mine if disagrees(cases[n - 1], *predict(cases[n - 1], rule))]
@@ -401,4 +467,4 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(ledger.guarded("tools/generator/generate_cases.py", main, sys.argv))

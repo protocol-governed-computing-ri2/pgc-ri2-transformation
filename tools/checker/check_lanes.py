@@ -16,7 +16,7 @@ carries the policy that judges it (SN-7). The rules live in the artifacts, not h
   - each constitution row names the condition it refuses, in `refuses_when`.
 
 The tool detects a condition, then finds every row whose `refuses_when` names it. It names a row by
-its constitution and requirement, as in `platform::PPCN_ONTOLOGY_V0#GO-5`. When no row names a
+its constitution and requirement, as in `platform::PPCN_GOVERNANCE_ONTOLOGY#GO-5`. When no row names a
 condition, the tool reports a gap: a rule the authored set still has to write.
 
 Construction's index holds admitted artifacts only. So after a round of checks the tool drops each
@@ -65,13 +65,16 @@ LANGUAGE = _load_language()
 
 # The conditions this checker's own code reports: the field language's, and those of construction's
 # own steps. Every other condition is data in a constitution. Conditions read the list as `built_in`.
+# The value types fits() implements. The kind contract's `field_language` declares the same list.
+HOLDS = sorted(["word", "text", "number", "yes_no", "identity", "kind", "digest", "standard_requirement_id", "reference",
+                "one_of", "fixed", "list", "mapping", "either", "field_definitions", "kind_declaration"])
+
 BUILT_IN = sorted([
     "reference_has_no_exact_match_in_index", "candidate_declares_no_identity", "kind_absent_or_unregistered",
     "envelope_field_missing_or_unlisted", "envelope_value_misfits_definition", "declaration_field_not_defined_by_kind",
     "declaration_value_misfits_contract", "block_part_missing_or_unlisted", "transform_reaches_an_effecting_capability",
     "proposal_carries_policy_artifact", "candidate_differs_from_proposal", "candidate_has_no_block_or_more_than_one",
     "two_candidates_declare_one_identity", "reference_to_superseded_identity", "vocabulary_not_named_by_profile",
-    "version_raised_without_semantic_change", "identity_kept_while_canonical_form_changed",
 ])
 
 

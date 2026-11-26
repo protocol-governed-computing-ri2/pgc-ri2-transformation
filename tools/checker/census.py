@@ -12,6 +12,9 @@ it, or the profile's `standard_coverage.not_restated` names it with a reason. Ea
 rows must decide exactly its document's requirements. So no two constitutions overlap, and every
 requirement is accounted for exactly once.
 
+Each constitution takes its document's name: the file name without its code, in capitals, after
+`PPCN_`. So `4c_identity_and_addressing.md` gives `PPCN_IDENTITY_AND_ADDRESSING`.
+
 
 The tool prints the count for each place, and exits 1 on any disagreement. It uses only the Python
 standard library.
@@ -93,6 +96,11 @@ def main(spec_dir: Path, proposal: Path) -> int:
             wrong.append(f"{code}: named by the closure, but the document map lists no requirements for it")
     for code, idents in restated.items():
         for ident in idents:
+            files = sorted(spec_dir.glob(f"{code}_*.md"))
+            if len(files) == 1:
+                named = "PPCN_" + files[0].stem.split("_", 1)[1].upper()
+                if ident.split("::", 1)[1] != named:
+                    wrong.append(f"{ident}: it restates {files[0].name}, so its name is {named}")
             rows = [r["requirement"] for r in blocks[ident]["declaration"].get("enforcement", [])]
             if code in reqs and sorted(rows) != sorted(reqs[code]):
                 wrong.append(f"{ident}: its rows differ from {code}'s requirements")

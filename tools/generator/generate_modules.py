@@ -1,11 +1,11 @@
-"""Generate a domain's store side effects as Rust crates, one per operation of O-1.
+"""Generate a domain's side effects as Rust crates, one per operation of O-1.
 
-    python3 -I tools/generator/generate_modules.py <template> <ledger> <decisions> <implementation>
+    python3 -I tools/generator/generate_modules.py <template> <ledger> <decisions> <implementation> <inspect> <baseline>
 
 It checks the ledger first (tools/ledger/ledger.py) and writes nothing unless the ledger checks clean.
 The ledger must answer template V1 or later, with states (C-1). For each operation it writes
 <implementation>/<operation>/: `Cargo.toml`, `rust-toolchain.toml` and `src/lib.rs`. Each crate builds
-one core WebAssembly module for the operation's side effect, `<ns>::DBCS_<OPERATION>_V0`.
+one core WebAssembly module for the operation's side effect, `<ns>::DBCS_<OPERATION>`.
 
 The module reaches the domain's records only through the one function it imports,
 `pgc.store_records`, the platform's door (Architecture §15). The platform writes each record's owner
@@ -18,9 +18,20 @@ and the account's identity field, so no module names the caller. The module does
 | `read` | reads the record the input names, and gives its fields |
 | `query` | lists the account's records of the state the operation names, each with the records it links to |
 | `query`, of the request record (C-5) | lists the account's own entries of the request log, newest first |
-| `change`, to a final state | ends every link the intent's `affects` names, then removes the record |
+| `change`, to a final state | ends every link the intent's `affects` names, then removes the record. A record that keeps its lifecycle in a field stays instead, and the field holds the final state |
 | `change`, within a state | refuses a value another record already holds in a unique field, then updates the fields the inputs name |
 | `change`, of a link | adds the link, or ends it, as the `affects` entry says |
+
+**An operation that works out a value first** (O-1 `works_out`, C-2) hands its module that value
+beside the operation's inputs, and the module writes it like any input. A developer writes the
+computation's own module, and the ledger declares it. **A create that finds a record** checks that
+the record is in a state `in` lists, and refuses a one to one link the record already has.
+
+**An operation that reaches an outside system (C-6)** gets a module that reaches it only through
+the platform's door. The door is the one platform side effect of <baseline> whose `asks` declares
+what the operation asks, and the module imports what that door `serves`. It hands the door `{"asks": ..., "request": <its request>}` and ends
+in the operation outcome C-6 names for the door's answer. A question's answer carries its outputs
+through unchanged.
 
 The same ledger always gives the same bytes. Nobody edits what it writes. Uses only the Python
 standard library.
@@ -36,7 +47,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import ledger  # noqa: E402
-from model_view import link_change  # noqa: E402
+from baseline import Baseline  # noqa: E402
 
 TOOLCHAIN = """[toolchain]
 channel = "1.100.0"
@@ -305,6 +316,72 @@ pub extern "C" fn run(ptr: u32, len: u32) -> u64 {
 '''
 
 
+# What a module adds when its operation finds records, compares identities or filters a query.
+# Only such modules hold it, so a module that does none of these keeps its bytes.
+LOOKUP = r'''
+/// The value as compared ignoring case and repeated spaces: trimmed, each run of spaces one space,
+/// in lower case.
+#[allow(dead_code)]
+fn same(v: &str) -> String {
+    v.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
+}
+
+/// The text a record holds in `field`, or "" when it holds none.
+#[allow(dead_code)]
+fn field<'a>(record: &'a J, key: &str) -> &'a str {
+    match record {
+        J::M(m) => m.get(key).map(J::s).unwrap_or(""),
+        _ => panic!("the record is not a mapping"),
+    }
+}
+
+/// The record of `kind` the identifier names, or none.
+#[allow(dead_code)]
+fn found(kind: &str, id: &J) -> Option<J> {
+    let reply = call(m(&[("id", id.clone()), ("op", t("read")), ("type", t(kind))]));
+    match outcome(&reply) {
+        "found" => Some(reply.get("outputs").get("record").clone()),
+        "not_found" => None,
+        o => panic!("the store replied {o}"),
+    }
+}
+
+/// Create one record of `kind`, and give the identifier the store assigns.
+#[allow(dead_code)]
+fn create(kind: &str, record: J) -> String {
+    let reply = call(m(&[("op", t("create")), ("record", record), ("type", t(kind))]));
+    match outcome(&reply) {
+        "created" => reply.get("outputs").get("id").s().to_string(),
+        o => panic!("the store replied {o}"),
+    }
+}
+
+/// Add one link of `kind` between two records, each given as its type and identifier.
+#[allow(dead_code)]
+fn link(kind: &str, from: (&str, &str), to: (&str, &str)) {
+    let id = format!("{}/{}", from.1, to.1);
+    let record = m(&[(from.0, t(from.1)), (to.0, t(to.1))]);
+    match outcome(&call(m(&[("id", t(&id)), ("op", t("create")), ("record", record), ("type", t(kind))]))) {
+        "created" => {}
+        o => panic!("the store replied {o}"),
+    }
+}
+
+/// True when a record of `kind` other than `except` holds the request's values in every field of
+/// `keys`, compared ignoring case and repeated spaces when `loose`, and exactly otherwise.
+#[allow(dead_code)]
+fn held(kind: &str, keys: &[&str], req: &J, except: &str, loose: bool) -> bool {
+    list(kind, m(&[])).iter().any(|row| {
+        row.get("id").s() != except
+            && keys.iter().all(|k| {
+                let (a, b) = (field(row.get("record"), k), req.get(k).s());
+                if loose { same(a) == same(b) } else { a == b }
+            })
+    })
+}
+'''
+
+
 def refuse(what: str):
     raise SystemExit(f"refused: {what}")
 
@@ -325,8 +402,29 @@ def unexpected(_: str) -> str:
     return 'o => panic!("the store replied {o}"),'
 
 
-def body(op: dict, states: dict, links: dict, account: str | None, logs: set) -> str:
-    """The Rust function `act` for one operation."""
+def lifecycle_field(st: dict) -> str | None:
+    """The field that keeps a record's lifecycle state (C-1 role lifecycle), if the state keeps one."""
+    kept = [word(f) for f, d in (st.get("fields") or {}).items() if isinstance(d, dict) and d.get("role") == "lifecycle"]
+    if len(kept) > 1:
+        refuse(f"C-1 {st['state']}: one field at most keeps the lifecycle state, and {kept} do")
+    return kept[0] if kept else None
+
+
+def rich(op: dict, states: dict) -> bool:
+    """True when the operation finds records, reports an identity already held, filters, shows
+    links, creates several records, or acts on a state that keeps its lifecycle in a field. Only
+    such an operation takes the new paths below, so every other module keeps its bytes."""
+    affects = op.get("affects") or {}
+    created = [x for x, a in affects.items() if x in states and (a or {}).get("from") is None]
+    thing = states.get(op.get("thing"))
+    return bool(op.get("finds") or op.get("filters") or op.get("shows") or len(created) > 1
+                or any(v in states for v in (op.get("refuses") or {}).values())
+                or (thing is not None and lifecycle_field(thing)))
+
+
+def body(op: dict, states: dict, links: dict, account: str | None, logs: set, computed: list[str] = ()) -> str:
+    """The Rust function `act` for one operation. `computed` names the values the operation's
+    computation (O-1 `works_out`) hands the module beside the operation's inputs."""
     does, name = op["does"], op["operation"]
     acts = [o for o in op["outcomes"] if o != "refused"]
     ok = [word(o) for o in acts if not o.startswith(("refused", "no change"))]
@@ -334,26 +432,22 @@ def body(op: dict, states: dict, links: dict, account: str | None, logs: set) ->
         refuse(f"O-1 {name}: one outcome must say the operation did what it does, and {acts} give {len(ok)}")
     done = ok[0]
     nochange = [word(o) for o in acts if o.startswith("no change")]
-    inputs = [word(k) for k in (op.get("inputs") or {})]
+    inputs = [word(k) for k in (op.get("inputs") or {})] + list(computed)
     affects = op.get("affects") or {}
 
     def state_named(text: str) -> str:
-        if text in states:
-            return text
-        # a phrase such as "the contacts the caller's account owns" names the owned state it lists
-        hits = [s for s in states if s != account and re.search(rf"\b{re.escape(s)}s?\b", text)]
-        if len(hits) != 1:
-            refuse(f"O-1 {name}: {text!r} names {len(hits)} states C-1 declares, and must name one")
-        return hits[0]
+        if text not in states:
+            refuse(f"O-1 {name}: its thing {text!r} is no state C-1 declares")
+        return text
 
     def unique_checks(t: str, except_id: str) -> str:
         out = []
         for f, d in states[t]["fields"].items():
             if d.get("unique_within") != "account" or word(f) not in inputs:
                 continue
-            refusal = [word(o) for o in acts if o.startswith("refused") and f in o]
+            refusal = [word(o) for o, field in (op.get("refuses") or {}).items() if field == f]
             if len(refusal) != 1:
-                refuse(f"O-1 {name}: {f} is unique within the account, and no one outcome refuses a value already used")
+                refuse(f"O-1 {name}: {f} is unique within the account, and `refuses` names no one outcome that reports it")
             out.append(f"    if taken({rs(word(t))}, {rs(word(f))}, req.get({rs(word(f))}), {except_id}) {{\n"
                        f"        return ({rs(refusal[0])}, m(&[]));\n    }}")
         return "\n".join(out)
@@ -361,6 +455,9 @@ def body(op: dict, states: dict, links: dict, account: str | None, logs: set) ->
     def own_fields(t: str) -> list[str]:
         owner = word(states[t].get("object_owner") or "")
         return [word(f) for f in states[t]["fields"] if word(f) != owner]
+
+    if rich(op, states):
+        return rich_body(op, states, links, done, inputs, affects, state_named, unique_checks, own_fields)
 
     if does == "create":
         t = state_named(op["thing"])
@@ -438,13 +535,13 @@ def body(op: dict, states: dict, links: dict, account: str | None, logs: set) ->
             refuse(f"O-1 {name}: a change affects one state, or one link")
         if op["thing"] in links:
             lw, lk = word(op["thing"]), links[op["thing"]]
-            change = (affects.get(op["thing"]) or {}).get("change", "")
+            change = (affects.get(op["thing"]) or {}).get("link", "")
             if len(nochange) != 1:
                 refuse(f"O-1 {name}: a change to a link needs one outcome that says nothing changed")
             ends = f'format!("{{}}/{{}}", req.get({rs(word(lk["from"]))}).s(), req.get({rs(word(lk["to"]))}).s())'
-            if not link_change(change):
-                refuse(f"O-1 {name}: a change to a link must say it adds or ends a link, not {change!r}")
-            if link_change(change) == "adds":
+            if change not in ("adds", "ends"):
+                refuse(f"O-1 {name}: a change to a link must say `link: adds` or `link: ends`, not {change!r}")
+            if change == "adds":
                 return f"""fn act(req: &J) -> (&'static str, J) {{
     let record = m(&[({rs(word(lk["from"]))}, req.get({rs(word(lk["from"]))}).clone()), ({rs(word(lk["to"]))}, req.get({rs(word(lk["to"]))}).clone())]);
     match outcome(&call(m(&[("id", t(&{ends})), ("op", t("create")), ("record", record), ("type", t({rs(lw)}))]))) {{
@@ -495,7 +592,201 @@ def body(op: dict, states: dict, links: dict, account: str | None, logs: set) ->
     refuse(f"O-1 {name}: does {does!r}, which no store side effect does")
 
 
-def main(template: Path, led: Path, dec: Path, implementation: Path) -> int:
+def rich_body(op, states, links, done, inputs, affects, state_named, unique_checks, own_fields) -> str:
+    """`act` for an operation that uses the fields only a richer domain needs (see `rich`)."""
+    does, name, finds = op["does"], op["operation"], op.get("finds") or {}
+    t = state_named(op["thing"])
+    head = "#[allow(unused_variables)]\nfn act(req: &J) -> (&'static str, J) {"
+
+    def finds_checks() -> list[str]:
+        out = []
+        for given, f in finds.items():
+            st = state_named(given)
+            out.append(f"    let Some(found_{word(st)}) = found({rs(word(st))}, req.get({rs(word(given))})) else {{\n"
+                       f"        return ({rs(word(f['missing']))}, m(&[]));\n    }};")
+            if "out_of_state" in f:
+                lf = lifecycle_field(states[st]) or refuse(f"O-1 {name}: {st} is found out of state, and C-1 keeps its state in no field")
+                # a record the operation changes must be in its `from` state; one it only reads, in a
+                # state `in` lists
+                test = (f"![{', '.join(rs(word(x)) for x in f['in'])}].contains(&field(&found_{word(st)}, {rs(lf)}))" if "in" in f
+                        else f"field(&found_{word(st)}, {rs(lf)}) != {rs(word(affects[given]['from']))}")
+                out.append(f"    if {test} {{\n"
+                           f"        return ({rs(word(f['out_of_state']))}, m(&[]));\n    }}")
+        return out
+
+    def identity_checks(except_id: str) -> list[str]:
+        out = []
+        for outcome_, target in (op.get("refuses") or {}).items():
+            if target in links:
+                # a one to one link the found record already has
+                held_by = [e for e in (links[target]["from"], links[target]["to"]) if e in finds]
+                if len(held_by) != 1:
+                    refuse(f"O-1 {name}: {target!r} is refused when already held, and the operation finds neither or both of its ends")
+                out.append(f"    if !list({rs(word(target))}, m(&[({rs(word(held_by[0]))}, req.get({rs(word(held_by[0]))}).clone())])).is_empty() {{\n"
+                           f"        return ({rs(word(outcome_))}, m(&[]));\n    }}")
+                continue
+            if target not in states:
+                continue
+            keys = ", ".join(rs(word(k)) for k in states[target]["identity"])
+            loose = "false" if states[target].get("same_when", "exactly") == "exactly" else "true"
+            exc = except_id if target == t else '""'
+            out.append(f"    if held({rs(word(target))}, &[{keys}], req, {exc}, {loose}) {{\n"
+                       f"        return ({rs(word(outcome_))}, m(&[]));\n    }}")
+        return out
+
+    def record_of(st: str, to: str | None) -> str:
+        pairs = [f'({rs(f)}, req.get({rs(f)}).clone())' for f in own_fields(st) if f in inputs]
+        lf = lifecycle_field(states[st])
+        if lf and to is not None:
+            pairs.append(f'({rs(lf)}, t({rs(word(to))}))')
+        return "m(&[" + ", ".join(pairs) + "])"
+
+    def shown(st: str, record: str) -> list[str]:
+        return [f'({rs(f)}, t(field(&{record}, {rs(f)})))' for f in own_fields(st)]
+
+    if does == "create":
+        created = [x for x, a in affects.items() if x in states and (a or {}).get("from") is None]
+        if t not in created:
+            refuse(f"O-1 {name}: a create must create its thing {t!r}")
+        lines = finds_checks() + identity_checks('""') + [u for u in [unique_checks(t, '""')] if u]
+        for st in created:
+            lines.append(f"    let id_{word(st)} = create({rs(word(st))}, {record_of(st, affects[st].get('to'))});")
+        for lk, a in affects.items():
+            if lk not in links:
+                continue
+            if (a or {}).get("link") != "adds":
+                refuse(f"O-1 {name}: a create only adds links, and {lk!r} says {(a or {}).get('link')!r}")
+            ends = []
+            for end in (links[lk]["from"], links[lk]["to"]):
+                if end in created:
+                    ends.append(f"({rs(word(end))}, id_{word(end)}.as_str())")
+                elif end in finds:
+                    ends.append(f"({rs(word(end))}, req.get({rs(word(end))}).s())")
+                else:
+                    refuse(f"O-1 {name}: the link {lk!r} joins {end!r}, which the operation neither creates nor finds")
+            lines.append(f"    link({rs(word(lk))}, {ends[0]}, {ends[1]});")
+        outputs = [f'("id", t(&id_{word(t)}))'] + [f'({rs(word(st))}, t(&id_{word(st)}))' for st in created if st != t]
+        return head + "\n" + "\n".join(lines) + f"\n    ({rs(done)}, m(&[{', '.join(outputs)}]))\n}}"
+
+    if does == "read":
+        if t not in finds:
+            refuse(f"O-1 {name}: a read that shows links finds its thing {t!r}")
+        lines = finds_checks()
+        fields = shown(t, f"found_{word(t)}")
+        for lk in op.get("shows") or []:
+            other = links[lk]["to"] if links[lk]["from"] == t else links[lk]["from"]
+            lines.append(f"""    let {word(lk)}: Vec<J> = list({rs(word(lk))}, m(&[({rs(word(t))}, req.get({rs(word(t))}).clone())])).iter().map(|row| {{
+        let id = row.get("record").get({rs(word(other))});
+        let other = found({rs(word(other))}, id).expect("a link joins two records that exist");
+        m(&[("id", id.clone()), {", ".join(shown(other, "other"))}])
+    }}).collect();""")
+            fields.append(f'({rs(word(lk))}, J::L({word(lk)}))')
+        return head + "\n" + "\n".join(lines) + f"\n    ({rs(done)}, m(&[{', '.join(fields)}]))\n}}"
+
+    if does == "query":
+        f = op.get("filters") or refuse(f"O-1 {name}: a query of {t!r} names its filters")
+        match = [(word(i), word(fl)) for i, fl in (f.get("match") or {}).items()]
+        pairs = ", ".join(f"({rs(i)}, {rs(fl)})" for i, fl in match)
+        loose = f.get("same_when", "exactly") != "exactly"
+        lf = lifecycle_field(states[t])
+        kept = ", ".join(rs(word(x)) for x in f.get("states") or [])
+        if kept and not lf:
+            refuse(f"O-1 {name}: the query lists some states of {t!r}, and C-1 keeps its state in no field")
+        compare = "same(field(record, fl)) == same(v)" if loose else "field(record, fl) == v"
+        none = ("    if wanted.iter().all(|(i, _)| req.get(i).s().trim().is_empty()) {\n"
+                f"        return ({rs(done)}, m(&[(\"records\", J::L(vec![]))]));\n    }}\n"
+                if f.get("when_none_given") == "lists nothing" else "")
+        state_test = (f"        if ![{kept}].contains(&field(record, {rs(lf)})) {{\n            continue;\n        }}\n" if kept else "")
+        return (head + f"\n    let wanted = [{pairs}];\n" + none
+                + f"    let mut rows = Vec::new();\n    for row in list({rs(word(t))}, m(&[])) {{\n        let record = row.get(\"record\");\n"
+                + state_test
+                + f"        if !wanted.iter().all(|(i, fl)| {{\n            let v = req.get(i).s();\n            v.trim().is_empty() || {compare}\n        }}) {{\n            continue;\n        }}\n"
+                + f"        rows.push(m(&[(\"id\", row.get(\"id\").clone()), {', '.join(shown(t, '*record'))}]));\n    }}\n"
+                + f"    ({rs(done)}, m(&[(\"records\", J::L(rows))]))\n}}")
+
+    if does == "change":
+        # a record that keeps its lifecycle in a field stays when it reaches a final state: the field
+        # holds that state from then on
+        a = affects.get(t) or refuse(f"O-1 {name}: a change of {t!r} says in `affects` how {t!r} changes")
+        lines = finds_checks() + identity_checks(f'req.get({rs(word(t))}).s()') + [u for u in [unique_checks(t, f'req.get({rs(word(t))}).s()')] if u]
+        to = a.get("to") if a.get("from") != a.get("to") else None
+        lines.append(f"""    let reply = call(m(&[("id", req.get({rs(word(t))}).clone()), ("op", t("update")), ("record", {record_of(t, to)}), ("type", t({rs(word(t))}))]));
+    match outcome(&reply) {{
+        "updated" => ({rs(done)}, m(&[])),
+        {unexpected('o')}
+    }}""")
+        return head + "\n" + "\n".join(lines) + "\n}"
+    refuse(f"O-1 {name}: does {does!r}, which no store side effect does")
+
+
+MAIL = r'''
+#[link(wasm_import_module = "pgc")]
+unsafe extern "C" {
+    /// The platform's door to the outside system (C-6).
+    fn DOOR(at: u32, len: u32) -> RESULT;
+}
+
+/// What the operation asks the outside system.
+const ASKS: &str = "ASKED";
+
+/// Each answer of the door, and the operation outcome it ends with (C-6).
+const ENDS: [(&str, &str); N] = [TABLE];
+
+#[unsafe(no_mangle)]
+pub extern "C" fn alloc(len: u32) -> u32 {
+    let mut buf = Vec::<u8>::with_capacity(len as usize);
+    let ptr = buf.as_mut_ptr();
+    std::mem::forget(buf);
+    ptr as u32
+}
+
+fn ends(answer: &str) -> &'static str {
+    ENDS.iter().find(|(a, _)| *a == answer).map(|(_, o)| *o).unwrap_or_else(|| panic!("the door answered `{answer}`, which C-6 does not name"))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn run(ptr: u32, len: u32) -> u64 {
+    let request = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
+    let request = std::str::from_utf8(request).expect("the request is UTF-8");
+    assert!(request.starts_with('{') && request.ends_with('}'), "the request is one JSON object");
+    // "asks" sorts before "request", so the query stays canonical
+    let query = format!(r#"{{"asks":"{ASKS}","request":{request}}}"#);
+    let reply = BODY;
+    let (at, n) = (reply.as_ptr() as u64, reply.len() as u64);
+    std::mem::forget(reply);
+    (at << 32) | n
+}
+'''
+
+OBSERVE = r'''{
+        let packed = unsafe { observe_external(query.as_ptr() as u32, query.len() as u32) };
+        let answer = unsafe { std::slice::from_raw_parts((packed >> 32) as *const u8, (packed & 0xffff_ffff) as usize) };
+        let answer = std::str::from_utf8(answer).expect("the answer is UTF-8");
+        let rest = answer.strip_prefix(r#"{"outcome":""#).expect("the answer names its outcome first");
+        let (word, rest) = rest.split_once('"').expect("the outcome closes");
+        let outputs = rest.strip_prefix(r#","outputs":"#).and_then(|o| o.strip_suffix('}')).expect("the answer carries its outputs");
+        let outputs = if word == "answered" { outputs } else { "{}" };
+        format!(r#"{{"outcome":"{}","outputs":{outputs}}}"#, ends(word)).into_bytes()
+    }'''
+
+MUTATE = r'''{
+        let status = unsafe { mutate_external(query.as_ptr() as u32, query.len() as u32) };
+        let word = ["mutated", "not_mutated", "unknown", "unchanged"].get(status as usize).expect("the door gives a known status");
+        format!(r#"{{"outcome":"{}","outputs":{{}}}}"#, ends(word)).into_bytes()
+    }'''
+
+
+def mail_module(o6: dict, serves: str) -> str:
+    """The Rust body of a side effect that reaches an outside system through the platform's door."""
+    observing = serves == "observe_external"
+    table = ", ".join(f'("{w}", "{word(o)}")' for w, o in o6["answers"].items())
+    return (MAIL.replace("DOOR", "observe_external" if observing else "mutate_external")
+            .replace("RESULT", "u64" if observing else "u32").replace("ASKED", o6["asks"])
+            .replace("[(&str, &str); N]", f"[(&str, &str); {len(o6['answers'])}]").replace("[TABLE]", f"[{table}]")
+            .replace("BODY", OBSERVE if observing else MUTATE))
+
+
+def main(template: Path, led: Path, dec: Path, implementation: Path, inspect: Path, snapshot: Path) -> int:
     out = io.StringIO()
     with redirect_stdout(out):
         status = ledger.check(template, led, dec)
@@ -508,20 +799,31 @@ def main(template: Path, led: Path, dec: Path, implementation: Path) -> int:
     a = {qid: ledger.read_yaml(v["raw"]) if v["raw"] is not None else None for qid, v in qs.items()}
     ns = ledger.header(led)["identity"].split("::")[0]
     states = {st["state"]: st for st in a["C-1"] or []}
-    if not states:
-        refuse("C-1 declares no state, so the domain keeps no records")
+    outside = {i["operation"]: i for i in a.get("C-6") or []}
+    if not states and not outside:
+        refuse("C-1 declares no state and C-6 no outside system, so no operation has a side effect to generate")
     links = {lk["link"]: lk for lk in a["C-4"] or []}
     owners = {st["object_owner"] for st in states.values() if st.get("object_owner")}
     account = next(iter(owners)) if len(owners) == 1 else None
     logs = {r["record"] for r in a.get("C-5") or []}
+    comps = {c["by"]: c for c in a.get("C-2") or []}
     written = 0
     for op in a["O-1"]:
         opw = word(op["operation"])
-        component = f"{ns}::DBCS_{opw.upper()}_V0"
-        lib = (f"//! `{component}`: the side effect of `{op['operation']}` (ledger O-1), generated by\n"
-               f"//! tools/generator/generate_modules.py. Nobody edits it.\n//!\n"
-               f"//! It reaches the domain's records only through `pgc.store_records`, the platform's door.\n"
-               + COMMON + "\n" + body(op, states, links, account, logs) + "\n")
+        component = f"{ns}::DBCS_{opw.upper()}"
+        if op["operation"] in outside:
+            o6 = outside[op["operation"]]
+            door = Baseline(inspect, snapshot).door(o6["asks"])[0]["serves"]
+            lib = (f"//! `{component}`: the side effect of `{op['operation']}` (ledger O-1, C-6), generated by\n"
+                   f"//! tools/generator/generate_modules.py. Nobody edits it.\n//!\n"
+                   f"//! It reaches {o6['reaches']} only through `pgc.{door}`, the platform's door.\n"
+                   + mail_module(o6, door))
+        else:
+            lib = (f"//! `{component}`: the side effect of `{op['operation']}` (ledger O-1), generated by\n"
+                   f"//! tools/generator/generate_modules.py. Nobody edits it.\n//!\n"
+                   f"//! It reaches the domain's records only through `pgc.store_records`, the platform's door.\n"
+                   + COMMON + (LOOKUP if rich(op, states) else "") + "\n"
+                   + body(op, states, links, account, logs, [word(v) for v in comps[op["works_out"]]["value"]] if op.get("works_out") else []) + "\n")
         crate = implementation / opw
         for path, text in ((crate / "Cargo.toml", CARGO.format(crate=f"{word(ns)}-{opw}".replace("_", "-"), component=component)),
                            (crate / "rust-toolchain.toml", TOOLCHAIN), (crate / "src" / "lib.rs", lib)):
@@ -534,7 +836,7 @@ def main(template: Path, led: Path, dec: Path, implementation: Path) -> int:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5:
+    if len(sys.argv) != 7:
         print(__doc__)
         sys.exit(2)
-    sys.exit(main(*map(Path, sys.argv[1:])))
+    sys.exit(ledger.guarded("tools/generator/generate_modules.py", main, *map(Path, sys.argv[1:])))

@@ -1,6 +1,6 @@
 """Test acceptance against the claimed profile on forged snapshots.
 
-Run: python3 -I tools/tests/acceptance_cases.py <construct> <genesis-proposal> <cases.json>
+Run: python3 -I tools/tests/acceptance_cases.py <construct> <genesis-proposal> <cases.json> --modules <dir>
 
 The tool seals the genesis into a temporary folder. It then forges snapshots from it, one per case
 in the platform's case file: it changes or removes a leaf and recomputes every digest, the store
@@ -44,6 +44,8 @@ def leaf_file(snap: Path, leaf: dict) -> Path:
     if leaf["type"] == "projection":
         return snap / "projections" / f"{leaf['name']}.json"
     ns, name = leaf["name"].split("::")
+    if leaf["type"] == "component":
+        return snap / "components" / ns / f"{name}.wasm"
     return snap / "artifacts" / ns / leaf["kind"].upper() / f"{name}.json"
 
 
@@ -106,13 +108,13 @@ def forge(snap: Path, step: dict) -> None:
     f.write_bytes(canonical(value))
 
 
-def main(binary: str, genesis: Path, cases_file: Path) -> int:
+def main(binary: str, genesis: Path, cases_file: Path, modules: Path) -> int:
     binary = str(Path(binary).resolve())
     cases = json.loads(cases_file.read_text())
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
         store = Path(tmp)
-        sealed = subprocess.run([binary, str(genesis.resolve()), "--seal", str(store / "sealed"), "--evidence", str(store / "evidence")],
+        sealed = subprocess.run([binary, str(genesis.resolve()), "--seal", str(store / "sealed"), "--evidence", str(store / "evidence"), "--modules", str(modules)],
                                 capture_output=True, text=True)
         base = store / "sealed" / re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
         for f in sorted(base.rglob("*.json")):
@@ -139,4 +141,7 @@ def main(binary: str, genesis: Path, cases_file: Path) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])) if len(sys.argv) == 4 else 2)
+    if len(sys.argv) != 6 or sys.argv[4] != "--modules":
+        print(__doc__)
+        sys.exit(2)
+    sys.exit(main(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[5]).resolve()))

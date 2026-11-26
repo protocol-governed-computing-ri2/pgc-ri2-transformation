@@ -1,13 +1,14 @@
-# PLATFORM_LANE_MAP_V0
+# PLATFORM_LANE_MAP
 
 The rules that turn a platform's seeds into the platform's own lane artifacts. Every platform answers
 the same template questions with the same options, so one map serves every platform.
 `tools/generator/platform_lanes.py` applies it. The tool holds no content. Every value it writes
 comes from a seed answer or from this map.
 
-The map covers the 13 artifacts that belong to one platform, each named after it. The artifacts that
-every platform shares sit in `pgc-ri2-platforms/registry/`. A platform's answers select them, and
-nothing generates them.
+The map covers the 19 artifacts that belong to one platform: 12 named after it, and the seven read
+operations, which each name the platform's profile. The capability map decides which read operations
+a platform's genesis lists. The artifacts every platform shares sit in `pgc-ri2-platforms/registry/`.
+A platform's answers select them, and nothing generates them.
 
 ## How a field is worked out
 
@@ -21,6 +22,7 @@ A field's rule is one of these. A field that holds a mapping of rules is worked 
 | `has: [<item>, <option>]` | `true` when the item chose that option |
 | `value: <value>` | The value itself. `{P}` stands for the platform's name |
 | `each:` a list of `{when: [<item>, <option>], item: <value>}` | Each value whose option the platform chose |
+| `when: [<item>, <option>]` with `then:` and `otherwise:` | The `then` rule when the item chose that option, else the `otherwise` rule |
 
 `values` lists `[option, value]` pairs, for an option whose words are not its value. `at` reads
 a part of an answer that holds several parts. A `null` value leaves the field out. `keep: true` keeps an option's text as written. A word
@@ -33,10 +35,10 @@ choice or several, and an option that `values` does not list. It names the item.
 ## Machine block
 
 ```yaml
-platform_authority: platform::PPAU_PLATFORM_V0
-owner_authority: platform::PPAU_OWNER_V0
+platform_authority: platform::PPAU_PLATFORM
+owner_authority: platform::PPAU_OWNER
 artifacts:
-  - name: PPNP_{P}_V0
+  - name: PPNP_{P}
     kind: platform_profile
     lane: platform-policy
     authority: owner
@@ -72,10 +74,10 @@ artifacts:
         discharged_by: {chosen: A-15, values: [["every node verifies a signed manifest", signed_manifest_verified_by_every_node], ["independent rebuild reproduces the identity", independent_rebuild_reproduces_identity], ["checker re-derives the closure", checker_rederives_closure], ["acceptance recomputes integrity from every artifact's bytes", integrity_recomputed_from_constituent_bytes], ["composition conformance rules pass", composition_conformance_rules_pass]]}
         pending: {value: [externality]}
       refers_to:
-        environment_profile: {value: "platform::PPEP_{P}_V0"}
-        kind_vocabulary: {value: platform::PPKV_V0}
-        record_field_classification: {value: platform::PPEC_V0}
-        admissibility_table: {value: platform::PPAD_V0}
+        environment_profile: {value: "platform::PPEP_{P}"}
+        kind_vocabulary: {value: platform::PPKV}
+        record_field_classification: {value: platform::PPEC}
+        admissibility_table: {value: platform::PPAD}
         constitutions: {value: derived_from_facilities}
       standard_coverage:
         value:
@@ -84,7 +86,7 @@ artifacts:
             - {part: 1a, reason: specification_subject}
             - {part: 7a, reason: conformance_subject}
             - {part: 7b, reason: conformance_subject}
-  - name: PPEP_{P}_V0
+  - name: PPEP_{P}
     kind: environment_profile
     lane: platform-policy
     authority: owner
@@ -94,7 +96,7 @@ artifacts:
     seed: policy
     items: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-11, B-12, B-13]
     fields:
-      serves: {value: "platform::PPNP_{P}_V0"}
+      serves: {value: "platform::PPNP_{P}"}
       environment: {one: B-1}
       availability:
         reachable_before_execution: {chosen: B-2}
@@ -108,10 +110,10 @@ artifacts:
       distribution: {chosen: B-9}
       excludes: {chosen: B-11}
       claims: {chosen: B-12}
-  - name: PBPL_{P}_V0
+  - name: PBPL_{P}
     kind: placement
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0, platform::PPEP_{P}_V0]
+    governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
     seed: behavior
     items: [C1-1, C1-2, C1-3, C1-4]
     fields:
@@ -119,20 +121,20 @@ artifacts:
       acceptance_location: {one: C1-2, values: [["every node accepts", every_node], ["the coordinator accepts", the_coordinator]]}
       assignment: {one: C1-3}
       isolation: {one: C1-4}
-  - name: PBSC_{P}_V0
+  - name: PBSC_{P}
     kind: scheduling
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0, platform::PPEP_{P}_V0]
+    governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
     seed: behavior
     items: [C2-1, C2-2, C2-3]
     fields:
       schedule: {one: C2-1}
       write_order_unit: {one: C2-2}
       independent_steps: {one: C2-3}
-  - name: PBST_{P}_V0
+  - name: PBST_{P}
     kind: state_and_storage
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0]
+    governed_by: [platform::PPNP_{P}]
     seed: behavior
     items: [C3-1, C3-2, C3-3, C13-1, C13-2]
     fields:
@@ -145,64 +147,71 @@ artifacts:
           - {when: [C13-2, on its own], item: {store: request_log, class: append_only_log}}
       writers: {one: C3-2}
       commit: {one: C3-3}
-  - name: PBRC_{P}_V0
+  - name: PBRC_{P}
     kind: recovery
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0, platform::PPEP_{P}_V0]
+    governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
     seed: behavior
     items: [C4-1, C4-2]
     fields:
       attempts: {one: C4-1, values: [["no", not_recorded]]}
-  - name: PBEF_{P}_V0
+  - name: PBEF_{P}
     kind: external_effects
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0]
+    governed_by: [platform::PPNP_{P}]
     seed: behavior
-    items: [C6-1, C6-2]
+    items: [C6-1, C6-2, C6-3, C6-4, C6-5, C6-6]
     fields:
       effects:
-        observing: {has: [C6-1, observing]}
-        mutating: {one: C6-2, values: [["not allowed", null], ["intent, receipt and reconcile", intent_receipt_and_reconcile]]}
-  - name: PBBD_{P}_V0
+        when: [C6-1, none]
+        then: {value: none}
+        otherwise:
+          observing: {has: [C6-1, observing]}
+          mutating: {one: C6-2, values: [["not allowed", null], ["intent, receipt and reconcile", intent_receipt_and_reconcile]]}
+      systems: {chosen: C6-3, values: [["local places", local_place], ["mail servers", mail_server]]}
+      credentials: {one: C6-4, values: [["no credentials", none], ["a local secrets file", local_secrets_file]]}
+      answers_in_evidence: {one: C6-5, values: [["the whole answer", whole_answer], ["identifiers and outcomes only", identifiers_and_outcomes]]}
+      run_cases_reach: {one: C6-6, values: [["the live system", live_system], ["a local stand-in", local_stand_in], ["not applicable", not_applicable]]}
+  - name: PBBD_{P}
     kind: interaction_binding
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0]
+    governed_by: [platform::PPNP_{P}]
     seed: behavior
     items: [C7-1, C7-2, C7-3]
     fields:
       protocols: {chosen: C7-1}
       actor_identity: {one: C7-2, values: [["declared by caller", declared_by_caller], ["verified credential at the adapter", verified_credential_at_adapter]]}
       reach: {one: C7-3}
-  - name: PBEV_{P}_V0
+  - name: PBEV_{P}
     kind: platform_evidence
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0, platform::PPEP_{P}_V0]
+    governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
     seed: behavior
     items: [C9-1, C9-2]
     fields:
       location: {one: C9-1, values: [["per node", per_node], ["a shared store that no executing node holds", shared_store_held_by_no_executing_node]]}
       protection: {one: C9-2}
-  - name: PBBG_{P}_V0
+  - name: PBBG_{P}
     kind: budget
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0]
+    governed_by: [platform::PPNP_{P}]
     seed: behavior
     items: [C10-1]
     fields:
       budgets: {one: C10-1, values: [["no", none], ["yes, with a routable BUDGET_EXHAUSTED outcome", deterministic_with_routable_exhaustion]]}
-  - name: PBUP_{P}_V0
+  - name: PBUP_{P}
     kind: change_and_versioning
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0]
+    governed_by: [platform::PPNP_{P}]
     seed: behavior
     items: [C11-1, C11-2]
     fields:
       switch: {one: C11-1, values: [["stop and switch", stop_and_switch], ["each node accepts and switches on its own", each_node_accepts_and_switches]]}
       schema_change: {one: C11-2, values: [["no schema changes allowed", not_allowed], ["the transformation declares a migration", migration_declared_by_transformation]]}
-  - name: PBDL_{P}_V0
+  - name: PBDL_{P}
     kind: debug_log
     lane: platform-behavior
-    governed_by: [platform::PPNP_{P}_V0]
+    governed_by: [platform::PPNP_{P}]
     seed: behavior
     items: [C12-1, C12-2, C12-3, C12-4]
     fields:
@@ -213,4 +222,95 @@ artifacts:
         time: {one: C12-3, values: [["UTC, ISO 8601, to the millisecond", utc_iso8601_milliseconds]]}
         readers: {one: C12-4, values: [["the operator only", operator_only], ["the callers the platform admits as readers (A-9)", platform_readers]]}
         evidence: {value: never}
+  - name: PBRO_ARTIFACTS_BY_KIND
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_it_contains}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_KIND_INDEX]}
+      evidence: {value: false}
+      inputs: {value: {kind: {required: true, holds: kind}}}
+      answer: {value: {identities: {required: true, holds: list, of: identity}}}
+  - name: PBRO_ARTIFACT_BY_IDENTITY
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_it_contains}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_IDENTITY_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      evidence: {value: false}
+      inputs: {value: {identity: {required: true, holds: identity}}}
+      answer: {value: {kind: {required: true, holds: kind}, declaration: {required: true, holds: kind_declaration}}}
+  - name: PBRO_DETERMINATIONS_ABOUT
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_it_determined}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_IDENTITY_INDEX]}
+      evidence: {value: true}
+      inputs: {value: {identity: {required: true, holds: identity}}}
+      answer: {value: {records: {required: true, holds: list, of: mapping, fields: {record_type: {required: true, holds: word}, consequence: {required: true, holds: word}, governing_ref: {required: true, holds: identity}, subject_ref: {required: true, holds: identity}}}}}
+  - name: PBRO_GOVERNANCE_OF
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_governs_what}
+      class: {value: {follows: [governed_by, constituted_by]}}
+      reads: {value: [platform::PPPJ_IDENTITY_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      evidence: {value: false}
+      inputs: {value: {identity: {required: true, holds: identity}}}
+      answer: {value: {governed_by: {required: true, holds: list, of: identity}}}
+  - name: PBRO_SNAPSHOT_SELF
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_it_is}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_STORE_INDEX, platform::PPPJ_IDENTITY_INDEX]}
+      evidence: {value: false}
+      inputs: {value: {}}
+      answer: {value: {snapshot: {required: true, holds: digest}, constituents: {required: true, holds: list, of: digest}, claimed_profile: {required: true, holds: identity}}}
+  - name: PBRO_TRANSITIONS_OF
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_governs_what}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_IDENTITY_INDEX, platform::PPPJ_KIND_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      evidence: {value: false}
+      inputs: {value: {identity: {required: true, holds: identity}}}
+      answer: {value: {transitions: {required: true, holds: list, of: mapping}}}
+  - name: PBRO_WRITERS_OF
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_governs_what}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_IDENTITY_INDEX, platform::PPPJ_KIND_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      evidence: {value: false}
+      inputs: {value: {identity: {required: true, holds: identity}}}
+      answer: {value: {writers: {required: true, holds: list, of: mapping}}}
 ```

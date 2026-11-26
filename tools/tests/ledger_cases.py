@@ -4,7 +4,9 @@
 
 The case file belongs to the domain. Each case lists steps (`tools/tests/plant.py`) whose `file` is
 `ledger` or `decisions`, applied to copies in a temporary folder, and names the kind of finding it
-expects. A case may also name `says`, a text the report must hold. With `--laws`, the checker also applies the kind contracts' laws (`ledger.py check --laws`).
+expects. A case may also name `says`, a text the report must hold. A lookalike names `finding: null`:
+its change is near a defect and still allowed, so the checker finds nothing but the decision log's
+missing confirmation of the changed answer. With `--laws`, the checker also applies the kind contracts' laws (`ledger.py check --laws`).
 The untouched ledger must check clean first. Uses only the Python standard library.
 """
 
@@ -51,6 +53,15 @@ def main(argv: list[str]) -> int:
             for step in case["steps"]:
                 plant.apply(step, {"ledger": l2, "decisions": d2}.__getitem__)
             code, report = run(template, l2, d2, laws)
+            if kind is None:
+                kinds = {line.split(":")[0] for line in report.splitlines()
+                         if line.endswith(("finding", "findings")) and ": 0 findings" not in line}
+                if kinds <= {"decisions"}:
+                    print(f"allowed  {name}")
+                else:
+                    print(f"REFUSED  {name}: {', '.join(sorted(kinds))}")
+                    failed += 1
+                continue
             hit = any(line.startswith(f"{kind}: ") and not line.startswith(f"{kind}: 0 ") for line in report.splitlines())
             hit = hit and case.get("says", "") in report
             if code == 1 and hit:

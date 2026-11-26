@@ -1,9 +1,9 @@
-# PLATFORM_LEDGER_TEMPLATE_V1
+# PLATFORM_LEDGER_TEMPLATE
 
-identity: `platform::PLATFORM_LEDGER_TEMPLATE_V1`
+identity: `platform::PLATFORM_LEDGER_TEMPLATE`
 
 This template holds every question a platform ledger asks. The process that answers it is
-`doc/DOSSIER_PROCESS_V0.md`. The machine starts each new ledger as a copy of it, as
+`doc/DOSSIER_PROCESS.md`. The machine starts each new ledger as a copy of it, as
 `CR_0_FULL_PLATFORM_LEDGER_<PLATFORM>.md`, and fills in only the platform's name and identity. So
 every platform answers the same questions, with the same options, whoever answers them. The
 machine reads the answers and writes one seed for each platform lane, and a deployment file.
@@ -45,8 +45,8 @@ options: none: the platform vouches for its own evidence · one operator key · 
    live in the decision log, in the designer's own words.
 3. The machine refuses a ledger whose questions, facts or options differ from this template's.
 4. The same ledger always gives the same seeds.
-5. Changing a question or its options makes a new version of this template, and every ledger moves
-   to it.
+5. This template changes in place. When a question or its options change, every ledger migrates by
+   question id.
 6. The machine generates nothing from an open question (X-1), a parked item (X-2) or an unplaced
    item (X-3). A ledger that holds an unplaced item is incomplete. When a `many` answer chooses
    only some of its options, X-1 lists the rest as `undecided`.
@@ -144,7 +144,7 @@ options: yes · no
 ```
 
 ### A-11 · Without an interaction boundary, how does a reader reach the platform?
-`one` · seeds `PPNP` · traces `6a` §7, `5b` §2.1
+`one` · seeds `PPNP` · requires A-1 · when `"interaction boundary" in as_list(answer["A-1"]) || answer["A-11"] != "not applicable"` · traces `6a` §7, `5b` §2.1
 options: not applicable · declared local port · declared inspection binding · a local read tool on the same host
 ```yaml
 ~
@@ -325,7 +325,7 @@ options: boundary · coordinator · worker · evidence store · signer
 ### C1. Placement and roles
 
 #### C1-1 · Which node roles exist?
-`many` · seeds `PBPL` · requires B-13 · traces `6b` §3 placement
+`many` · seeds `PBPL` · requires B-13 · when `answer["C1-1"].all(r, r in as_list(answer["B-13"]))` · traces `6b` §3 placement
 options: boundary · coordinator · worker · evidence store · signer
 ```yaml
 ~
@@ -433,7 +433,7 @@ options: resume · discard · not applicable
 Nobody chooses the platform's capabilities. Each answer in a platform ledger implies the capabilities
 that deliver it. For example, keeping evidence for a number of days implies an evidence-expiry
 capability that reads the clock. A domain declares the capabilities that write its own stores. The
-mutable record class implies only the platform's door to a domain's records. The shared map, `pgc-ri2-transformation/catalogs/CAPABILITY_MAP_V1.md`, turns
+mutable record class implies only the platform's door to a domain's records. The shared map, `pgc-ri2-transformation/catalogs/CAPABILITY_MAP.md`, turns
 the answers into the set of capabilities and read operations. `tools/ledger/implied_set.py` compares that
 set with what a proposal lists. Any difference is a finding.
 
@@ -447,15 +447,43 @@ fields: each need the template does not offer, in plain words
 ### C6. External effects
 
 #### C6-1 · Which external effects does the platform allow?
-`many` · seeds `PBEF` · requires A-1 · traces D8
+`many` · seeds `PBEF` · requires A-1 · when `size(answer["C6-1"]) == 1 && answer["C6-1"][0] == "none" || size(answer["C6-1"]) > 0 && !("none" in answer["C6-1"])` · traces D8
 options: none · observing · mutating
 ```yaml
 ~
 ```
 
 #### C6-2 · How does the platform govern an effect that changes the outside world?
-`one` · seeds `PBEF` · requires C6-1 · traces P11
+`one` · seeds `PBEF` · requires C6-1, C3-1 · when `("mutating" in as_list(answer["C6-1"])) == (answer["C6-2"] == "intent, receipt and reconcile") && (answer["C6-2"] != "intent, receipt and reconcile" || "append only log" in as_list(answer["C3-1"]))` · traces P11
 options: not allowed · intent, receipt and reconcile
+```yaml
+~
+```
+
+#### C6-3 · Which outside systems may an effect reach?
+`many` · seeds `PBEF` · requires C6-1 · traces D8, `industry`
+options: local places · mail servers
+```yaml
+~
+```
+
+#### C6-4 · Where does the platform keep the credentials an effect needs?
+`one` · seeds `PBEF` · requires C6-3 · traces `industry`
+options: no credentials · a local secrets file
+```yaml
+~
+```
+
+#### C6-5 · What may evidence hold about an outside system's answer?
+`one` · seeds `PBEF` · requires C6-1 · traces EV-5
+options: the whole answer · identifiers and outcomes only
+```yaml
+~
+```
+
+#### C6-6 · What do run cases reach in place of an outside system?
+`one` · seeds `PBEF` · requires C6-3 · traces `industry`
+options: the live system · a local stand-in · not applicable
 ```yaml
 ~
 ```
@@ -570,6 +598,29 @@ options: the operator only · the callers the platform admits as readers (A-9)
 ~
 ```
 
+### C13. Request log
+
+A domain may keep a log of every request that reaches it, answered or refused, for its account
+owners to review. The platform writes each entry itself, as it writes the debug log, because only
+the platform knows how a run ended. An entry holds no content: records appear by their identifiers,
+and the request by its digest. A request refused before the domain runs stays in the platform's
+evidence, and has no entry. The log lives in the domain's own store, so the domain can remove an
+account's entries, which evidence never allows.
+
+#### C13-1 · Does the platform keep a request log for a domain that asks for one?
+`one` · seeds `PBST` · requires C3-1 · traces SM-7a, `6c` §5
+options: yes · no
+```yaml
+~
+```
+
+#### C13-2 · How does a log entry commit?
+`one` · seeds `PBST` · requires C13-1, C3-3 · traces SM-7a, D8
+options: with the run's changes, in one transaction · on its own
+```yaml
+~
+```
+
 ## X. Open, parked and unplaced
 
 ### X-1 · open · Which questions wait on someone?
@@ -588,7 +639,7 @@ fields: `said`, the designer's own words; `for`, the question it waits for. The 
 
 ### X-3 · unplaced · What did the designer say that no question can hold?
 `many` · seeds nothing, and keeps the ledger incomplete · traces `industry`
-fields: `said`, the designer's own words; `nearest`, the closest question; `why`, why it fits none. The template steward resolves each item: it moves to an existing question, a new template version asks it, or the designer closes it with a reason.
+fields: `said`, the designer's own words; `nearest`, the closest question; `why`, why it fits none. The template steward resolves each item: it moves to an existing question, the template changes to ask it, or the designer closes it with a reason.
 ```yaml
 ~
 ```

@@ -45,7 +45,10 @@ def _object(st: dict, ns: str) -> dict:
     for t in life.get("transitions") or []:
         m = {"from": word(t["from"])} if t.get("from") is not None else {}
         moves.append({**m, "to": word(t.get("to")), "by": word(t.get("by"))})
-    decl = {"object": word(st.get("state")), "identified_by": identity, "fields": fields}
+    decl = {"object": word(st.get("state")), "identified_by": identity}
+    if st.get("same_when", "exactly") != "exactly":
+        decl["same_when"] = word(st["same_when"])
+    decl["fields"] = fields
     if owner is not None:
         decl["object_owner"] = word(owner)
     decl["lifecycle"] = {"states": [word(s) for s in life.get("states") or []],
@@ -57,8 +60,8 @@ def _object(st: dict, ns: str) -> dict:
 
 def _link(lk: dict, ns: str) -> dict:
     return {"link": word(lk.get("link")),
-            "from": f"{ns}::DPOT_{word(lk.get('from')).upper()}_V0",
-            "to": f"{ns}::DPOT_{word(lk.get('to')).upper()}_V0",
+            "from": f"{ns}::DPOT_{word(lk.get('from')).upper()}",
+            "to": f"{ns}::DPOT_{word(lk.get('to')).upper()}",
             "cardinality": word(lk.get("cardinality")),
             "when_from_goes": GOES.get(lk.get("when_from_goes"), lk.get("when_from_goes")),
             "when_to_goes": GOES.get(lk.get("when_to_goes"), lk.get("when_to_goes"))}
@@ -71,21 +74,29 @@ def link_change(text) -> str | None:
     return next((verb for verb in ("adds", "ends") if str(text or "").startswith(verb)), None)
 
 
-def _intent(op: dict, ns: str, links: set) -> dict:
+def _intent(op: dict, ns: str, links: set, comps: dict) -> dict:
+    def given(v: dict) -> dict:
+        out = {"required": bool(v.get("required")), "holds": v.get("type")}
+        if v.get("when_empty") is not None:
+            out["when_empty"] = str(v["when_empty"])
+        return out
+
     decl = {"operation": word(op.get("operation")),
-            "inputs": {word(k): {"required": bool((v or {}).get("required")), "holds": (v or {}).get("type")}
-                       for k, v in (op.get("inputs") or {}).items()}}
+            "inputs": {word(k): given(v or {}) for k, v in (op.get("inputs") or {}).items()}}
     if op.get("affects"):
         affects = []
         for name, change in op["affects"].items():
             change = change if isinstance(change, dict) else {}
             code = "DPLT" if name in links else "DPOT"
-            a = {"target": f"{ns}::{code}_{word(name).upper()}_V0", "change": change.get("change")}
+            a = {"target": f"{ns}::{code}_{word(name).upper()}", "change": change.get("change")}
             a.update({end: word(change[end]) for end in ("from", "to") if change.get(end) is not None})
-            if name in links and link_change(change.get("change")):
-                a["link"] = link_change(change.get("change"))
+            if name in links and change.get("link") in ("adds", "ends"):
+                a["link"] = change["link"]
             affects.append(a)
         decl["affects"] = affects
+    comp = comps.get(op.get("works_out"))
+    if comp is not None:
+        decl["works_out"] = {"from": [word(i) for i in comp.get("from") or []], "gives": [word(v) for v in comp.get("value") or []]}
     return decl
 
 
@@ -93,14 +104,15 @@ def from_ledger(answers: dict, ns: str) -> dict:
     """The view a V1 ledger's answers give. A domain with no states, links or operations gives none."""
     view = {}
 
-    profile = f"{ns}::DPNP_{word(ns).upper()}_V0"
+    profile = f"{ns}::DPNP_{word(ns).upper()}"
 
     def put(code: str, name: str, kind: str, decl: dict) -> None:
-        ident = f"{ns}::{code}_{word(name).upper()}_V0"
+        ident = f"{ns}::{code}_{word(name).upper()}"
         view[ident] = {"envelope": {"identity": ident, "kind": kind, "governance": {"governed_by": [profile]}},
                        "declaration": decl}
 
     links = {lk.get("link") for lk in answers.get("C-4") or [] if isinstance(lk, dict)}
+    comps = {c.get("by"): c for c in answers.get("C-2") or [] if isinstance(c, dict)}
     for st in answers.get("C-1") or []:
         if isinstance(st, dict):
             put("DPOT", st.get("state"), "object_type", _object(st, ns))
@@ -109,7 +121,7 @@ def from_ledger(answers: dict, ns: str) -> dict:
             put("DPLT", lk.get("link"), "link_type", _link(lk, ns))
     for op in answers.get("O-1") or []:
         if isinstance(op, dict):
-            put("DBIN", op.get("operation"), "intent", _intent(op, ns, links))
+            put("DBIN", op.get("operation"), "intent", _intent(op, ns, links, comps))
     return view
 
 

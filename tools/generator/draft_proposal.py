@@ -17,7 +17,8 @@ It uses only the Python standard library.
 
 A proposal against a baseline lists only what changes. With `--baseline`, the tool writes an empty
 closure, because the baseline's admitted policy is the closure, and lists only the files named
-after the identity as candidates.
+after the identity as candidates. `--removes` lists the identities the change removes from the
+baseline (SU-8). Construction drops each one, and judges the whole package again.
 
 Every platform shares one registry, `pgc-ri2-platforms/registry/`, for the artifacts no platform
 owns alone: the kind contracts, projection contracts, constitutions, read operations, authorities
@@ -25,7 +26,7 @@ and defaults. `--shared <dir>` names it as a second root, and the draft lists it
 the platform's own.
 
 Usage: draft_proposal.py <registry-dir> <proposal-name> <claimed-profile> <proposed-by> <out.yaml>
-                         [--shared <registry-dir>] [--baseline <snapshot-identity> <file>...]
+                         [--shared <registry-dir>] [--baseline <snapshot-identity> <file>... [--removes <identity>...]]
 """
 
 from __future__ import annotations
@@ -51,7 +52,8 @@ def declared(text: str, line: re.Pattern, generated: bool = False) -> str:
 POLICY_FOLDERS = ("platform-policy", "domain-policy")
 
 
-def main(registry: Path | list, name: str, profile: str, proposer: str, out: Path, baseline: str = "none", only: list | None = None) -> int:
+def main(registry: Path | list, name: str, profile: str, proposer: str, out: Path, baseline: str = "none", only: list | None = None,
+         removes: list | None = None) -> int:
     roots = registry if isinstance(registry, list) else [registry]
     policy, candidates = [], []
     stray = sorted(f for root in roots for f in [*root.rglob("*.md"), *root.rglob("*.yaml")] if f.parent.parent.parent != root)
@@ -85,7 +87,9 @@ def main(registry: Path | list, name: str, profile: str, proposer: str, out: Pat
         "  policy:",
     ]
     lines += ["    - " + entry.format(*r) for r in sorted(policy)]
-    lines += ["candidates:"] + ["  - " + entry.format(*r) for r in sorted(candidates)]
+    lines += ["candidates:"] + ["  - " + entry.format(*r) for r in sorted(candidates)] if candidates else ["candidates: []"]
+    if removes:
+        lines += ["removes:"] + [f"  - {r}" for r in sorted(removes)]
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n")
     print(f"wrote {out}: closure of {len(policy)} policy artifacts, {len(candidates)} candidates")
@@ -93,6 +97,8 @@ def main(registry: Path | list, name: str, profile: str, proposer: str, out: Pat
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ledger"))
+    from ledger import guarded  # noqa: E402
     a = list(sys.argv)
     roots = []
     while "--shared" in a:
@@ -102,8 +108,10 @@ if __name__ == "__main__":
         roots.append(Path(a[i + 1]))
         del a[i:i + 2]
     if len(a) == 6:
-        sys.exit(main([Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5])))
-    if len(a) >= 9 and a[6] == "--baseline":
-        sys.exit(main([Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5]), a[7], a[8:]))
+        sys.exit(guarded("tools/generator/draft_proposal.py", main, [Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5])))
+    if len(a) >= 8 and a[6] == "--baseline":
+        files, removes = (a[8:a.index("--removes")], a[a.index("--removes") + 1:]) if "--removes" in a else (a[8:], [])
+        if files or removes:
+            sys.exit(guarded("tools/generator/draft_proposal.py", main, [Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5]), a[7], files, removes))
     print(__doc__)
     sys.exit(2)
