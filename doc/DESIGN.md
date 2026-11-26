@@ -240,6 +240,8 @@ compile and run it.**
 | D36 | No artifact carries a version. An artifact keeps its identity when its meaning changes, and the change arrives in a new snapshot. Construction admits an amendment against a baseline, then judges the whole resulting package again. RI-2 runs ahead of the standard here (`doc/PROPOSED_STANDARD_REVISION.md`, Changes 1 to 3) | Instance 3 |
 | D37 | The runtime checks every commit against the declared identities and links: no two records share an identity, compared as `same_when` says, and no link breaks its cardinality. The generated module enforces both too, so the runtime is a backstop | Instance 3 |
 | D38 | Five owner decisions take the simplest option. Policy and behavior seal separately, because a refused policy should stop the build before any behavior is drafted. A domain's package carries no platform prose: it names the platform release it stands on. The case requests, the input sets and the planted defects stay authored. A signed tag the owner makes publishes each release's identity (RP11, `tools/release/tag.py`) | Instance 3 |
+| D39 | A profile whose genesis discharge names a signed manifest (A-7, A-15) has the operator sign every snapshot that claims it, and every node verify it before running anything. Construction signs at sealing with `--sign`, and acceptance, construction's baseline check and every runtime binary verify with `--trust`. The Ed25519 signature covers the snapshot identity, so it sits beside the snapshot, in `<store>/signatures/<identity>.json`, and changes no identity. The verifier names the key it trusts, as a reader names a certificate, so a new key needs no new profile. The private key stays in the store's `state/keys/` (`pgc-ri2-snapshot/SPECIFICATION.md` §5) | Signed federated |
+| D40 | A domain promotes to another platform by building its unchanged dossier on that platform's genesis. Its modules keep their digests, and every generated artifact stays byte for byte the same except the domain profile, which names the profile it claims, and each runtime binding, which names its check record. Construction refuses a domain that needs a capability the target lacks, before anything runs | Signed federated |
 
 ### 3. Requirements the slices must meet
 
@@ -367,7 +369,7 @@ platform lanes exists (TR-11). Five domains run on `local_unsigned`:
 | `address_book` | State: object types, links, lifecycles, and generated store modules. Frozen as a test domain |
 | `webmail` | An outside system, reached through the platform's two doors (D32) |
 | `book_library` | The breadth test: ten operations over three linked objects, every module generated (§27) |
-| `crypto_wallet` | The release chain: two change requests, and a transform a developer wrote (D34) |
+| `crypto_wallet` | The release chain: two change requests, and a transform a developer wrote (D34). It also builds on `signed_federated`, the second platform, unchanged (D40) |
 
 ---
 
@@ -909,8 +911,12 @@ costs:
 | P-1 and X-1 to X-3 | Nothing | Changes nothing the machine generates |
 
 So one snapshot runs unchanged on one node or on many. Every other platform change seals a new
-genesis, and each domain reseals on it. The domain's ledger, artifacts and modules stay byte for
-byte the same, so only its snapshot identities and its release change.
+genesis, and each domain reseals on it (D40). crypto_wallet's first release builds on both
+`local_unsigned` and `signed_federated` from one dossier. Its modules and 33 of its 38 artifacts are
+byte for byte the same. The domain profile names the profile it claims, and each runtime binding
+names its own check record. Collatz cannot move to `signed_federated`: its side effect reaches the
+platform's effect door, which a platform with no external effects does not offer, and construction
+refuses it at the behavior seal.
 
 ---
 

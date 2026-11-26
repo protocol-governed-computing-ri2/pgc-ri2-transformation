@@ -17,16 +17,17 @@ and `.github/INSTANCES.md` what each instance holds.
 
 ## 2. Open work
 
-1. **A second platform.** `signed_federated` waits on its designer: nine unanswered questions
-   (A-16, B-12, C3-2, C4-2, C7-3, C11-1, C12-1, C12-3 and C12-4), and the undecided options of A-2
-   and B-9. The lane generator names each one.
-2. **Promotion.** A domain built on one platform reseals on another without regenerating anything:
-   `build.py domain <domain> --platform <target> --promote <release>`. The build would check that
-   the domain's artifacts and modules stay byte for byte the same, that the target offers every
-   kind and capability the domain reads, and that every run case passes again. A domain that keeps
-   records and reaches nothing outside, such as `crypto_wallet`, can promote to `signed_federated`.
-   One that reaches outside, such as `collatz_conjecture` or `webmail`, cannot, because
-   `signed_federated` allows no external effects.
+1. **What `signed_federated` claims and the machines do not do yet.** Its snapshots are signed and
+   verified (D39). Three claims still wait:
+   - **Several nodes.** The runtime runs every role in one process. B-12 claims that relocation
+     changes no determination, so this is a valid test deployment, and a real federation is open.
+   - **Signed releases.** A release package does not carry the signatures, and the verifier does not
+     check them.
+   - **An earlier refusal.** Construction refuses a domain that needs a capability the target
+     platform lacks at the behavior seal. A promotion check could refuse it from the capability map,
+     before anything is generated.
+2. **More platforms.** Each new platform answers the same template. The lane map generates its
+   lanes and read operations, and only its capability side effects are authored.
 3. **The independent conformance checker,** `pgc-ri2-conformance`. People build it from the written
    formats only, and run it over a declared set of domains (D10). Its language and its slice are
    open.

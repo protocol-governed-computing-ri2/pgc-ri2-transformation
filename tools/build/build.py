@@ -227,8 +227,25 @@ def machines(workspace: Path) -> None:
         stage(0, f"build {repo}", ["cargo", "build", "--release", "-q"], workspace / repo, "construction")
 
 
-def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict]:
-    """Build a platform. Give its name, its genesis identity, and each platform module by capability."""
+def operator(folder: Path, into: Path, construct: Path) -> tuple[list, list]:
+    """The operator key of a platform whose profile asks for signed snapshots (A-7, A-15): give the
+    arguments that sign each seal and those that verify each snapshot a node opens. The key lives in
+    the store's `state/keys/`, outside every repository, snapshot and record. The build makes it the
+    first time, and a platform whose profile asks for no signature gets no key."""
+    name = folder.name.upper()
+    profile = folder / "registry" / "platform-policy" / "PLATFORM_PROFILE" / f"PPNP_{name}.yaml"
+    if "signed_manifest_verified_by_every_node" not in profile.read_text():
+        return [], []
+    base = into / "state" / "keys" / folder.name
+    if not base.with_suffix(".key").exists():
+        out = stage(5, "the operator key", [construct, "--keygen", base], folder, "construction")
+        print(out.strip().splitlines()[-1])
+    return ["--sign", base.with_suffix(".key")], ["--trust", base.with_suffix(".pub")]
+
+
+def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict, list, list]:
+    """Build a platform. Give its name, its genesis identity, each platform module by capability,
+    and the arguments that sign and verify its snapshots."""
     name = folder.name.upper()
     dossier = folder / "dossier"
     led, dec = dossier / f"CR_0_FULL_PLATFORM_LEDGER_{name}.md", dossier / f"PLATFORM_DECISIONS_{name}.md"
@@ -264,13 +281,14 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict]
         bound = re.search(r"^    component: ([0-9a-f]{64})$", artifact.read_text(), re.M)
         if not bound or bound.group(1) != d:
             raise Refused(f"refused at stage 4: platform::PBCS_{c} binds {bound.group(1) if bound else 'no module'}, and its crate builds {d}")
-    out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence", "--modules", workspace / "modules"],
+    sign, trust = operator(folder, into, construct)
+    out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence", "--modules", workspace / "modules", *sign],
                 folder, "construction")
     genesis = sealed(out, 5, "genesis seal")
     print(f"genesis {genesis}")
     for c, (_, d) in modules.items():
         print(f"module {d} platform::PBCS_{c}")
-    return name, genesis, modules
+    return name, genesis, modules, sign, trust
 
 
 def block(path: Path) -> dict:
@@ -293,7 +311,7 @@ def changed_from(snapshot: Path, folder: Path, listed: list[str]) -> list[str]:
 
 def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str, package: Path | None = None,
            change: Path | None = None, predecessor: Path | None = None) -> int:
-    pname, genesis, platform_modules = platform(platform_folder, workspace, into)
+    pname, genesis, platform_modules, sign, trust = platform(platform_folder, workspace, into)
     name = folder.name.upper()
     dossier, verification = folder / "dossier", folder / "verification"
     led, dec = dossier / f"CR_0_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"DOMAIN_DECISIONS_{name}.md"
@@ -366,7 +384,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         stage(n, f"the {kind} proposal", gen("draft_proposal.py") + ["registry", f"{name}_{kind.upper()}", profile,
               "domain_designer", proposal, "--baseline", baseline, *listed, *(["--removes", *removes] if removes else [])],
               folder, "generator")
-        out = stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--modules", modules],
+        out = stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--modules", modules, *sign],
                     folder, "construction", proposal=folder / proposal)
         identity = sealed(out, n, f"the {kind} seal")
         recorded = re.findall(r"^recorded (\w+)", out, re.M)
@@ -435,7 +453,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
             files(crate / "INPUT_SETS.json")
             extra = ["--platform", f"platform::PBCS_{imports[0].upper()}", pwasm, "--inputs", crate / "INPUT_SETS.json"]
         out = stage(5, f"check {component}", [x / "check-component", snaps / s, workflow, component, wasm, run_cases,
-                                               "--fuel", fuel, "--evidence", evidence, *extra], folder, "construction")
+                                               "--fuel", fuel, "--evidence", evidence, *extra, *trust], folder, "construction")
         checks.append(evidence / f"{record(out)}.json")
         print(f"check {checks[-1].stem} {component}")
 
@@ -454,7 +472,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
             planted = ["--planted", pfile, crate / "target" / feature / "wasm32-unknown-unknown" / "release"
                        / f"{re.search(r'^name = \"([^\"]+)\"', (crate / 'Cargo.toml').read_text(), re.M).group(1).replace('-', '_')}.wasm"]
     out = stage(7, "the run cases", [x / "run-cases", snaps / b, run_cases, "--evidence", evidence,
-                                     "--fuel", fuel, *planted], folder, "construction")
+                                     "--fuel", fuel, *planted, *trust], folder, "construction")
     run = evidence / f"{record(out)}.json"
     passed = re.findall(r"^\d+ of \d+ cases pass their run.*$", out, re.M)
     print(passed[-1] if passed else "the run cases report no count")

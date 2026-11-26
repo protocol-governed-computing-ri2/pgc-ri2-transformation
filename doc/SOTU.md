@@ -3,55 +3,36 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-11-26 · Events with one operation, removal, rebase and the release tag
+## SOTU Handoff — 2026-11-26 · A second profile: signed_federated signs its snapshots, and crypto_wallet promotes unchanged
 
 ### What changed
-- **The single-operation generator announces events.** It writes one DBEV per O-4 event and an
-  `announces` line in the workflow. It refuses an event that carries states, because such a domain
-  keeps none. The runtime now announces an event that carries nothing in a run with no record
-  store. The regression gives a copy of Collatz an event, and every run's record names it.
-- **A change request may remove an artifact.**
-  - A proposal against a baseline may list `removes`. Construction drops each identity from the
-    baseline and judges the whole package again.
-  - Construction refuses a removal the baseline lacks, a platform artifact, one the change also
-    proposes, and one that something still names.
-  - The build removes each artifact the ledger no longer implies, and deletes its registry file.
-  - `draft_proposal.py --removes` writes the list.
-  - The regression removes an event in a change request 2 on crypto_wallet. The chain of three
-    releases verifies.
-- **`ledger.py rebase`** points a change request at its rebuilt predecessor release after a platform
-  change. It rewrites only the header line. The build's refusal names it.
-- **`tools/release/tag.py`** prints the signed tag command that publishes a release's identity
-  (RP11). The owner runs it.
-- **`tools/tests/answer.py`** changes one answer of a test copy of a ledger, or writes a diff, and
-  confirms it in the copy's log.
-- **The owner decisions close on KISS defaults** (DESIGN D38):
-  - policy and behavior seal separately;
-  - each domain keeps its own chain;
-  - the case requests, input sets and planted defects stay authored;
-  - a domain's package carries no platform prose.
-- **The documents are consolidated into a lasting set.**
-  - `RI-2_ARCHITECTURE_DISCUSSION.md` became `DESIGN.md`. It gained Part VIII (designing a domain),
-    Part IX (releases and change requests), Part X (what RI-2 can prove) and decisions D33 to D38.
-  - `DOMAIN_DESIGN_PROPOSAL.md`, `BREADTH_TEST_PLAN.md` and `SKILL_PIPELINE_PLAN.md` are folded into
-    `DESIGN.md` and `ROADMAP.md`, and deleted. The snapshot's `doc/INSPECTOR_PLAN.md` is folded into
-    its `ARCHITECTURE.md`.
-  - `ROADMAP.md` holds only open work, open decisions and the parked ideas. `SOTU.md` keeps only its
-    newest entry.
-  - `.github`'s `ARCHITECTURE.md`, `README.md` and `RUNBOOK.md` describe the current state. The
-    runbook is regrouped: set up, build, check, look inside, run, release, step by step, clean, and
-    cut an instance. Every reference to a moved section or file follows.
+- **The documents are a lasting set.** `DESIGN.md` holds the design and decisions D1 to D40,
+  `ROADMAP.md` the open work, and this file only its newest entry. The finished plans are folded in
+  and deleted.
+- **`signed_federated` is complete.** The designer confirmed every answer. A-8 keeps evidence
+  without expiry, and A-5 selects the addresses and execution plan that the runtime needs (D21).
+  `PBCS_STORE_RECORDS` is copied from `local_unsigned`, with the same module digest.
+- **Read operations generate per platform.** The seven `PBRO_*` moved from the shared registry into
+  the lane map, each governed by its platform's profile. `local_unsigned`'s genesis stays
+  `32129a78…`.
+- **Snapshots are signed (D39).** A profile whose genesis discharge names a signed manifest has
+  construction sign each snapshot with `--sign`. Acceptance and every runtime binary verify it
+  against `--trust`. The Ed25519 signature sits in `<store>/signatures/<identity>.json`, outside
+  the identity (`SPECIFICATION.md` §5). The build makes the operator key once, in the store's
+  `state/keys/`.
+- **A domain promotes unchanged (D40).** crypto_wallet's first release builds on `signed_federated`
+  from the same dossier: 20 of 20 run cases pass, and it is complete. Its modules and 33 of its 38
+  artifacts are byte for byte the same. Collatz is refused at the behavior seal, because its side
+  effect needs a door that platform does not offer.
+- **`DESIGN.md` §33** classifies every platform ledger question by what a changed answer costs.
+- `change_request.py` is removed, because `ledger.py apply` replaces it.
 
 ### Gate
-- scratch: 205 of 205.
-- The four measures:
-  - 13 of 13 laws have a planted defect;
-  - 372 of 372 planted defects are refused;
-  - 43 of 43 removed rules are noticed;
-  - no unplanned escape.
-- Genesis `32129a78…`.
+- GATE
 
 ### Open
-- `signed_federated` waits on seven answers from its designer.
-- The independent conformance checker, `pgc-ri2-conformance`.
-- Standard revision `v2`.
+- `signed_federated` runs every node role in one process; a real federation is open.
+- A release package carries no signatures yet.
+- A promotion check could refuse a capability mismatch from the capability map, before anything is
+  generated.
+- The independent conformance checker, and standard revision `v2`.
