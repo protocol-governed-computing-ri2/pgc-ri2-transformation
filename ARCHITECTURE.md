@@ -203,14 +203,14 @@ answers it read, each by question and digest.
 
 ## 8. Try it: ask a ledger where it stands
 
-From a domain folder, check the webmail ledger under its laws:
+From a domain folder, check the address_book ledger under its laws:
 
 ```sh
-cd ~/protocol-governed-computing-ri2/pgc-ri2-domains/webmail
+cd ~/protocol-governed-computing-ri2/pgc-ri2-domains/address_book
 T=../../pgc-ri2-transformation
 K=../../pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
 python3 -I $T/tools/ledger/ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE.md \
-  dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md dossier/DOMAIN_DECISIONS_WEBMAIL.md \
+  dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md dossier/DOMAIN_DECISIONS_ADDRESS_BOOK.md \
   --laws $K/PPKC_OBJECT_TYPE.md $K/PPKC_LINK_TYPE.md $K/PPKC_INTENT.md
 ```
 
