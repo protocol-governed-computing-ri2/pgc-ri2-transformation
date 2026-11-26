@@ -1,33 +1,40 @@
 # The release package
 
-A release package carries one system's release as a single folder. A person verifies it, reads it
+A release package carries one domain's release as a single folder. A person verifies it, reads it
 and runs it with two tools: the inspector and a conforming runtime. This note fixes what the package
-holds, how its root names each member, how a builder makes it, and what the verifier checks.
+holds, how its root names each member, how the build makes it, and what the verifier checks.
 
 ## 1. What the package holds
 
-**The snapshot holds what executes, and the package holds what explains it.** A package for one
-system holds five things:
+**The snapshot holds what executes, and the package holds what explains it.**
 
 ```text
 <release identity>/
 ├── release.json        the package root
-├── snapshots/          the sealed snapshots of this release, one folder per identity
-├── requirements/       the system's dossier: ledger, decision log, change requests
-├── views/              the reading views, written from the machine blocks
-└── evidence/           the records about this release's seals and run cases
+├── snapshots/          the chain of seals, one folder per identity
+├── requirements/       the domain's dossier, and the ledger template it answers
+├── verification/       the run cases and the derivation record
+├── views/              a reading view of each artifact, written from its machine block
+└── evidence/           the record of each seal, component check and run
 ```
 
-- **`snapshots/`** holds the release's chain of seals. A domain release seals three times, for
-  policy, behavior and bindings, so it holds three snapshots. Each snapshot's root names its
-  baseline. The chain ends at a baseline from another system, such as the platform's genesis, and
-  the package holds that baseline too, so the system runs with nothing outside the folder.
-- **`requirements/`** holds the files of the system's `dossier/` folder, byte for byte.
-- **`views/`** holds what `reading_views.py` writes from the snapshot's proposals.
-- **`evidence/`** holds one construction record per seal and one record per run case.
+- **`snapshots/`** holds the chain from the head back to the genesis. A domain seals three times,
+  for policy, behavior and bindings, on the platform's genesis. The package holds all four, so the
+  domain runs with nothing outside the folder. The head, the binding seal, is the snapshot that
+  runs. The others prove how the head was reached.
+- **`requirements/`** holds the files of the domain's `dossier/` folder byte for byte: its ledger,
+  decision log, problem statement and change requests. Beside them sits the ledger template the
+  ledger answers.
+- **`verification/`** holds the domain's run cases and its derivation record, so anyone can rerun
+  every case against the head.
+- **`views/`** holds what `tools/checker/reading_views.py` writes from the domain's three
+  proposals.
+- **`evidence/`** holds the construction record of each of the domain's three seals, the record of
+  each component check, and the record of the run cases.
 
 **The package leaves out operational records, provider copies and credentials (RP9).** The builder
-copies nothing from `state/`, and nothing from a secrets file.
+copies nothing from `state/` and no secrets file. It also skips any file whose name starts with a
+dot, such as a Finder file. Acceptance and the verifier ignore those too.
 
 ## 2. The package root
 
@@ -37,68 +44,85 @@ the snapshot format fixes:
 | Field | Holds |
 |---|---|
 | `format` | `pgc-ri2-release-v0` |
-| `system` | the system's namespace, such as `webmail` |
+| `system` | the domain's namespace, such as `webmail` |
 | `predecessor` | the previous release's identity, or `none` for the first |
-| `head` | the identity of the last snapshot in the chain, the one that runs |
+| `head` | the identity of the snapshot that runs |
 | `members` | one entry per file: `{path, digest}`, sorted by path |
 | `changed` | the artifact identities that differ from the predecessor's head (RP14) |
 
 **The release identity is the SHA-256 of the root's canonical bytes.** The folder takes that name.
 
 **An evidence member's digest covers only the record's determinative part (RP6).** A record's
-observational part holds the time and the machine, so it differs on every rebuild. The verifier
-digests the determinative part of each evidence file. A rebuild from the same proposals then gives
-the same release identity.
+observational part holds the time and the machine, so it differs on every rebuild. The member's
+file is named by that digest too. Two builds from the same proposals give the same release identity.
 
-**The builder works out `changed` from two snapshot roots.** It compares each leaf's digest in the
-new head with the predecessor's head, and lists each artifact added, removed or changed. The first
-release lists every artifact.
+**The builder works out `changed` from two snapshot roots.** It compares each artifact's digest in
+the new head with the predecessor's head, and lists each one added, removed or changed. The first
+release lists every artifact of its head.
 
 ## 3. The builder
 
-**A tool builds the package from named inputs.** It reads no folder it was not given.
+**The build packages a domain as its eighth stage.** `--package <dir>` writes the package into
+`<dir>/<release identity>/` and prints `release <identity>`:
 
 ```text
-python3 -I tools/release/package.py <system folder> <head snapshot> --snapshots <dir>
-    --evidence <dir> --predecessor <release identity or none> --out <dir>
+python3 -I tools/build/build.py domain <domain folder> --platform <platform folder> --workspace <dir> --package <dir>
 ```
 
-The builder walks the chain from the head through each root's `baseline` until it reaches a
-snapshot of another system. It asks the inspector's `determinations_about` read for each seal's
-records, rather than searching `evidence/`. It takes the run case records from the system's
-`verification/` run. It writes the members, then writes `release.json` last.
+The build knows each record it caused, because construction and the checks print each one's digest.
+It hands them to `tools/release/package.py`, with the head. The builder walks the chain from the head
+through each root's `baseline`. Every other file follows from the domain's name. It reads no folder
+it was not given, and writes `release.json` last.
 
 ## 4. The verifier
 
-**The inspector verifies a package before it reads one.** `inspect --release <package>` checks, in
-order:
+**The inspector verifies a package before anyone reads it.** `inspect --release <package>` checks,
+in order:
 
-1. The folder's name equals the SHA-256 of `release.json`'s bytes, and those bytes are canonical.
-2. Each listed member exists, and its digest matches. An evidence member is digested on its
-   determinative part.
-3. The folder holds no file the root leaves out.
-4. Each snapshot in `snapshots/` passes acceptance checks 1 to 5, and the chain from `head` reaches
-   each of them.
-5. `changed` equals the list the verifier works out from the head and the predecessor's head. The
-   first release skips this check until P5 brings the chain.
+1. **Identity.** The folder's name equals the SHA-256 of `release.json`, and those bytes are
+   canonical.
+2. **Members.** Each listed member exists, and its digest matches. An evidence member is digested
+   on its determinative part.
+3. **Totality.** The folder holds no file the root leaves out.
+4. **Snapshots.** Each snapshot passes acceptance checks 1 to 5. The chain from `head` reaches each
+   snapshot the package holds, and only those.
+5. **Changed.** A first release lists every artifact of its head. A later release's list waits for
+   the release chain.
 
-The verifier refuses at the first failure and names the member and the check. It writes nothing.
+The verifier refuses at the first failure and names the check and the member. It writes nothing.
 
-## 5. Accepted when
+## 5. What the tests show
 
-- **A package verifies and runs from an empty folder.** A test copies the package into a new folder,
-  verifies it, and reruns every run case against its head with a fresh `state/` folder. Each case
-  passes.
-- **Verification refuses any altered member.** A test makes four forged copies: one edits a member,
-  one deletes a member, one adds an unlisted file and one edits `release.json`. The verifier refuses
-  each one and names what it found.
-- **A rebuild reproduces the identity.** Building the same release twice gives the same name.
+`tools/tests/release_cases.py` runs on the package the regression builds for webmail:
+
+- **The package verifies and runs from an empty folder.** The test copies the package into a new
+  folder, verifies it, and reruns every run case against its head. All 19 pass.
+- **Verification refuses each altered member.** Each forged copy fails exactly one check:
+
+  | Forged copy | Refused under |
+  |---|---|
+  | a member's bytes changed | members |
+  | a member deleted | members |
+  | an evidence record's determinative part changed | members |
+  | a file the root does not list | totality |
+  | the root's bytes changed | identity |
+  | a snapshot of the chain removed, and the root rewritten without it | snapshots |
+  | the root rewritten to leave an artifact out of `changed` | changed |
+
+- **An evidence record's observational part may change.** A copy that changes a record's time still
+  verifies.
+- **A rebuild reproduces the identity.** A second build of webmail into another folder gives the
+  same release identity.
 
 ## 6. Left for later stages
 
+- **Planted modules.** A run case that plants a defective module, as Collatz and address_book do,
+  needs that module beside the package. The package holds only governed content, so those cases
+  rerun only where the module is built.
+- **A platform's own release.** The platform's chain is its genesis alone. Its package waits for P5.
 - **P4:** the inspector traces an artifact back to its ledger question.
 - **P5:** each release names its predecessor, and construction refuses a second head (RP7, RP8).
-  The verifier checks `changed` against the predecessor.
+  The verifier then checks `changed` against the predecessor.
 - **P6:** the package lists each runtime it was tested on, with its results.
 - **RP11 and RP12:** a signed tag publishes the identity, and a public copy may withhold decision logs
   and keep their digests.

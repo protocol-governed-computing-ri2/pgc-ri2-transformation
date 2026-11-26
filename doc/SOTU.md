@@ -3,6 +3,43 @@
 Newest entry first. Read it before you start work, and update it before you stop. Entries before
 instance 2 live in the history of this repository, at the tag `instance-2`.
 
+## SOTU Handoff — 2026-11-25 · P3: the release package and its verifier
+
+### What changed
+- **The build packages a domain.** `build.py domain … --package <dir>` adds stage 8. It writes
+  `<dir>/<release identity>/`, holding:
+  - the chain of seals back to the genesis;
+  - the dossier and the ledger template;
+  - the run cases and the derivation record;
+  - the reading views;
+  - the record of each seal, component check and run.
+- **`tools/release/package.py` builds the package from named inputs.** The build hands it each
+  record it caused. Each seal now keeps the record that construction prints.
+- **`release.json` lists every member by digest.** An evidence member is named and digested by its
+  determinative part, so two builds give the same release identity (RP6).
+- **`inspect --release <package>` verifies a package.** It checks, in order: identity, members,
+  totality, snapshots and their chain, and `changed`. It refuses at the first failure and writes
+  nothing.
+- **Dot files are no members.** Finder had left `.DS_Store` files in the live snapshot folders. The
+  builder skips them, and the verifier ignores them, as acceptance does.
+- **`tools/tests/release_cases.py`:**
+  - the webmail package verifies and runs all 19 cases from an empty folder;
+  - seven forged copies are each refused under the check they plant for;
+  - a copy that changes only a record's observational part still verifies.
+- Runbook §8e shows how to release a domain. `doc/RELEASE_PACKAGE.md` describes the package as
+  built.
+
+### Gate
+- scratch: 152 of 152, with the release package, its ten cases, and a second build that reproduces
+  its identity.
+- Webmail release `116580c9…` on binding `20e9a72e…` and genesis `57000835…`.
+
+### Open
+- A run case that plants a defective module needs that module beside the package, so Collatz and
+  address_book rerun only partly from their packages.
+- A platform's own release waits for P5, the release chain.
+- `CLAUDE.md` lists the tool roles without `build/` and `release/`. That file is the owner's.
+
 ## SOTU Handoff — 2026-11-25 · Refactor: the doors declare their requests, platform ledger rules, lookalikes
 
 ### What changed

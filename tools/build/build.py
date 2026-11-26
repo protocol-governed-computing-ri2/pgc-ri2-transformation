@@ -1,7 +1,7 @@
 """Build a platform, or a domain on its platform, with one command (M8).
 
     python3 -I tools/build/build.py platform <platform folder> --workspace <dir> [--into <dir>]
-    python3 -I tools/build/build.py domain <domain folder> --platform <platform folder> --workspace <dir> [--into <dir>] [--fuel <units>]
+    python3 -I tools/build/build.py domain <domain folder> --platform <platform folder> --workspace <dir> [--into <dir>] [--fuel <units>] [--package <dir>]
 
 The workspace is the RI-2 root. It holds the machine repositories and the module store `modules/`.
 The build seals snapshots into `<into>/snapshots` and writes records into `<into>/evidence`. `<into>`
@@ -38,7 +38,10 @@ A domain builds its platform first, then in seven stages:
    `imports` names;
 6. bind: the runtime bindings from the passing check records, then their proposal and seal, on the
    behavior;
-7. run: the run cases against the executable snapshot, then the derivation record.
+7. run: the run cases against the executable snapshot, then the derivation record;
+8. with `--package <dir>`, the release package (`tools/release/package.py`): the chain of seals,
+   the dossier, the run cases, the derivation record, the reading views, and the record of each
+   seal, check and run, into `<dir>/<release identity>/`.
 
 A stage that refuses stops the build. The build names the stage and the cause:
 
@@ -249,7 +252,7 @@ def block(path: Path) -> dict:
     return ledger.read_yaml("\n".join(line for line in path.read_text().splitlines() if not line.startswith("#")))
 
 
-def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str) -> int:
+def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str, package: Path | None = None) -> int:
     pname, genesis, platform_modules = platform(platform_folder, workspace, into)
     name = folder.name.upper()
     dossier, verification = folder / "dossier", folder / "verification"
@@ -292,12 +295,19 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     policy = sorted({f for f in written if f.startswith("registry/domain-policy/")})
     behavior = sorted({f for f in written if f.startswith("registry/domain-behavior/") and "/RUNTIME_BINDING/" not in f})
 
+    seal_records: list[str] = []
+
     def seal(n: int, kind: str, baseline: str, listed: list[str]) -> str:
         proposal = f"construction_proposals/{name}_{kind.upper()}.yaml"
         stage(n, f"the {kind} proposal", gen("draft_proposal.py") + ["registry", f"{name}_{kind.upper()}", profile,
               "domain_designer", proposal, "--baseline", baseline, *listed], folder, "generator")
-        identity = sealed(stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--modules", modules],
-                                folder, "construction", proposal=folder / proposal), n, f"the {kind} seal")
+        out = stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--modules", modules],
+                    folder, "construction", proposal=folder / proposal)
+        identity = sealed(out, n, f"the {kind} seal")
+        recorded = re.findall(r"^recorded (\w+)", out, re.M)
+        if not recorded:
+            raise Refused(f"refused at stage {n}, the {kind} seal: construction reports no record")
+        seal_records.append(recorded[-1])
         print(f"{kind} {identity}")
         return identity
 
@@ -372,6 +382,12 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
                                              "--checks", *checks, "--runs", run], folder, "ledger")
     verdict = [line for line in out.splitlines() if line.endswith(("is complete", "is not complete"))]
     print(verdict[-1] if verdict else "derivation gives no verdict")
+    if package:
+        out = stage(8, "the release package", [sys.executable, "-I", TOOLS / "release" / "package.py", folder, "--head", b,
+                                               "--snapshots", snaps, "--evidence", evidence,
+                                               "--records", *seal_records, *[c.stem for c in checks], run.stem,
+                                               "--template", template, "--predecessor", "none", "--out", package], folder, "generator")
+        print(next(line for line in out.splitlines() if line.startswith("release ")))
     print(f"\nexecutable snapshot {b}")
     return 0
 
@@ -379,7 +395,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
 def main(argv: list[str]) -> int:
     a = list(argv[1:])
     flags = {}
-    for flag in ("--workspace", "--into", "--platform", "--fuel"):
+    for flag in ("--workspace", "--into", "--platform", "--fuel", "--package"):
         if flag in a:
             i = a.index(flag)
             if i + 1 >= len(a):
@@ -397,7 +413,8 @@ def main(argv: list[str]) -> int:
         if a[0] == "platform":
             platform(Path(a[1]).resolve(), workspace, into)
             return 0
-        return domain(Path(a[1]).resolve(), Path(flags["--platform"]).resolve(), workspace, into, flags.get("--fuel", FUEL))
+        package = Path(flags["--package"]).resolve() if "--package" in flags else None
+        return domain(Path(a[1]).resolve(), Path(flags["--platform"]).resolve(), workspace, into, flags.get("--fuel", FUEL), package)
     except Refused as r:
         print(r)
         return 1

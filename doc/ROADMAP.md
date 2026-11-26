@@ -103,7 +103,7 @@ outside the package, in a signed tag, so rewriting the chain is evident.
 |---|---|---|
 | P1 | Modules as component leaves (done) | The run cases pass with `modules/` deleted |
 | P2 | The declared runtime requirement (done) | A runtime that lacks a required import refuses before running |
-| P3 | The release package and its verifier, after M8 | The package verifies and runs from an empty folder, and verification refuses any altered member |
+| P3 | The release package and its verifier (done) | The package verifies and runs from an empty folder, and verification refuses any altered member |
 | P4 | The inspector reads the package | The inspector traces an artifact back to its ledger question |
 | P5 | The release chain, with the first change request after P3 | Altering a past release breaks verification, and construction refuses a second head |
 | P6 | Runtime attestations | The package lists each tested runtime with its results |
