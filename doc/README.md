@@ -1,23 +1,16 @@
 # The documents about building RI-2
 
-Start with the repository's `../ARCHITECTURE.md`. It explains, in one read, how a designer's
-answers become checked artifacts. The documents below go deeper.
-
-## The current state and the work ahead
-
-| Document | Read it to learn |
-|---|---|
-| `SOTU.md` | Where RI-2 stands now, and what the next session starts with |
-| `ROADMAP.md` | Every piece of agreed work that is not done yet, and the decisions still open |
-| `PROPOSED_STANDARD_REVISION.md` | Every change RI-2 asks of the standard, gathered for revision `v2`, which the owner cuts once `webmail` is finished |
+Start with `.github/ARCHITECTURE.md` for how the repositories compose, and with this repository's
+`../ARCHITECTURE.md` for how a designer's answers become checked artifacts. The documents below go
+deeper.
 
 ## The design
 
 | Document | Read it to learn |
 |---|---|
-| `RI-2_ARCHITECTURE_DISCUSSION.md` | The whole design of RI-2: its principles, the determination contract, the lanes, the repositories, and every decision with its reason |
-| `DOSSIER_PROCESS.md` | The process every designer and worker follows to answer a ledger |
-| `DOMAIN_DESIGN_PROPOSAL.md` | Why a domain is designed through a ledger, what the machine works out from it, and the three measures of completeness |
+| `DESIGN.md` | The whole design of RI-2: its principles, the determination contract, the lanes, the repositories, domain design, releases, what RI-2 can prove, and every decision with its reason |
+| `DOSSIER_PROCESS.md` | The process every designer and worker follows to answer a ledger, and to write a change request |
+| `RELEASE_PACKAGE.md` | What a release package holds, how its root names each member, and what the verifier checks |
 
 ## Reference
 
@@ -25,10 +18,17 @@ answers become checked artifacts. The documents below go deeper.
 |---|---|
 | `CONDITION_LANGUAGE.md` | The language every cross-artifact rule is written in |
 | `CONSTITUTION_ROWS.md` | How a constitution decides each requirement of the standard exactly once |
+| `PROPOSED_STANDARD_REVISION.md` | Every change RI-2 asks of the standard, gathered for revision `v2` |
+
+## The current state and the work ahead
+
+| Document | Read it to learn |
+|---|---|
+| `SOTU.md` | Where RI-2 stands now, and what the next session starts with |
+| `ROADMAP.md` | The open work, the open decisions, and the ideas RI-2 may take up |
 
 ## Elsewhere
 
 - `.github/INSTANCES.md` records what each instance holds, with every identity a rebuild must give.
-- `.github/process/RUNBOOK.md` gives every command to set up, build, check and run RI-2.
-- Earlier plans, reviews and handoff entries live in the history of this repository. The tag
-  `instance-2` holds them as they stood when they were last used.
+- `.github/process/RUNBOOK.md` gives every command to set up, build, check, run and release RI-2.
+- Earlier plans, reviews and handoff entries live in the history of this repository.

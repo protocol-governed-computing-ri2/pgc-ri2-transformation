@@ -247,11 +247,10 @@ the second reader that keeps construction honest.
 
 ```text
 tools/
-    ledger/          ledger.py            check · next · digest · view, for every template
+    ledger/          ledger.py            check · next · digest · view · apply · rebase, for every template
                      model_view.py        a domain ledger → its neutral model view
                      platform_seeds.py    a platform ledger → one seed per lane
                      implied_set.py       a proposal compared with the capability map
-                     change_request.py    apply a change request to a full ledger
     generator/       platform_lanes.py    a platform's seeds → its own lane artifacts
                      generate_models.py   a domain ledger → its object and link types
                      generate_policy.py   a domain ledger → the domain policy lane

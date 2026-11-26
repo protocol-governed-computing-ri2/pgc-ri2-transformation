@@ -26,7 +26,7 @@ ledger → ledger/ checks it → generator/ writes the lanes → derivation prov
 | `tools/release/` | The release package builder, and the public copy that withholds decision logs |
 | `tools/tests/` | The planted-defect tests for every tool |
 | `catalogs/` | The platform and domain ledger templates, and the capability map |
-| `doc/` | The architecture discussion, the dossier process, the reference documents, the roadmap and the session handoff. `doc/README.md` lists them |
+| `doc/` | The design, the dossier process, the release package, the reference documents, the roadmap and the session handoff. `doc/README.md` lists them |
 
 ## Use
 

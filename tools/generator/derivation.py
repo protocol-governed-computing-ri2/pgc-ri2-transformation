@@ -19,7 +19,7 @@ each generator by file name and sha256, never by folder, so the record has the s
 the tool runs, and the baseline snapshot with each inspector read the generators asked of it. It lists what the machine left out and the question that
 blocks it. It holds no time, so the same inputs always give the same bytes.
 
-The three measures, each on its own (`doc/DOMAIN_DESIGN_PROPOSAL.md` §6):
+The three measures, each on its own (`doc/DESIGN.md` §28):
 
 - **declaration:** every question answered, and no open question;
 - **derivation:** every element matches its regeneration, and nothing is blocked;
