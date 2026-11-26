@@ -15,7 +15,8 @@ holds, how its root names each member, how the build makes it, and what the veri
 ├── requirements/       the domain's dossier, and the ledger template it answers
 ├── verification/       the run cases, the derivation record and any planted module
 ├── views/              a reading view of each artifact, written from its machine block
-└── evidence/           the record of each seal, component check and run
+├── evidence/           the record of each seal, component check and run
+└── attestations/       each runtime the run cases ran on, with what it found
 ```
 
 - **`snapshots/`** holds the chain from the head back to the genesis. A domain seals three times,
@@ -33,6 +34,16 @@ holds, how its root names each member, how the build makes it, and what the veri
 - **`evidence/`** holds the construction record of each of the domain's three seals, the record of
   each component check, and the record of the run cases.
 
+- **`attestations/`** holds one attestation per runtime, named by the SHA-256 of its binary
+  (P6). It names the head the runtime ran, the run record by its determinative digest, and the
+  record's result, such as `19_of_19_pass`. A runtime digest never enters the snapshot, because one
+  snapshot runs on many runtimes.
+
+**The requirements stand at the release's change request.** A release of change request `n` holds
+each `CR_<k>_` file with `k` up to `n`, every other dossier file byte for byte, and the decision log
+as it stood at `n`. The log only grows, so it then ended with its last entry of change request `n`
+or before. So a release keeps its identity when later change requests arrive.
+
 **The package leaves out operational records, provider copies and credentials (RP9).** The builder
 copies nothing from `state/` and no secrets file. It also skips any file whose name starts with a
 dot, such as a Finder file. Acceptance and the verifier ignore those too.
@@ -47,6 +58,7 @@ the snapshot format fixes:
 | `format` | `pgc-ri2-release-v0` |
 | `system` | the domain's namespace, such as `webmail` |
 | `predecessor` | the previous release's identity, or `none` for the first |
+| `predecessor_head` | the predecessor's head, only in a later release. The release's own chain passes through it |
 | `head` | the identity of the snapshot that runs |
 | `members` | one entry per file: `{path, digest}`, sorted by path |
 | `changed` | the artifact identities that differ from the predecessor's head (RP14) |
@@ -71,7 +83,8 @@ python3 -I tools/build/build.py domain <domain folder> --platform <platform fold
 ```
 
 The build knows each record it caused, because construction and the checks print each one's digest.
-It hands them to `tools/release/package.py`, with the head. The builder walks the chain from the head
+It hands them to `tools/release/package.py`, with the head, and the predecessor release when it
+builds a change request (`--change`, `--predecessor`). The builder walks the chain from the head
 through each root's `baseline`. Every other file follows from the domain's name. It reads no folder
 it was not given, and writes `release.json` last.
 
@@ -87,10 +100,30 @@ in order:
 3. **Totality.** The folder holds no file the root leaves out.
 4. **Snapshots.** Each snapshot passes acceptance checks 1 to 5. The chain from `head` reaches each
    snapshot the package holds, and only those.
-5. **Changed.** A first release lists every artifact of its head. A later release's list waits for
-   the release chain.
+5. **Changed.** A first release lists every artifact of its head. A later release names its
+   predecessor's head, which must lie on its own chain. It lists each artifact whose leaf differs
+   between the two heads.
+6. **Attestations.** The package attests at least one runtime. Each attestation is named by its
+   runtime's digest, names the head, and names a run record the package holds. That record ran
+   against the head and found what the attestation says.
+7. **Predecessor.** A later release needs the releases before it beside it, each in a folder named
+   by its identity. The verifier verifies the predecessor first, and so the whole chain back to the
+   first release. The predecessor releases the same domain, and its head is the one this release
+   names. So altering any past release breaks every release after it (P5).
 
 The verifier refuses at the first failure and names the check and the member. It writes nothing.
+
+**A public copy may withhold the decision logs (RP12).** A decision log holds people's names and
+their own words. `tools/release/public_copy.py` copies a package, removes each requirement whose
+header declares a decision log, and lists the removed paths in `withheld.json` beside the root.
+
+The copy keeps `release.json` byte for byte, so it keeps the release identity. The root still lists
+each withheld log by digest, so anyone holding the full package can show that a withheld log is the
+one the release names.
+
+The verifier accepts an absent member only when `withheld.json` names it, and only under
+`requirements/`. A trace from a public copy still names each question, and says that its
+confirmation is withheld.
 
 **The inspector traces an artifact back to the ledger (P4).** `inspect --release <package> --trace
 <identity>` verifies the package first. Then it reads the artifact's `provenance` in the head:
@@ -127,6 +160,12 @@ domain constitution included, which names one answer per rule of O-2.
 
 - **Every domain artifact traces to a confirmed answer.** The test traces each artifact of the
   domain in the head: all 33 of webmail's, and all 14 of Collatz's.
+- **The package attests the runtime that reran it.** The attestation named by the `run-cases`
+  binary's digest is in the package. A forged attestation that claims a result its record does not
+  hold is refused under `attestations`.
+- **A public copy verifies and keeps the identity.** Its trace names each question, with the
+  confirmation withheld. A copy that withholds a snapshot file, or that names a log withheld and
+  still holds it, is refused under `withheld`.
 - **An evidence record's observational part may change.** A copy that changes a record's time still
   verifies.
 - **A rebuild reproduces the identity.** A second build of webmail into another folder gives the
@@ -134,9 +173,8 @@ domain constitution included, which names one answer per rule of O-2.
 
 ## 6. Left for later stages
 
-- **A platform's own release.** The platform's chain is its genesis alone. Its package waits for P5.
-- **P5:** each release names its predecessor, and construction refuses a second head (RP7, RP8).
-  The verifier then checks `changed` against the predecessor.
-- **P6:** the package lists each runtime it was tested on, with its results.
-- **RP11 and RP12:** a signed tag publishes the identity, and a public copy may withhold decision logs
-  and keep their digests.
+- **A platform's own release.** The platform's chain is its genesis alone. Its package and its own
+  change requests wait for the platform to leave development.
+- **A second runtime.** The package attests the one runtime it was built with. Another conforming
+  runtime adds its own attestation once it exists.
+- **RP11:** a signed tag publishes the release identity outside the package.

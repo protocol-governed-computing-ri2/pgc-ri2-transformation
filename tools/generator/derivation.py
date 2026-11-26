@@ -310,7 +310,8 @@ def main(argv: list[str]) -> int:
         "record": "derivation",
         "domain": ns,
         "ledger": {"identity": led_id, "file": led.name, "sha256": sha(led)},
-        "decisions": {"file": dec.name, "sha256": sha(dec)},
+        # the log as it stood at the ledger's change request, as the release package carries it
+        "decisions": {"file": dec.name, "sha256": hashlib.sha256(ledger.decisions_at(dec, ledger.header(led)["cr"]).encode()).hexdigest()},
         "template": {"file": template.name, "sha256": sha(template)},
         "generators": [{"tool": t, "sha256": sha(HERE.parent.parent / t)} for t in used],
         "baseline": baseline.identity,

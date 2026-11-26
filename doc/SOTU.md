@@ -3,6 +3,143 @@
 Newest entry first. Read it before you start work, and update it before you stop. Entries before
 instance 2 live in the history of this repository, at the tag `instance-2`.
 
+## SOTU Handoff — 2026-11-26 · P5: crypto_wallet's two releases, and the release chain
+
+### What changed
+- **crypto_wallet replaces webmail CR_1 as P5's first change request.** It takes its requirements
+  from the earlier blockchain domain, read only. Its scope fits a wallet service, not a chain.
+  - **CR_0:** participants. A person registers, and the operator accepts or rejects them. 20 run cases.
+  - **CR_1:** wallets. An accepted participant creates one wallet at the address their public key
+    gives. 30 run cases, the first 20 included.
+- **A change request builds on its predecessor release.**
+  - `ledger.py apply` writes `CR_1_FULL_…` from `CR_0_FULL_…` and `CR_1_DIFF_WALLET.md`.
+  - `build.py --change <diff> --predecessor <release>` seals each lane against the snapshot before it.
+  - Each proposal lists only the artifacts that changed: 4 in policy, 10 in behavior, 6 in bindings.
+- **The release chain holds.** A later release names its predecessor and the predecessor's head.
+  - The verifier works out `changed` from the two heads.
+  - It verifies the predecessor beside it, so altering a past release breaks every later one.
+  - A release carries its requirements as they stood at its change request.
+- **Each system has one head.** Construction keeps one successor of each snapshot in a domain's
+  chain, in `snapshots/successors/`, and refuses a second.
+- **The address comes from a transform a developer wrote.**
+  - O-1 gains `works_out` and `ends … goes on`.
+  - The intent declares `works_out`, and law K1 admits an input the computation reads.
+  - The address is 40 hexadecimal digits without `0x`. The canonical form refuses `0x…`, which some
+    readers take as a number.
+- **Other template growth:**
+  - `finds … in`, for a record the operation does not change;
+  - `refuses` may name a one to one link;
+  - a restated case names its change request with `cr`.
+- **Four fixes found on the way:**
+  - The content check matches whole words, and skips the run's own outcome and result class.
+  - A record that keeps its lifecycle in a field stays when it reaches a final state.
+  - The ledger refuses a `matches` pattern outside the subset.
+  - The case generator fills `when_empty` values before it checks the rules, as the runtime does.
+
+### Gate
+- scratch: 194 of 194. The build-defect check first failed on a stale anchor. After the fix it was
+  rerun on its own: 6 of 6.
+- The four measures:
+  - 13 of 13 laws have a planted defect;
+  - 366 of 366 planted defects are refused;
+  - 43 of 43 removed rules are noticed;
+  - no unplanned escape.
+- Genesis `d51ff58d…`.
+
+### Open
+- **The runtime's own checks.** It enforces neither an identity of several fields nor a one to one
+  link. Only the generated module does, and `PLANTED_SECOND_WALLET` passes the runtime.
+- **Removal.** A change request may not remove an artifact.
+- **Platform changes.** Each one re-identifies the genesis, and a change request's baseline line
+  must then be rewritten.
+- **Change requests in a shared store.** While one is being drafted, build it in a scratch store.
+  The live store refuses a second draft as a second head.
+- **Live mode.** The first `--live` run sees `snapshots/successors/` as one new folder.
+
+## SOTU Handoff — 2026-11-26 · The breadth test passes: book_library
+
+### What changed
+- **book_library builds from its ledger.** It is a library catalog of works, books and copies, with
+  ten operations. Every side effect is generated, and no developer writes a component. 40 of 40 run
+  cases pass, the domain is complete on all three measures, and its release package passes the 16
+  release cases. `doc/BREADTH_TEST_PLAN.md` §7 gives the verdict and its evidence.
+- **The domain template grows by four fields.**
+  - C-1 `same_when`
+  - O-1 `finds`, `filters` and `shows`
+  - O-1 `refuses` may name a state's identity.
+  - O-4 names each event once, and `carries` lists C-1 states.
+  - Each ledger copies the new field lines. Collatz, address_book and webmail regenerate their
+    models, intents, modules and run cases byte for byte.
+- **The generators close six gaps:**
+  - records with no owner;
+  - a create of several records and their links;
+  - a read that shows linked records;
+  - a filtered query;
+  - a lifecycle state kept in a field;
+  - events.
+- **The platform fixes a latent defect.** The event kind referred to its workflow, which the
+  category rule (GO-5) forbids. The workflow now names its events in `announces`.
+- **The execution record gains `announced`.** The evidence constitution and the record field
+  classification both declare it. A run names each event it announced, with the records the event
+  carries. Run cases check the events in `announces`.
+- **A domain with no accounts gets a named trail.** Its request log names each caller by the digest
+  of their name.
+- **`as` names each record a request creates.** A later request writes `@name.<type>` for it.
+- **Ledger cases take lookalikes** (`finding: null`). book_library plants 13 ledger defects, 6
+  lookalikes and 3 module defects.
+
+### Gate
+- scratch: 171 of 171.
+- The four measures:
+  - 13 of 13 laws have a planted defect;
+  - 322 of 322 planted defects are refused;
+  - 34 of 34 removed rules are noticed;
+  - no unplanned escape.
+- Genesis `df14f43e…`.
+
+### Open
+- The runtime's check before each commit knows only single-field uniqueness, not an identity of
+  several fields or `same_when`.
+- The content check matches a caller's name inside a field name.
+- The single-operation generator still refuses O-4.
+- The owner accepts the book_library answers as they stand.
+
+## SOTU Handoff — 2026-11-25 · 31 lookalikes; P6 runtime attestations; RP12 public copies
+
+### What changed
+- **Lookalikes cover 31 of 34 conditions.** Both readers admit each one. The last three have no
+  permitted variant, because the requirement allows exactly one configuration:
+  - one vocabulary the profile names;
+  - one profile authority;
+  - one contract per projection, from a closed list.
+- **Two lookalikes first failed on their own fixtures.** A projection name lies outside the closed
+  list, and a `supersedes` must name an artifact that exists. The projection one is gone. The
+  supersession one now plants its predecessor. The EN-3 and EN-4 rows stay pending: a lookalike
+  samples the permitted side, and a proof needs the independent conformance checker.
+- **P6: each package attests its runtime.** `attestations/<runtime digest>.json` names the head, the
+  run record and its result. The verifier's sixth check requires at least one, and checks each
+  against its record.
+- **RP12: `tools/release/public_copy.py` withholds the decision logs.** The copy keeps
+  `release.json`, and so the release identity, and lists the withheld paths in `withheld.json`. The
+  verifier accepts an absent member only when that file names it, and only under `requirements/`. A
+  trace from a public copy names each question, with the confirmation withheld.
+- **The release cases grow to 16.** The new cases cover the attestation, a false attestation, a
+  public copy, and two forged public copies.
+- **The twelve address_book outcomes without a run case are dropped.** address_book is a frozen test
+  domain.
+
+### Gate
+- scratch: 154 of 154.
+- The four measures: 13 of 13 laws, 284 of 284 planted defects refused, 16 of 16 removed rules
+  noticed, and no unplanned escape.
+- Genesis `fffee9e4…`. Bindings: Collatz `54e276c6 03a20357 9ecfb86e …`, address_book `…`, webmail `…`.
+
+### Open
+- RP11, a signed tag that publishes each release identity.
+- P5 needs a first change request: what webmail CR_1 should do.
+- Decisions: whether policy and behavior seal together; whether platform prose goes in the
+  package; a structured `given` in O-5.
+
 ## SOTU Handoff — 2026-11-25 · P4: the trace; no-effects platforms; planted modules in the package; 20 lookalikes
 
 ### What changed

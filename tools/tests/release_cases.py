@@ -29,6 +29,19 @@ time, and the verifier must still accept it.
 `inspect --release <package> --trace <identity>` for each of the domain's artifacts in the head.
 Each must name the ledger questions behind it, each answer confirmed in the packaged decision log.
 
+**The package attests the runtime that reran it (P6).** The attestation named by the digest of the
+`run-cases` binary must be in the package. A forged copy whose attestation claims a result its
+record does not hold is refused under `attestations`.
+
+**A public copy verifies, keeps the identity, and traces without the decision logs (RP12).**
+`tools/release/public_copy.py` withholds the decision logs. The verifier accepts the copy, its folder
+keeps the release identity, and a trace still names each question. A copy that withholds a snapshot
+file, or that leaves a withheld log in place, is refused under `withheld`.
+
+**A later release verifies only beside the releases before it (P5).** Each copy carries them, and
+two more cases alter the release before it, or leave it out. The verifier refuses both under
+`predecessor`.
+
 It prints one line per case and `<n> cases, <failed> failed`. Uses only the Python standard library.
 """
 
@@ -43,8 +56,17 @@ import tempfile
 from pathlib import Path
 
 
+def beside(package: Path, into: Path) -> None:
+    """Copy each release before `package` into `into`, where the verifier looks for them (P5)."""
+    at = json.loads((package / "release.json").read_bytes())["predecessor"]
+    while at != "none":
+        shutil.copytree(package.parent / at, into / at)
+        at = json.loads((package.parent / at / "release.json").read_bytes())["predecessor"]
+
+
 def copy(package: Path, into: Path) -> Path:
     shutil.copytree(package, into / package.name)
+    beside(package, into)
     return into / package.name
 
 
@@ -69,6 +91,14 @@ def resign(pkg: Path, edit) -> Path:
     data = canonical(root)
     (pkg / "release.json").write_bytes(data)
     return pkg.rename(pkg.parent / hashlib.sha256(data).hexdigest())
+
+
+def false_attestation(pkg: Path, root: dict) -> None:
+    """Rewrite the attestation to claim a result its run record does not hold."""
+    f = sorted((pkg / "attestations").glob("*.json"))[0]
+    a = json.loads(f.read_bytes())
+    a["held"] = "0_of_0_pass"
+    f.write_bytes(canonical(a))
 
 
 def break_chain(pkg: Path, root: dict) -> None:
@@ -136,7 +166,8 @@ def main(argv: list[str]) -> int:
               + ("" if ok else f": {', '.join(sorted(set(own) - set(traced)))[:200]}"))
 
     for name, check, edit in [("a snapshot of the chain removed, and the root rewritten without it", "snapshots", break_chain),
-                              ("a root rewritten to leave an artifact out of `changed`", "changed", lambda p, r: r["changed"].pop())]:
+                              ("a root rewritten to leave an artifact out of `changed`", "changed", lambda p, r: r["changed"].pop()),
+                              ("an attestation rewritten to claim a result its record does not hold", "attestations", false_attestation)]:
         with tempfile.TemporaryDirectory() as tmp:
             pkg = resign(copy(package, Path(tmp)), edit)
             code, out = verify(pkg)
@@ -144,6 +175,59 @@ def main(argv: list[str]) -> int:
             n += 1
             failed += not ok
             print(f"{'ok  ' if ok else 'FAIL'} {name} → {out.split(': ', 2)[-1][:110] if code else 'verified'}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        digest = hashlib.sha256(Path(run_cases).read_bytes()).hexdigest()
+        ok = (package / "attestations" / f"{digest}.json").is_file()
+        n += 1
+        failed += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} the package attests the runtime that reran it, {Path(run_cases).name} {digest[:12]}…")
+
+    public = Path(__file__).resolve().parent.parent / "release" / "public_copy.py"
+    with tempfile.TemporaryDirectory() as tmp:
+        made = subprocess.run([sys.executable, "-I", str(public), str(package), "--out", tmp], capture_output=True, text=True)
+        beside(package, Path(tmp))
+        pkg = Path(tmp) / package.name
+        code, out = verify(pkg)
+        root = json.loads((pkg / "release.json").read_bytes()) if pkg.is_dir() else {"system": ""}
+        head = json.loads((pkg / "snapshots" / root["head"] / "root.json").read_bytes()) if code == 0 else {"leaves": []}
+        own = [leaf["name"] for leaf in head["leaves"] if leaf["type"] == "artifact" and leaf["name"].startswith(f"{root['system']}::")]
+        traced = subprocess.run([inspect, "--release", str(pkg), "--trace", own[0]], capture_output=True, text=True) if own else None
+        ok = (made.returncode == 0 and code == 0 and "public copy" in out and pkg.name == package.name
+              and traced is not None and traced.returncode == 0 and "withheld" in traced.stdout)
+        n += 1
+        failed += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} a public copy withholds the decision logs, keeps the identity, and still traces: {made.stdout.strip() or made.stderr.strip()[:80]}")
+        for name, alter in [("a public copy that withholds a snapshot file",
+                              lambda p: (p / "withheld.json").write_bytes(canonical({"withheld": json.loads((p / "withheld.json").read_bytes())["withheld"]
+                                                                                     + [sorted(x.relative_to(p).as_posix() for x in (p / "snapshots").rglob("*.json"))[0]]}))),
+                             ("a public copy that leaves a withheld log in place",
+                              lambda p: shutil.copyfile(package / json.loads((p / "withheld.json").read_bytes())["withheld"][0],
+                                                        p / json.loads((p / "withheld.json").read_bytes())["withheld"][0]))]:
+            forged = Path(tmp) / "forged" / package.name
+            shutil.rmtree(forged.parent, ignore_errors=True)
+            shutil.copytree(pkg, forged)
+            beside(package, forged.parent)
+            alter(forged)
+            code, out = verify(forged)
+            ok = code == 1 and ": withheld: " in out
+            n += 1
+            failed += not ok
+            print(f"{'ok  ' if ok else 'FAIL'} {name} → {out.split(': ', 2)[-1][:110] if code else 'verified'}")
+
+    # a later release: altering the release before it, or leaving it out, breaks verification (P5)
+    before = json.loads((package / "release.json").read_bytes())["predecessor"]
+    if before != "none":
+        for name, alter in [("a past release altered", lambda d: first(d / before, "requirements").write_bytes(first(d / before, "requirements").read_bytes() + b"\n")),
+                            ("the release before it left out", lambda d: shutil.rmtree(d / before))]:
+            with tempfile.TemporaryDirectory() as tmp:
+                pkg = copy(package, Path(tmp))
+                alter(Path(tmp))
+                code, out = verify(pkg)
+                ok = code == 1 and ": predecessor: " in out
+                n += 1
+                failed += not ok
+                print(f"{'ok  ' if ok else 'FAIL'} {name} → {out.split(': ', 2)[-1][:110] if code else 'verified'}")
 
     for name, check, alter in FORGED + [("an evidence record's observational part changed", None, lambda p: edit_record(p, "observational"))]:
         with tempfile.TemporaryDirectory() as tmp:

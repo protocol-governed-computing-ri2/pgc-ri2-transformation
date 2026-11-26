@@ -71,7 +71,7 @@ def link_change(text) -> str | None:
     return next((verb for verb in ("adds", "ends") if str(text or "").startswith(verb)), None)
 
 
-def _intent(op: dict, ns: str, links: set) -> dict:
+def _intent(op: dict, ns: str, links: set, comps: dict) -> dict:
     def given(v: dict) -> dict:
         out = {"required": bool(v.get("required")), "holds": v.get("type")}
         if v.get("when_empty") is not None:
@@ -91,6 +91,9 @@ def _intent(op: dict, ns: str, links: set) -> dict:
                 a["link"] = change["link"]
             affects.append(a)
         decl["affects"] = affects
+    comp = comps.get(op.get("works_out"))
+    if comp is not None:
+        decl["works_out"] = {"from": [word(i) for i in comp.get("from") or []], "gives": [word(v) for v in comp.get("value") or []]}
     return decl
 
 
@@ -106,6 +109,7 @@ def from_ledger(answers: dict, ns: str) -> dict:
                        "declaration": decl}
 
     links = {lk.get("link") for lk in answers.get("C-4") or [] if isinstance(lk, dict)}
+    comps = {c.get("by"): c for c in answers.get("C-2") or [] if isinstance(c, dict)}
     for st in answers.get("C-1") or []:
         if isinstance(st, dict):
             put("DPOT", st.get("state"), "object_type", _object(st, ns))
@@ -114,7 +118,7 @@ def from_ledger(answers: dict, ns: str) -> dict:
             put("DPLT", lk.get("link"), "link_type", _link(lk, ns))
     for op in answers.get("O-1") or []:
         if isinstance(op, dict):
-            put("DBIN", op.get("operation"), "intent", _intent(op, ns, links))
+            put("DBIN", op.get("operation"), "intent", _intent(op, ns, links, comps))
     return view
 
 

@@ -137,7 +137,7 @@ fields: `operation`, `public_name`, `result_classes`, each outcome with its resu
 
 ### O-1 · operation · What does the domain do when asked?
 `many` · seeds `DBIN`, `DBWF`, `DBCC` · traces `6c` §5 (its workflows), `3a`
-fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on, which in a domain that remembers state is one C-1 state, one C-4 link or the C-5 record; `creates`; `may_change`; `keeps`; `inputs` as name and type, and for an optional input `when_empty`, the value it takes when left empty; `outcomes`; `refuses`, each outcome that reports a value already used, and the C-1 field it names; `ends`, each capability outcome and the operation outcome it ends with; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change`, and for a state the `from` and `to` lifecycle states, and for a link `link`: adds or ends. The whole set commits as one atomic change
+fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on, which in a domain that remembers state is one C-1 state, one C-4 link or the C-5 record; `creates`; `may_change`; `keeps`; `inputs` as name and type, and for an optional input `when_empty`, the value it takes when left empty; `outcomes`; `refuses`, each outcome that reports a value already used, and what it names: a C-1 field of `thing`; a C-1 state the operation affects, whose identity the value already holds; or a one to one C-4 link the operation adds, which the found record already has; `finds`, each input that names a record by its identifier, with `missing`, the outcome when no record has it, and `out_of_state`, the outcome when the record is not in the `from` state of `affects`, or, for a record the operation does not change, in none of the states `in` lists; `works_out`, the C-2 computation the operation runs before it changes anything; `filters`, for a query: `match`, each input and the field it matches; `same_when`; `states`, the lifecycle states it lists; and `when_none_given`, either lists nothing or lists every record; `shows`, for a read, each C-4 link whose records it shows beside the record; `ends`, each capability outcome and the operation outcome it ends with, or `goes on` for an outcome of `works_out` after which the operation continues; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change`, and for a state the `from` and `to` lifecycle states, and for a link `link`: adds or ends. The whole set commits as one atomic change
 ```yaml
 ~
 ```
@@ -158,7 +158,7 @@ fields: `table`, `columns`, `rows`
 
 ### O-4 · announces · Which events does each operation announce?
 `many` · seeds `DBEV` · traces `3a` §8
-fields: `operation`, `event`, `carries`
+fields: `operation`; `event`, named once in the domain; `carries`, the C-1 states the operation affects whose identifiers the event carries
 ```yaml
 ~
 ```
@@ -174,7 +174,7 @@ fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `show
 
 ### C-1 · state · What does the domain remember?
 `many` · seeds `DPOT`, `DBCS` · traces `6c` §5 (its stores), DP-7, `3a` §6.2
-fields: `state`; `identity`, a field, several fields, or an identifier the service assigns; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within` and `refuses_with`; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
+fields: `state`; `identity`, a field, several fields, or an identifier the service assigns; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within` and `refuses_with`; `same_when`, how two identities compare, either exactly or ignoring case and repeated spaces; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
 ```yaml
 ~
 ```

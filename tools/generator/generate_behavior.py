@@ -19,11 +19,12 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 | `DBCC` capability contracts | O-1 (one `check` step for its rules), C-2, C-3 |
 | `DBCT` transform | C-2 |
 | `DBCS` side effect | C-3 |
+| `DBEV` event | O-4. Its operation's `DBWF` names it in `announces` |
 | `DBRB` runtime binding | M-1, and the passing component-check record for each capability (`--checks`) |
 
 <baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
 (`tools/generator/baseline.py`). The generator reads the platform only from there: the one interaction binding
-the baseline holds. It writes no `DBEV` while O-4 is empty. It writes one `DBRB` for each M-1
+the baseline holds. It writes one `DBEV` for each O-4 answer, and none while O-4 is empty. It writes one `DBRB` for each M-1
 answer, from the one passing component-check record `--checks` gives for that capability: the
 binding names the record's module digest and, as provenance, the digest of the record's
 determinative part (D20, D30), so a rerun of the same check gives the same binding. Construction
@@ -73,7 +74,8 @@ def refuse(why: str) -> int:
 
 def intent_declaration(op: dict, a: dict, led_id: str, ns: str) -> str:
     """The declaration of one operation's intent: its inputs and, under template V1, the complete
-    set of states and links it affects. Its provenance is the operation's own O-1 item."""
+    set of states and links it affects, and the computation it works out first. Its provenance is the
+    operation's own O-1 item, and the C-2 item of that computation."""
     inputs = {word(k): v for k, v in op["inputs"].items()}
     lines = ["declaration:", f"  operation: {word(op['operation'])}", "  inputs:"]
     lines += [f"    {k}: {{required: {'true' if v.get('required') else 'false'}, holds: {v['type']}"
@@ -90,8 +92,13 @@ def intent_declaration(op: dict, a: dict, led_id: str, ns: str) -> str:
                     raise SystemExit(f"refused: O-1 {op['operation']}: a change to the link {name!r} must say `link: adds` or `link: ends`")
                 parts.append(f"link: {change['link']}")
             lines.append("    - {" + ", ".join(parts) + "}")
+    comp = next((c for c in a.get("C-2") or [] if c["by"] == op.get("works_out")), None)
+    if comp is not None:
+        lines.append(f"  works_out: {{from: [{', '.join(word(i) for i in comp['from'])}], gives: [{', '.join(word(v) for v in comp['value'])}]}}")
     lines += ["  provenance:", f"    ledger: {led_id}", "    answers:",
               f"      - {{question: O-1, digest: {ledger.digest(op)}}}"]
+    if comp is not None:
+        lines.append(f"      - {{question: C-2, digest: {ledger.digest(comp)}}}")
     return "\n".join(lines)
 
 
@@ -184,6 +191,11 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
     def block(name: str, fields: dict, indent: str) -> str:
         return f"{indent[:-2]}{name}:\n{defs(fields, indent)}" if fields else f"{indent[:-2]}{name}: {{}}"
 
+    def announces(name: str) -> str:
+        """The workflow's `announces` line, naming each event O-4 gives its operation, or nothing."""
+        events = sorted(ident("DBEV", e["event"]) for e in a.get("O-4") or [] if e["operation"] == name)
+        return f"  announces: [{', '.join(events)}]\n" if events else ""
+
     files: list = []
     for act in a["B-4"]:
         files.append(("ACTOR", ident("DBAC", act["actor"]), "actor", f"Actor: {act['actor']}", f"""declaration:
@@ -233,8 +245,21 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
   normalization:{(chr(10) + norm) if norm else ' []'}
 {trace(("B-5", auth), ("B-6", pub), ("O-1", op))}"""))
 
+        # the computation the operation works out first (O-1 `works_out`, C-2), whose values the
+        # action takes beside the operation's inputs. Its outcomes that end the operation never
+        # reach the action
+        comp = next((c for c in a.get("C-2") or [] if c["by"] == op.get("works_out")), None)
+        computed, stopped, act_inputs = {}, set(), inputs
+        if comp is not None:
+            unknown = sorted({comp["types"][v] for v in comp["value"]} - {"text"})
+            if unknown:
+                return refuse(f"C-2 {comp['by']}: the types {unknown} are not ones this generator knows in a domain that remembers state")
+            computed = {word(v): "{required: true, holds: text}" for v in comp["value"]}
+            stopped = {to for to in (op.get("ends") or {}).values() if to != "goes on"}
+            act_inputs = inputs | computed
+
         # the action: the operation's side effect, and its outcomes
-        acts = [o for o in op["outcomes"] if o != "refused"]
+        acts = [o for o in op["outcomes"] if o != "refused" and o not in stopped]
         if name in outside:
             o6 = outside[name]
             unknown_types = sorted({v["type"] for v in (o6.get("gives") or {}).values()} - set(OUTSIDE_TYPES))
@@ -282,11 +307,18 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
                        "read": {word(f): "{required: true, holds: text}" for f, d in states.get(op["thing"], {}).get("fields", {}).items()
                                 if word(f) != word(states.get(op["thing"], {}).get("object_owner", ""))},
                        "query": {"records": "{required: true, holds: list, of: mapping}"}}.get(op["does"], {})
+            # a create of several records gives each other one's identifier under its state; a read
+            # gives each link it shows as a list of the records it joins
+            if op["does"] == "create":
+                outputs |= {word(x): "{required: true, holds: text}" for x, af in (op.get("affects") or {}).items()
+                            if x in states and x != op["thing"] and (af or {}).get("from") is None}
+            if op["does"] == "read":
+                outputs |= {word(lk): "{required: true, holds: list, of: mapping}" for lk in op.get("shows") or []}
             rows = "\n".join(f"    - outcome: {word(o)}\n      failure: {'true' if o.startswith('refused') else 'false'}\n"
                              + block("outputs", {} if o.startswith(("refused", "no change")) else outputs, "        ") for o in acts)
             files.append(("CAPABILITY_CONTRACT", dbcc, "capability_contract", f"Contract: {name}", f"""declaration:
   inputs:
-{defs(inputs, "    ")}
+{defs(act_inputs, "    ")}
   blocks: [{BLOCKS[op['does']]}]
   outcomes:
 {rows}
@@ -295,7 +327,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             files.append(("DOMAIN_CAPABILITY_SIDE_EFFECT", dbcs, "domain_capability_side_effect", f"Side effect: {name}", f"""declaration:
   realizes: {dbcc}
   inputs:
-{defs(inputs, "    ")}
+{defs(act_inputs, "    ")}
   outcomes:
 {rows}
   effect:
@@ -332,7 +364,49 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         - {{outcome: passed, next: {dbcc}}}
         - {{outcome: refused, next: {{end: refused}}}}""")
             source = check
-        fed = "\n".join(f"        - {{input: {k}, from: {source}, field: {k}}}" for k in inputs)
+        if comp is not None:
+            dbct, work = ident("DBCT", comp["by"]), ident("DBCC", comp["by"])
+            gives = block("outputs", computed, "        ")
+            rows = "\n".join(f"    - outcome: {word(o)}\n      failure: {'false' if to == 'goes on' else 'true'}\n"
+                             + (gives if to == "goes on" else "      outputs: {}") for o, to in op["ends"].items())
+            takes = {word(i): f"{{required: true, holds: {op['inputs'][i]['type']}}}" for i in comp["from"]}
+            budget = comp["budget"]
+            files.append(("CAPABILITY_CONTRACT", work, "capability_contract", f"Contract: {comp['by']}", f"""declaration:
+  inputs:
+{defs(takes, "    ")}
+  blocks: [form]
+  outcomes:
+{rows}
+{trace(("C-2", comp))}"""))
+            files.append(("DOMAIN_CAPABILITY_TRANSFORM", dbct, "domain_capability_transform", f"Transform: {comp['by']}", f"""declaration:
+  realizes: {work}
+  inputs:
+{defs(takes, "    ")}
+  outputs:
+{defs(computed, "    ")}
+  outcomes:
+{rows}
+  budget:
+    default_steps: {budget['default_steps']}
+    request_may_set: {'true' if budget['request_may_set'] else 'false'}
+    maximum_steps: {budget['maximum_steps']}
+  determinism: deterministic
+  imports: none
+{trace(("C-2", comp))}"""))
+            if steps:
+                steps[-1] = steps[-1].replace(f"next: {dbcc}}}", f"next: {work}}}")
+            fed = "\n".join(f"        - {{input: {k}, from: {source}, field: {k}}}" for k in takes)
+            on = "\n".join(f"        - {{outcome: {word(o)}, next: {dbcc if to == 'goes on' else '{end: ' + word(to) + '}'}}}" for o, to in op["ends"].items())
+            steps.append(f"""    - contract: {work}
+      inputs:
+{fed}
+      on:
+{on}""")
+            # the action takes the operation's inputs from the request, and the computed values from
+            # the computation, the step that routes to it (EX-7)
+            fed = "\n".join(f"        - {{input: {k}, from: {work if k in computed else 'request'}, field: {k}}}" for k in act_inputs)
+        else:
+            fed = "\n".join(f"        - {{input: {k}, from: {source}, field: {k}}}" for k in inputs)
         ends = "\n".join(f"        - {{outcome: {word(o)}, next: {{end: {word(o)}}}}}" for o in acts)
         steps.append(f"""    - contract: {dbcc}
       inputs:{(chr(10) + fed) if fed else ' []'}
@@ -343,7 +417,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
   outcomes: [{", ".join(word(o) for o in op['outcomes'])}]
   steps:
 {chr(10).join(steps)}
-{trace(("O-1", op))}"""))
+{announces(name)}{trace(("O-1", op))}"""))
 
         # egress: each outcome's class, and what each output becomes
         classes = "\n".join(f"    - {{outcome: {word(k)}, result_class: {v}{says_of(pub, k)}}}" for k, v in pub["result_classes"].items())
@@ -355,6 +429,15 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
 {classes}
   normalization:{(chr(10) + shown) if shown else ' []'}
 {trace(("B-6", pub), ("O-1", op))}"""))
+
+    # events: one per O-4 answer, carrying the identifier of each state it names. Its operation's
+    # workflow names it in `announces`, since an event may refer only to definitional artifacts
+    for ev in a["O-4"] or []:
+        carries = "\n".join(f"    {word(c)}: {{required: true, holds: text}}" for c in ev.get("carries") or [])
+        files.append(("DOMAIN_EVENT", ident("DBEV", ev["event"]), "domain_event", f"Event: {ev['event']}", f"""declaration:
+  event: {word(ev['event'])}
+  carries:{(chr(10) + carries) if carries else ' {}'}
+{trace(("O-4", ev))}"""))
 
     # runtime bindings: one per M-1 answer, from the side effect's one passing check record
     before_checks = argv[7:] == ["--before-checks"]
@@ -371,10 +454,11 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         if det["record_type"] == "component_check" and det["consequence"] == "admitted":
             passing.setdefault(det["governing_ref"], []).append((det["subject_ref"], ledger.digest(det)))
     operations = {op["operation"] for op in a["O-1"]}
+    computations = {c["by"] for c in a.get("C-2") or []}
     for item in [] if before_checks else a["M-1"] or []:
-        if item["capability"] not in operations:
-            return refuse(f"M-1 binds {item['capability']!r}, which is no operation of O-1")
-        cap = ident("DBCS", item["capability"])
+        if item["capability"] not in operations | computations:
+            return refuse(f"M-1 binds {item['capability']!r}, which is no operation of O-1 and no computation of C-2")
+        cap = ident("DBCT" if item["capability"] in computations else "DBCS", item["capability"])
         found = passing.get(cap, [])
         if len(found) != 1:
             return refuse(f"M-1 binds {item['capability']!r}; give exactly one passing component-check record for {cap} "

@@ -2,7 +2,8 @@
 
     python3 -I tools/release/package.py <domain folder> --head <snapshot> --snapshots <dir>
         --evidence <dir> --records <record>... --template <domain ledger template>
-        --predecessor <release folder | none> --out <dir> [--planted <planted.json> <planted.wasm>]...
+        --predecessor <release folder | none> --runtime <run-cases binary> --out <dir>
+        [--planted <planted.json> <planted.wasm>]...
 
 The package holds one release of one domain. It writes `<out>/<release identity>/`:
 
@@ -10,10 +11,16 @@ The package holds one release of one domain. It writes `<out>/<release identity>
 |---|---|
 | `release.json` | The package root: every member by path and digest |
 | `snapshots/` | The chain of seals from `--head` back to the genesis, one folder per identity |
-| `requirements/` | The domain's `dossier/` files, byte for byte, and the ledger template they answer |
+| `requirements/` | The domain's `dossier/` files as they stood at the release's change request, and the ledger template they answer |
 | `verification/` | The domain's run cases, its derivation record, and in `planted/` each planted module the run cases need |
 | `views/` | A reading view of each artifact the domain's three proposals list |
 | `evidence/` | Each record `--records` names, under the digest of its determinative part |
+| `attestations/` | One attestation per runtime the run cases ran on, named by the runtime's digest |
+
+**The requirements stand at the release's change request `n`,** which the derivation record names
+through its ledger. The package holds each `CR_<k>_` file with `k` up to `n`, every other dossier
+file byte for byte, and the decision log as it stood at `n`: the log only grows, so it ends with
+its last entry of change request `n` or before.
 
 **The builder reads only what it is given.** It walks the chain through each root's `baseline`.
 Each `--records` entry names a record file in `--evidence` by its digest, as construction and the
@@ -28,8 +35,16 @@ after it with `.wasm`. So every run case reruns from the package alone.
 **An evidence member's digest covers only the record's determinative part (RP6).** The member's file
 name is that digest too, so a rebuild from the same proposals gives the same release identity.
 
+**Each attestation names the runtime that ran the run cases, and what it found (P6).** It holds
+the runtime's name and the SHA-256 of its binary, the head it ran against, the run record by its
+determinative digest, and the record's result, such as `19_of_19_pass`. A runtime digest never
+enters the snapshot, because one snapshot runs on many runtimes.
+
 **`changed` lists each artifact that differs from the predecessor's head (RP14).** The first
-release, `--predecessor none`, lists every artifact of its head.
+release, `--predecessor none`, lists every artifact of its head. A later release names its
+predecessor by release identity and the predecessor's head by snapshot identity. Its own chain of
+seals must pass through that head, so the release builds on its predecessor and on nothing else
+(RP7).
 
 The root is canonical JSON, and the release identity is the SHA-256 of its bytes. The builder writes
 the root last and names the folder by it. It prints `release <identity>`. Uses only the Python
@@ -41,6 +56,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -52,7 +68,7 @@ import ledger  # noqa: E402
 import reading_views  # noqa: E402
 
 FORMAT = "pgc-ri2-release-v0"
-FLAGS = ("--head", "--snapshots", "--evidence", "--records", "--template", "--predecessor", "--out")
+FLAGS = ("--head", "--snapshots", "--evidence", "--records", "--template", "--predecessor", "--runtime", "--out")
 
 
 def canonical(value) -> bytes:
@@ -125,9 +141,17 @@ def main(argv: list[str]) -> int:
         pkg = Path(tmp) / "package"
         for s in chain:
             shutil.copytree(snapshots / s, pkg / "snapshots" / s, ignore=shutil.ignore_patterns(".*"))
+        # the requirements as they stood at the release's change request: each change request up to
+        # it, and the decision log as it stood then
+        n = int(re.match(r"CR_(\d+)_", json.loads(derivation.read_text())["ledger"]["file"]).group(1))
         for f in sorted((domain / "dossier").rglob("*")):
-            if f.is_file() and not f.name.startswith("."):
-                (pkg / "requirements" / f.relative_to(domain / "dossier")).parent.mkdir(parents=True, exist_ok=True)
+            later = re.match(r"CR_(\d+)_", f.name)
+            if not f.is_file() or f.name.startswith(".") or (later and int(later.group(1)) > n):
+                continue
+            (pkg / "requirements" / f.relative_to(domain / "dossier")).parent.mkdir(parents=True, exist_ok=True)
+            if f.name == f"DOMAIN_DECISIONS_{name}.md":
+                (pkg / "requirements" / f.name).write_text(ledger.decisions_at(f, n))
+            else:
                 shutil.copyfile(f, pkg / "requirements" / f.relative_to(domain / "dossier"))
         shutil.copyfile(a["--template"], pkg / "requirements" / Path(a["--template"]).name)
         (pkg / "verification").mkdir()
@@ -142,12 +166,24 @@ def main(argv: list[str]) -> int:
             if reading_views.main(["reading_views.py", str(pkg / "views"), *map(str, proposals)]) != 0:
                 return refuse("the reading views could not be written")
         (pkg / "evidence").mkdir()
+        runs = []
         for r in a["--records"]:
             f = evidence / f"{r}.json"
             if not f.is_file():
                 return refuse(f"{evidence} holds no record {r}")
             data = f.read_bytes()
-            (pkg / "evidence" / f"{hashlib.sha256(canonical(json.loads(data)['determinative'])).hexdigest()}.json").write_bytes(data)
+            det = json.loads(data)["determinative"]
+            named = hashlib.sha256(canonical(det)).hexdigest()
+            (pkg / "evidence" / f"{named}.json").write_bytes(data)
+            if det.get("record_type") == "run_cases" and det.get("input_ref") == a["--head"]:
+                runs.append((named, det["resulting_state"]))
+        if len(runs) != 1:
+            return refuse(f"the records hold {len(runs)} run records against the head, and an attestation needs one")
+        runtime = Path(a["--runtime"])
+        digest = hashlib.sha256(runtime.read_bytes()).hexdigest()
+        (pkg / "attestations").mkdir()
+        (pkg / "attestations" / f"{digest}.json").write_bytes(canonical(
+            {"runtime": {"name": runtime.name, "digest": digest}, "head": a["--head"], "record": runs[0][0], "held": runs[0][1]}))
 
         members = []
         for f in sorted(p for p in pkg.rglob("*") if p.is_file()):
@@ -158,17 +194,22 @@ def main(argv: list[str]) -> int:
             members.append({"path": path, "digest": d})
 
         head = artifacts(root_of(snapshots / a["--head"]))
+        named = {"format": FORMAT, "system": system, "predecessor": "none", "head": a["--head"], "members": members}
         if a["--predecessor"] == "none":
-            changed, predecessor = sorted(head), "none"
+            named["changed"] = sorted(head)
         else:
+            # a later release builds on its predecessor's head, which its own chain holds (RP7)
             prev = Path(a["--predecessor"])
             prev_root = json.loads((prev / "release.json").read_bytes())
-            before = artifacts(root_of(prev / "snapshots" / prev_root["head"]))
-            changed = sorted(n for n in set(head) | set(before) if head.get(n) != before.get(n))
-            predecessor = prev.name
-
-        root = canonical({"format": FORMAT, "system": system, "predecessor": predecessor, "head": a["--head"],
-                          "members": members, "changed": changed})
+            if prev_root["system"] != system:
+                return refuse(f"the predecessor {prev.name} releases {prev_root['system']}, and this release {system}")
+            if prev_root["head"] not in chain or prev_root["head"] == a["--head"]:
+                return refuse(f"the chain from {a['--head']} does not pass through the predecessor's head {prev_root['head']}")
+            before = artifacts(root_of(snapshots / prev_root["head"]))
+            named |= {"predecessor": prev.name, "predecessor_head": prev_root["head"],
+                      "changed": sorted(n for n in set(head) | set(before) if head.get(n) != before.get(n))}
+        changed = named["changed"]
+        root = canonical(named)
         (pkg / "release.json").write_bytes(root)
         identity = hashlib.sha256(root).hexdigest()
         final = Path(a["--out"]) / identity

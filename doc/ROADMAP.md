@@ -15,6 +15,12 @@ current state.
   ledger. `address_book` keeps records, and its store modules are generated too. It is a frozen test
   domain, run by the regression beside Collatz. `webmail` reads and sends mail from one Gmail
   account, through the platform's two doors to a mail server, and its modules are generated too.
+  `book_library`, a library catalog of works, books and copies, is the breadth test
+  (`BREADTH_TEST_PLAN.md`). It passes: ten operations, every module generated, and its events
+  named in each run's record. `crypto_wallet` registers participants, whom an operator accepts or
+  rejects, and gives each accepted participant one wallet. It has two releases: change request 0,
+  the participants, and change request 1, the wallets, built on the first. Its address comes from a
+  transform a developer wrote, which the ledger declares.
 - **At run time.** The runtime grants each run exactly the changes its operation declares. It checks
   every commit, and refuses a store changed outside it.
 - **The laws.** Thirteen coherence laws stop a defective design at the ledger or at construction
@@ -73,6 +79,13 @@ release package                  release identity, covers everything below
 dossier out of the governed system (TR-1, `4d` §2). A ledger inside the snapshot would also tie
 identity to wording, so a typo fix would re-identify a system whose behavior never changed.
 
+**The requirements stay beside the snapshot, never inside it.** The runtime reads no requirement.
+The release identity already binds the snapshot to `requirements/`, and the trace already leads
+from each artifact to its ledger question. A wording-free requirement seed inside the snapshot
+would add nothing a run needs. A fix to an answer's wording still changes the provenance digest,
+and so the snapshot's identity, which costs one reseal. RI-2 accepts that cost, and revisits it
+only if change requests show wording churn.
+
 **The snapshot declares what it needs from a runtime.** The runtime declares what it supports, and
 refuses a snapshot it cannot honor before anything runs. The package lists each runtime it was
 tested on, with its digest and its run case results. A runtime digest never enters the snapshot,
@@ -105,8 +118,18 @@ outside the package, in a signed tag, so rewriting the chain is evident.
 | P2 | The declared runtime requirement (done) | A runtime that lacks a required import refuses before running |
 | P3 | The release package and its verifier (done) | The package verifies and runs from an empty folder, and verification refuses any altered member |
 | P4 | The inspector reads the package (done) | The inspector traces an artifact back to its ledger question |
-| P5 | The release chain, with the first change request after P3 | Altering a past release breaks verification, and construction refuses a second head |
-| P6 | Runtime attestations | The package lists each tested runtime with its results |
+| P5 | The release chain, with the first change request after P3 (done) | Altering a past release breaks verification, and construction refuses a second head |
+| P6 | Runtime attestations (done) | The package lists each tested runtime with its results |
+
+**A change request builds on its predecessor release** (P5). crypto_wallet's change request 1
+seals each lane against the snapshot before it, lists only the artifacts that changed, and names
+its predecessor. The verifier checks the whole chain. Construction keeps one successor of each
+snapshot in a domain's chain, and refuses a second head. Still to come:
+
+- **Removal.** A change request that leaves out an artifact is refused. RI-2 removes no artifact
+  yet (SU-8, SU-12).
+- **A change against a sealed platform.** Every platform change still re-identifies the genesis, so
+  each domain's chain starts again. A change request then needs its baseline rewritten.
 
 ## 5. Artifact versions
 
@@ -129,8 +152,6 @@ inside a component, and the enforcement rows still pending.
 
 **Still to do:**
 
-- **Give each outcome a case that reaches it.** Every outcome has a result class (K3). Twelve
-  address_book outcomes still have no run case, and each new case needs the designer's confirmation.
 - **Shrink the worker's judgment in the verification files.** A structured `given` in O-5 lets a
   generator write the case requests, and the input sets can come from the same states. Planted
   defects stay authored, because a defect is an idea about what could go wrong.
@@ -167,15 +188,30 @@ its block does not back. The regression requires 0 of 82, so new drift fails it.
 
 ## 9. Verification still to build
 
-- **EN-3 and EN-4: lookalikes for the other 14 conditions.** A lookalike changes what a condition
-  reads and stays within its requirement, and construction must admit it. Lookalikes cover 20 of 34
-  conditions, and both readers admit each one. `refusal_coverage.py` counts them. The rest are
-  mostly about authorities, supersession and governing relations, where a permitted variant needs a
-  second authority or a superseded artifact to exist.
+- **EN-3 and EN-4 stay sampled, not proved.** A lookalike changes what a condition reads and stays
+  within its requirement, and construction must admit it. Lookalikes cover 31 of 34 conditions, and
+  both readers admit each one. `refusal_coverage.py` counts them. For the other three, the clean
+  genesis is the only configuration the requirement permits:
+  - `vocabulary_not_named_by_profile` allows one vocabulary;
+  - `profile_authority_governs_its_own_subjects` allows one profile authority;
+  - `projection_contract_misnamed_or_shared` allows one contract per projection, from a closed list.
+
+  A proof would need the independent conformance checker to compare each condition with its
+  requirement.
 - **The independent conformance checker,** `pgc-ri2-conformance`, built from the written formats
   only.
 - **A second platform.** `signed_federated` waits on seven answers from its designer: A-16, B-9,
   B-12, C3-2, C7-3, C11-1 and C12-1. The lane generator names each one.
+
+## 9a. The runtime's own checks
+
+The runtime checks every commit, and refuses a store changed outside it. Two checks still rest on
+the generated module alone, and a planted module that skips them passes the runtime:
+
+- **An identity of several fields, and `same_when`.** The runtime refuses a second record only on a
+  single field unique within the account.
+- **A one to one link.** The runtime lets a record hold the link twice. crypto_wallet's planted
+  `PLANTED_SECOND_WALLET` gives a participant a second wallet, and only its run case catches it.
 
 ## 10. Open decisions
 
@@ -186,13 +222,9 @@ The owner decides each when the work reaches it.
    release. The owner cuts `v2`, fully aligned with RI-2, and RI-2 cites it from the same step on.
 2. **One chain or several.** A chain has one head per system. The recommendation gives each domain
    its own chain, all starting from one platform release.
-3. **A requirement seed.** A machine could write a seed from each ledger that holds only the answers
-   generators read, with no wording, names or reasoning. Its digest would then change only when a
-   requirement changes, so a release could cover it and the inspector could read it. One test proves
-   a seed complete: any edit outside the seed leaves every generated artifact unchanged.
-4. **Where the standard is silent.** Four laws have no requirement behind them: S1, S3, S4 with K2,
+3. **Where the standard is silent.** Four laws have no requirement behind them: S1, S3, S4 with K2,
    and G3. They live in kind contracts today. Each is a change still to draft for `v2`
    (`PROPOSED_STANDARD_REVISION.md`).
 
-5. **The parking lot.** The architecture's Part IX lists ideas that wait for the work to reach
+4. **The parking lot.** The architecture's Part IX lists ideas that wait for the work to reach
    them.

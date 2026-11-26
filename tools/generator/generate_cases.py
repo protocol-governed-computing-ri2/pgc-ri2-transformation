@@ -27,7 +27,9 @@ operation. Then it checks five things, and writes nothing when any fails:
 
 **A domain that remembers state** (C-1 is not empty) gives `--requests`: the owner-confirmed file that
 restates each case's `given` as earlier requests, names its caller as a person, and lists every
-record its request changes. The tool then works out where each request stops, in the order the
+record its request changes. A restated case names the change request it arrived in with `cr`, 0
+when absent, and the ledger at change request `n` reads only the cases up to `n`. So one file serves
+every release. The tool then works out where each request stops, in the order the
 runtime checks: the authorization, the caller's account, the records the request names, then the
 rules. It also checks:
 
@@ -38,6 +40,10 @@ rules. It also checks:
    They are the runtime's own checks, so the tool asks this across the domain. When an ingress
    names an account, the account check is the gate, and the authorization need not refuse a case.
 9. **Every transition of every object type runs,** in an earlier request or in a case.
+
+In a domain that announces events (O-4), each such run case also names the events its run
+announces: every event of its operation when the case ends in the outcome that does it, and none
+otherwise.
 
 The file holds the run cases, which conformance and the run read in the next slice, and the
 planted defects. The same ledger and registry always give the same bytes. Nobody edits the file.
@@ -74,10 +80,20 @@ def value(expr: str, env: dict):
     return cl.evaluate(cl.parse(expr), env, cl.helpers(env))
 
 
-def stop(case: dict, inputs: list[str], auth: dict | None, rules: list[dict]) -> tuple[str, str | None]:
+def empties(op: dict) -> dict:
+    """Each optional input's value when its entry is empty (O-1 `when_empty`)."""
+    return {word(k): str(v["when_empty"]) for k, v in op["inputs"].items() if v.get("when_empty") is not None}
+
+
+def filled(request: dict, inputs: list[str], empty: dict) -> dict:
+    """The entries the rules read: as the runtime does, an empty entry takes its `when_empty` value."""
+    return {k: str(request.get(k, "")) or empty.get(k, "") for k in inputs}
+
+
+def stop(case: dict, inputs: list[str], auth: dict | None, rules: list[dict], empty: dict | None = None) -> tuple[str, str | None]:
     """Where a request stops: (`authorization` or a rule's address, its message), or ("passes", None).
     The authorization runs before the entries."""
-    request = {k: str(case["request"].get(k, "")) for k in inputs}
+    request = filled(case["request"], inputs, empty or {})
     if auth is not None and not cl.truth(value(auth["when"], {"admitted": {}, "actor": {"name": str(case["caller"])}})):
         return AUTHORIZATION, auth["refuses_with"]
     for r in rules:
@@ -140,6 +156,10 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
     if not isinstance(restated, list):
         print(f"refused: {requests_path} holds no list of restated cases")
         return 1
+    # each restated case names the change request it arrived in (`cr`, 0 when absent). The ledger at
+    # change request n reads the cases up to n, and a later change request's cases wait for it
+    at = ledger.header(led)["cr"]
+    restated = [r for r in restated if r.get("cr", 0) <= at]
     by_case = {r["case"]: r for r in restated}
     if sorted(by_case) != list(range(1, len(cases) + 1)):
         print(f"refused: {requests_path} restates cases {sorted(by_case)}, and O-5 states cases 1 to {len(cases)}")
@@ -157,7 +177,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         acts = [o for o in op["outcomes"] if o != "refused" and not o.startswith(("refused", "no change"))]
         behavior[name] = {
             "ingress": dbti_block["envelope"]["identity"], "intent": dbti["intent"], "public": dbti["operation_identity"],
-            "auth": dbti["authorization"], "inputs": [word(k) for k in op["inputs"]],
+            "auth": dbti["authorization"], "inputs": [word(k) for k in op["inputs"]], "empty": empties(op),
             "rules": [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                       for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)],
             "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
@@ -179,7 +199,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                 if not (ref.startswith("@") and owner.get(ref[1:]) == caller and caller in signed):
                     return f"{b['ingress']}#{ON_RECORD}", auth["refuses_with"]
         for r in b["rules"]:
-            if r["rule"] != drop and not cl.truth(value(r["check"], {"admitted": {}, **{k: str(request.get(k, "")) for k in b["inputs"]}})):
+            if r["rule"] != drop and not cl.truth(value(r["check"], {"admitted": {}, **filled(request, b["inputs"], b["empty"])})):
                 return r["rule"], value(r["says"], {"admitted": {}})
         return "passes", None
 
@@ -244,7 +264,10 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             "stops_at": at if at != "passes" else None,
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
                        "shows": case.get("shows"), "gives": r.get("gives"), "keeps": case.get("keeps"),
-                       "changes": r.get("changes") or [], **({"gives_each": r["gives_each"]} if r.get("gives_each") else {})},
+                       "changes": r.get("changes") or [], **({"gives_each": r["gives_each"]} if r.get("gives_each") else {}),
+                       **({"announces": sorted(f"{ns}::DBEV_{word(e['event']).upper()}" for e in a["O-4"]
+                                               if e["operation"] == name and at == "passes" and word(case["then"]) == b["done"])}
+                          if a.get("O-4") else {})},
         })
 
     # each rule, and each runtime check, holds in one case and refuses in another; removing it changes a case
@@ -342,14 +365,14 @@ def main(argv: list[str]) -> int:
                  for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)]
         behavior[name] = {"ingress": dbti_block["envelope"]["identity"], "intent": dbti["intent"], "public": dbti["operation_identity"], "auth": dbti["authorization"],
                           "rules": rules, "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
-                          "inputs": [word(k) for k in op["inputs"]], "raw_inputs": list(op["inputs"])}
+                          "inputs": [word(k) for k in op["inputs"]], "raw_inputs": list(op["inputs"]), "empty": empties(op)}
 
     def predict(case: dict, drop: str | None = None) -> tuple[str, str | None]:
         b = behavior[case["when"]]
         req = {word(k): v for k, v in case["request"].items()}
         auth = None if drop == AUTHORIZATION else b["auth"]
         rules = [r for r in b["rules"] if r["rule"] != drop]
-        return stop({"request": req, "caller": case["caller"]}, b["inputs"], auth, rules)
+        return stop({"request": req, "caller": case["caller"]}, b["inputs"], auth, rules, b["empty"])
 
     comp = {o: c for c in (a["C-2"] or []) for o in c["outcomes"]}
     outside = {i["operation"]: i for i in a.get("C-6") or []}
@@ -408,7 +431,7 @@ def main(argv: list[str]) -> int:
         mine = [n for n, c in enumerate(cases, 1) if c["when"] == name and n in verdicts]
         checks = [(AUTHORIZATION, lambda c: value(b["auth"]["when"], {"admitted": {}, "actor": {"name": str(c["caller"])}}))]
         for r in b["rules"]:
-            checks.append((r["rule"], lambda c, r=r: value(r["check"], {"admitted": {}, **{k: str({word(x): v for x, v in c["request"].items()}.get(k, "")) for k in b["inputs"]}})))
+            checks.append((r["rule"], lambda c, r=r: value(r["check"], {"admitted": {}, **filled({word(x): v for x, v in c["request"].items()}, b["inputs"], b["empty"])})))
         for rule, check in checks:
             results = {n: cl.truth(check(cases[n - 1])) for n in mine}
             killed = [n for n in mine if disagrees(cases[n - 1], *predict(cases[n - 1], rule))]

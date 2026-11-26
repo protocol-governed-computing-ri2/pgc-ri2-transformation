@@ -2,6 +2,7 @@
 
     python3 -I tools/build/build.py platform <platform folder> --workspace <dir> [--into <dir>]
     python3 -I tools/build/build.py domain <domain folder> --platform <platform folder> --workspace <dir> [--into <dir>] [--fuel <units>] [--package <dir>]
+        [--change <CR_n_DIFF file> --predecessor <release folder>]
 
 The workspace is the RI-2 root. It holds the machine repositories and the module store `modules/`.
 The build seals snapshots into `<into>/snapshots` and writes records into `<into>/evidence`. `<into>`
@@ -44,6 +45,16 @@ A domain builds its platform first, then in seven stages:
 8. with `--package <dir>`, the release package (`tools/release/package.py`): the chain of seals,
    the dossier, the run cases, the derivation record, the reading views, and the record of each
    seal, check and run, into `<dir>/<release identity>/`.
+
+**A change request builds on the release before it** (P5, `doc/DOSSIER_PROCESS.md` §6). With
+`--change dossier/CR_<n>_DIFF_<NAME>.md` and `--predecessor <release folder>`, the build applies the
+change to `dossier/CR_<n-1>_FULL_…` with `ledger.py apply`, and writes `dossier/CR_<n>_FULL_…`,
+which nobody edits. It works from that ledger. The change names its baseline, and the predecessor
+release must release the same domain with that snapshot as its head. The policy then seals on that
+head, and each of the three proposals lists only the artifacts whose canonical form differs from
+the snapshot it builds on. A lane with no such artifact seals nothing. The build refuses a change
+that would leave out an artifact of the domain its baseline holds. The package names the
+predecessor release.
 
 A stage that refuses stops the build. The build names the stage and the cause:
 
@@ -267,12 +278,41 @@ def block(path: Path) -> dict:
     return ledger.read_yaml("\n".join(line for line in path.read_text().splitlines() if not line.startswith("#")))
 
 
-def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str, package: Path | None = None) -> int:
+def changed_from(snapshot: Path, folder: Path, listed: list[str]) -> list[str]:
+    """The files whose block differs from the leaf of the same identity in `snapshot`, or that it
+    lacks. A leaf sits at `artifacts/<namespace>/<kind folder>/<name>.json`."""
+    out = []
+    for f in listed:
+        b = check_lanes.read_block(check_lanes.blocks_in(folder / f)[0])
+        ns, nm = b["envelope"]["identity"].split("::")
+        leaf = snapshot / "artifacts" / ns / Path(f).parent.name / f"{nm}.json"
+        if not leaf.is_file() or json.loads(leaf.read_text()) != b:
+            out.append(f)
+    return out
+
+
+def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str, package: Path | None = None,
+           change: Path | None = None, predecessor: Path | None = None) -> int:
     pname, genesis, platform_modules = platform(platform_folder, workspace, into)
     name = folder.name.upper()
     dossier, verification = folder / "dossier", folder / "verification"
     led, dec = dossier / f"CR_0_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"DOMAIN_DECISIONS_{name}.md"
     files(led, dec)
+    start = genesis
+    if change is not None:
+        # the change request applies to the full ledger before it, and builds on the predecessor's head
+        m = re.fullmatch(r"CR_(\d+)_DIFF_[A-Z0-9_]+\.md", change.name)
+        if not m or change.parent.resolve() != dossier.resolve() or m.group(1) == "0":
+            raise Refused(f"refused: {change} is no change request CR_<n>_DIFF_<NAME>.md of {dossier}")
+        n = int(m.group(1))
+        before, led = dossier / f"CR_{n - 1}_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"CR_{n}_FULL_DOMAIN_LEDGER_{name}.md"
+        files(before, change, predecessor / "release.json")
+        print(f"\ndomain {folder.name}, change request {n}")
+        stage(1, "the change request", [sys.executable, "-I", TOOLS / "ledger" / "ledger.py", "apply", before, change, led], folder, "ledger")
+        prev = json.loads((predecessor / "release.json").read_text())
+        start = ledger.diff_of(change)["baseline"]
+        if prev.get("system") != folder.name or prev.get("head") != start:
+            raise Refused(f"refused: {change.name} builds on {start}, and the release {predecessor.name} releases {prev.get('system')} with head {prev.get('head')}")
     template = template_of(led)
     answers = {q: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for q, v in ledger.questions(led).items()}
     keeps_records = bool(answers.get("C-1"))
@@ -287,7 +327,8 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     lt = [template, led, dec]
     base = [inspect, snaps / genesis]
 
-    print(f"\ndomain {folder.name}")
+    if change is None:
+        print(f"\ndomain {folder.name}")
     # 1. declare: the ledger, under the kind contracts the genesis admits
     proposals = platform_folder / "construction_proposals"
     genesis_proposal = (proposals / f"GENESIS_{pname}.yaml").read_text()
@@ -313,6 +354,13 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     seal_records: list[str] = []
 
     def seal(n: int, kind: str, baseline: str, listed: list[str]) -> str:
+        # a change lists only what differs from the snapshot it builds on, and seals nothing when
+        # nothing differs
+        if change is not None:
+            listed = changed_from(snaps / baseline, folder, listed)
+            print(f"{n}. the {kind} changes {len(listed)} artifacts")
+            if not listed:
+                return baseline
         proposal = f"construction_proposals/{name}_{kind.upper()}.yaml"
         stage(n, f"the {kind} proposal", gen("draft_proposal.py") + ["registry", f"{name}_{kind.upper()}", profile,
               "domain_designer", proposal, "--baseline", baseline, *listed], folder, "generator")
@@ -326,8 +374,8 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         print(f"{kind} {identity}")
         return identity
 
-    # 3 and 4: policy on the genesis, behavior on the policy
-    p = seal(3, "policy", genesis, policy)
+    # 3 and 4: policy on the genesis, or on the predecessor's head, then behavior on the policy
+    p = seal(3, "policy", start, policy)
     s = seal(4, "behavior", p, behavior)
 
     # 5. realize: build and check each component the machine binds
@@ -374,6 +422,13 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     # 6. bind
     bindings = wrote(stage(6, "the bindings", gen("generate_behavior.py") + lt + ["registry"] + base + ["--checks", *checks],
                            folder, "ledger"), folder)
+    if change is not None:
+        # every artifact of the domain the baseline holds must come again; RI-2 removes none yet
+        made = {check_lanes.read_block(check_lanes.blocks_in(folder / f)[0])["envelope"]["identity"] for f in written + bindings}
+        held = json.loads((snaps / start / "root.json").read_text())["leaves"]
+        gone = sorted(l["name"] for l in held if l["type"] == "artifact" and l["name"].startswith(f"{folder.name}::") and l["name"] not in made)
+        if gone:
+            raise Refused(f"refused at stage 6: {change.name} leaves out {', '.join(gone)}, and the build removes no artifact yet")
     b = seal(6, "binding", s, sorted(f for f in bindings if "/RUNTIME_BINDING/" in f))
 
     # 7. run, and derive
@@ -401,7 +456,8 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         out = stage(8, "the release package", [sys.executable, "-I", TOOLS / "release" / "package.py", folder, "--head", b,
                                                "--snapshots", snaps, "--evidence", evidence,
                                                "--records", *seal_records, *[c.stem for c in checks], run.stem,
-                                               "--template", template, "--predecessor", "none", "--out", package, *planted],
+                                               "--template", template, "--predecessor", predecessor or "none", "--runtime", x / "run-cases",
+                                               "--out", package, *planted],
                     folder, "generator")
         print(next(line for line in out.splitlines() if line.startswith("release ")))
     print(f"\nexecutable snapshot {b}")
@@ -411,7 +467,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
 def main(argv: list[str]) -> int:
     a = list(argv[1:])
     flags = {}
-    for flag in ("--workspace", "--into", "--platform", "--fuel", "--package"):
+    for flag in ("--workspace", "--into", "--platform", "--fuel", "--package", "--change", "--predecessor"):
         if flag in a:
             i = a.index(flag)
             if i + 1 >= len(a):
@@ -419,7 +475,8 @@ def main(argv: list[str]) -> int:
                 return 2
             flags[flag] = a[i + 1]
             del a[i:i + 2]
-    if len(a) != 2 or a[0] not in ("platform", "domain") or "--workspace" not in flags or (a[0] == "domain") != ("--platform" in flags):
+    if (len(a) != 2 or a[0] not in ("platform", "domain") or "--workspace" not in flags or (a[0] == "domain") != ("--platform" in flags)
+            or ("--change" in flags) != ("--predecessor" in flags)):
         print(__doc__)
         return 2
     workspace = Path(flags["--workspace"]).resolve()
@@ -430,7 +487,10 @@ def main(argv: list[str]) -> int:
             platform(Path(a[1]).resolve(), workspace, into)
             return 0
         package = Path(flags["--package"]).resolve() if "--package" in flags else None
-        return domain(Path(a[1]).resolve(), Path(flags["--platform"]).resolve(), workspace, into, flags.get("--fuel", FUEL), package)
+        change = Path(flags["--change"]).resolve() if "--change" in flags else None
+        predecessor = Path(flags["--predecessor"]).resolve() if "--predecessor" in flags else None
+        return domain(Path(a[1]).resolve(), Path(flags["--platform"]).resolve(), workspace, into, flags.get("--fuel", FUEL), package,
+                      change, predecessor)
     except Refused as r:
         print(r)
         return 1
