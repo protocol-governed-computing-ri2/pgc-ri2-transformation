@@ -24,7 +24,7 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 
 <baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
 (`tools/generator/baseline.py`). The generator reads the platform only from there: the one interaction binding
-the baseline holds. It writes one `DBEV` for each O-4 answer, and none while O-4 is empty. It writes one `DBRB` for each M-1
+the baseline holds. It writes one `DBEV` for each O-4 answer, and none while O-4 is empty, in either kind of domain. It writes one `DBRB` for each M-1
 answer, from the one passing component-check record `--checks` gives for that capability: the
 binding names the record's module digest and, as provenance, the digest of the record's
 determinative part (D20, D30), so a rerun of the same check gives the same binding. Construction
@@ -531,8 +531,6 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     def add(folder: str, identity: str, kind: str, title: str, declaration: str) -> None:
         files.append((folder, identity, kind, title, declaration))
 
-    if a["O-4"]:
-        return refuse("O-4 announces events, and this generator writes no events yet")
     if len(a["O-1"]) != 1:
         return refuse("this generator handles one operation; the ledger declares several")
     op = a["O-1"][0]
@@ -681,6 +679,22 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if append_in is None:
         return refuse(f"C-3 writes a value C-2 does not give: {', '.join(k for k in effect['writes'] if word(k) not in {word(v) for v in comp['value']})}")
 
+    # events: one per O-4 answer, which the workflow names in `announces`. A domain with no states
+    # carries no record, so its events carry nothing
+    events = []
+    for ev in a["O-4"] or []:
+        if ev.get("carries"):
+            return refuse(f"O-4 {ev['event']!r} carries {ev['carries']}, and a domain with one operation keeps no state to carry")
+        events.append(ident("DBEV", ev["event"]))
+        add("DOMAIN_EVENT", events[-1], "domain_event", f"Event: {ev['event']}", f"""declaration:
+  event: {word(ev['event'])}
+  carries: {{}}
+  provenance:
+    ledger: {led_id}
+    answers:
+      - {{question: O-4, digest: {ledger.digest(ev)}}}""")
+    announces = f"  announces: [{', '.join(sorted(events))}]\n" if events else ""
+
     # the workflow
     ends = []
     for o in comp["outcomes"]:
@@ -717,7 +731,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
       on:
         - {{outcome: appended, next: {{end: {after}}}}}
         - {{outcome: not_appended, next: {{end: {failed}}}}}
-{trace("O-1", "C-3")}""")
+{announces}{trace("O-1", "C-3")}""")
 
     # runtime bindings: one per M-1 answer, from the capability's passing check record
     passing: dict[str, list[tuple[str, str]]] = {}

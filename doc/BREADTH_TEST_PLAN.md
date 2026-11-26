@@ -229,12 +229,12 @@ the template needs a redesign before RI-2 takes another domain.
 
 ### Open
 
-- **The runtime's own check knows only single-field uniqueness.** It runs before each commit as a
-  backstop, and it does not know an identity of several fields or `same_when`. The generated
-  module enforces both, and the run cases prove it.
-- **The content check matches text inside field names.** A caller named `ann` matched the field
-  `announced`, so the cases use `ruth`.
+- **The runtime checks identities and links before each commit.** It compares an identity of
+  several fields, as `same_when` says, and each link's cardinality. The generated module enforces
+  both too.
+- **The content check matches whole words.** A caller named `ann` no longer matches the field
+  `announced`.
 - **Hand-written test data remains.** A developer writes each side effect's `INPUT_SETS.json`, and
   the owner confirms the restated cases. address_book needs the same.
-- **The single-operation generator still refuses O-4.** Only Collatz takes that path, and it
-  announces nothing.
+- **The single-operation generator announces events.** The regression gives a copy of Collatz an
+  event, and each run's record names it.

@@ -201,7 +201,12 @@ refuses a second head (RP7).
 holds only the elements that changed. A changed artifact keeps its identity, and the new snapshot
 fixes its meaning. The build reports how many artifacts each lane changes, and refuses a diff whose
 predecessor differs from the full ledger before it. It also refuses a diff whose baseline is not
-its predecessor release's head.
+its predecessor release's head. After a platform change, `ledger.py rebase` points the diff at the
+rebuilt predecessor release, and changes only its header line.
+
+**A diff may remove an artifact.** When the changed ledger no longer implies an artifact, the build
+lists it under `removes` in the change proposal. Construction refuses the removal while another
+artifact still names it.
 
 **Each applied diff leaves its full ledger.** `CR_<n>_FULL_…` is the ledger after diff `n`, and the
 next diff applies to it. Git keeps it, as it keeps every generated file.

@@ -6,6 +6,7 @@
     python3 -I tools/ledger/ledger.py digest <ledger> <question> [<item>]
     python3 -I tools/ledger/ledger.py view <ledger>
     python3 -I tools/ledger/ledger.py apply <full ledger> <change request> <next full ledger>
+    python3 -I tools/ledger/ledger.py rebase <change request> <full ledger before it> <predecessor release>
 
 `check` reads the three files and reports every finding, then the ledger's state:
 
@@ -42,6 +43,10 @@ changes whole: the heading, fact and field lines exactly as the ledger asks them
 new answer. The full ledger it writes names what it merges, the predecessor's digest and the change
 request's, on the line after its header. `apply` refuses a change request whose ledger, number or
 predecessor differs, or that asks a question differently.
+
+`rebase` points a change request at the full ledger before it and at its predecessor release's head.
+A platform change re-identifies every snapshot, so a change request drafted before it names a
+baseline that no longer exists. Only the header line changes, never an answer.
 
 `digest` prints the digest of one answer, or of one item of a list answer, for a log entry. A
 digest is the SHA-256 of the answer's canonical form: JSON with sorted keys and no whitespace.
@@ -856,7 +861,25 @@ def apply(ledger: Path, change: Path, out: Path) -> int:
     return 0
 
 
+def rebase(change: Path, before: Path, release: Path) -> int:
+    """Point a change request at the full ledger before it and at the head of its predecessor
+    release. A platform change re-identifies every snapshot, so a change request drafted before it
+    names a baseline that no longer exists. Only the header line changes."""
+    import json
+    d = diff_of(change)
+    head = json.loads((release / "release.json").read_text())["head"]
+    digest = hashlib.sha256(before.read_bytes()).hexdigest()
+    if (d["predecessor"], d["baseline"]) == (digest, head):
+        print(f"{change.name} already builds on {head}")
+        return 0
+    change.write_text(DIFF.sub(f"predecessor: `{digest}` · baseline `{head}`", change.read_text(), count=1))
+    print(f"{change.name} now applies to {before.name} {digest[:12]}… and builds on {head}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) == 5 and argv[1] == "rebase":
+        return rebase(Path(argv[2]), Path(argv[3]), Path(argv[4]))
     if len(argv) == 5 and argv[1] == "apply":
         return apply(Path(argv[2]), Path(argv[3]), Path(argv[4]))
     if len(argv) >= 2 and argv[1] == "check" and len(argv) == 5:

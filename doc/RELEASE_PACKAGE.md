@@ -171,10 +171,17 @@ domain constitution included, which names one answer per rule of O-2.
 - **A rebuild reproduces the identity.** A second build of webmail into another folder gives the
   same release identity.
 
-## 6. Left for later stages
+## 6. The published identity
+
+**A signed tag publishes each release's identity outside the package (RP11).**
+`tools/release/tag.py <release> <domains repository>` checks that the folder carries its identity.
+It prints one command, `git tag -s release/<domain>/cr-<n>`, whose message holds the release
+identity and its predecessor. The owner runs it and signs with their own key. Anyone who rewrites a
+past release changes its identity, so the published tag no longer matches.
+
+## 7. Left for later stages
 
 - **A platform's own release.** The platform's chain is its genesis alone. Its package and its own
   change requests wait for the platform to leave development.
 - **A second runtime.** The package attests the one runtime it was built with. Another conforming
   runtime adds its own attestation once it exists.
-- **RP11:** a signed tag publishes the release identity outside the package.

@@ -51,10 +51,11 @@ executable snapshot (`../ARCHITECTURE.md` §4). When construction refuses a gene
 the build names the ledger questions behind it, from the candidate's provenance. A generator that
 stops on a defect of its own refuses in one sentence that names the tool and clears the ledger. A
 planted case builds a domain on a genesis its snapshot store does not hold, and the build names the
-baseline as the cause. One thing remains:
+baseline as the cause.
 
-- **Whether policy and behavior can seal together** stays open. The bindings must seal after the
-  behavior, because the component checks run against it.
+**Policy and behavior seal separately.** Behavior claims policy, so construction judges the policy
+first, and a refused policy stops the build before any behavior is drafted. The bindings seal after
+the behavior, because the component checks run against it.
 
 ## 4. The release package
 
@@ -124,12 +125,20 @@ outside the package, in a signed tag, so rewriting the chain is evident.
 **A change request builds on its predecessor release** (P5). crypto_wallet's change request 1
 seals each lane against the snapshot before it, lists only the artifacts that changed, and names
 its predecessor. The verifier checks the whole chain. Construction keeps one successor of each
-snapshot in a domain's chain, and refuses a second head. Still to come:
+snapshot in a domain's chain, and refuses a second head.
 
-- **Removal.** A change request that leaves out an artifact is refused. RI-2 removes no artifact
-  yet (SU-8, SU-12).
-- **A change against a sealed platform.** Every platform change still re-identifies the genesis, so
-  each domain's chain starts again. A change request then needs its baseline rewritten.
+- **Removal.** A proposal against a baseline may list `removes`. Construction drops each identity
+  from the baseline, then judges the whole package again. It refuses a removal the baseline lacks, a
+  platform artifact, and one that something still names. The build removes each artifact the ledger
+  no longer implies, and deletes its registry file. The regression removes an event in a change
+  request 2 and verifies the chain.
+- **A change against a sealed platform.** Every platform change re-identifies the genesis, so each
+  domain's chain starts again. `ledger.py rebase` points a change request at the new predecessor
+  release, and changes only its header line.
+- **One chain per domain.** Each domain keeps its own chain, and every chain starts from one
+  platform release.
+- **The published identity (RP11).** `tools/release/tag.py` prints the `git tag -s` command that
+  publishes a release's identity in the domains repository. The owner runs it and signs it.
 
 ## 5. Artifact versions
 
@@ -150,11 +159,11 @@ P3).
 The claim leaves out a wrong design, a class no law covers yet, a law that is itself wrong, a bug
 inside a component, and the enforcement rows still pending.
 
-**Still to do:**
+**The verification files stay authored.** A worker writes the case requests, the input sets and
+the planted defects. `generate_cases.py` works out each expected result from the ledger, so the
+worker chooses only what to ask. A planted defect is an idea about what could go wrong, so a person
+writes it.
 
-- **Shrink the worker's judgment in the verification files.** A structured `given` in O-5 lets a
-  generator write the case requests, and the input sets can come from the same states. Planted
-  defects stay authored, because a defect is an idea about what could go wrong.
 - **Platform policy is sorted.** The 48 refusing parity cases fall into three groups:
 
   | Group | Cases | Who stops it |
@@ -182,9 +191,9 @@ its document's name, in capitals, after `PPCN_`: `4c_identity_and_addressing` gi
 artifact from its machine block, into the gitignored `views/`. With `--compare` it reports prose that
 its block does not back. The regression requires 0 of 82, so new drift fails it.
 
-- **Platform prose in the package.** The constitutions and kind contracts hold about 150,000
-  characters of reasoning that no ledger holds. The owner decides whether the package carries it as
-  it stands, or the reasoning moves into machine-block fields.
+- **A domain's package carries no platform prose.** The package names the platform release it
+  stands on, and the platform's registry keeps its constitutions and kind contracts with their
+  reasoning.
 
 ## 9. Verification still to build
 
@@ -210,11 +219,9 @@ The owner decides each when the work reaches it.
 1. **Standard revision `v2`.** `PROPOSED_STANDARD_REVISION.md` gathers every change RI-2 asks of
    the standard, and grows until `webmail` is finished. `webmail` then shows that RI-2 is ready for
    release. The owner cuts `v2`, fully aligned with RI-2, and RI-2 cites it from the same step on.
-2. **One chain or several.** A chain has one head per system. The recommendation gives each domain
-   its own chain, all starting from one platform release.
-3. **Where the standard is silent.** Four laws have no requirement behind them: S1, S3, S4 with K2,
+2. **Where the standard is silent.** Four laws have no requirement behind them: S1, S3, S4 with K2,
    and G3. They live in kind contracts today. Each is a change still to draft for `v2`
    (`PROPOSED_STANDARD_REVISION.md`).
 
-4. **The parking lot.** The architecture's Part IX lists ideas that wait for the work to reach
+3. **The parking lot.** The architecture's Part IX lists ideas that wait for the work to reach
    them.

@@ -422,7 +422,10 @@ def main(argv: list[str]) -> int:
             **({"mailbox": mailbox} if mailbox else {}),
             "stops_at": (f"{b['ingress']}#{AUTHORIZATION}" if at == AUTHORIZATION else at) if at != "passes" else None,
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
-                       "shows": case.get("shows"), "gives": case.get("gives"), "keeps": case.get("keeps")},
+                       "shows": case.get("shows"), "gives": case.get("gives"), "keeps": case.get("keeps"),
+                       # an event that carries nothing announces whenever no rule refuses the run
+                       **({"announces": sorted(f"{ns}::DBEV_{word(e['event']).upper()}" for e in a["O-4"]
+                                               if e["operation"] == case["when"] and at == "passes")} if a.get("O-4") else {})},
         })
 
     # each rule holds in one case and refuses in another; the cases kill every mutant

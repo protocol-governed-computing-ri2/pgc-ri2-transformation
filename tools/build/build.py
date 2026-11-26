@@ -52,9 +52,9 @@ change to `dossier/CR_<n-1>_FULL_…` with `ledger.py apply`, and writes `dossie
 which nobody edits. It works from that ledger. The change names its baseline, and the predecessor
 release must release the same domain with that snapshot as its head. The policy then seals on that
 head, and each of the three proposals lists only the artifacts whose canonical form differs from
-the snapshot it builds on. A lane with no such artifact seals nothing. The build refuses a change
-that would leave out an artifact of the domain its baseline holds. The package names the
-predecessor release.
+the snapshot it builds on. An artifact of the domain that the ledger no longer gives goes in the
+behavior proposal's `removes`. A lane with nothing to change or remove seals nothing. The package
+names the predecessor release.
 
 A stage that refuses stops the build. The build names the stage and the cause:
 
@@ -312,7 +312,8 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         prev = json.loads((predecessor / "release.json").read_text())
         start = ledger.diff_of(change)["baseline"]
         if prev.get("system") != folder.name or prev.get("head") != start:
-            raise Refused(f"refused: {change.name} builds on {start}, and the release {predecessor.name} releases {prev.get('system')} with head {prev.get('head')}")
+            raise Refused(f"refused: {change.name} builds on {start}, and the release {predecessor.name} releases {prev.get('system')} with head {prev.get('head')}. "
+                          f"After a platform change, point it at the release: ledger.py rebase {change.name} {before.name} <release>")
     template = template_of(led)
     answers = {q: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for q, v in ledger.questions(led).items()}
     keeps_records = bool(answers.get("C-1"))
@@ -353,17 +354,18 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
 
     seal_records: list[str] = []
 
-    def seal(n: int, kind: str, baseline: str, listed: list[str]) -> str:
+    def seal(n: int, kind: str, baseline: str, listed: list[str], removes: list[str] = ()) -> str:
         # a change lists only what differs from the snapshot it builds on, and seals nothing when
-        # nothing differs
+        # nothing differs and nothing goes
         if change is not None:
             listed = changed_from(snaps / baseline, folder, listed)
-            print(f"{n}. the {kind} changes {len(listed)} artifacts")
-            if not listed:
+            print(f"{n}. the {kind} changes {len(listed)} artifacts" + (f" and removes {len(removes)}" if removes else ""))
+            if not listed and not removes:
                 return baseline
         proposal = f"construction_proposals/{name}_{kind.upper()}.yaml"
         stage(n, f"the {kind} proposal", gen("draft_proposal.py") + ["registry", f"{name}_{kind.upper()}", profile,
-              "domain_designer", proposal, "--baseline", baseline, *listed], folder, "generator")
+              "domain_designer", proposal, "--baseline", baseline, *listed, *(["--removes", *removes] if removes else [])],
+              folder, "generator")
         out = stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--modules", modules],
                     folder, "construction", proposal=folder / proposal)
         identity = sealed(out, n, f"the {kind} seal")
@@ -374,9 +376,27 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         print(f"{kind} {identity}")
         return identity
 
+    # what a change removes: each artifact of the domain its baseline holds that the ledger no longer
+    # gives, counting the binding M-1 still asks for. The behavior proposal removes them all, since
+    # every artifact that refers to one changes or goes in that proposal or before it (SU-8)
+    gone: list[str] = []
+    if change is not None:
+        made = {check_lanes.read_block(check_lanes.blocks_in(folder / f)[0])["envelope"]["identity"] for f in written}
+        made |= {f"{folder.name}::DBRB_{word(item['capability']).upper()}" for item in answers.get("M-1") or []}
+        held = json.loads((snaps / start / "root.json").read_text())["leaves"]
+        gone = sorted(l["name"] for l in held if l["type"] == "artifact" and l["name"].startswith(f"{folder.name}::") and l["name"] not in made)
+
     # 3 and 4: policy on the genesis, or on the predecessor's head, then behavior on the policy
     p = seal(3, "policy", start, policy)
-    s = seal(4, "behavior", p, behavior)
+    s = seal(4, "behavior", p, behavior, gone)
+    # once sealed, a removed artifact's generated file goes too: nothing generates it any more
+    kinds = {l["name"]: l["kind"] for l in json.loads((snaps / start / "root.json").read_text())["leaves"] if l["type"] == "artifact"} if gone else {}
+    for ident in gone:
+        nm = ident.split("::")[1]
+        f = folder / "registry" / ("domain-policy" if nm.startswith("DP") else "domain-behavior") / kinds[ident].upper() / f"{nm}.yaml"
+        files(f)
+        f.unlink()
+        print(f"4. removed {f.relative_to(folder)}")
 
     # 5. realize: build and check each component the machine binds
     cases = json.loads(run_cases.read_text())
@@ -422,13 +442,6 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     # 6. bind
     bindings = wrote(stage(6, "the bindings", gen("generate_behavior.py") + lt + ["registry"] + base + ["--checks", *checks],
                            folder, "ledger"), folder)
-    if change is not None:
-        # every artifact of the domain the baseline holds must come again; RI-2 removes none yet
-        made = {check_lanes.read_block(check_lanes.blocks_in(folder / f)[0])["envelope"]["identity"] for f in written + bindings}
-        held = json.loads((snaps / start / "root.json").read_text())["leaves"]
-        gone = sorted(l["name"] for l in held if l["type"] == "artifact" and l["name"].startswith(f"{folder.name}::") and l["name"] not in made)
-        if gone:
-            raise Refused(f"refused at stage 6: {change.name} leaves out {', '.join(gone)}, and the build removes no artifact yet")
     b = seal(6, "binding", s, sorted(f for f in bindings if "/RUNTIME_BINDING/" in f))
 
     # 7. run, and derive
