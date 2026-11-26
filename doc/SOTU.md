@@ -44,10 +44,12 @@ instance 2 live in the history of this repository, at the tag `instance-2`.
 ### Open
 - The owner reviewed the KISS answers and ran the Gmail smoke test: the client reads, sends and
   flags messages in a real Gmail account, and no live record holds the address or the name.
-- A regular Gmail password ends in `mailbox_refused_the_password`. Only a 16-letter app password
-  works, and the setup page does not yet say so.
-- The old contacts domain left snapshots sealed as `WEBMAIL_BINDING`. The runbook picks webmail's
-  snapshot by the baseline its committed proposal names.
+- Gmail takes only a 16-letter app password. The setup page refuses any other password and says
+  where to make one. When the inbox cannot be listed, the page offers "Set up again", which deletes
+  the secrets file.
+- The old contacts domain's three snapshots (`3755d660…`, `c8a7a1c0…`, `9c2960ae…`) are deleted,
+  so one snapshot carries the proposal name `WEBMAIL_BINDING`. The runbook still picks it by the
+  baseline its committed proposal names.
 - A send's intent, in `state/platform/intents_and_receipts`, holds its addresses, subject and text,
   as an outbox would. It never reaches `evidence/`.
 
