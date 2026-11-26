@@ -299,9 +299,10 @@ that work first on purpose.
 **A generator writes each platform's own lane artifacts from its seeds (TR-11).** In slice 1,
 people wrote both platform lanes by hand, from the seeds. Those artifacts became the target the
 generator had to reproduce, and it did: `tools/generator/platform_lanes.py` applies the rules of
-`catalogs/PLATFORM_LANE_MAP.md`, and the 12 artifacts it writes seal to the same identity. The
-artifacts every platform shares sit once, in `pgc-ri2-platforms/registry/`, and a platform's answers
-select them. Only a platform's capability side effects stay authored, because each binds that
+`catalogs/PLATFORM_LANE_MAP.md`, and the 12 artifacts it writes seal to the same identity. It also
+writes the seven read operations for each platform, each governed by that platform's profile, and
+the capability map decides which ones a genesis lists. The policy artifacts every platform shares
+sit once, in `pgc-ri2-platforms/registry/`, and a platform's answers select them. Only a platform's capability side effects stay authored, because each binds that
 platform's own module.
 
 ### 6. Validation in slice 1
@@ -894,11 +895,28 @@ predecessor release. The owner publishes each release's identity as a signed tag
 
 **In development, a fix changes `CR_0` in place.** Change requests start once a system is released.
 
+### 33. What a platform answer changes
+
+Each platform ledger question says what its answer feeds, and that decides what a change of answer
+costs:
+
+| Questions | Feed | A changed answer |
+|---|---|---|
+| A-1 to A-23, 22 questions | The normative profile (`6a`): `PPNP`, `PPKV`, `PPEC`, `PPAD`, `PPCN` | Makes a new profile, so a new genesis. Two parties accept it (spine rule 6) |
+| B-1 to B-13, except B-10 | The environment profile (`6b`): `PPEP` | Makes a new genesis, because construction seals the environment profile with the platform |
+| B-10, and C1-1 to C13-2 except C1-5 and C1-6, 35 questions | Platform behavior: the `PB` kinds | Makes a new genesis, judged by the same profile |
+| C1-5 and C1-6 | The deployment file: the substrate, and how many nodes run each role | Changes where the platform runs and never its results. The snapshot stays the same |
+| P-1 and X-1 to X-3 | Nothing | Changes nothing the machine generates |
+
+So one snapshot runs unchanged on one node or on many. Every other platform change seals a new
+genesis, and each domain reseals on it. The domain's ledger, artifacts and modules stay byte for
+byte the same, so only its snapshot identities and its release change.
+
 ---
 
 ## Part X — What RI-2 Can Prove
 
-### 33. The prevention claim
+### 34. The prevention claim
 
 > Every design-defect class covered by a declared coherence law is rejected before construction.
 > The regression shows this for each declared law. Undeclared defect classes stay outside the

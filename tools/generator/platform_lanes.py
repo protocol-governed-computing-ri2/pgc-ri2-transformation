@@ -160,6 +160,8 @@ def emit(key: str, v, pad: str) -> list[str]:
     if isinstance(v, dict):
         if not v:
             return [f"{pad}{key}: {{}}"]
+        if pad.strip() == "" and len(pad) >= 4 and all(flat(x) and not isinstance(x, list) for x in v.values()):
+            return [f"{pad}{key}: {{{', '.join(f'{k}: {scalar(x)}' for k, x in v.items())}}}"]
         return [f"{pad}{key}:"] + [ln for k, x in v.items() for ln in emit(k, x, pad + "  ")]
     if isinstance(v, list):
         if all(flat(x) for x in v):

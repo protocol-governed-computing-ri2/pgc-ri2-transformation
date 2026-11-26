@@ -17,12 +17,20 @@ and `.github/INSTANCES.md` what each instance holds.
 
 ## 2. Open work
 
-1. **A second platform.** `signed_federated` waits on seven answers from its designer: A-16, B-9,
-   B-12, C3-2, C7-3, C11-1 and C12-1. The lane generator names each one.
-2. **The independent conformance checker,** `pgc-ri2-conformance`. People build it from the written
+1. **A second platform.** `signed_federated` waits on its designer: nine unanswered questions
+   (A-16, B-12, C3-2, C4-2, C7-3, C11-1, C12-1, C12-3 and C12-4), and the undecided options of A-2
+   and B-9. The lane generator names each one.
+2. **Promotion.** A domain built on one platform reseals on another without regenerating anything:
+   `build.py domain <domain> --platform <target> --promote <release>`. The build would check that
+   the domain's artifacts and modules stay byte for byte the same, that the target offers every
+   kind and capability the domain reads, and that every run case passes again. A domain that keeps
+   records and reaches nothing outside, such as `crypto_wallet`, can promote to `signed_federated`.
+   One that reaches outside, such as `collatz_conjecture` or `webmail`, cannot, because
+   `signed_federated` allows no external effects.
+3. **The independent conformance checker,** `pgc-ri2-conformance`. People build it from the written
    formats only, and run it over a declared set of domains (D10). Its language and its slice are
    open.
-3. **EN-3 and EN-4 are sampled, not proved.** A lookalike changes what a condition reads and stays
+4. **EN-3 and EN-4 are sampled, not proved.** A lookalike changes what a condition reads and stays
    within its requirement, and construction must admit it. Lookalikes cover 31 of 34 conditions.
    For the other three, the clean genesis is the only configuration the requirement permits:
    - `vocabulary_not_named_by_profile` allows one vocabulary;
@@ -30,18 +38,18 @@ and `.github/INSTANCES.md` what each instance holds.
    - `projection_contract_misnamed_or_shared` allows one contract per projection, from a closed list.
 
    A proof needs the conformance checker to compare each condition with its requirement.
-4. **A platform's own release.** The platform's chain is its genesis alone. Its package and its own
+5. **A platform's own release.** The platform's chain is its genesis alone. Its package and its own
    change requests wait for the platform to leave development.
-5. **A second runtime.** Each package attests the one runtime it was built with. Another conforming
+6. **A second runtime.** Each package attests the one runtime it was built with. Another conforming
    runtime adds its own attestation once it exists.
-6. **The controlled pipeline.** `build.py` runs its stages in one go. A pipeline would stop after
+7. **The controlled pipeline.** `build.py` runs its stages in one go. A pipeline would stop after
    each stage, show what the stage ran and wrote, and wait for a person to approve it. Each approval
    would name the stage, the digest of its output and the approver, and the next stage would refuse
    output that changed since. The final bytes must equal the one-shot build's. The pipeline shows
    that the machine side is worker-neutral. It cannot show that design is. Open choices: how many
    pauses, who may approve each, whether approvals enter the release package, and skills or plain
    scripts.
-7. **Hand-written test data.** A developer writes each side effect's `INPUT_SETS.json`, and the
+8. **Hand-written test data.** A developer writes each side effect's `INPUT_SETS.json`, and the
    owner confirms the restated cases. A structured `given` in O-5 could let a generator write both.
 
 ## 3. Open decisions

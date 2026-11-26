@@ -5,9 +5,10 @@ the same template questions with the same options, so one map serves every platf
 `tools/generator/platform_lanes.py` applies it. The tool holds no content. Every value it writes
 comes from a seed answer or from this map.
 
-The map covers the 13 artifacts that belong to one platform, each named after it. The artifacts that
-every platform shares sit in `pgc-ri2-platforms/registry/`. A platform's answers select them, and
-nothing generates them.
+The map covers the 19 artifacts that belong to one platform: 12 named after it, and the seven read
+operations, which each name the platform's profile. The capability map decides which read operations
+a platform's genesis lists. The artifacts every platform shares sit in `pgc-ri2-platforms/registry/`.
+A platform's answers select them, and nothing generates them.
 
 ## How a field is worked out
 
@@ -221,4 +222,95 @@ artifacts:
         time: {one: C12-3, values: [["UTC, ISO 8601, to the millisecond", utc_iso8601_milliseconds]]}
         readers: {one: C12-4, values: [["the operator only", operator_only], ["the callers the platform admits as readers (A-9)", platform_readers]]}
         evidence: {value: never}
+  - name: PBRO_ARTIFACTS_BY_KIND
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_it_contains}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_KIND_INDEX]}
+      evidence: {value: false}
+      inputs: {value: {kind: {required: true, holds: kind}}}
+      answer: {value: {identities: {required: true, holds: list, of: identity}}}
+  - name: PBRO_ARTIFACT_BY_IDENTITY
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_it_contains}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_IDENTITY_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      evidence: {value: false}
+      inputs: {value: {identity: {required: true, holds: identity}}}
+      answer: {value: {kind: {required: true, holds: kind}, declaration: {required: true, holds: kind_declaration}}}
+  - name: PBRO_DETERMINATIONS_ABOUT
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_it_determined}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_IDENTITY_INDEX]}
+      evidence: {value: true}
+      inputs: {value: {identity: {required: true, holds: identity}}}
+      answer: {value: {records: {required: true, holds: list, of: mapping, fields: {record_type: {required: true, holds: word}, consequence: {required: true, holds: word}, governing_ref: {required: true, holds: identity}, subject_ref: {required: true, holds: identity}}}}}
+  - name: PBRO_GOVERNANCE_OF
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_governs_what}
+      class: {value: {follows: [governed_by, constituted_by]}}
+      reads: {value: [platform::PPPJ_IDENTITY_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      evidence: {value: false}
+      inputs: {value: {identity: {required: true, holds: identity}}}
+      answer: {value: {governed_by: {required: true, holds: list, of: identity}}}
+  - name: PBRO_SNAPSHOT_SELF
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_it_is}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_STORE_INDEX, platform::PPPJ_IDENTITY_INDEX]}
+      evidence: {value: false}
+      inputs: {value: {}}
+      answer: {value: {snapshot: {required: true, holds: digest}, constituents: {required: true, holds: list, of: digest}, claimed_profile: {required: true, holds: identity}}}
+  - name: PBRO_TRANSITIONS_OF
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_governs_what}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_IDENTITY_INDEX, platform::PPPJ_KIND_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      evidence: {value: false}
+      inputs: {value: {identity: {required: true, holds: identity}}}
+      answer: {value: {transitions: {required: true, holds: list, of: mapping}}}
+  - name: PBRO_WRITERS_OF
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_governs_what}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_IDENTITY_INDEX, platform::PPPJ_KIND_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      evidence: {value: false}
+      inputs: {value: {identity: {required: true, holds: identity}}}
+      answer: {value: {writers: {required: true, holds: list, of: mapping}}}
 ```
