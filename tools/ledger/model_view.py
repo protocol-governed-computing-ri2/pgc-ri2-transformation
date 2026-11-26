@@ -45,7 +45,10 @@ def _object(st: dict, ns: str) -> dict:
     for t in life.get("transitions") or []:
         m = {"from": word(t["from"])} if t.get("from") is not None else {}
         moves.append({**m, "to": word(t.get("to")), "by": word(t.get("by"))})
-    decl = {"object": word(st.get("state")), "identified_by": identity, "fields": fields}
+    decl = {"object": word(st.get("state")), "identified_by": identity}
+    if st.get("same_when", "exactly") != "exactly":
+        decl["same_when"] = word(st["same_when"])
+    decl["fields"] = fields
     if owner is not None:
         decl["object_owner"] = word(owner)
     decl["lifecycle"] = {"states": [word(s) for s in life.get("states") or []],

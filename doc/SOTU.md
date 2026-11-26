@@ -3,6 +3,40 @@
 Newest entry first. Read it before you start work, and update it before you stop. Entries before
 instance 2 live in the history of this repository, at the tag `instance-2`.
 
+## SOTU Handoff — 2026-11-26 · The runtime checks identities and links before every commit
+
+### What changed
+- **The runtime refuses a commit that breaks a declared identity or link.** Before this, only the
+  generated module enforced them.
+  - **Identity:** an object type identified by fields admits no two records with one identity,
+    within one owner. It compares them exactly, or ignoring case and repeated spaces, as `same_when`
+    says.
+  - **Links:** each record at the `to` end of a one to many link holds one link. In a one to one
+    link, so does each record at the `from` end.
+  - Each refusal names the type and its fields, never a value.
+- **The object type declares `same_when`.** `PPKC_OBJECT_TYPE` gains the field. The model generator
+  and the model view write it only when it is not `exactly`.
+- **Two planted modules now fail at the runtime itself:** book_library's
+  `PLANTED_SKIPPED_SAMENESS_CHECK` and crypto_wallet's `PLANTED_SECOND_WALLET`. Each `fails_with`
+  names the runtime's refusal.
+- **Two new runtime unit tests:** 31 of 31 pass.
+- **CR_1_DIFF_WALLET's baseline is rewritten** to the new head of the first release, `49901ba8…`,
+  as each platform change requires.
+
+### Gate
+- scratch: 194 of 194.
+- The four measures:
+  - 13 of 13 laws have a planted defect;
+  - 372 of 372 planted defects are refused;
+  - 43 of 43 removed rules are noticed;
+  - no unplanned escape.
+- Genesis `32129a78…`.
+
+### Open
+- The single-operation generator still refuses O-4.
+- A change request may not remove an artifact.
+- Each platform change still forces every change request's baseline line to be rewritten.
+
 ## SOTU Handoff — 2026-11-26 · P5: crypto_wallet's two releases, and the release chain
 
 ### What changed

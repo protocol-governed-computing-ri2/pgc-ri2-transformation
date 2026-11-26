@@ -203,16 +203,6 @@ its block does not back. The regression requires 0 of 82, so new drift fails it.
 - **A second platform.** `signed_federated` waits on seven answers from its designer: A-16, B-9,
   B-12, C3-2, C7-3, C11-1 and C12-1. The lane generator names each one.
 
-## 9a. The runtime's own checks
-
-The runtime checks every commit, and refuses a store changed outside it. Two checks still rest on
-the generated module alone, and a planted module that skips them passes the runtime:
-
-- **An identity of several fields, and `same_when`.** The runtime refuses a second record only on a
-  single field unique within the account.
-- **A one to one link.** The runtime lets a record hold the link twice. crypto_wallet's planted
-  `PLANTED_SECOND_WALLET` gives a participant a second wallet, and only its run case catches it.
-
 ## 10. Open decisions
 
 The owner decides each when the work reaches it.

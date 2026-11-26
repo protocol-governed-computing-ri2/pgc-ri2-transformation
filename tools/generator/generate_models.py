@@ -9,6 +9,9 @@ The ledger must answer template V1 or later, which asks C-4. Then it writes, und
 - OBJECT_TYPE/DPOT_<STATE>.yaml, one per state of C-1, under `PPKC_OBJECT_TYPE`;
 - LINK_TYPE/DPLT_<LINK>.yaml, one per link of C-4, under `PPKC_LINK_TYPE`.
 
+An object type whose identity compares ignoring case and repeated spaces says so in `same_when`, and
+the runtime checks it before every commit, as it checks a link's cardinality.
+
 Each artifact names the C-1 or C-4 item it comes from by digest, so a change elsewhere in the ledger
 leaves it as it is. A domain with no states and no links gets no file. The same ledger always gives
 the same bytes. Nobody edits what it writes. Uses only the Python standard library.
@@ -78,7 +81,11 @@ def object_type(st: dict, ns: str, head: str, prov: str) -> str:
         identity = "assigned"
     else:
         refuse(f"C-1 {st.get('state')!r}: identity names neither fields nor an identifier the service assigns")
-    lines = [head, "declaration:", f"  object: {word(st['state'])}", f"  identified_by: {identity}", "  fields:"]
+    lines = [head, "declaration:", f"  object: {word(st['state'])}", f"  identified_by: {identity}"]
+    # how two identities compare, written only when it is not `exactly`, so the runtime can check it
+    if st.get("same_when", "exactly") != "exactly":
+        lines.append(f"  same_when: {word(st['same_when'])}")
+    lines.append("  fields:")
     for name, f in (st.get("fields") or {}).items():
         if not isinstance(f, dict):
             refuse(f"C-1 {st['state']!r}: field {name!r} gives no type and role")
