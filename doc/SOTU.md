@@ -28,7 +28,13 @@ stop. Earlier entries live in the history of this repository.
 - `change_request.py` is removed, because `ledger.py apply` replaces it.
 
 ### Gate
-- GATE
+- scratch: 215 of 215.
+- The four measures:
+  - 13 of 13 laws have a planted defect;
+  - 372 of 372 planted defects are refused;
+  - 43 of 43 removed rules are noticed;
+  - no unplanned escape.
+- Genesis: `local_unsigned` `32129a78…`, `signed_federated` `5b781b9a…`, signed.
 
 ### Open
 - `signed_federated` runs every node role in one process; a real federation is open.
