@@ -142,6 +142,13 @@ def intents(argv: list[str]) -> int:
 
 BLOCKS = {"create": "write", "change": "change", "read": "read", "query": "query"}
 
+# what an outside system's answer gives, in the field language (C-6)
+OUTSIDE_TYPES = {"text": "{required: true, holds: text}", "yes or no": "{required: true, holds: yes_no}",
+                 "list of message summaries": "{required: true, holds: list, of: mapping}"}
+# the answers that mean the system did what the operation asked
+OUTSIDE_SUCCESS = {"answered", "mutated", "unchanged"}
+OUTSIDE_BLOCKS = {"list": "read", "open": "read", "mark": "change", "send": "write"}
+
 
 def lane(argv: list[str], baseline: Baseline | None = None) -> int:
     """The behavior lane of a domain whose ledger answers template V1 with states: one ingress, egress,
@@ -166,6 +173,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
     identified_by = {"declared_by_caller": "declared_name", "verified_credential_at_adapter": "verified_credential"}[identifies]
     states = {st["state"]: st for st in a["C-1"] or []}
     rules = {r["applies_to"] for r in a["O-2"] or []}
+    outside = {i["operation"]: i for i in a.get("C-6") or []}
 
     def ident(code: str, name: str) -> str:
         return f"{ns}::{code}_{word(name).upper()}"
@@ -231,23 +239,61 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
 
         # the action: the operation's side effect, and its outcomes
         acts = [o for o in op["outcomes"] if o != "refused"]
-        # a create gives the new record's identifier; the account's own stays with the platform
-        creates_account = op["does"] == "create" and states.get(op["thing"], {}) and any(st.get("object_owner") == op["thing"] for st in states.values())
-        outputs = {"create": {} if creates_account else {"id": "{required: true, holds: text}"},
-                   "read": {word(f): "{required: true, holds: text}" for f, d in states.get(op["thing"], {}).get("fields", {}).items()
-                            if word(f) != word(states.get(op["thing"], {}).get("object_owner", ""))},
-                   "query": {"records": "{required: true, holds: list, of: mapping}"}}.get(op["does"], {})
-        rows = "\n".join(f"    - outcome: {word(o)}\n      failure: {'true' if o.startswith('refused') else 'false'}\n"
-                         + block("outputs", {} if o.startswith(("refused", "no change")) else outputs, "        ") for o in acts)
-        files.append(("CAPABILITY_CONTRACT", dbcc, "capability_contract", f"Contract: {name}", f"""declaration:
+        if name in outside:
+            o6 = outside[name]
+            unknown_types = sorted({v["type"] for v in (o6.get("gives") or {}).values()} - set(OUTSIDE_TYPES))
+            if unknown_types:
+                return refuse(f"C-6 {name}: the types {unknown_types} are not ones this generator knows")
+            outputs = {word(k): OUTSIDE_TYPES[v["type"]] for k, v in (o6.get("gives") or {}).items()}
+            ends = o6.get("answers") or {}
+            succeeds = {o for w, o in ends.items() if w in OUTSIDE_SUCCESS}
+            shown_when = ends.get("answered")
+            missing = [o for o in acts if o not in ends.values()]
+            if missing:
+                return refuse(f"C-6 {name}: no answer ends with {missing}")
+            rows = "\n".join(f"    - outcome: {word(o)}\n      failure: {'false' if o in succeeds else 'true'}\n"
+                             + block("outputs", outputs if o == shown_when else {}, "        ") for o in acts)
+            files.append(("CAPABILITY_CONTRACT", dbcc, "capability_contract", f"Contract: {name}", f"""declaration:
+  inputs:
+{defs(inputs, "    ")}
+  blocks: [{OUTSIDE_BLOCKS[o6['asks']]}]
+  outcomes:
+{rows}
+{trace(("O-1", op), ("C-6", o6))}"""))
+            observing = ledger.ASKS[o6["asks"]] == "observing"
+            files.append(("DOMAIN_CAPABILITY_SIDE_EFFECT", dbcs, "domain_capability_side_effect", f"Side effect: {name}", f"""declaration:
+  realizes: {dbcc}
+  inputs:
+{defs(inputs, "    ")}
+  outcomes:
+{rows}
+  effect:
+    external: {ledger.ASKS[o6['asks']]}
+    reaches: {ledger.REACHES[o6['reaches']]}
+    asks: {o6['asks']}
+  determinism:
+    captures: [outside]
+  idempotent: {'false' if o6['asks'] == 'send' else 'true'}
+  imports: [{'observe_external' if observing else 'mutate_external'}]
+{trace(("O-1", op), ("C-6", o6))}"""))
+        else:
+            # a create gives the new record's identifier; the account's own stays with the platform
+            creates_account = op["does"] == "create" and states.get(op["thing"], {}) and any(st.get("object_owner") == op["thing"] for st in states.values())
+            outputs = {"create": {} if creates_account else {"id": "{required: true, holds: text}"},
+                       "read": {word(f): "{required: true, holds: text}" for f, d in states.get(op["thing"], {}).get("fields", {}).items()
+                                if word(f) != word(states.get(op["thing"], {}).get("object_owner", ""))},
+                       "query": {"records": "{required: true, holds: list, of: mapping}"}}.get(op["does"], {})
+            rows = "\n".join(f"    - outcome: {word(o)}\n      failure: {'true' if o.startswith('refused') else 'false'}\n"
+                             + block("outputs", {} if o.startswith(("refused", "no change")) else outputs, "        ") for o in acts)
+            files.append(("CAPABILITY_CONTRACT", dbcc, "capability_contract", f"Contract: {name}", f"""declaration:
   inputs:
 {defs(inputs, "    ")}
   blocks: [{BLOCKS[op['does']]}]
   outcomes:
 {rows}
 {trace(("O-1", op))}"""))
-        reads_only = op["does"] in ("read", "query")
-        files.append(("DOMAIN_CAPABILITY_SIDE_EFFECT", dbcs, "domain_capability_side_effect", f"Side effect: {name}", f"""declaration:
+            reads_only = op["does"] in ("read", "query")
+            files.append(("DOMAIN_CAPABILITY_SIDE_EFFECT", dbcs, "domain_capability_side_effect", f"Side effect: {name}", f"""declaration:
   realizes: {dbcc}
   inputs:
 {defs(inputs, "    ")}
@@ -351,7 +397,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
 def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if len(argv) > 1 and argv[1] == "intents":
         return intents(argv)
-    if len(argv) > 7 and ledger.keeps_state(ledger.questions(Path(argv[2]))):
+    if len(argv) > 7 and ledger.has_lane(ledger.questions(Path(argv[2]))):
         return lane(argv)
     before_checks = argv[7:] == ["--before-checks"]
     checks = argv[8:] if len(argv) > 7 and argv[7] == "--checks" else []
@@ -492,6 +538,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
       outputs: {{}}
   effect:
     external: mutating
+    reaches: local_place
     mode: append_only
     removed_by: {q(effect['removed_by'])}
   determinism: deterministic

@@ -19,7 +19,11 @@ operation. Then it checks five things, and writes nothing when any fails:
 4. **The cases kill the authorization's mutant** in the same way.
 5. **Each case with a `given` names an outcome a capability gives.** A domain that remembers
    nothing (C-1 is empty) has no state a request can reach, so such a case runs against a planted
-   defect in the capability whose outcome it expects.
+   defect in the capability whose outcome it expects. A case of an operation that reaches an
+   outside system (C-6) is the exception: its `given` is what the outside system holds, and the run
+   case names it as its `mailbox`, with the `place` M-1 binds and what the mailbox must hold `after`.
+   The tool works out `after` from the case's outcome: a mark the mailbox took sets the message's
+   flag, a send it took adds one sent message, and every other run leaves the mailbox as it was.
 
 **A domain that remembers state** (C-1 is not empty) gives `--requests`: the owner-confirmed file that
 restates each case's `given` as earlier requests, names its caller as a person, and lists every
@@ -80,6 +84,27 @@ def stop(case: dict, inputs: list[str], auth: dict | None, rules: list[dict]) ->
         if not cl.truth(value(r["check"], {"admitted": {}, **request})):
             return r["rule"], value(r["says"], {"admitted": {}})
     return "passes", None
+
+
+MARKS = {"read": ("seen", True), "unread": ("seen", False), "flagged": ("flagged", True), "unflagged": ("flagged", False)}
+
+
+def after(case: dict, o6: dict) -> dict:
+    """What a mailbox holds after a case's run: each inbox message's marks, and how many messages it
+    sent. Only an answer that means the mailbox took the request changes it."""
+    inbox = [{"message": str(i), "seen": bool(m.get("seen")), "flagged": bool(m.get("flagged"))}
+             for i, m in enumerate(case["given"].get("inbox") or [], 1)]
+    took = {w for w, o in (o6.get("answers") or {}).items() if o == case["then"]} & {"mutated", "unchanged"}
+    sent = 0
+    if took and o6["asks"] == "mark":
+        req = {word(k): str(v) for k, v in case["request"].items()}
+        flag, value = MARKS[req["mark"]]
+        for m in inbox:
+            if m["message"] == req["message"]:
+                m[flag] = value
+    if took and o6["asks"] == "send":
+        sent = 1
+    return {"inbox": inbox, "sent": sent}
 
 
 def disagrees(case: dict, at: str, message: str | None, says: dict | None = None) -> str | None:
@@ -327,6 +352,8 @@ def main(argv: list[str]) -> int:
         return stop({"request": req, "caller": case["caller"]}, b["inputs"], auth, rules)
 
     comp = {o: c for c in (a["C-2"] or []) for o in c["outcomes"]}
+    outside = {i["operation"]: i for i in a.get("C-6") or []}
+    places = {m["capability"]: m["place"] for m in a.get("M-1") or []}
     planted = []
     for n, case in enumerate(cases, 1):
         if case["when"] not in behavior:
@@ -334,7 +361,16 @@ def main(argv: list[str]) -> int:
             continue
         b = behavior[case["when"]]
         against = "the component"
-        if case.get("given"):
+        mailbox = None
+        if case.get("given") and case["when"] in outside:
+            at, message = predict(case)
+            why = disagrees(case, at, message)
+            if why:
+                findings.append(f"case {n}: {why}")
+            verdicts[n] = (at, message)
+            mailbox = {"place": places[case["when"]], "given": case["given"],
+                       "after": after(case, outside[case["when"]])}
+        elif case.get("given"):
             if a["C-1"]:
                 findings.append(f"case {n}: a domain that remembers state sets `given` through its state, which this tool does not do yet")
                 continue
@@ -354,12 +390,13 @@ def main(argv: list[str]) -> int:
             if why:
                 findings.append(f"case {n}: {why}")
             verdicts[n] = (at, message)
-        request = {word(k): (str(case["request"].get(k, "")) if not case.get("given") else None) for k in b["raw_inputs"]}
+        request = {word(k): (str(case["request"].get(k, "")) if not case.get("given") or mailbox else None) for k in b["raw_inputs"]}
         run_cases.append({
             "case": n,
             "answer": {"question": "O-5", "item": n, "digest": ledger.digest(case)},
             "intent": b["intent"], "public_name": b["public"], "caller": str(case["caller"]),
-            "request": request, "given": case.get("given"), "runs_against": against,
+            "request": request, "given": None if mailbox else case.get("given"), "runs_against": against,
+            **({"mailbox": mailbox} if mailbox else {}),
             "stops_at": (f"{b['ingress']}#{AUTHORIZATION}" if at == AUTHORIZATION else at) if at != "passes" else None,
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
                        "shows": case.get("shows"), "gives": case.get("gives"), "keeps": case.get("keeps")},

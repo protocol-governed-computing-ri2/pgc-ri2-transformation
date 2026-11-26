@@ -228,6 +228,23 @@ def facts_of(fact: str) -> dict:
     return out
 
 
+def reaches_outside(qs: dict) -> bool:
+    """True when an operation reaches an outside system: the C-6 answer names at least one. Such a
+    domain gets the many-operation lane, with a door to the outside in place of a store."""
+    q = qs.get("C-6")
+    return bool(q and q.get("raw") is not None and read_yaml(q["raw"]))
+
+
+def has_lane(qs: dict) -> bool:
+    """True when the domain gets one ingress, workflow and side effect per operation: it remembers
+    state, or it reaches an outside system."""
+    return keeps_state(qs) or reaches_outside(qs)
+
+
+ASKS = {"list": "observing", "open": "observing", "mark": "mutating", "send": "mutating"}
+REACHES = {"a mail server": "mail_server"}
+
+
 def keeps_state(qs: dict) -> bool:
     """True when the domain remembers something: its C-1 answer names at least one state. Such a
     domain gets the semantic model and the generators for records."""
@@ -514,6 +531,18 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
     for i in answer("C-3"):
         if i.get("after") not in outcomes:
             found.append(("references", "C-3", f"after {i.get('after')!r} is not an outcome O-1 declares"))
+    for i in answer("C-6"):
+        if not isinstance(i, dict):
+            continue
+        operation("C-6", "operation", i.get("operation"))
+        if i.get("reaches") not in REACHES:
+            found.append(("references", "C-6", f"reaches {i.get('reaches')!r}, and the outside systems are {sorted(REACHES)}"))
+        if i.get("asks") not in ASKS:
+            found.append(("references", "C-6", f"asks {i.get('asks')!r}, and a mail server takes {sorted(ASKS)}"))
+        mine = set((operations.get(i.get("operation"), {}).get("outcomes") or []))
+        for answer_word, o in (i.get("answers") or {}).items():
+            if o not in mine:
+                found.append(("references", "C-6", f"{i.get('operation')!r} ends {answer_word!r} with {o!r}, which is not an outcome of that operation"))
 
     # references among the states and actions (template V1). The laws of the kind contracts judge
     # every other relation among states, links and intents (`--laws`).

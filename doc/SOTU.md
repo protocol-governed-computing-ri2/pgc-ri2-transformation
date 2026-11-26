@@ -3,6 +3,56 @@
 Newest entry first. Read it before you start work, and update it before you stop. Entries before
 instance 2 live in the history of this repository, at the tag `instance-2`.
 
+## SOTU Handoff — 2026-11-25 · Webmail starts again as a Gmail client
+
+### What changed
+- **The contacts domain is frozen as `address_book`.** Its folder, namespace, public names and files
+  were renamed. Its ledger records each changed answer as an owner-confirmed decision. It is a
+  regression-only test domain beside Collatz, and keeps its planted defects.
+- **The platform reaches an outside system** (platform ledger C6-1, B-6 and the new C6-3 to C6-6):
+  - an effect may read the outside as well as change it, and reach local places and mail servers;
+  - credentials live in a local secrets file, `state/<domain>/<place>.secrets`;
+  - evidence holds identifiers and outcomes only;
+  - run cases reach a stand-in, and a call ends after 30 seconds.
+- **Two doors.** `PBCS_OBSERVE_EXTERNAL` is new: it asks the bound place one question.
+  `PBCS_MUTATE_EXTERNAL` gains `unchanged` and `unknown`. An `unknown` change gets no receipt, and
+  the runtime reconciles it at the next start.
+- **`pgc-ri2-mail`** holds the IMAP and SMTP client, over TLS (`rustls`), and a stand-in mail
+  server. The `stand-in` binary serves one for an offline demo.
+- **The domain template asks C-6**: which outside system an operation reaches, what it asks, and how
+  each answer ends. The generators write the side effect, its contract, its module and its run cases
+  from it. A run case's mailbox names what the stand-in holds before and after.
+- **Webmail CR_0** lists the inbox, opens a message, marks it read, unread, flagged or unflagged,
+  and sends plain text. It covers the old CR_1 and CR_2. Opening a message leaves it unread. The web
+  page asks for the name, Gmail address and app password at first start, and writes the secrets
+  file, readable by its owner alone.
+- **Construction lists an intent's inputs in sorted order**, so acceptance derives the same
+  execution plan from the canonical leaves (D32). Collatz and address_book had sorted inputs by
+  chance.
+- A platform door whose artifact binds a stale module digest now stops the build at stage 4.
+
+### Gate
+- scratch: 136 of 139. Three checks failed, and none is a defect:
+  - two seed checks compare with git, and pass once the change is committed;
+  - one web check used `?` in its pattern, which grep reads as a quantifier. The pattern is fixed,
+    and the page shows the text.
+- The four measures: 13 of 13 laws, 198 of 198 planted defects refused, 16 of 16 removed rules
+  noticed, and no unplanned escape.
+- Webmail: 19 of 19 run cases against the stand-in, four component checks admitted, complete on all
+  three measures. No execution record holds message content.
+- A live probe reached Gmail over TLS: a wrong password ends in `mailbox_refused_the_password`.
+- Genesis `7d1b3492…`. Bindings: Collatz `823d482e…`, address_book `bad06260…`, webmail
+  `f9e8eb9b…`.
+
+### Open
+- The owner should review the KISS answers in the webmail ledger and the platform's C6-3 to C6-6.
+- Run the Gmail smoke test (runbook §8d) with a real app password.
+- A send's intent, in `state/platform/intents_and_receipts`, holds its addresses, subject and text,
+  as an outbox would. It never reaches `evidence/`.
+
+### Next session should start with
+The Gmail smoke test, then the owner's next webmail slice.
+
 ## SOTU Handoff — 2026-11-25 · Refactor sweep: renames, P1, P2, K6 and the construction proofs
 
 ### What changed

@@ -158,11 +158,15 @@ artifacts:
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
-    items: [C6-1, C6-2]
+    items: [C6-1, C6-2, C6-3, C6-4, C6-5, C6-6]
     fields:
       effects:
         observing: {has: [C6-1, observing]}
         mutating: {one: C6-2, values: [["not allowed", null], ["intent, receipt and reconcile", intent_receipt_and_reconcile]]}
+      systems: {chosen: C6-3, values: [["local places", local_place], ["mail servers", mail_server]]}
+      credentials: {one: C6-4, values: [["no credentials", none], ["a local secrets file", local_secrets_file]]}
+      answers_in_evidence: {one: C6-5, values: [["the whole answer", whole_answer], ["identifiers and outcomes only", identifiers_and_outcomes]]}
+      run_cases_reach: {one: C6-6, values: [["the live system", live_system], ["a local stand-in", local_stand_in], ["not applicable", not_applicable]]}
   - name: PBBD_{P}
     kind: interaction_binding
     lane: platform-behavior

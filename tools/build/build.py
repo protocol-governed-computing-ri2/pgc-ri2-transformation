@@ -230,6 +230,11 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict]
           folder, "generator")
     capabilities = re.findall(r"\{identity: \w+::PBCS_(\w+),", (folder / proposal).read_text())
     modules = {c: build_module(4, folder / "implementation" / c.lower(), workspace / "modules") for c in capabilities}
+    for c, (_, d) in modules.items():
+        artifact = folder / "registry" / "platform-behavior" / "PLATFORM_CAPABILITY_SIDE_EFFECT" / f"PBCS_{c}.md"
+        bound = re.search(r"^    component: ([0-9a-f]{64})$", artifact.read_text(), re.M)
+        if not bound or bound.group(1) != d:
+            raise Refused(f"refused at stage 4: platform::PBCS_{c} binds {bound.group(1) if bound else 'no module'}, and its crate builds {d}")
     out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence", "--modules", workspace / "modules"],
                 folder, "construction")
     genesis = sealed(out, 5, "genesis seal")
@@ -278,8 +283,8 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         written += wrote(stage(2, "the semantic model", gen("generate_models.py") + lt + ["registry"], folder, "ledger"), folder)
         written += wrote(stage(2, "the intents", gen("generate_behavior.py") + ["intents"] + lt + ["registry"], folder, "ledger"), folder)
     written += wrote(stage(2, "the policy", gen("generate_policy.py") + lt + ["registry"] + base, folder, "ledger"), folder)
-    if keeps_records:
-        stage(2, "the store modules", gen("generate_modules.py") + lt + ["implementation"], folder, "ledger")
+    if keeps_records or answers.get("C-6"):
+        stage(2, "the side-effect modules", gen("generate_modules.py") + lt + ["implementation"], folder, "ledger")
     written += wrote(stage(2, "the behavior, without bindings", gen("generate_behavior.py") + lt + ["registry"] + base
                            + ["--before-checks"], folder, "ledger"), folder)
     stage(2, "the run cases", gen("generate_cases.py") + lt + ["registry", run_cases.relative_to(folder)]

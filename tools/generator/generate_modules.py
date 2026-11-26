@@ -1,4 +1,4 @@
-"""Generate a domain's store side effects as Rust crates, one per operation of O-1.
+"""Generate a domain's side effects as Rust crates, one per operation of O-1.
 
     python3 -I tools/generator/generate_modules.py <template> <ledger> <decisions> <implementation>
 
@@ -21,6 +21,12 @@ and the account's identity field, so no module names the caller. The module does
 | `change`, to a final state | ends every link the intent's `affects` names, then removes the record |
 | `change`, within a state | refuses a value another record already holds in a unique field, then updates the fields the inputs name |
 | `change`, of a link | adds the link, or ends it, as the `affects` entry says |
+
+**An operation that reaches an outside system (C-6)** gets a module that reaches it only through
+the platform's door: `pgc.observe_external` for a question (`list`, `open`), `pgc.mutate_external`
+for a change (`mark`, `send`). It hands the door `{"asks": ..., "request": <its request>}` and ends
+in the operation outcome C-6 names for the door's answer. A question's answer carries its outputs
+through unchanged.
 
 The same ledger always gives the same bytes. Nobody edits what it writes. Uses only the Python
 standard library.
@@ -495,6 +501,73 @@ def body(op: dict, states: dict, links: dict, account: str | None, logs: set) ->
     refuse(f"O-1 {name}: does {does!r}, which no store side effect does")
 
 
+MAIL = r'''
+#[link(wasm_import_module = "pgc")]
+unsafe extern "C" {
+    /// The platform's door to the outside system (C-6).
+    fn DOOR(at: u32, len: u32) -> RESULT;
+}
+
+/// What the operation asks the outside system.
+const ASKS: &str = "ASKED";
+
+/// Each answer of the door, and the operation outcome it ends with (C-6).
+const ENDS: [(&str, &str); N] = [TABLE];
+
+#[unsafe(no_mangle)]
+pub extern "C" fn alloc(len: u32) -> u32 {
+    let mut buf = Vec::<u8>::with_capacity(len as usize);
+    let ptr = buf.as_mut_ptr();
+    std::mem::forget(buf);
+    ptr as u32
+}
+
+fn ends(answer: &str) -> &'static str {
+    ENDS.iter().find(|(a, _)| *a == answer).map(|(_, o)| *o).unwrap_or_else(|| panic!("the door answered `{answer}`, which C-6 does not name"))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn run(ptr: u32, len: u32) -> u64 {
+    let request = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
+    let request = std::str::from_utf8(request).expect("the request is UTF-8");
+    assert!(request.starts_with('{') && request.ends_with('}'), "the request is one JSON object");
+    // "asks" sorts before "request", so the query stays canonical
+    let query = format!(r#"{{"asks":"{ASKS}","request":{request}}}"#);
+    let reply = BODY;
+    let (at, n) = (reply.as_ptr() as u64, reply.len() as u64);
+    std::mem::forget(reply);
+    (at << 32) | n
+}
+'''
+
+OBSERVE = r'''{
+        let packed = unsafe { observe_external(query.as_ptr() as u32, query.len() as u32) };
+        let answer = unsafe { std::slice::from_raw_parts((packed >> 32) as *const u8, (packed & 0xffff_ffff) as usize) };
+        let answer = std::str::from_utf8(answer).expect("the answer is UTF-8");
+        let rest = answer.strip_prefix(r#"{"outcome":""#).expect("the answer names its outcome first");
+        let (word, rest) = rest.split_once('"').expect("the outcome closes");
+        let outputs = rest.strip_prefix(r#","outputs":"#).and_then(|o| o.strip_suffix('}')).expect("the answer carries its outputs");
+        let outputs = if word == "answered" { outputs } else { "{}" };
+        format!(r#"{{"outcome":"{}","outputs":{outputs}}}"#, ends(word)).into_bytes()
+    }'''
+
+MUTATE = r'''{
+        let status = unsafe { mutate_external(query.as_ptr() as u32, query.len() as u32) };
+        let word = ["mutated", "not_mutated", "unknown", "unchanged"].get(status as usize).expect("the door gives a known status");
+        format!(r#"{{"outcome":"{}","outputs":{{}}}}"#, ends(word)).into_bytes()
+    }'''
+
+
+def mail_module(o6: dict) -> str:
+    """The Rust body of a side effect that reaches an outside system through the platform's door."""
+    observing = ledger.ASKS[o6["asks"]] == "observing"
+    table = ", ".join(f'("{w}", "{word(o)}")' for w, o in o6["answers"].items())
+    return (MAIL.replace("DOOR", "observe_external" if observing else "mutate_external")
+            .replace("RESULT", "u64" if observing else "u32").replace("ASKED", o6["asks"])
+            .replace("[(&str, &str); N]", f"[(&str, &str); {len(o6['answers'])}]").replace("[TABLE]", f"[{table}]")
+            .replace("BODY", OBSERVE if observing else MUTATE))
+
+
 def main(template: Path, led: Path, dec: Path, implementation: Path) -> int:
     out = io.StringIO()
     with redirect_stdout(out):
@@ -508,8 +581,9 @@ def main(template: Path, led: Path, dec: Path, implementation: Path) -> int:
     a = {qid: ledger.read_yaml(v["raw"]) if v["raw"] is not None else None for qid, v in qs.items()}
     ns = ledger.header(led)["identity"].split("::")[0]
     states = {st["state"]: st for st in a["C-1"] or []}
-    if not states:
-        refuse("C-1 declares no state, so the domain keeps no records")
+    outside = {i["operation"]: i for i in a.get("C-6") or []}
+    if not states and not outside:
+        refuse("C-1 declares no state and C-6 no outside system, so no operation has a side effect to generate")
     links = {lk["link"]: lk for lk in a["C-4"] or []}
     owners = {st["object_owner"] for st in states.values() if st.get("object_owner")}
     account = next(iter(owners)) if len(owners) == 1 else None
@@ -518,10 +592,18 @@ def main(template: Path, led: Path, dec: Path, implementation: Path) -> int:
     for op in a["O-1"]:
         opw = word(op["operation"])
         component = f"{ns}::DBCS_{opw.upper()}"
-        lib = (f"//! `{component}`: the side effect of `{op['operation']}` (ledger O-1), generated by\n"
-               f"//! tools/generator/generate_modules.py. Nobody edits it.\n//!\n"
-               f"//! It reaches the domain's records only through `pgc.store_records`, the platform's door.\n"
-               + COMMON + "\n" + body(op, states, links, account, logs) + "\n")
+        if op["operation"] in outside:
+            o6 = outside[op["operation"]]
+            door = "observe_external" if ledger.ASKS[o6["asks"]] == "observing" else "mutate_external"
+            lib = (f"//! `{component}`: the side effect of `{op['operation']}` (ledger O-1, C-6), generated by\n"
+                   f"//! tools/generator/generate_modules.py. Nobody edits it.\n//!\n"
+                   f"//! It reaches {o6['reaches']} only through `pgc.{door}`, the platform's door.\n"
+                   + mail_module(o6))
+        else:
+            lib = (f"//! `{component}`: the side effect of `{op['operation']}` (ledger O-1), generated by\n"
+                   f"//! tools/generator/generate_modules.py. Nobody edits it.\n//!\n"
+                   f"//! It reaches the domain's records only through `pgc.store_records`, the platform's door.\n"
+                   + COMMON + "\n" + body(op, states, links, account, logs) + "\n")
         crate = implementation / opw
         for path, text in ((crate / "Cargo.toml", CARGO.format(crate=f"{word(ns)}-{opw}".replace("_", "-"), component=component)),
                            (crate / "rust-toolchain.toml", TOOLCHAIN), (crate / "src" / "lib.rs", lib)):

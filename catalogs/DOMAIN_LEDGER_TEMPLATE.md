@@ -207,6 +207,13 @@ fields: `record`, `holds`, `leaves_out`, `reviewed_by`, `removed_by`; `atomic_wi
 ~
 ```
 
+### C-6 · outside · Which outside system does an operation reach, and what does it ask there?
+`many` · seeds `DBCS`, `DBCC` · traces `6c` §6 (its effects are enumerable), CP-8
+fields: `operation`; `reaches`, an outside system the platform offers, such as a mail server; `asks`, what the operation asks of it, one of list, open, mark or send; `answers`, each answer the system gives and the operation outcome it ends with; `gives`, each output of the answer, with its `type` and what it `means`
+```yaml
+~
+```
+
 ## M. Asked by the machine
 
 ### M-1 · binding · Where does a capability run, or keep its state?

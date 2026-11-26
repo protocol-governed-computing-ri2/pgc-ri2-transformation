@@ -11,8 +11,10 @@ current state.
 - **The platform.** The lanes of `local_unsigned` come from its seeds, through
   `catalogs/PLATFORM_LANE_MAP.md`. Every platform shares one registry of contracts and
   constitutions.
-- **The domains.** `collatz_conjecture` and `webmail` are each generated from one ledger. Webmail
-  keeps records, and its store modules are generated too.
+- **The domains.** `collatz_conjecture`, `address_book` and `webmail` are each generated from one
+  ledger. `address_book` keeps records, and its store modules are generated too. It is a frozen test
+  domain, run by the regression beside Collatz. `webmail` reads and sends mail from one Gmail
+  account, through the platform's two doors to a mail server, and its modules are generated too.
 - **At run time.** The runtime grants each run exactly the changes its operation declares. It checks
   every commit, and refuses a store changed outside it.
 - **The laws.** Thirteen coherence laws stop a defective design at the ledger or at construction
@@ -132,7 +134,7 @@ inside a component, and the enforcement rows still pending.
 **Still to do:**
 
 - **Give each outcome a case that reaches it.** Every outcome has a result class (K3). Twelve
-  webmail outcomes still have no run case, and each new case needs the designer's confirmation.
+  address_book outcomes still have no run case, and each new case needs the designer's confirmation.
 - **Replace the generators' three remaining prose rules with structured answers:**
 
   | The generator reads today | The template asks instead |
