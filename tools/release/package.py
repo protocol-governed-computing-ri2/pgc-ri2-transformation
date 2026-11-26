@@ -2,7 +2,7 @@
 
     python3 -I tools/release/package.py <domain folder> --head <snapshot> --snapshots <dir>
         --evidence <dir> --records <record>... --template <domain ledger template>
-        --predecessor <release folder | none> --out <dir>
+        --predecessor <release folder | none> --out <dir> [--planted <planted.json> <planted.wasm>]...
 
 The package holds one release of one domain. It writes `<out>/<release identity>/`:
 
@@ -11,7 +11,7 @@ The package holds one release of one domain. It writes `<out>/<release identity>
 | `release.json` | The package root: every member by path and digest |
 | `snapshots/` | The chain of seals from `--head` back to the genesis, one folder per identity |
 | `requirements/` | The domain's `dossier/` files, byte for byte, and the ledger template they answer |
-| `verification/` | The domain's run cases and its derivation record |
+| `verification/` | The domain's run cases, its derivation record, and in `planted/` each planted module the run cases need |
 | `views/` | A reading view of each artifact the domain's three proposals list |
 | `evidence/` | Each record `--records` names, under the digest of its determinative part |
 
@@ -20,6 +20,10 @@ Each `--records` entry names a record file in `--evidence` by its digest, as con
 checks print it. Every other file follows from the domain's name, as in `tools/build/build.py`. It
 copies nothing from `state/`, no secrets file (RP9), and no file whose name starts with a dot, such
 as a Finder file. Acceptance and the verifier ignore those too.
+
+**A run case that plants a defective module needs that module.** Each `--planted` pair, as the
+build hands it to `run-cases`, lands in `verification/planted/`: the case file and the module, named
+after it with `.wasm`. So every run case reruns from the package alone.
 
 **An evidence member's digest covers only the record's determinative part (RP6).** The member's file
 name is that digest too, so a rebuild from the same proposals gives the same release identity.
@@ -71,10 +75,16 @@ def artifacts(root: dict) -> dict:
 def args_of(argv: list[str]) -> dict | None:
     if len(argv) < 2 or argv[1].startswith("--"):
         return None
-    out: dict = {"domain": Path(argv[1]), "--records": []}
+    out: dict = {"domain": Path(argv[1]), "--records": [], "--planted": []}
     i = 2
     while i < len(argv):
         flag = argv[i]
+        if flag == "--planted":
+            if i + 2 >= len(argv):
+                return None
+            out["--planted"].append((Path(argv[i + 1]), Path(argv[i + 2])))
+            i += 3
+            continue
         if flag not in FLAGS:
             return None
         if flag == "--records":
@@ -123,6 +133,10 @@ def main(argv: list[str]) -> int:
         (pkg / "verification").mkdir()
         for f in (f"RUN_CASES_{name}.json", f"DERIVATION_{name}.json"):
             shutil.copyfile(domain / "verification" / f, pkg / "verification" / f)
+        for case, module in a["--planted"]:
+            (pkg / "verification" / "planted").mkdir(exist_ok=True)
+            shutil.copyfile(case, pkg / "verification" / "planted" / case.name)
+            shutil.copyfile(module, pkg / "verification" / "planted" / f"{case.stem}.wasm")
         proposals = [domain / "construction_proposals" / f"{name}_{k}.yaml" for k in ("POLICY", "BEHAVIOR", "BINDING")]
         with redirect_stdout(io.StringIO()):
             if reading_views.main(["reading_views.py", str(pkg / "views"), *map(str, proposals)]) != 0:

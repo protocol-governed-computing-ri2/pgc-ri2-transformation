@@ -447,7 +447,7 @@ fields: each need the template does not offer, in plain words
 ### C6. External effects
 
 #### C6-1 · Which external effects does the platform allow?
-`many` · seeds `PBEF` · requires A-1 · when `answer["C6-1"].exists(o, o == "observing" || o == "mutating")` · traces D8
+`many` · seeds `PBEF` · requires A-1 · when `size(answer["C6-1"]) == 1 && answer["C6-1"][0] == "none" || size(answer["C6-1"]) > 0 && !("none" in answer["C6-1"])` · traces D8
 options: none · observing · mutating
 ```yaml
 ~

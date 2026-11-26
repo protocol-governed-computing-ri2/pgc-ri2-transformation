@@ -63,7 +63,7 @@ def word(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the ", "", str(s).lower())).strip("_")
 
 
-RULES = ("one", "chosen", "key", "has", "value", "each")
+RULES = ("one", "chosen", "key", "has", "value", "each", "when")
 
 
 def is_rule(x) -> bool:
@@ -102,6 +102,12 @@ def evaluate(rule, items: dict, platform: str, where: str):
             return {k: sub(x) for k, x in v.items()}
         return v
 
+    if "when" in rule:
+        qid, option = rule["when"]
+        a = answers(qid)
+        if option not in a:
+            raise Refused(f"{where}: {qid} has no option {option!r}")
+        return evaluate(rule["then"] if a[option] is True else rule["otherwise"], items, platform, where)
     if "value" in rule:
         return sub(rule["value"])
     if "one" in rule:

@@ -4,7 +4,8 @@ any altered member (P3).
     python3 -I tools/tests/release_cases.py <inspect> <run-cases> <package> --fuel <units>
 
 The tool copies the package into a new, empty folder, verifies it with `inspect --release`, and
-reruns every run case against its head, with nothing outside the copy. Then it forges copies, one
+reruns every run case against its head, with nothing outside the copy. A planted module the run
+cases need comes from the copy's `verification/planted/`. Then it forges copies, one
 alteration each, and expects the verifier to refuse each one under the check it names:
 
 | Alteration | Refused under |
@@ -23,6 +24,10 @@ reaches the check it plants for.
 
 **An evidence record's observational part may change (RP6).** One more copy changes a record's
 time, and the verifier must still accept it.
+
+**Every artifact of the domain traces to its ledger (P4).** The tool asks
+`inspect --release <package> --trace <identity>` for each of the domain's artifacts in the head.
+Each must name the ledger questions behind it, each answer confirmed in the packaged decision log.
 
 It prints one line per case and `<n> cases, <failed> failed`. Uses only the Python standard library.
 """
@@ -108,13 +113,27 @@ def main(argv: list[str]) -> int:
         code, out = verify(pkg)
         root = json.loads((pkg / "release.json").read_bytes())
         cases = sorted((pkg / "verification").glob("RUN_CASES_*.json"))
+        planted = [x for c in sorted((pkg / "verification").glob("planted/*.json")) for x in ("--planted", str(c), str(c.with_suffix(".wasm")))]
         ran = subprocess.run([run_cases, str(pkg / "snapshots" / root["head"]), str(cases[0]), "--evidence", str(Path(tmp) / "evidence"),
-                              "--fuel", fuel], capture_output=True, text=True, cwd=tmp) if code == 0 and len(cases) == 1 else None
+                              "--fuel", fuel, *planted], capture_output=True, text=True, cwd=tmp) if code == 0 and len(cases) == 1 else None
         ok = ran is not None and ran.returncode == 0
         n += 1
         failed += not ok
         passed = [line for line in (ran.stdout if ran else out).splitlines() if "cases pass" in line]
         print(f"{'ok  ' if ok else 'FAIL'} the package verifies and runs from an empty folder: {passed[-1] if passed else out}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        pkg = copy(package, Path(tmp))
+        root = json.loads((pkg / "release.json").read_bytes())
+        head = json.loads((pkg / "snapshots" / root["head"] / "root.json").read_bytes())
+        own = [leaf["name"] for leaf in head["leaves"] if leaf["type"] == "artifact" and leaf["name"].startswith(f"{root['system']}::")]
+        traced = [i for i in own if (lambda r: r.returncode == 0 and "confirmed by" in r.stdout)(
+            subprocess.run([inspect, "--release", str(pkg), "--trace", i], capture_output=True, text=True))]
+        ok = bool(own) and len(traced) == len(own)
+        n += 1
+        failed += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} {len(traced)} of {len(own)} domain artifacts trace to a confirmed ledger answer"
+              + ("" if ok else f": {', '.join(sorted(set(own) - set(traced)))[:200]}"))
 
     for name, check, edit in [("a snapshot of the chain removed, and the root rewritten without it", "snapshots", break_chain),
                               ("a root rewritten to leave an artifact out of `changed`", "changed", lambda p, r: r["changed"].pop())]:

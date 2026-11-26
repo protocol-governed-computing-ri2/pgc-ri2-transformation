@@ -3,6 +3,39 @@
 Newest entry first. Read it before you start work, and update it before you stop. Entries before
 instance 2 live in the history of this repository, at the tag `instance-2`.
 
+## SOTU Handoff — 2026-11-25 · P4: the trace; no-effects platforms; planted modules in the package; 20 lookalikes
+
+### What changed
+- **A platform with no external effects builds.** When C6-1 chooses `none`, the lane map writes
+  `effects: none`. The map gains one rule form, `when` with `then` and `otherwise`.
+- **The build leaves out each door and read that no answer implies.** It does so at stage 3, from
+  the capability map, and the rest must then match the map. `PLATFORM_BUILD_CASES.json` builds a
+  platform with no effects, and its genesis leaves out both mail doors.
+- **The C6-1 rule changes.** It now refuses `none` only beside another option.
+- **A package carries its planted modules.** Each module a run case plants sits in
+  `verification/planted/`. The Collatz package reruns all 24 cases from an empty folder.
+- **P4: `inspect --release <package> --trace <identity>`.** It follows an artifact of the head to
+  each ledger question behind it, and shows who confirmed the answer and the designer's words. The
+  release cases trace every domain artifact: 33 of 33 for webmail and 14 of 14 for Collatz.
+- **The domain constitution carries provenance.** It names one answer per O-2 rule, as the decision
+  log confirms them. Its kind contract gains the field.
+- **Lookalikes for EN-3.** Eleven more are admitted by both readers, covering 20 of 34 conditions.
+  One planted transform first failed for its own reason: YAML read its all-zero digest as the number
+  0. It now carries a real digest.
+- The roadmap's stale drift line is gone.
+
+### Gate
+- scratch: 152 of 154. The two seed checks compare with git, and pass once the new C6-1 rule's seeds
+  are committed.
+- The four measures: 13 of 13 laws, 264 of 264 planted defects refused, 16 of 16 removed rules
+  noticed, and no unplanned escape.
+- Genesis `f553698b…`. Bindings: Collatz `a0249bd4 aa1aba9e fad9b54e …`, address_book `…`, webmail `…`.
+
+### Open
+- Lookalikes for 14 more conditions. Most concern authorities, supersession and governing
+  relations.
+- P5 needs a first change request: what webmail CR_1 should do.
+
 ## SOTU Handoff — 2026-11-25 · P3: the release package and its verifier
 
 ### What changed

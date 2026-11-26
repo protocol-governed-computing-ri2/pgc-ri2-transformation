@@ -172,7 +172,11 @@ declaration:
   enforcement:
 {chr(10).join(rows)}
   conditions:
-{chr(10).join(conds)}"""
+{chr(10).join(conds)}
+  provenance:
+    ledger: {led_id}
+    answers:
+{chr(10).join(f"      - {{question: O-2, digest: {ledger.digest(rule)}}}" for rule in a["O-2"])}"""
     table = "\n".join(f"| {prefix}-{n} | `{r['applies_to']}` | `{r['holds']}` | {r['refuses_with']} |"
                       for n, r in enumerate(a["O-2"], 1))
     body = f"""

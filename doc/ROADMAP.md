@@ -104,7 +104,7 @@ outside the package, in a signed tag, so rewriting the chain is evident.
 | P1 | Modules as component leaves (done) | The run cases pass with `modules/` deleted |
 | P2 | The declared runtime requirement (done) | A runtime that lacks a required import refuses before running |
 | P3 | The release package and its verifier (done) | The package verifies and runs from an empty folder, and verification refuses any altered member |
-| P4 | The inspector reads the package | The inspector traces an artifact back to its ledger question |
+| P4 | The inspector reads the package (done) | The inspector traces an artifact back to its ledger question |
 | P5 | The release chain, with the first change request after P3 | Altering a past release breaks verification, and construction refuses a second head |
 | P6 | Runtime attestations | The package lists each tested runtime with its results |
 
@@ -144,9 +144,10 @@ inside a component, and the enforcement rows still pending.
 
   `verification/defects/LEDGER_DEFECTS.json` plants one breach of each rule, and the ledger
   checker refuses each one.
-- **C6-1 offers `none`, and no platform can build it.** The lane map always writes an `effects`
-  mapping, so construction would refuse it. The C6-1 rule refuses `none` at the ledger until the map
-  writes `effects: none`.
+- **A platform with no external effects builds.** When C6-1 chooses `none`, the lane map writes
+  `effects: none`. The build leaves out each door and read that no answer implies, from the
+  capability map. `PLATFORM_BUILD_CASES.json` builds such a platform, and its genesis leaves out
+  both mail doors. The C6-1 rule refuses `none` beside another option.
 
 ## 7. Platform constitutions
 
@@ -156,20 +157,21 @@ its document's name, in capitals, after `PPCN_`: `4c_identity_and_addressing` gi
 
 ## 8. Prose and reading views
 
-- **Retire the drifting prose.** `tools/checker/reading_views.py` writes a view of each artifact
-  from its machine block, into the gitignored `views/`. With `--compare` it reports prose that its
-  block does not back. Two platform artifacts drift today. `PBCS_OBSERVE_EXTERNAL` documents the
-  mail asks `list` and `open` in prose only. `PPKC_KIND_CONTRACT` names value types that its block
-  never uses. The regression pins the count, so new drift fails it.
+**No prose names what its block lacks.** `tools/checker/reading_views.py` writes a view of each
+artifact from its machine block, into the gitignored `views/`. With `--compare` it reports prose that
+its block does not back. The regression requires 0 of 82, so new drift fails it.
+
 - **Platform prose in the package.** The constitutions and kind contracts hold about 150,000
   characters of reasoning that no ledger holds. The owner decides whether the package carries it as
   it stands, or the reasoning moves into machine-block fields.
 
 ## 9. Verification still to build
 
-- **EN-3 and EN-4: lookalikes for the other 25 conditions.** A lookalike changes what a condition
-  reads and stays within its requirement, and construction must admit it. Parity holds lookalikes for
-  9 of 34 conditions, and both readers admit each one. `refusal_coverage.py` counts them.
+- **EN-3 and EN-4: lookalikes for the other 14 conditions.** A lookalike changes what a condition
+  reads and stays within its requirement, and construction must admit it. Lookalikes cover 20 of 34
+  conditions, and both readers admit each one. `refusal_coverage.py` counts them. The rest are
+  mostly about authorities, supersession and governing relations, where a permitted variant needs a
+  second authority or a superseded artifact to exist.
 - **The independent conformance checker,** `pgc-ri2-conformance`, built from the written formats
   only.
 - **A second platform.** `signed_federated` waits on seven answers from its designer: A-16, B-9,

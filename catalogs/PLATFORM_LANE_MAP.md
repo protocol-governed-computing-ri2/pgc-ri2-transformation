@@ -21,6 +21,7 @@ A field's rule is one of these. A field that holds a mapping of rules is worked 
 | `has: [<item>, <option>]` | `true` when the item chose that option |
 | `value: <value>` | The value itself. `{P}` stands for the platform's name |
 | `each:` a list of `{when: [<item>, <option>], item: <value>}` | Each value whose option the platform chose |
+| `when: [<item>, <option>]` with `then:` and `otherwise:` | The `then` rule when the item chose that option, else the `otherwise` rule |
 
 `values` lists `[option, value]` pairs, for an option whose words are not its value. `at` reads
 a part of an answer that holds several parts. A `null` value leaves the field out. `keep: true` keeps an option's text as written. A word
@@ -161,8 +162,11 @@ artifacts:
     items: [C6-1, C6-2, C6-3, C6-4, C6-5, C6-6]
     fields:
       effects:
-        observing: {has: [C6-1, observing]}
-        mutating: {one: C6-2, values: [["not allowed", null], ["intent, receipt and reconcile", intent_receipt_and_reconcile]]}
+        when: [C6-1, none]
+        then: {value: none}
+        otherwise:
+          observing: {has: [C6-1, observing]}
+          mutating: {one: C6-2, values: [["not allowed", null], ["intent, receipt and reconcile", intent_receipt_and_reconcile]]}
       systems: {chosen: C6-3, values: [["local places", local_place], ["mail servers", mail_server]]}
       credentials: {one: C6-4, values: [["no credentials", none], ["a local secrets file", local_secrets_file]]}
       answers_in_evidence: {one: C6-5, values: [["the whole answer", whole_answer], ["identifiers and outcomes only", identifiers_and_outcomes]]}

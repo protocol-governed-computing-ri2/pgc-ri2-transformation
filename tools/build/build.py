@@ -18,7 +18,9 @@ A platform builds in five stages:
 
 1. the seeds, from the platform ledger;
 2. the platform's own lanes, from the seeds;
-3. the genesis proposal, over the platform's registry and the shared one;
+3. the genesis proposal, over the platform's registry and the shared one. The build leaves out
+   each read operation and capability that the capability map says no answer implies, and the
+   rest must match the map;
 4. the platform's modules: each `PBCS` the proposal lists names its crate, `implementation/<name>/`;
 5. the genesis seal.
 
@@ -68,6 +70,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parent.parent
 CATALOGS = TOOLS.parent / "catalogs"
 LANE_MAP = CATALOGS / "PLATFORM_LANE_MAP.md"
+CAPABILITY_MAP = CATALOGS / "CAPABILITY_MAP.md"
 LEDGER_LAWS = CATALOGS / "DOMAIN_LEDGER_LAWS.md"
 FUEL = "100000000"
 CAUSES = {
@@ -231,6 +234,18 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict]
     stage(3, "genesis proposal", py + [TOOLS / "generator" / "draft_proposal.py", "registry", f"GENESIS_{name}",
                                        f"platform::PPNP_{name}", "platform_architect", proposal, "--shared", "../../registry"],
           folder, "generator")
+    # The capability map works out the read operations and capabilities, and nobody chooses them. The
+    # draft lists every one the registry holds, so the build leaves out each one no answer implies.
+    implied = [sys.executable, "-I", TOOLS / "ledger" / "implied_set.py", led, CAPABILITY_MAP, proposal]
+    r = subprocess.run([str(c) for c in implied], cwd=folder, capture_output=True, text=True)
+    extra = re.findall(r"^  EXTRA   (\S+)  ", r.stdout, re.M)
+    if extra:
+        text = (folder / proposal).read_text()
+        for ident in extra:
+            text = re.sub(rf"^\s*- \{{identity: {re.escape(ident)}, .*\n", "", text, flags=re.M)
+        (folder / proposal).write_text(text)
+        print(f"3. left out, as no answer implies them: {', '.join(extra)}")
+    stage(3, "the capability map", implied, folder, "ledger")
     capabilities = re.findall(r"\{identity: \w+::PBCS_(\w+),", (folder / proposal).read_text())
     modules = {c: build_module(4, folder / "implementation" / c.lower(), workspace / "modules") for c in capabilities}
     for c, (_, d) in modules.items():
@@ -386,7 +401,8 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         out = stage(8, "the release package", [sys.executable, "-I", TOOLS / "release" / "package.py", folder, "--head", b,
                                                "--snapshots", snaps, "--evidence", evidence,
                                                "--records", *seal_records, *[c.stem for c in checks], run.stem,
-                                               "--template", template, "--predecessor", "none", "--out", package], folder, "generator")
+                                               "--template", template, "--predecessor", "none", "--out", package, *planted],
+                    folder, "generator")
         print(next(line for line in out.splitlines() if line.startswith("release ")))
     print(f"\nexecutable snapshot {b}")
     return 0

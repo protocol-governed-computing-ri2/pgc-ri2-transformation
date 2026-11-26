@@ -13,7 +13,7 @@ holds, how its root names each member, how the build makes it, and what the veri
 ├── release.json        the package root
 ├── snapshots/          the chain of seals, one folder per identity
 ├── requirements/       the domain's dossier, and the ledger template it answers
-├── verification/       the run cases and the derivation record
+├── verification/       the run cases, the derivation record and any planted module
 ├── views/              a reading view of each artifact, written from its machine block
 └── evidence/           the record of each seal, component check and run
 ```
@@ -26,7 +26,8 @@ holds, how its root names each member, how the build makes it, and what the veri
   decision log, problem statement and change requests. Beside them sits the ledger template the
   ledger answers.
 - **`verification/`** holds the domain's run cases and its derivation record, so anyone can rerun
-  every case against the head.
+  every case against the head. A run case that plants a defective module needs that module, so
+  `verification/planted/` holds each one the build used, beside its case file.
 - **`views/`** holds what `tools/checker/reading_views.py` writes from the domain's three
   proposals.
 - **`evidence/`** holds the construction record of each of the domain's three seals, the record of
@@ -91,12 +92,27 @@ in order:
 
 The verifier refuses at the first failure and names the check and the member. It writes nothing.
 
+**The inspector traces an artifact back to the ledger (P4).** `inspect --release <package> --trace
+<identity>` verifies the package first. Then it reads the artifact's `provenance` in the head:
+- for a domain artifact, each answer by question and digest;
+- for a platform artifact, the seed and its items.
+
+For each answer it shows:
+- the question's heading in the packaged ledger;
+- who confirmed the answer, and how;
+- the designer's own words, from the packaged decision log.
+
+It finds the ledger and the decision log by the identity each one's header declares. It refuses an
+answer that no decision entry confirms. Every generated domain artifact carries its provenance, the
+domain constitution included, which names one answer per rule of O-2.
+
 ## 5. What the tests show
 
-`tools/tests/release_cases.py` runs on the package the regression builds for webmail:
+`tools/tests/release_cases.py` runs on the packages the regression builds for webmail and Collatz:
 
 - **The package verifies and runs from an empty folder.** The test copies the package into a new
-  folder, verifies it, and reruns every run case against its head. All 19 pass.
+  folder, verifies it, and reruns every run case against its head. All 19 webmail cases pass, and
+  all 24 Collatz cases, with the planted module from the package.
 - **Verification refuses each altered member.** Each forged copy fails exactly one check:
 
   | Forged copy | Refused under |
@@ -109,6 +125,8 @@ The verifier refuses at the first failure and names the check and the member. It
   | a snapshot of the chain removed, and the root rewritten without it | snapshots |
   | the root rewritten to leave an artifact out of `changed` | changed |
 
+- **Every domain artifact traces to a confirmed answer.** The test traces each artifact of the
+  domain in the head: all 33 of webmail's, and all 14 of Collatz's.
 - **An evidence record's observational part may change.** A copy that changes a record's time still
   verifies.
 - **A rebuild reproduces the identity.** A second build of webmail into another folder gives the
@@ -116,11 +134,7 @@ The verifier refuses at the first failure and names the check and the member. It
 
 ## 6. Left for later stages
 
-- **Planted modules.** A run case that plants a defective module, as Collatz and address_book do,
-  needs that module beside the package. The package holds only governed content, so those cases
-  rerun only where the module is built.
 - **A platform's own release.** The platform's chain is its genesis alone. Its package waits for P5.
-- **P4:** the inspector traces an artifact back to its ledger question.
 - **P5:** each release names its predecessor, and construction refuses a second head (RP7, RP8).
   The verifier then checks `changed` against the predecessor.
 - **P6:** the package lists each runtime it was tested on, with its results.
