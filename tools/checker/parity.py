@@ -155,9 +155,8 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
             report = "".join(line for line in rs.stdout.splitlines(keepends=True) if not line.startswith("recorded "))
             same = py.stdout == report and py.returncode == rs.returncode
             misses = record_misses(t / "evidence", expect, lanes, record_shape(reg, lanes))
-            caught = py.returncode == 1 or not steps
-            if expect:
-                caught = caught and names(py.stdout, expect["file"], expect["requirement"])
+            # a case that expects nothing is a lookalike: construction must admit it (EN-3)
+            caught = py.returncode == 1 and names(py.stdout, expect["file"], expect["requirement"]) if expect else py.returncode == 0
             verdict = "same" if same else "DIFFERENT"
             named = f"  → {expect['requirement']}" if expect else ""
             print(f"{verdict:9} {'refused ' if py.returncode else 'admitted'} {case['name']}{named}")
@@ -167,7 +166,8 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
                 (Path(tempfile.gettempdir()) / "parity_rs.txt").write_text(rs.stdout + rs.stderr)
             if not caught:
                 failed += 1
-                print(f"          expected {expect['file']} refused under {expect['requirement']}")
+                print(f"          expected {expect['file']} refused under {expect['requirement']}" if expect
+                      else f"          expected the lookalike near {case.get('near')} admitted")
             if misses:
                 failed += 1
                 print("          record: " + "; ".join(misses))

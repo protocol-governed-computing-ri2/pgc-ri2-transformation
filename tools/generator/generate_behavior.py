@@ -144,9 +144,6 @@ BLOCKS = {"create": "write", "change": "change", "read": "read", "query": "query
 # what an outside system's answer gives, in the field language (C-6)
 OUTSIDE_TYPES = {"text": "{required: true, holds: text}", "yes or no": "{required: true, holds: yes_no}",
                  "list of message summaries": "{required: true, holds: list, of: mapping}"}
-# the answers that mean the system did what the operation asked
-OUTSIDE_SUCCESS = {"answered", "mutated", "unchanged"}
-OUTSIDE_BLOCKS = {"list": "read", "open": "read", "mark": "change", "send": "write"}
 
 
 def lane(argv: list[str], baseline: Baseline | None = None) -> int:
@@ -244,8 +241,12 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             if unknown_types:
                 return refuse(f"C-6 {name}: the types {unknown_types} are not ones this generator knows")
             outputs = {word(k): OUTSIDE_TYPES[v["type"]] for k, v in (o6.get("gives") or {}).items()}
+            door, request = baseline.door(o6["asks"])
             ends = o6.get("answers") or {}
-            succeeds = {o for w, o in ends.items() if w in OUTSIDE_SUCCESS}
+            unknown_answers = sorted(set(ends) - {d["outcome"] for d in door["outcomes"]})
+            if unknown_answers:
+                return refuse(f"C-6 {name}: the door {door['serves']} gives no answer {unknown_answers}")
+            succeeds = {o for d in door["outcomes"] if not d["failure"] for w, o in ends.items() if w == d["outcome"]}
             shown_when = ends.get("answered")
             missing = [o for o in acts if o not in ends.values()]
             if missing:
@@ -255,11 +256,10 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             files.append(("CAPABILITY_CONTRACT", dbcc, "capability_contract", f"Contract: {name}", f"""declaration:
   inputs:
 {defs(inputs, "    ")}
-  blocks: [{OUTSIDE_BLOCKS[o6['asks']]}]
+  blocks: [{request['blocks']}]
   outcomes:
 {rows}
 {trace(("O-1", op), ("C-6", o6))}"""))
-            observing = ledger.ASKS[o6["asks"]] == "observing"
             files.append(("DOMAIN_CAPABILITY_SIDE_EFFECT", dbcs, "domain_capability_side_effect", f"Side effect: {name}", f"""declaration:
   realizes: {dbcc}
   inputs:
@@ -267,13 +267,13 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
   outcomes:
 {rows}
   effect:
-    external: {ledger.ASKS[o6['asks']]}
+    external: {'observing' if door['serves'] == 'observe_external' else 'mutating'}
     reaches: {ledger.REACHES[o6['reaches']]}
     asks: {o6['asks']}
   determinism:
     captures: [outside]
-  idempotent: {'false' if o6['asks'] == 'send' else 'true'}
-  imports: [{'observe_external' if observing else 'mutate_external'}]
+  idempotent: {'true' if request['repeats_safely'] else 'false'}
+  imports: [{door['serves']}]
 {trace(("O-1", op), ("C-6", o6))}"""))
         else:
             # a create gives the new record's identifier; the account's own stays with the platform

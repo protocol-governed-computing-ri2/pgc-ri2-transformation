@@ -284,7 +284,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         written += wrote(stage(2, "the intents", gen("generate_behavior.py") + ["intents"] + lt + ["registry"], folder, "ledger"), folder)
     written += wrote(stage(2, "the policy", gen("generate_policy.py") + lt + ["registry"] + base, folder, "ledger"), folder)
     if keeps_records or answers.get("C-6"):
-        stage(2, "the side-effect modules", gen("generate_modules.py") + lt + ["implementation"], folder, "ledger")
+        stage(2, "the side-effect modules", gen("generate_modules.py") + lt + ["implementation"] + base, folder, "ledger")
     written += wrote(stage(2, "the behavior, without bindings", gen("generate_behavior.py") + lt + ["registry"] + base
                            + ["--before-checks"], folder, "ledger"), folder)
     stage(2, "the run cases", gen("generate_cases.py") + lt + ["registry", run_cases.relative_to(folder)]

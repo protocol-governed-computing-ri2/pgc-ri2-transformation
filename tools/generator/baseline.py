@@ -53,3 +53,16 @@ class Baseline:
 
     def declaration(self, identity: str) -> dict:
         return self.ask(BY_IDENTITY, identity=identity)["declaration"]
+
+    def door(self, asks: str) -> tuple[dict, dict]:
+        """The one platform side effect whose `asks` declares the request `asks`, and that request.
+        The door says how the request falls under the blocks, whether it repeats safely, and which
+        of its outcomes are failures."""
+        found = []
+        for identity in self.ask(BY_KIND, kind="platform_capability_side_effect")["identities"]:
+            d = self.declaration(identity)
+            found += [(d, r) for r in d.get("asks") or [] if r["ask"] == asks]
+        if len(found) != 1:
+            raise SystemExit(f"refused: C-6 asks {asks!r}, and {len(found)} doors of the baseline {self.identity} "
+                             "declare it; exactly one must")
+        return found[0]

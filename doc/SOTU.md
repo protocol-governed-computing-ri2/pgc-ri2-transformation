@@ -3,6 +3,43 @@
 Newest entry first. Read it before you start work, and update it before you stop. Entries before
 instance 2 live in the history of this repository, at the tag `instance-2`.
 
+## SOTU Handoff — 2026-11-25 · Refactor: the doors declare their requests, platform ledger rules, lookalikes
+
+### What changed
+- **Each door to an outside system declares the requests it answers.** `PBCS_OBSERVE_EXTERNAL`
+  declares `list` and `open`, and `PBCS_MUTATE_EXTERNAL` declares `mark` and `send`. Each request
+  names its blocks, whether it repeats safely, and its request and output fields.
+- **The domain generators read the doors from the sealed genesis.** `ledger.ASKS` and the
+  generators' tables of blocks and successes are gone. `generate_modules.py` now takes the
+  inspector and the baseline.
+- **Construction refuses a side effect that asks what no door it imports declares.** Webmail's new
+  behavior defects plant two such side effects.
+- **The kind contract of kind contracts declares the field language,** the 16 value types a field
+  may hold. `refusal_coverage.py` checks that the checker implements exactly those.
+- **No platform prose names what its block lacks.** The reading-view comparison now finds 0 of 82.
+- **The platform refusals are sorted.** Of the 48 refusing parity cases, 27 plant in shared
+  artifacts that people write, and 13 are defects of form that the lane map rules out. Of the 8 an
+  answer can produce, the lane map already rules out 4. Four new `when` rules on the platform
+  template rule out the rest (A-11, C1-1, C6-1, C6-2). A planted breach of each is refused.
+- **C6-1's option `none` cannot build.** The lane map always writes an `effects` mapping. The C6-1
+  rule now refuses `none` at the ledger.
+- **Lookalikes start to prove EN-3.** A lookalike changes what a condition reads and stays within
+  its requirement. Parity holds 9, and both readers admit each one. An admitted case with steps used
+  to fail parity, and now passes.
+
+### Gate
+- scratch: 147 of 149. The two seed checks compare with git, and pass once the new seeds are committed.
+- The four measures: 13 of 13 laws, 230 of 230 planted defects refused, 16 of 16 removed rules
+  noticed, and no unplanned escape.
+- Genesis `57000835…`. Bindings: Collatz `2f4a8646 b5a1889e 20e9a72e …`, address_book `…`, webmail `…`.
+- `snapshots/` holds only these ten: the genesis, and each domain's policy, behavior and binding
+  seals. Each passes acceptance. The 34 older snapshots are deleted.
+
+### Open
+- Lookalikes for the other 25 conditions (EN-3, EN-4).
+- Approve or amend the P3 design (`doc/RELEASE_PACKAGE.md`).
+- Decide whether the lane map should write `effects: none`, so C6-1 `none` can build.
+
 ## SOTU Handoff — 2026-11-25 · Refactor: generators refuse, eight rows proved, reading views
 
 ### What changed

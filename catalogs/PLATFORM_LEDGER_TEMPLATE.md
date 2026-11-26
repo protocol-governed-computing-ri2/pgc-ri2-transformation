@@ -144,7 +144,7 @@ options: yes · no
 ```
 
 ### A-11 · Without an interaction boundary, how does a reader reach the platform?
-`one` · seeds `PPNP` · traces `6a` §7, `5b` §2.1
+`one` · seeds `PPNP` · requires A-1 · when `"interaction boundary" in as_list(answer["A-1"]) || answer["A-11"] != "not applicable"` · traces `6a` §7, `5b` §2.1
 options: not applicable · declared local port · declared inspection binding · a local read tool on the same host
 ```yaml
 ~
@@ -325,7 +325,7 @@ options: boundary · coordinator · worker · evidence store · signer
 ### C1. Placement and roles
 
 #### C1-1 · Which node roles exist?
-`many` · seeds `PBPL` · requires B-13 · traces `6b` §3 placement
+`many` · seeds `PBPL` · requires B-13 · when `answer["C1-1"].all(r, r in as_list(answer["B-13"]))` · traces `6b` §3 placement
 options: boundary · coordinator · worker · evidence store · signer
 ```yaml
 ~
@@ -447,14 +447,14 @@ fields: each need the template does not offer, in plain words
 ### C6. External effects
 
 #### C6-1 · Which external effects does the platform allow?
-`many` · seeds `PBEF` · requires A-1 · traces D8
+`many` · seeds `PBEF` · requires A-1 · when `answer["C6-1"].exists(o, o == "observing" || o == "mutating")` · traces D8
 options: none · observing · mutating
 ```yaml
 ~
 ```
 
 #### C6-2 · How does the platform govern an effect that changes the outside world?
-`one` · seeds `PBEF` · requires C6-1 · traces P11
+`one` · seeds `PBEF` · requires C6-1, C3-1 · when `("mutating" in as_list(answer["C6-1"])) == (answer["C6-2"] == "intent, receipt and reconcile") && (answer["C6-2"] != "intent, receipt and reconcile" || "append only log" in as_list(answer["C3-1"]))` · traces P11
 options: not allowed · intent, receipt and reconcile
 ```yaml
 ~

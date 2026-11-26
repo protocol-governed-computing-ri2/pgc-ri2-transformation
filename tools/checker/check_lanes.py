@@ -65,6 +65,10 @@ LANGUAGE = _load_language()
 
 # The conditions this checker's own code reports: the field language's, and those of construction's
 # own steps. Every other condition is data in a constitution. Conditions read the list as `built_in`.
+# The value types fits() implements. The kind contract's `field_language` declares the same list.
+HOLDS = sorted(["word", "text", "number", "yes_no", "identity", "kind", "digest", "standard_requirement_id", "reference",
+                "one_of", "fixed", "list", "mapping", "either", "field_definitions", "kind_declaration"])
+
 BUILT_IN = sorted([
     "reference_has_no_exact_match_in_index", "candidate_declares_no_identity", "kind_absent_or_unregistered",
     "envelope_field_missing_or_unlisted", "envelope_value_misfits_definition", "declaration_field_not_defined_by_kind",

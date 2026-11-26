@@ -134,9 +134,19 @@ inside a component, and the enforcement rows still pending.
 - **Shrink the worker's judgment in the verification files.** A structured `given` in O-5 lets a
   generator write the case requests, and the input sets can come from the same states. Planted
   defects stay authored, because a defect is an idea about what could go wrong.
-- **Treat platform policy the same way.** Sort the 15 platform refusals into those a platform
-  ledger rule can prevent and those only construction can judge. Add the preventable ones to the
-  platform ledger template.
+- **Platform policy is sorted.** The 48 refusing parity cases fall into three groups:
+
+  | Group | Cases | Who stops it |
+  |---|---|---|
+  | A defect in a shared artifact people write: a constitution, a kind contract, the vocabulary, the authorities | 27 | Construction alone. No ledger answer feeds these artifacts |
+  | A defect of form in a generated artifact: its bytes, identity, envelope, kind or fields | 13 | Construction alone. The lane map fixes the form, so no answer can produce one |
+  | A defect a combination of answers can produce | 8 | Four of them are already impossible: the lane map writes a fixed value or maps only safe options. Four rules on the platform template's fact lines rule out the rest: A-11, C1-1, C6-1 and C6-2 |
+
+  `verification/defects/LEDGER_DEFECTS.json` plants one breach of each rule, and the ledger
+  checker refuses each one.
+- **C6-1 offers `none`, and no platform can build it.** The lane map always writes an `effects`
+  mapping, so construction would refuse it. The C6-1 rule refuses `none` at the ledger until the map
+  writes `effects: none`.
 
 ## 7. Platform constitutions
 
@@ -157,7 +167,9 @@ its document's name, in capitals, after `PPCN_`: `4c_identity_and_addressing` gi
 
 ## 9. Verification still to build
 
-- **EN-3 and EN-4.** Nothing checks yet that a condition refuses only what its requirement forbids.
+- **EN-3 and EN-4: lookalikes for the other 25 conditions.** A lookalike changes what a condition
+  reads and stays within its requirement, and construction must admit it. Parity holds lookalikes for
+  9 of 34 conditions, and both readers admit each one. `refusal_coverage.py` counts them.
 - **The independent conformance checker,** `pgc-ri2-conformance`, built from the written formats
   only.
 - **A second platform.** `signed_federated` waits on seven answers from its designer: A-16, B-9,

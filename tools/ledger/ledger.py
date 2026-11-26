@@ -257,7 +257,6 @@ def has_lane(qs: dict) -> bool:
     return keeps_state(qs) or reaches_outside(qs)
 
 
-ASKS = {"list": "observing", "open": "observing", "mark": "mutating", "send": "mutating"}
 REACHES = {"a mail server": "mail_server"}
 
 
@@ -570,8 +569,8 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         operation("C-6", "operation", i.get("operation"))
         if i.get("reaches") not in REACHES:
             found.append(("references", "C-6", f"reaches {i.get('reaches')!r}, and the outside systems are {sorted(REACHES)}"))
-        if i.get("asks") not in ASKS:
-            found.append(("references", "C-6", f"asks {i.get('asks')!r}, and a mail server takes {sorted(ASKS)}"))
+        if not isinstance(i.get("asks"), str) or not i["asks"]:
+            found.append(("references", "C-6", f"asks {i.get('asks')!r}, which names no request; a platform door's `asks` lists each request it answers"))
         mine = set((operations.get(i.get("operation"), {}).get("outcomes") or []))
         for answer_word, o in (i.get("answers") or {}).items():
             if o not in mine:
