@@ -32,10 +32,7 @@ instance 2 live in the history of this repository, at the tag `instance-2`.
 - A platform door whose artifact binds a stale module digest now stops the build at stage 4.
 
 ### Gate
-- scratch: 136 of 139. Three checks failed, and none is a defect:
-  - two seed checks compare with git, and pass once the change is committed;
-  - one web check used `?` in its pattern, which grep reads as a quantifier. The pattern is fixed,
-    and the page shows the text.
+- scratch: 139 of 139 after the commit.
 - The four measures: 13 of 13 laws, 198 of 198 planted defects refused, 16 of 16 removed rules
   noticed, and no unplanned escape.
 - Webmail: 19 of 19 run cases against the stand-in, four component checks admitted, complete on all
@@ -45,13 +42,17 @@ instance 2 live in the history of this repository, at the tag `instance-2`.
   `f9e8eb9b…`.
 
 ### Open
-- The owner should review the KISS answers in the webmail ledger and the platform's C6-3 to C6-6.
-- Run the Gmail smoke test (runbook §8d) with a real app password.
+- The owner reviewed the KISS answers and ran the Gmail smoke test: the client reads, sends and
+  flags messages in a real Gmail account, and no live record holds the address or the name.
+- A regular Gmail password ends in `mailbox_refused_the_password`. Only a 16-letter app password
+  works, and the setup page does not yet say so.
+- The old contacts domain left snapshots sealed as `WEBMAIL_BINDING`. The runbook picks webmail's
+  snapshot by the baseline its committed proposal names.
 - A send's intent, in `state/platform/intents_and_receipts`, holds its addresses, subject and text,
   as an outbox would. It never reaches `evidence/`.
 
 ### Next session should start with
-The Gmail smoke test, then the owner's next webmail slice.
+The owner's next webmail slice.
 
 ## SOTU Handoff — 2026-11-25 · Refactor sweep: renames, P1, P2, K6 and the construction proofs
 
