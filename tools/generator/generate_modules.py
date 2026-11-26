@@ -42,7 +42,6 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import ledger  # noqa: E402
-from model_view import link_change  # noqa: E402
 
 TOOLCHAIN = """[toolchain]
 channel = "1.100.0"
@@ -344,22 +343,18 @@ def body(op: dict, states: dict, links: dict, account: str | None, logs: set) ->
     affects = op.get("affects") or {}
 
     def state_named(text: str) -> str:
-        if text in states:
-            return text
-        # a phrase such as "the contacts the caller's account owns" names the owned state it lists
-        hits = [s for s in states if s != account and re.search(rf"\b{re.escape(s)}s?\b", text)]
-        if len(hits) != 1:
-            refuse(f"O-1 {name}: {text!r} names {len(hits)} states C-1 declares, and must name one")
-        return hits[0]
+        if text not in states:
+            refuse(f"O-1 {name}: its thing {text!r} is no state C-1 declares")
+        return text
 
     def unique_checks(t: str, except_id: str) -> str:
         out = []
         for f, d in states[t]["fields"].items():
             if d.get("unique_within") != "account" or word(f) not in inputs:
                 continue
-            refusal = [word(o) for o in acts if o.startswith("refused") and f in o]
+            refusal = [word(o) for o, field in (op.get("refuses") or {}).items() if field == f]
             if len(refusal) != 1:
-                refuse(f"O-1 {name}: {f} is unique within the account, and no one outcome refuses a value already used")
+                refuse(f"O-1 {name}: {f} is unique within the account, and `refuses` names no one outcome that reports it")
             out.append(f"    if taken({rs(word(t))}, {rs(word(f))}, req.get({rs(word(f))}), {except_id}) {{\n"
                        f"        return ({rs(refusal[0])}, m(&[]));\n    }}")
         return "\n".join(out)
@@ -444,13 +439,13 @@ def body(op: dict, states: dict, links: dict, account: str | None, logs: set) ->
             refuse(f"O-1 {name}: a change affects one state, or one link")
         if op["thing"] in links:
             lw, lk = word(op["thing"]), links[op["thing"]]
-            change = (affects.get(op["thing"]) or {}).get("change", "")
+            change = (affects.get(op["thing"]) or {}).get("link", "")
             if len(nochange) != 1:
                 refuse(f"O-1 {name}: a change to a link needs one outcome that says nothing changed")
             ends = f'format!("{{}}/{{}}", req.get({rs(word(lk["from"]))}).s(), req.get({rs(word(lk["to"]))}).s())'
-            if not link_change(change):
-                refuse(f"O-1 {name}: a change to a link must say it adds or ends a link, not {change!r}")
-            if link_change(change) == "adds":
+            if change not in ("adds", "ends"):
+                refuse(f"O-1 {name}: a change to a link must say `link: adds` or `link: ends`, not {change!r}")
+            if change == "adds":
                 return f"""fn act(req: &J) -> (&'static str, J) {{
     let record = m(&[({rs(word(lk["from"]))}, req.get({rs(word(lk["from"]))}).clone()), ({rs(word(lk["to"]))}, req.get({rs(word(lk["to"]))}).clone())]);
     match outcome(&call(m(&[("id", t(&{ends})), ("op", t("create")), ("record", record), ("type", t({rs(lw)}))]))) {{
@@ -619,4 +614,4 @@ if __name__ == "__main__":
     if len(sys.argv) != 5:
         print(__doc__)
         sys.exit(2)
-    sys.exit(main(*map(Path, sys.argv[1:])))
+    sys.exit(ledger.guarded("tools/generator/generate_modules.py", main, *map(Path, sys.argv[1:])))

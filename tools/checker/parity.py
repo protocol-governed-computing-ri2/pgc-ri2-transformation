@@ -14,6 +14,7 @@ planted defect and names the right rule for each).
 """
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import re
@@ -127,15 +128,27 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
             for s in steps:
                 if s["do"] != "after_draft":
                     plant.apply(s, lambda f: locate(reg, f),
-                                lambda to, src: reg / to.split("/")[0] / src.parent.name / to.split("/", 1)[1])
+                                lambda to, src: reg / to.split("/")[0] / (src.parent.name if src else "PLANTED") / to.split("/", 1)[1])
             refile(reg)
             name, profile = plant.proposal_and_profile(genesis)
             prop = f"construction_proposals/{name}.yaml"
-            subprocess.run([sys.executable, "-I", str(REPO / "tools/generator/draft_proposal.py"), "registry", name,
-                            profile, "platform_architect", prop], cwd=t, capture_output=True, check=True)
+            drafted = subprocess.run([sys.executable, "-I", str(REPO / "tools/generator/draft_proposal.py"), "registry", name,
+                                      profile, "platform_architect", prop], cwd=t, capture_output=True, text=True)
+            if drafted.returncode != 0:
+                failed += 1
+                print(f"UNDRAFTED {case['name']}: the draft tool refused the planted registry")
+                print("          " + (drafted.stdout + drafted.stderr).strip().splitlines()[-1])
+                continue
+            # a step after the draft changes a file the proposal already lists; with `rehash`, the
+            # proposal then lists the new bytes, so construction reads the file and not the mismatch
             for s in steps:
                 if s["do"] == "after_draft":
                     plant.apply({**s, "do": "replace"}, lambda f: locate(reg, f))
+                    if s.get("rehash"):
+                        f = locate(reg, s["file"])
+                        text = (t / prop).read_text()
+                        entry = re.search(rf"^(\s*- \{{identity: \S+, file: \S*/{re.escape(f.name)}, sha256: )(\w+)(\}})$", text, re.M)
+                        (t / prop).write_text(text[:entry.start(2)] + hashlib.sha256(f.read_bytes()).hexdigest() + text[entry.end(2):])
             py = subprocess.run([sys.executable, "-I", str(REPO / "tools/checker/check_lanes.py"), prop], cwd=t, capture_output=True, text=True)
             rs = subprocess.run([binary, prop, "--evidence", "evidence"], cwd=t, capture_output=True, text=True)
             # Construction ends its report with the record it wrote. The checker writes none.
@@ -147,7 +160,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
                 caught = caught and names(py.stdout, expect["file"], expect["requirement"])
             verdict = "same" if same else "DIFFERENT"
             named = f"  → {expect['requirement']}" if expect else ""
-            print(f"{verdict:9} {'refused ' if py.returncode else 'admitted'} {name}{named}")
+            print(f"{verdict:9} {'refused ' if py.returncode else 'admitted'} {case['name']}{named}")
             if not same:
                 failed += 1
                 (Path(tempfile.gettempdir()) / "parity_py.txt").write_text(py.stdout + py.stderr)

@@ -3,6 +3,41 @@
 Newest entry first. Read it before you start work, and update it before you stop. Entries before
 instance 2 live in the history of this repository, at the tag `instance-2`.
 
+## SOTU Handoff — 2026-11-25 · Refactor: generators refuse, eight rows proved, reading views
+
+### What changed
+- **A generator that stops on its own defect refuses in one sentence.** The sentence names the
+  tool and clears the ledger, and the tool exits 3. The build counts it as a generator cause.
+- **Three prose rules became structured O-1 answers.** A link's change says `link: adds` or
+  `link: ends`. In a stateful domain, `thing` names a C-1 state, a C-4 link or a C-5 record.
+  `refuses` maps a refusal outcome to the C-1 field it reports. The address_book ledger moved to
+  them with confirmed decisions, and its modules regenerate byte for byte.
+- **A planted case builds a domain on a genesis its store does not hold.** The build names the
+  baseline as the cause.
+- **The eight pending `by_construction` rows are proved:** AI-3, CA-1, DP-5, EV-7, EV-15, GS-9,
+  IB-15 and TR-3a. Construction cases grow from 6 to 12, and parity cases from 41 to 49.
+- **`refusal_coverage.py` proves TR-3a.** Every condition a row refuses under has a planted defect,
+  and every condition the checker reports has a row. It found two conditions with no row. MB-7 now
+  refuses under `envelope_value_misfits_definition`, and MB-4 under `block_part_missing_or_unlisted`.
+- **`reading_views.py` writes a view of each artifact from its machine block** into the gitignored
+  `views/`. `--compare` finds two platform artifacts whose prose says more than their block:
+  `PBCS_OBSERVE_EXTERNAL` (the mail asks `list` and `open`) and `PPKC_KIND_CONTRACT` (value types
+  its block never uses). The regression pins that count.
+- **`doc/RELEASE_PACKAGE.md` designs P3:** the package's layout, its root, the builder and the
+  verifier. It waits for the owner's approval before any code.
+- Every system was rebuilt on genesis `d136f5e1…`.
+
+### Gate
+- scratch: 146 of 146.
+- The four measures: 13 of 13 laws, 213 of 213 planted defects refused, 16 of 16 removed rules
+  noticed, and no unplanned escape.
+- Genesis `d136f5e1…`. Bindings: Collatz `39f6de22…`, address_book `40a4904f…`, webmail
+  `f9f04688…`.
+
+### Open
+- Approve or amend the P3 design, then build the builder, the verifier and their tests.
+- Decide whether to move the two drifting prose passages into their blocks or retire them.
+
 ## SOTU Handoff — 2026-11-25 · Webmail starts again as a Gmail client
 
 ### What changed

@@ -157,4 +157,4 @@ if __name__ == "__main__":
     if len(sys.argv) != 5:
         print(__doc__)
         sys.exit(2)
-    sys.exit(main(*map(Path, sys.argv[1:])))
+    sys.exit(ledger.guarded("tools/generator/generate_models.py", main, *map(Path, sys.argv[1:])))

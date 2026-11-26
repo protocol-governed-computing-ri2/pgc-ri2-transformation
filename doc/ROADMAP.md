@@ -42,15 +42,11 @@ These decisions are made, and the work below carries them out.
 
 `tools/build/build.py` builds a platform, or a domain on its platform, from its dossier to an
 executable snapshot (`../ARCHITECTURE.md` §4). When construction refuses a generated candidate,
-the build names the ledger questions behind it, from the candidate's provenance. Three things
-remain:
+the build names the ledger questions behind it, from the candidate's provenance. A generator that
+stops on a defect of its own refuses in one sentence that names the tool and clears the ledger. A
+planted case builds a domain on a genesis its snapshot store does not hold, and the build names the
+baseline as the cause. One thing remains:
 
-- **Generators still raise on their own mistakes.** The build reports any crash as a generator
-  defect, naming the stage. Each generator should instead refuse with a sentence that names the
-  ledger question or the tool.
-- **The baseline cause has no planted case.** The build seals every baseline itself, so a damaged
-  snapshot store refuses at the genesis seal, as construction. The baseline cause appears when a
-  domain builds on a genesis sealed elsewhere.
 - **Whether policy and behavior can seal together** stays open. The bindings must seal after the
   behavior, because the component checks run against it.
 
@@ -135,14 +131,6 @@ inside a component, and the enforcement rows still pending.
 
 - **Give each outcome a case that reaches it.** Every outcome has a result class (K3). Twelve
   address_book outcomes still have no run case, and each new case needs the designer's confirmation.
-- **Replace the generators' three remaining prose rules with structured answers:**
-
-  | The generator reads today | The template asks instead |
-  |---|---|
-  | "adds one link" or "ends one link" | `link`: adds or ends |
-  | "the contacts the caller's account owns" | `thing`: one C-1 state, or the C-5 record |
-  | A refusal outcome that names a unique field | `refuses`: the C-1 field whose rule the outcome reports |
-
 - **Shrink the worker's judgment in the verification files.** A structured `given` in O-5 lets a
   generator write the case requests, and the input sets can come from the same states. Planted
   defects stay authored, because a defect is an idea about what could go wrong.
@@ -158,19 +146,17 @@ its document's name, in capitals, after `PPCN_`: `4c_identity_and_addressing` gi
 
 ## 8. Prose and reading views
 
-- **Build the tool that writes a reading view from each machine block,** into the gitignored
-  `views/`. A generated view cannot drift from its block.
-- **Compare those views with the hand-written prose,** and decide which prose to retire.
-  Construction ignores prose, so hand-written prose can drift from its block today.
+- **Retire the drifting prose.** `tools/checker/reading_views.py` writes a view of each artifact
+  from its machine block, into the gitignored `views/`. With `--compare` it reports prose that its
+  block does not back. Two platform artifacts drift today. `PBCS_OBSERVE_EXTERNAL` documents the
+  mail asks `list` and `open` in prose only. `PPKC_KIND_CONTRACT` names value types that its block
+  never uses. The regression pins the count, so new drift fails it.
 - **Platform prose in the package.** The constitutions and kind contracts hold about 150,000
   characters of reasoning that no ledger holds. The owner decides whether the package carries it as
   it stands, or the reasoning moves into machine-block fields.
 
 ## 9. Verification still to build
 
-- **Rows still to prove.** 8 `by_construction` rows name a test still to write: AI-3, CA-1, DP-5,
-  EV-7, EV-15, GS-9, IB-15 and TR-3a. `tools/tests/construction_cases.py` proves 14 others, and an
-  acceptance case proves PJ-8 and PJ-9.
 - **EN-3 and EN-4.** Nothing checks yet that a condition refuses only what its requirement forbids.
 - **The independent conformance checker,** `pgc-ri2-conformance`, built from the written formats
   only.

@@ -165,4 +165,4 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(ledger.guarded("tools/ledger/platform_seeds.py", main, sys.argv))

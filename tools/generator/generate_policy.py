@@ -200,4 +200,4 @@ condition runs against each request, and refuses it when the check fails.
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(ledger.guarded("tools/generator/generate_policy.py", main, sys.argv))

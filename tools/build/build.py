@@ -115,7 +115,7 @@ def stage(n: int, name: str, cmd: list, cwd: Path, cause: str, env: dict | None 
     r = subprocess.run([str(c) for c in cmd], cwd=cwd, capture_output=True, text=True, env=env or environment())
     out = r.stdout + r.stderr
     if r.returncode != 0:
-        if "Traceback (most recent call last)" in out:
+        if "Traceback (most recent call last)" in out or ledger.DEFECT in out:
             cause = "generator"
         elif cause == "construction" and re.search(r"^refused: (the proposal names baseline |baseline \w+: |the proposal claims .*, and its baseline claims)", out, re.M):
             cause = "baseline"

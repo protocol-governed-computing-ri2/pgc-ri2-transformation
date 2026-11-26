@@ -93,6 +93,8 @@ def main(registry: Path | list, name: str, profile: str, proposer: str, out: Pat
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ledger"))
+    from ledger import guarded  # noqa: E402
     a = list(sys.argv)
     roots = []
     while "--shared" in a:
@@ -102,8 +104,8 @@ if __name__ == "__main__":
         roots.append(Path(a[i + 1]))
         del a[i:i + 2]
     if len(a) == 6:
-        sys.exit(main([Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5])))
+        sys.exit(guarded("tools/generator/draft_proposal.py", main, [Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5])))
     if len(a) >= 9 and a[6] == "--baseline":
-        sys.exit(main([Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5]), a[7], a[8:]))
+        sys.exit(guarded("tools/generator/draft_proposal.py", main, [Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5]), a[7], a[8:]))
     print(__doc__)
     sys.exit(2)

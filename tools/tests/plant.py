@@ -8,8 +8,10 @@ with the domain (Architecture §21). The tools that run the cases hold none. Eac
 | `replace` | `file`, `old`, `new`, and `all` when every `old` changes | Replaces the first `old` in the file, or every one. Refuses when `old` is absent |
 | `delete` | `file` | Removes the file |
 | `copy` | `file`, `to`, `old`, `new` | Writes a copy at `to`, with every `old` replaced by `new` |
+| `write` | `file`, `text` | Writes a new file that holds exactly `text`. Refuses when the file exists |
 
-The caller says where a step's names point, with `path_of` for `file` and `target_of` for `to`.
+The caller says where a step's names point, with `path_of` for `file` and `target_of` for `to` and
+for a new file. `target_of` takes the new file's name and the file it copies, or None.
 It uses only the Python standard library.
 """
 
@@ -36,6 +38,12 @@ def apply(step: dict, path_of: Callable[[str], Path], target_of: Callable[[str, 
         target = target_of(step["to"], source) if target_of else path_of(step["to"])
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(source.read_text().replace(step["old"], step["new"]))
+    elif do == "write":
+        target = target_of(step["file"], None) if target_of else path_of(step["file"])
+        if target.exists():
+            raise SystemExit(f"{target.name} exists, and a write plants only a new file")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(step["text"])
     else:
         raise SystemExit(f"unknown step {do!r}")
 

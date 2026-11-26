@@ -54,7 +54,7 @@ def main(argv: list[str]) -> int:
             want = case["expect"]
             refusal = next((line for line in out.splitlines() if line.startswith("refused")), None)
             ok = (r.returncode == 0 and refusal is None) if want is None else (r.returncode == 1 and refusal == want)
-            if "names" in case and case["names"] not in out.splitlines():
+            if "names" in case and case["names"] not in [line.strip() for line in out.splitlines()]:
                 ok, refusal = False, f"{refusal}, without the line {case['names']!r}"
             if ok:
                 print(f"ok       {case['name']}" + (f" → {refusal}" if refusal else " → builds"))

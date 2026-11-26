@@ -228,6 +228,22 @@ def facts_of(fact: str) -> dict:
     return out
 
 
+DEFECT = "stopped on a defect of its own"
+
+
+def guarded(tool: str, fn, *args) -> int:
+    """Run a tool. A crash is the tool's defect, never the designer's. The tool then refuses with one
+    sentence that names itself and the error, and gives exit status 3, so the build names a
+    generator as the cause."""
+    try:
+        return fn(*args)
+    except SystemExit:
+        raise
+    except Exception as e:  # noqa: BLE001 — every crash becomes one refusal that names the tool
+        print(f"refused: {tool} {DEFECT}: {type(e).__name__}: {e}. Fix the tool; the ledger is not the cause.")
+        return 3
+
+
 def reaches_outside(qs: dict) -> bool:
     """True when an operation reaches an outside system: the C-6 answer names at least one. Such a
     domain gets the many-operation lane, with a door to the outside in place of a store."""
@@ -531,6 +547,23 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
     for i in answer("C-3"):
         if i.get("after") not in outcomes:
             found.append(("references", "C-3", f"after {i.get('after')!r} is not an outcome O-1 declares"))
+    # in a domain that remembers state, an operation names what it acts on, and its link changes and
+    # refusals, in fields (template O-1)
+    states_of = {st.get("state"): st for st in answer("C-1") if isinstance(st, dict)}
+    links_of = {lk.get("link") for lk in answer("C-4") if isinstance(lk, dict)}
+    records_of = {r.get("record") for r in answer("C-5") if isinstance(r, dict)}
+    for op in operations.values() if states_of else []:
+        name, thing = op.get("operation"), op.get("thing")
+        if thing not in set(states_of) | links_of | records_of:
+            found.append(("references", "O-1", f"{name!r} acts on {thing!r}, which is no state of C-1, link of C-4 or record of C-5"))
+        for target, change in (op.get("affects") or {}).items():
+            if target in links_of and (change or {}).get("link") not in ("adds", "ends"):
+                found.append(("references", "O-1", f"{name!r} changes the link {target!r}, and its `link` says neither adds nor ends"))
+        for outcome, field in (op.get("refuses") or {}).items():
+            if outcome not in (op.get("outcomes") or []):
+                found.append(("references", "O-1", f"{name!r} refuses with {outcome!r}, which is not one of its outcomes"))
+            if field not in (states_of.get(thing, {}).get("fields") or {}):
+                found.append(("references", "O-1", f"{name!r} reports {field!r}, which is no field of {thing!r}"))
     for i in answer("C-6"):
         if not isinstance(i, dict):
             continue

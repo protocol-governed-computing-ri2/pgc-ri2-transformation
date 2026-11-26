@@ -46,7 +46,6 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import ledger  # noqa: E402
 from baseline import Baseline  # noqa: E402
-from model_view import link_change  # noqa: E402
 
 TOOL = "tools/generator/generate_behavior.py"
 
@@ -87,9 +86,9 @@ def intent_declaration(op: dict, a: dict, led_id: str, ns: str) -> str:
             parts = [f"target: {ns}::{code}_{word(name).upper()}", f"change: {q(change['change'])}"]
             parts += [f"{end}: {word(change[end])}" for end in ("from", "to") if change.get(end) is not None]
             if name in links:
-                if not link_change(change["change"]):
-                    raise SystemExit(f"refused: O-1 {op['operation']}: a change to a link must say it adds or ends a link, not {change['change']!r}")
-                parts.append(f"link: {link_change(change['change'])}")
+                if change.get("link") not in ("adds", "ends"):
+                    raise SystemExit(f"refused: O-1 {op['operation']}: a change to the link {name!r} must say `link: adds` or `link: ends`")
+                parts.append(f"link: {change['link']}")
             lines.append("    - {" + ", ".join(parts) + "}")
     lines += ["  provenance:", f"    ledger: {led_id}", "    answers:",
               f"      - {{question: O-1, digest: {ledger.digest(op)}}}"]
@@ -673,4 +672,4 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(ledger.guarded("tools/generator/generate_behavior.py", main, sys.argv))

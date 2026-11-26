@@ -13,6 +13,12 @@ observational part holds the run's duration, so the cases compare the determinat
 | moved files give the same snapshot | ID-7, ID-8, ID-9, MB-6 |
 | acceptance passes the snapshot right after sealing | GC-13 |
 | a closure failure and a rule refusal leave different consequences | CA-12, EE-7, SM-4 |
+| judging seals nothing, and acceptance writes nothing | AI-3 |
+| authority comes only from the authority field, never from another field or a category | CA-1, GS-9 |
+| construction takes no input but a proposal and its declared flags | DP-5 |
+| a record's observational part changes no answer, and its determinative part does | EV-7 |
+| snapshot, record, artifact and actor identities take different forms | EV-15 |
+| construction's code opens no network connection | IB-15 |
 
 A rewritten proposal names each file by its absolute path, so it can sit anywhere. The tool never
 writes inside the repository. It prints one line per case, then `<n> cases, <m> failed`, and exits 1
@@ -22,6 +28,7 @@ on any failure. Uses only the Python standard library.
 from __future__ import annotations
 
 import filecmp
+import hashlib
 import json
 import random
 import re
@@ -62,14 +69,23 @@ def same_tree(a: Path, b: Path) -> bool:
     return all(same_tree(a / d, b / d) for d in c.common_dirs)
 
 
-def rewrite(proposal: Path, out: Path, place=None, shuffle: bool = False, spoil: str | None = None) -> Path:
+def rewrite(proposal: Path, out: Path, place=None, shuffle: bool = False, spoil: str | None = None,
+            edit: tuple[str, str, str] | None = None) -> Path:
     """Write the proposal again at `out`, each file by its absolute path. `place` moves each file
-    first; `shuffle` reorders each list; `spoil` replaces one text in the result."""
+    first; `shuffle` reorders each list; `spoil` replaces one text in the result; `edit` is a file
+    name, an old text and a new one: the file is copied beside `out` with the change, and the
+    proposal lists the copy's digest, so construction reads the changed bytes."""
     text = proposal.read_text()
 
     def absolute(m: re.Match) -> str:
         src = (proposal.parent / m.group(2)).resolve()
         dst = place(src) if place else src
+        if edit and src.name == edit[0]:
+            body = src.read_text()
+            assert edit[1] in body, edit[1]
+            dst = out.parent / f"edited_{src.name}"
+            dst.write_text(body.replace(edit[1], edit[2], 1))
+            return f"{m.group(1)}{dst}, sha256: {hashlib.sha256(dst.read_bytes()).hexdigest()}}}"
         return f"{m.group(1)}{dst}{m.group(3)}"
 
     text = ENTRY.sub(absolute, text)
@@ -107,6 +123,11 @@ def determined(evidence: Path, out: str) -> dict:
         return {}
     d = json.loads((evidence / f"{r}.json").read_text())["determinative"]
     return {k: v for k, v in d.items() if k != "subject_ref"}
+
+
+def plain_profile(proposal: Path) -> str:
+    """The profile a proposal claims."""
+    return re.search(r"^\s*claimed_profile: (\S+)", proposal.read_text(), re.M).group(1)
 
 
 def consequence(evidence: Path, out: str) -> str | None:
@@ -167,6 +188,74 @@ def main(argv: list[str]) -> int:
         c1, c2 = consequence(t / "ev_closure", rc.stdout), consequence(t / "ev_rule", rr.stdout)
         ok = c1 == "refused_closure_failure" and c2 == "refused_by_rule"
         results.append(("a closure failure and a rule refusal leave different consequences", ok, f"{c1} and {c2}"))
+
+        workspace = construct.parents[3]
+        inspect = workspace / "pgc-ri2-snapshot" / "target" / "release" / "inspect"
+
+        # AI-3: construction, sealing and acceptance are separate commands, and none runs another
+        judged = run([construct, plain, "--evidence", t / "ev_judge"])
+        before = sorted(str(f.relative_to(s1)) for f in s1.rglob("*"))
+        acc2 = run([construct, "--accept", s1 / id1]) if id1 else None
+        after = sorted(str(f.relative_to(s1)) for f in s1.rglob("*"))
+        ok = judged.returncode == 0 and not sealed(judged.stdout) and not any(t.glob("snaps_judge*")) \
+            and bool(acc2) and acc2.returncode == 0 and before == after and "recorded " not in acc2.stdout
+        results.append(("judging seals nothing, and acceptance writes nothing", ok, judged.stdout[-200:]))
+
+        # CA-1, GS-9: the authority field alone names the authority. A constituted authority in another
+        # field grants nothing, and an unconstituted one in the authority field refuses, whatever the
+        # artifact's namespace or kind says
+        moved_auth = rewrite(proposal, t / "moved_auth.yaml", edit=("PBSC_LOCAL_UNSIGNED.yaml", "    authority: platform::PPAU_PLATFORM\n", ""))
+        ma = run([construct, moved_auth, "--evidence", t / "ev_moved_auth"])
+        nobody = rewrite(proposal, t / "nobody.yaml", edit=("PBSC_LOCAL_UNSIGNED.yaml", "    authority: platform::PPAU_PLATFORM\n", "    authority: platform::PPNP_LOCAL_UNSIGNED\n"))
+        nb = run([construct, nobody, "--evidence", t / "ev_nobody"])
+        ok = ma.returncode != 0 and "refused edited_PBSC_LOCAL_UNSIGNED.yaml" in ma.stdout and "#MB-7" in ma.stdout \
+            and nb.returncode != 0 and "refused edited_PBSC_LOCAL_UNSIGNED.yaml" in nb.stdout and "#MB-7" in nb.stdout
+        results.append(("authority comes only from the authority field, never from another field or a category", ok, (ma.stdout + nb.stdout)[-400:]))
+
+        # DP-5: no private way in. Construction takes a proposal and its declared flags, and refuses anything else
+        extra = run([construct, plain, "--domain", "webmail", "--evidence", t / "ev_extra"])
+        ok = extra.returncode == 2 and not (t / "ev_extra").exists() and "usage: construct" in extra.stdout + extra.stderr
+        results.append(("construction takes no input but a proposal and its declared flags", ok, (extra.stdout + extra.stderr)[-200:]))
+
+        # EV-7: only the determinative part decides, from the reading side
+        ok, detail = False, "nothing sealed"
+        if id1 and inspect.exists():
+            ask = lambda ev: run([inspect, s1 / id1, "--evidence", ev, "platform::PBRO_DETERMINATIONS_ABOUT", f"identity={plain_profile(proposal)}"]).stdout
+            first = ask(t / "ev_one")
+            record = t / "ev_one" / f"{recorded(r1.stdout)}.json"
+            d = json.loads(record.read_bytes())
+            d["observational"]["duration"] = "999999ms"
+            changed = json.dumps(d, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+            record.unlink()
+            (t / "ev_one" / f"{hashlib.sha256(changed).hexdigest()}.json").write_bytes(changed)
+            second = ask(t / "ev_one")
+            d["determinative"]["consequence"] = "refused_by_rule"
+            spoiled = json.dumps(d, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+            (t / "ev_one" / f"{hashlib.sha256(changed).hexdigest()}.json").unlink()
+            (t / "ev_one" / f"{hashlib.sha256(spoiled).hexdigest()}.json").write_bytes(spoiled)
+            third = ask(t / "ev_one")
+            ok = bool(first) and first == second and third != first
+            detail = f"{first[:120]} | {second[:120]} | {third[:120]}"
+        results.append(("a record's observational part changes no answer, and its determinative part does", ok, detail))
+
+        # EV-15: four identities stay apart
+        root = json.loads((s1 / id1 / "root.json").read_text()) if id1 else {}
+        names = [l.get("name", "") for l in root.get("leaves", []) if l.get("type") == "artifact"]
+        leaves = "".join(f.read_text() for f in (s1 / id1).rglob("*.json")) if id1 else ""
+        actors = {a for x in re.findall(r'"accepted_by":\[([^\]]*)\]', leaves) for a in re.findall(r'"([^"]+)"', x)}
+        hexed = re.compile(r"^[0-9a-f]{64}$")
+        rid = recorded(r1.stdout) or ""
+        ok = bool(id1) and hexed.match(id1) and hexed.match(rid) and id1 != rid and bool(names) \
+            and all(re.match(r"^[a-z_]+::[A-Z0-9_]+$", n) for n in names) and bool(actors) \
+            and all(re.match(r"^[a-z_]+$", a) for a in actors)
+        results.append(("snapshot, record, artifact and actor identities take different forms", bool(ok), f"{id1} {rid} {names[:3]} {sorted(actors)[:3]}"))
+
+        # IB-15: no system builds itself through its own boundary; construction opens no port
+        source = construct.parents[2]
+        net = [str(f.relative_to(source)) for f in (source / "src").rglob("*.rs") if re.search(r"std::net|TcpListener|TcpStream|UdpSocket", f.read_text())]
+        deps = re.findall(r"^(\w[\w-]*)\s*=", (source / "Cargo.toml").read_text().split("[dependencies]")[-1], re.M)
+        risky = [d for d in deps if re.search(r"http|net|tokio|hyper|reqwest|socket", d)]
+        results.append(("construction's code opens no network connection", not net and not risky, f"{net} {risky}"))
 
     failed = 0
     for name, ok, detail in results:

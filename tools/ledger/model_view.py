@@ -87,8 +87,8 @@ def _intent(op: dict, ns: str, links: set) -> dict:
             code = "DPLT" if name in links else "DPOT"
             a = {"target": f"{ns}::{code}_{word(name).upper()}", "change": change.get("change")}
             a.update({end: word(change[end]) for end in ("from", "to") if change.get(end) is not None})
-            if name in links and link_change(change.get("change")):
-                a["link"] = link_change(change.get("change"))
+            if name in links and change.get("link") in ("adds", "ends"):
+                a["link"] = change["link"]
             affects.append(a)
         decl["affects"] = affects
     return decl
