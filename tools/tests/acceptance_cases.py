@@ -49,11 +49,16 @@ def leaf_file(snap: Path, leaf: dict) -> Path:
     return snap / "artifacts" / ns / leaf["kind"].upper() / f"{name}.json"
 
 
+def leaves_of(root: dict) -> list:
+    """Every leaf entry a snapshot root lists: each member's parts, then the projections (D41)."""
+    return [leaf for m in root.get("members", []) for p in m["parts"] for leaf in p["leaves"]] + root.get("projections", [])
+
+
 def reseal(snap: Path) -> Path:
     """Recompute every leaf digest, the store index and the root, and rename the folder to match."""
     root = json.loads((snap / "root.json").read_bytes())
     entries = []
-    for leaf in root["leaves"]:
+    for leaf in leaves_of(root):
         if leaf["type"] == "projection" and leaf["name"] == "store_index":
             continue
         b = leaf_file(snap, leaf).read_bytes()
@@ -61,9 +66,12 @@ def reseal(snap: Path) -> Path:
         entries.append({"digest": leaf["digest"], "leaf_type": leaf["type"], "size": len(b)})
     store = canonical(sorted(entries, key=lambda e: e["digest"]))
     (snap / "projections/store_index.json").write_bytes(store)
-    for leaf in root["leaves"]:
-        if leaf["type"] == "projection" and leaf["name"] == "store_index":
+    for leaf in root["projections"]:
+        if leaf["name"] == "store_index":
             leaf["digest"] = digest(store)
+    for m in root["members"]:
+        for part in m["parts"]:
+            part["digest"] = digest(canonical(part["leaves"]))
     root_bytes = canonical(root)
     (snap / "root.json").write_bytes(root_bytes)
     moved = snap.with_name(digest(root_bytes))
@@ -79,7 +87,7 @@ def change(path: Path, edit) -> None:
 
 def drop_projection(snap: Path, name: str) -> None:
     root = json.loads((snap / "root.json").read_bytes())
-    root["leaves"] = [l for l in root["leaves"] if not (l["type"] == "projection" and l["name"] == name)]
+    root["projections"] = [l for l in root["projections"] if l["name"] != name]
     (snap / "root.json").write_bytes(canonical(root))
     (snap / "projections" / f"{name}.json").unlink()
 

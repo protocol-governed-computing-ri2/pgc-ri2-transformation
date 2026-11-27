@@ -53,6 +53,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+
+def leaves_of(root: dict) -> list:
+    """Every leaf entry a snapshot root lists: each member's parts, then the projections (D41)."""
+    return [leaf for m in root.get("members", []) for p in m["parts"] for leaf in p["leaves"]] + root.get("projections", [])
 from pathlib import Path
 
 
@@ -156,7 +161,7 @@ def main(argv: list[str]) -> int:
         pkg = copy(package, Path(tmp))
         root = json.loads((pkg / "release.json").read_bytes())
         head = json.loads((pkg / "snapshots" / root["head"] / "root.json").read_bytes())
-        own = [leaf["name"] for leaf in head["leaves"] if leaf["type"] == "artifact" and leaf["name"].startswith(f"{root['system']}::")]
+        own = [leaf["name"] for leaf in leaves_of(head) if leaf["type"] == "artifact" and leaf["name"].startswith(f"{root['system']}::")]
         traced = [i for i in own if (lambda r: r.returncode == 0 and "confirmed by" in r.stdout)(
             subprocess.run([inspect, "--release", str(pkg), "--trace", i], capture_output=True, text=True))]
         ok = bool(own) and len(traced) == len(own)
@@ -190,8 +195,8 @@ def main(argv: list[str]) -> int:
         pkg = Path(tmp) / package.name
         code, out = verify(pkg)
         root = json.loads((pkg / "release.json").read_bytes()) if pkg.is_dir() else {"system": ""}
-        head = json.loads((pkg / "snapshots" / root["head"] / "root.json").read_bytes()) if code == 0 else {"leaves": []}
-        own = [leaf["name"] for leaf in head["leaves"] if leaf["type"] == "artifact" and leaf["name"].startswith(f"{root['system']}::")]
+        head = json.loads((pkg / "snapshots" / root["head"] / "root.json").read_bytes()) if code == 0 else {}
+        own = [leaf["name"] for leaf in leaves_of(head) if leaf["type"] == "artifact" and leaf["name"].startswith(f"{root['system']}::")]
         traced = subprocess.run([inspect, "--release", str(pkg), "--trace", own[0]], capture_output=True, text=True) if own else None
         ok = (made.returncode == 0 and code == 0 and "public copy" in out and pkg.name == package.name
               and traced is not None and traced.returncode == 0 and "withheld" in traced.stdout)

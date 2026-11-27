@@ -77,6 +77,11 @@ import re
 import shutil
 import subprocess
 import sys
+
+
+def leaves_of(root: dict) -> list:
+    """Every leaf entry a snapshot root lists: each member's parts, then the projections (D41)."""
+    return [leaf for m in root.get("members", []) for p in m["parts"] for leaf in p["leaves"]] + root.get("projections", [])
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent.parent
@@ -403,14 +408,14 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     if change is not None:
         made = {check_lanes.read_block(check_lanes.blocks_in(folder / f)[0])["envelope"]["identity"] for f in written}
         made |= {f"{folder.name}::DERB_{word(item['capability']).upper()}" for item in answers.get("M-1") or []}
-        held = json.loads((snaps / start / "root.json").read_text())["leaves"]
+        held = leaves_of(json.loads((snaps / start / "root.json").read_text()))
         gone = sorted(l["name"] for l in held if l["type"] == "artifact" and l["name"].startswith(f"{folder.name}::") and l["name"] not in made)
 
     # 3 and 4: policy on the genesis, or on the predecessor's head, then behavior on the policy
     p = seal(3, "policy", start, policy)
     s = seal(4, "behavior", p, behavior, gone)
     # once sealed, a removed artifact's generated file goes too: nothing generates it any more
-    kinds = {l["name"]: l["kind"] for l in json.loads((snaps / start / "root.json").read_text())["leaves"] if l["type"] == "artifact"} if gone else {}
+    kinds = {l["name"]: l["kind"] for l in leaves_of(json.loads((snaps / start / "root.json").read_text())) if l["type"] == "artifact"} if gone else {}
     for ident in gone:
         nm = ident.split("::")[1]
         f = folder / "registry" / {"DP": "domain-policy", "DB": "domain-behavior", "DE": "domain-binding"}[nm[:2]] / kinds[ident].upper() / f"{nm}.yaml"

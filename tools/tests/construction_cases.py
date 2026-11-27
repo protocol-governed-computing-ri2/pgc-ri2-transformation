@@ -57,7 +57,7 @@ def recorded(out: str) -> str | None:
 
 def report(out: str) -> str:
     """What construction decided, without the lines that name where it wrote."""
-    return "\n".join(l for l in out.splitlines() if not l.startswith(("recorded ", "sealed snapshot ", "proposal ")))
+    return "\n".join(l for l in out.splitlines() if not l.startswith(("recorded ", "sealed snapshot ", "sealed the ", "proposal ")))
 
 
 def same_tree(a: Path, b: Path) -> bool:
@@ -240,7 +240,7 @@ def main(argv: list[str]) -> int:
 
         # EV-15: four identities stay apart
         root = json.loads((s1 / id1 / "root.json").read_text()) if id1 else {}
-        names = [l.get("name", "") for l in root.get("leaves", []) if l.get("type") == "artifact"]
+        names = [l.get("name", "") for m in root.get("members", []) for pt in m["parts"] for l in pt["leaves"] if l.get("type") == "artifact"]
         leaves = "".join(f.read_text() for f in (s1 / id1).rglob("*.json")) if id1 else ""
         actors = {a for x in re.findall(r'"accepted_by":\[([^\]]*)\]', leaves) for a in re.findall(r'"([^"]+)"', x)}
         hexed = re.compile(r"^[0-9a-f]{64}$")

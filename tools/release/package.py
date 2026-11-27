@@ -60,6 +60,11 @@ import re
 import shutil
 import sys
 import tempfile
+
+
+def leaves_of(root: dict) -> list:
+    """Every leaf entry a snapshot root lists: each member's parts, then the projections (D41)."""
+    return [leaf for m in root.get("members", []) for p in m["parts"] for leaf in p["leaves"]] + root.get("projections", [])
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -85,7 +90,7 @@ def root_of(snapshot: Path) -> dict:
 
 
 def artifacts(root: dict) -> dict:
-    return {leaf["name"]: leaf["digest"] for leaf in root["leaves"] if leaf["type"] == "artifact"}
+    return {leaf["name"]: leaf["digest"] for leaf in leaves_of(root) if leaf["type"] == "artifact"}
 
 
 def args_of(argv: list[str]) -> dict | None:

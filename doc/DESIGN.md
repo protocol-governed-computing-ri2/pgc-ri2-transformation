@@ -140,16 +140,21 @@ artifact is what a person accepts. Slice 1's dossier is `pgc-ri2-platforms/local
 
 ### Order of sealing
 
-1. Platform policy seals the profiles and the platform rules.
-2. Platform behavior produces the platform artifacts.
-3. Construction builds the genesis snapshot from those artifacts and checks it against the claimed
-   profile. The genesis snapshot holds no business content.
-4. Domain policy, then domain behavior, arrive as governed changes against that baseline.
+**Each system seals its three parts in order: policy, behavior, binding** (D41).
+
+1. Construction judges the genesis proposal once, against the claimed profile. It then seals the
+   platform's policy, its behavior on that, and its binding on that: three snapshots, each built on
+   the one before. The last is the genesis, and it holds no business content.
+2. Domain policy, then domain behavior, then the domain's binding arrive as three governed changes,
+   each sealed on the snapshot before it.
+3. Each snapshot before the last of a chain is partial: some member lacks a part. Only a complete
+   snapshot runs.
 
 ### The snapshot
 
-The snapshot is a Merkle tree. Each leaf is one authored artifact, one projection or one
-component module. An execution runtime binding (`PERB` or `DERB`, D41) names its module's digest, and construction keeps that module
+The snapshot is a Merkle tree. The root lists members, one per system, and each member lists its
+policy, behavior and binding parts, each with its own digest. Each leaf is one authored artifact,
+one projection or one component module, and the projections sit beside the members. An execution runtime binding (`PERB` or `DERB`, D41) names its module's digest, and construction keeps that module
 as a component leaf, so the snapshot holds everything that runs (D25, RP1). The root describes the snapshot itself, and the digest of the root is the snapshot's
 identity. So the identity covers every part of the snapshot, including its self-description.
 
@@ -170,7 +175,8 @@ every leaf and the root, SHA-256 for every digest, and a folder named by the sna
 keeps the recipe, the lanes and the proposal, and never the output. Sealing the same proposal again
 gives the same identity, so a proposal names its baseline by identity and anyone can rebuild it.
 One snapshot covers the whole platform composition: every lane and every domain composed into it.
-Each governed change seals a successor, which names its predecessor as its baseline.
+Each governed change seals a successor, which names its predecessor as its baseline, and the
+parts it changed.
 
 **Construction tokenizes the snapshot at sealing (D21).** The `addresses` projection gives each
 name an integer address. The `execution_plan` projection holds everything execution needs in those
@@ -242,7 +248,7 @@ compile and run it.**
 | D38 | Five owner decisions take the simplest option. Policy and behavior seal separately, because a refused policy should stop the build before any behavior is drafted. A domain's package carries no platform prose: it names the platform release it stands on. The case requests, the input sets and the planted defects stay authored. A signed tag the owner makes publishes each release's identity (RP11, `tools/release/tag.py`) | Instance 3 |
 | D39 | A profile whose genesis discharge names a signed manifest (A-7, A-15) has the operator sign every snapshot that claims it, and every node verify it before running anything. Construction signs at sealing with `--sign`, and acceptance, construction's baseline check and every runtime binary verify with `--trust`. The Ed25519 signature covers the snapshot identity, so it sits beside the snapshot, in `<store>/signatures/<identity>.json`, and changes no identity. The verifier names the key it trusts, as a reader names a certificate, so a new key needs no new profile. The private key stays in the store's `state/keys/` (`pgc-ri2-snapshot/SPECIFICATION.md` §5) | Signed federated |
 | D40 | A domain promotes to another platform by building its unchanged dossier on that platform's genesis. Its modules keep their digests, and every generated artifact stays byte for byte the same except the domain profile, which names the profile it claims, and each runtime binding, which names its check record. Construction refuses a domain that needs a capability the target lacks, before anything runs | Signed federated |
-| D41 | **Every system has three parts: policy, behavior and binding.** The binding part ties behavior to implementation and to the platform. It holds the component digest, the check record and the place on this platform, and it holds no business decision. It is not a lane: the four lanes stay, and the kind vocabulary declares each binding kind with `part: binding` and no lane. The domain's binding kind is `DERB`, execution runtime binding: `DBRB` becomes `DERB` with its contents unchanged. The platform gains `PERB`: the `binding: component:` field moves out of each `PBCS` into its own `PERB`. The place belongs in the binding because it names the platform resource that serves a declared effect, and ledger question M-1 already files it as binding. A new coherence law requires a binding's place to equal its capability's `effect.store` when the capability declares one. **One snapshot holds both systems as members.** The root lists a platform member and a domain member. Each member lists its three parts, and each part lists its leaves and has its own digest. The projections cover the whole snapshot. Each system seals its parts in order, policy, then behavior, then binding, and each seal records the part's digest and the digests of the parts that judged it. A refused part stops the build, as D38 requires. The intermediate `_POLICY` and `_BEHAVIOR` snapshots go away, and genesis shows the platform's policy sealing before its behavior. Promotion changes the domain's binding part and the profile claim in its policy part, and leaves its behavior part byte for byte the same. Amends D33, D34, D38 and D40, §16, "The snapshot" and `pgc-ri2-snapshot/SPECIFICATION.md` | Binding kinds: instance 4. Member snapshot: proposed |
+| D41 | **Every system has three parts: policy, behavior and binding.** The binding part ties behavior to implementation and to the platform. It holds the component digest, the check record and the place on this platform, and it holds no business decision. It is not a lane: the four lanes stay, and the kind vocabulary declares each binding kind with `part: binding` and no lane. The domain's binding kind is `DERB`, execution runtime binding: `DBRB` becomes `DERB` with its contents unchanged. The platform gains `PERB`: the `binding: component:` field moves out of each `PBCS` into its own `PERB`. The place belongs in the binding because it names the platform resource that serves a declared effect, and ledger question M-1 already files it as binding. A new coherence law requires a binding's place to equal its capability's `effect.store` when the capability declares one. **One snapshot holds both systems as members.** The root lists a platform member and a domain member. Each member lists its three parts, and each part lists its leaves and has its own digest. The projections cover the whole snapshot. Each system seals its parts in order, policy, then behavior, then binding, and each seal records the part's digest and the digests of the parts that judged it. A refused part stops the build, as D38 requires. Each seal still writes a snapshot, which holds the parts sealed so far: a snapshot before the last seal of a chain is partial, and only a complete snapshot runs. The genesis seals its three parts as three snapshots, so a platform's chain and a domain's both take three seals. Promotion changes the domain's binding part and the profile claim in its policy part, and leaves its behavior part byte for byte the same. Amends D33, D34, D38 and D40, §16, "The snapshot" and `pgc-ri2-snapshot/SPECIFICATION.md` | Instance 4 |
 | D42 | **A snapshot carries a name for people and its digest for machines.** The root declares the name, and the identity stays the digest of the root. A genesis is named `<platform>.<n>`, such as `local_unsigned.1`. A domain snapshot is named `<domain>.<m>@<platform>.<n>`, such as `address_book.3@local_unsigned.1`. The platform release `n` counts that platform's geneses. The domain release `m` counts the domain's releases on any platform: a change to its ledger or to one of its modules makes a new release. Promotion and rebase keep `m`, so `crypto_wallet.2@local_unsigned.1` and `crypto_wallet.2@signed_federated.1` read as one business release on two platforms. No name carries a change-request number. Release `0` is development, and rebuilding it replaces it. From release `1`, a name binds one digest forever, and construction refuses a second digest under a published name, as ID-4 and RP7 refuse duplicates. The layout follows the names: `snapshots/<platform>.<n>/genesis/` holds the genesis, and `snapshots/<platform>.<n>/<domain>.<m>/` holds each domain snapshot on it. Acceptance check 1 compares the root's digest with the identity recorded for its name, in the names index construction keeps and in the signed tag (RP11). Every reference to a snapshot, a component or a check record carries a name and a digest, such as `component: {name: address_book::DBCS_ADD_CONTACT, digest: …}`. Amends D39's signature path, D34's baseline reference and acceptance check 1 in `pgc-ri2-snapshot/SPECIFICATION.md` | Proposed |
 
 ### 3. Requirements the slices must meet
