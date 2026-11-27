@@ -43,10 +43,12 @@ def digest(b: bytes) -> str:
 def leaf_file(snap: Path, leaf: dict) -> Path:
     if leaf["type"] == "projection":
         return snap / "projections" / f"{leaf['name']}.json"
+    # an artifact or a component sits in the release folder, shared by its seals (D43); a genesis
+    # stores every one of its own there
     ns, name = leaf["name"].split("::")
     if leaf["type"] == "component":
-        return snap / "components" / ns / f"{name}.wasm"
-    return snap / "artifacts" / ns / leaf["kind"].upper() / f"{name}.json"
+        return snap.parent / "components" / ns / f"{name}.wasm"
+    return snap.parent / "artifacts" / ns / leaf["kind"].upper() / f"{name}.json"
 
 
 def leaves_of(root: dict) -> list:
@@ -103,7 +105,8 @@ def forge(snap: Path, step: dict) -> None:
     if step["do"] == "drop_projection":
         drop_projection(snap, step["name"])
         return
-    f = snap / step["leaf"]
+    # an artifact or a component sits in the release folder, a projection in the seal folder (D43)
+    f = (snap.parent if step["leaf"].startswith(("artifacts/", "components/")) else snap) / step["leaf"]
     value = json.loads(f.read_bytes())
     target = walk(value, step["at"])
     if step["do"] == "insert":
@@ -131,16 +134,16 @@ def main(binary: str, genesis: Path, cases_file: Path, modules: Path) -> int:
         own, _, platform = release.partition("@")
         within = Path(platform, own, seal_part) if platform else Path(own, "genesis", seal_part)
         base = store / "sealed" / within
-        for f in sorted(base.rglob("*.json")):
+        for f in sorted(base.parent.rglob("*.json")):
             if canonical(json.loads(f.read_bytes())) != f.read_bytes():
-                print(f"this forger's canonical form differs from construction's on {f.relative_to(base)}")
+                print(f"this forger's canonical form differs from construction's on {f.relative_to(base.parent)}")
                 return 1
         for i, case in enumerate(cases):
             name, step, expected = case["name"], case["forge"], case["expect"]
             snap = base
             if step:
                 snap = store / f"forged{i}" / within
-                shutil.copytree(base, snap)
+                shutil.copytree(base.parent, snap.parent)
                 forge(snap, step)
                 snap = reseal(snap)
             out = subprocess.run([binary, "--accept", str(snap)], capture_output=True, text=True)

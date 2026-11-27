@@ -162,7 +162,7 @@ def main(argv: list[str]) -> int:
         r1, s1 = seal(plain, "one")
         r2, s2 = seal(plain, "two")
         id1, id2 = sealed(r1.stdout), sealed(r2.stdout)
-        ok = bool(id1) and id1 == id2 and same_tree(where(s1, id1), where(s2, id2)) \
+        ok = bool(id1) and id1 == id2 and same_tree(where(s1, id1).parent, where(s2, id2).parent) \
             and determined(t / "ev_one", r1.stdout) == determined(t / "ev_two", r2.stdout)
         results.append(("the same proposal twice builds the same snapshot, byte for byte", ok, f"{id1} and {id2}"))
 
@@ -251,7 +251,7 @@ def main(argv: list[str]) -> int:
         # EV-15: four identities stay apart
         root = json.loads((where(s1, id1) / "root.json").read_text()) if id1 else {}
         names = [l.get("name", "") for m in root.get("members", []) for pt in m["parts"] for l in pt["leaves"] if l.get("type") == "artifact"]
-        leaves = "".join(f.read_text() for f in (where(s1, id1)).rglob("*.json")) if id1 else ""
+        leaves = "".join(f.read_text() for f in where(s1, id1).parent.rglob("*.json")) if id1 else ""
         actors = {a for x in re.findall(r'"accepted_by":\[([^\]]*)\]', leaves) for a in re.findall(r'"([^"]+)"', x)}
         hexed = re.compile(r"^[0-9a-f]{64}$")
         rid = recorded(r1.stdout) or ""

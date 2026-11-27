@@ -121,7 +121,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path, modules: Pa
             run([sys.executable, "-I", str(draft), "registry", "CHANGE", profile, "platform_architect", prop, "--name", "change.0",
                  "--baseline", "0" * 64 if spoil == "baseline" else base] + [str(f) for f in files], t)
             if spoil == "tamper":
-                leaf = sorted((where(t / "snapshots", base) / "artifacts").glob("*/*/*.json"))[0]
+                leaf = sorted((where(t / "snapshots", base).parent / "artifacts").glob("*/*/*.json"))[0]
                 leaf.write_bytes(leaf.read_bytes() + b" ")
             if spoil == "policy":
                 edit(t / prop, "  policy:\n", f"  policy:\n    - {{identity: {profile}, file: {profile_file}, sha256: {'0' * 64}}}\n")

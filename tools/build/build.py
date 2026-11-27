@@ -321,15 +321,57 @@ def block(path: Path) -> dict:
 
 def changed_from(snapshot: Path, folder: Path, listed: list[str]) -> list[str]:
     """The files whose block differs from the leaf of the same identity in `snapshot`, or that it
-    lacks. A leaf sits at `artifacts/<namespace>/<kind folder>/<name>.json`."""
+    lacks. The leaf sits in the nearest release folder down the snapshot's chain that holds it."""
+    by_name = {leaf["name"]: leaf for leaf in leaves_of(json.loads((snapshot / "root.json").read_bytes())) if leaf["type"] == "artifact"}
     out = []
     for f in listed:
         b = check_lanes.read_block(check_lanes.blocks_in(folder / f)[0])
-        ns, nm = b["envelope"]["identity"].split("::")
-        leaf = snapshot / "artifacts" / ns / Path(f).parent.name / f"{nm}.json"
-        if not leaf.is_file() or json.loads(leaf.read_text()) != b:
+        leaf = by_name.get(b["envelope"]["identity"])
+        held = leaf_file(snapshot, leaf) if leaf else None
+        if held is None or json.loads(held.read_text()) != b:
             out.append(f)
     return out
+
+
+def leaf_rel(leaf: dict) -> Path:
+    """Where a leaf sits: a projection in its seal's folder, an artifact or a component in a release
+    folder (D43)."""
+    if leaf["type"] == "projection":
+        return Path("projections", f"{leaf['name']}.json")
+    ns, nm = leaf["name"].split("::")
+    if leaf["type"] == "component":
+        return Path("components", ns, f"{nm}.wasm")
+    return Path("artifacts", ns, leaf["kind"].upper(), f"{nm}.json")
+
+
+def holders(seal: Path) -> list[Path]:
+    """The release folders that may hold a seal's artifacts and components, nearest first: its own,
+    then each one down its baseline chain (D43)."""
+    out, at, store = [], seal, seal.parents[2]
+    while True:
+        if at.parent not in out:
+            out.append(at.parent)
+        base = json.loads((at / "root.json").read_bytes())["provenance"]["baseline"]
+        if base == "none":
+            return out
+        try:
+            at = where(store, base)
+        except Exception:
+            return out
+        if not (at / "root.json").is_file():
+            return out
+
+
+def leaf_file(seal: Path, leaf: dict) -> Path | None:
+    """The file that holds a listed leaf's bytes, found as acceptance finds it (D43)."""
+    rel = leaf_rel(leaf)
+    if leaf["type"] == "projection":
+        return seal / rel
+    for h in holders(seal):
+        f = h / rel
+        if f.is_file() and hashlib.sha256(f.read_bytes()).hexdigest() == leaf["digest"]:
+            return f
+    return None
 
 
 def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str, package: Path | None = None,

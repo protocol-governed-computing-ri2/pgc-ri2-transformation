@@ -23,7 +23,8 @@ holds, how its root names each member, how the build makes it, and what the veri
   for policy, behavior and binding, on the platform's genesis, which also seals three times. The
   package holds all six, so the domain runs with nothing outside the folder. Each sits in the folder
   its name gives (D42), such as `snapshots/local_unsigned.0/webmail.0/binding/`, and
-  `snapshots/names.json` binds each name to its identity. The head, the binding seal, is the snapshot that
+  `snapshots/names.json` binds each name to its identity. As in the store, each artifact and
+  component sits once, in the release folder that stored it (D43). The head, the binding seal, is the snapshot that
   runs. The others prove how the head was reached.
 - **`requirements/`** holds the files of the domain's `dossier/` folder byte for byte: its ledger,
   decision log, problem statement and change requests. Beside them sits the ledger template the

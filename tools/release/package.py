@@ -101,6 +101,46 @@ def where(store: Path, identity: str) -> Path:
     raise FileNotFoundError(f"{store / 'names.json'} names no snapshot {identity}")
 
 
+def leaf_rel(leaf: dict) -> Path:
+    """Where a leaf sits: a projection in its seal's folder, an artifact or a component in a release
+    folder (D43)."""
+    if leaf["type"] == "projection":
+        return Path("projections", f"{leaf['name']}.json")
+    ns, nm = leaf["name"].split("::")
+    if leaf["type"] == "component":
+        return Path("components", ns, f"{nm}.wasm")
+    return Path("artifacts", ns, leaf["kind"].upper(), f"{nm}.json")
+
+
+def holders(seal: Path) -> list[Path]:
+    """The release folders that may hold a seal's artifacts and components, nearest first: its own,
+    then each one down its baseline chain (D43)."""
+    out, at, store = [], seal, seal.parents[2]
+    while True:
+        if at.parent not in out:
+            out.append(at.parent)
+        base = json.loads((at / "root.json").read_bytes())["provenance"]["baseline"]
+        if base == "none":
+            return out
+        try:
+            at = where(store, base)
+        except Exception:
+            return out
+        if not (at / "root.json").is_file():
+            return out
+
+
+def leaf_file(seal: Path, leaf: dict) -> Path | None:
+    """The file that holds a listed leaf's bytes, found as acceptance finds it (D43)."""
+    rel = leaf_rel(leaf)
+    if leaf["type"] == "projection":
+        return seal / rel
+    for h in holders(seal):
+        f = h / rel
+        if f.is_file() and hashlib.sha256(f.read_bytes()).hexdigest() == leaf["digest"]:
+            return f
+    return None
+
 def root_of(snapshot: Path) -> dict:
     return json.loads((snapshot / "root.json").read_bytes())
 
@@ -164,9 +204,22 @@ def main(argv: list[str]) -> int:
         pkg = Path(tmp) / "package"
         index = []
         for s in chain:
-            seal_name = root_of(where(snapshots, s))["name"]
-            shutil.copytree(where(snapshots, s), pkg / "snapshots" / folder(seal_name), ignore=shutil.ignore_patterns(".*"))
+            seal = where(snapshots, s)
+            root = root_of(seal)
+            seal_name = root["name"]
+            shutil.copytree(seal, pkg / "snapshots" / folder(seal_name), ignore=shutil.ignore_patterns(".*"))
             index.append({"identity": s, "name": seal_name})
+            # each artifact and component once, in the release folder that stores it (D43)
+            for leaf in leaves_of(root):
+                if leaf["type"] == "projection":
+                    continue
+                held = leaf_file(seal, leaf)
+                if held is None:
+                    return refuse(f"{seal_name} lists {leaf['name']}, and no release folder down its chain holds it")
+                copy_to = pkg / "snapshots" / held.relative_to(snapshots)
+                if not copy_to.exists():
+                    copy_to.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(held, copy_to)
         (pkg / "snapshots" / "names.json").write_bytes(canonical(sorted(index, key=lambda e: e["name"])))
         # the requirements as they stood at the release's change request: each change request up to
         # it, and the decision log as it stood then

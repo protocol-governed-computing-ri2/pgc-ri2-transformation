@@ -3,31 +3,29 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-11-27 · Snapshots carry names, and the store is laid out by them
+## SOTU Handoff — 2026-11-27 · A store holds each artifact once
 
 ### What changed
-- **D42 is built.** Each root declares its name: `local_unsigned.0:binding`, or
-  `collatz_conjecture.0@local_unsigned.0:policy`. The identity stays the digest of the root.
-- **A proposal declares its release name** (`name:`, and `draft_proposal.py --name`). Construction
-  adds the part a seal seals first.
-- **The store follows the names.** `<store>/<platform>.<n>/genesis/<part>/` holds a genesis seal, and
-  `<store>/<platform>.<n>/<domain>.<m>/<part>/` a domain seal. Each child of a platform release's
-  folder holds one system's seals, so no domain may be named `genesis`. `<store>/names.json` binds each
-  name to its identity. Acceptance check 1 reads the identity from that index.
-- **A domain's release number is its change request's number:** `.0` for `CR_0`, `.n` for `CR_n`,
-  packaged or not. The platform stays `.0`. Every name on a platform at `.0` is development, and
-  rebuilding it replaces it. On a released platform, a name binds one identity forever.
-- **Construction replaces a development folder only after every check passes.** Before this fix,
-  a refused second head deleted the folder of the head it refused to replace.
-- **A release package carries its own `snapshots/names.json`,** and its root carries `name`.
-  Signatures stay keyed by identity.
-- **The regression's synthetic removal request seals into a copy of the store,** so the live store
-  holds only the releases the dossiers define.
-- crypto_wallet's `CR_1` is rebased again. The runbook and `CLAUDE.md` give snapshots by folder.
-- **Idea P24 is on the roadmap:** a chain of releases like a chain of blocks.
+- **D43 is built.** A release has one folder, `local_unsigned.0/genesis/` or
+  `local_unsigned.0/<domain>.<m>/`. It stores the artifacts and components its seals sealed, once,
+  in `artifacts/` and `components/`. Each seal is a folder in it, `<part>/`, holding its
+  `root.json` and its projections.
+- **A seal stores only new bytes.** It stores a leaf only when no release folder down its baseline
+  chain holds the same bytes. A domain folder holds no platform leaf, and a change request stores
+  only the leaves it changes.
+- **Acceptance reads each leaf from the nearest release folder down the chain,** through the names
+  index, and checks its digest. Totality now covers the release folder too. The runtime reads a
+  component by type and name, since a platform side effect's component shares its artifact's name.
+- **No identity changed.** The live store holds 389 artifact files, 389 distinct, in 5 MB. Before,
+  it held 2,709 files with 392 distinct contents, in 17 MB.
+- **Earlier today, under D42:**
+  - a genesis seals under `genesis/`;
+  - a domain's release number is its change request's number (`crypto_wallet.0`, `.1`);
+  - development is decided by the platform release;
+  - the regression's synthetic removal request seals into a scratch store.
 
 ### Gate
-- `--clean`: 576 of 576.
+- `--clean`: 577 of 577, with the new check that the store holds each artifact and component once.
 - The four measures:
   - 14 of 14 laws have a planted defect;
   - 373 of 373 planted defects are refused;
@@ -38,4 +36,5 @@ stop. Earlier entries live in the history of this repository.
 ### Open
 - `signed_federated` runs every node role in one process; a real federation is open.
 - A release package carries no signatures yet.
+- A stable release numbering for a released platform (idea P24).
 - The independent conformance checker, and standard revision `v2`.
