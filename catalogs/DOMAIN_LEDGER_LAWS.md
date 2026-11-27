@@ -13,6 +13,7 @@ question to its answer, so `get(x, "answers.O-1")` reads O-1.
 |---|---|
 | K3 | Every outcome an operation declares has a result class in B-6 |
 | K5 | Once the machine asks M-1, every operation that changes state, and every C-3 effect, has a capability bound in M-1 |
+| K7 | Each M-1 binding of an operation that keeps its state in the domain's records places it in `domain_records` |
 | B-6 | Every sentence B-6 `says` belongs to one of its operation's result classes |
 | P-3 | Every message a person sees has a source: a B-5 or O-2 `refuses_with`, or a B-6 `says`. A message may add words after its source |
 
@@ -35,6 +36,13 @@ ledger_laws:
     check: 'as_list(get(x, "answers.M-1")).exists(m, get(m, "capability") == it)'
     at: answers.M-1
     says: '"K5: " + string(it) + " changes what the domain keeps, and M-1 binds no capability for it"'
+  - condition: ledger_law_breached
+    over: block
+    question: M-1
+    each: 'as_list(get(x, "answers.M-1")).filter(m, as_list(get(x, "answers.O-1")).exists(op, op.operation == get(m, "capability")) && !as_list(get(x, "answers.C-6")).exists(c, get(c, "operation") == get(m, "capability")))'
+    check: 'get(it, "place") == "domain_records"'
+    at: answers.M-1
+    says: '"K7: " + string(get(it, "capability")) + " keeps its state in the domain records, and M-1 places it in " + string(get(it, "place"))'
   - condition: ledger_law_breached
     over: block
     question: B-6

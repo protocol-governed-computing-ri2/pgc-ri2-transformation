@@ -23,6 +23,7 @@ laws:
   - {law: K4, rule: "An optional input states its value when empty", stops_at: ledger}
   - {law: K5, rule: "Every change has a capability bound behind it", stops_at: ledger}
   - {law: K6, rule: "An operation's changes commit as one whole", stops_at: runtime}
+  - {law: K7, rule: "A binding places a record-keeping operation in the domain's records, the store its side effect declares", stops_at: ledger}
   - {law: G1, rule: "Each operation names who may call it, and each object type names its owner field", stops_at: ledger}
   - {law: G2, rule: "The domain owner holds a domain role, never a platform role", stops_at: construction}
   - {law: G3, rule: "An operation on a record checks that the caller owns that record", stops_at: runtime}

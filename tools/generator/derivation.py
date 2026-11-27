@@ -33,7 +33,7 @@ record's own snapshot, equals the registry's. `--runs` names the `run_cases` rec
 `run-cases` wrote. It counts when it ran the very cases file `--cases` names, and verification
 counts each case that held through its run. This record names each of those records by the digest
 of its determinative part, so a rerun of the same checks gives the same bytes (D30). Verification counts the cases a counted record ran at
-the component, and each runtime binding whose module and record match a counted record. A case passes its run only when the runtime runs it end to end.
+the component, and each execution runtime binding whose module and record match a counted record. A case passes its run only when the runtime runs it end to end.
 
 A domain is complete only when all three are full. Uses only the Python standard library.
 """
@@ -61,7 +61,7 @@ from baseline import Baseline  # noqa: E402
 
 GENERATORS = {"tools/generator/generate_policy.py": generate_policy, "tools/generator/generate_behavior.py": generate_behavior,
               "tools/generator/generate_cases.py": generate_cases}
-LANES = ("domain-policy", "domain-behavior")
+LANES = ("domain-policy", "domain-behavior", "domain-binding")
 NEEDS_COMPONENT = ("domain_capability_transform", "domain_capability_side_effect")
 
 
@@ -77,7 +77,8 @@ def quiet(fn, *args):
 
 
 def files_in(registry: Path, ns: str) -> dict[str, Path]:
-    """Each domain-lane file whose machine block declares an identity in the namespace `ns`."""
+    """Each file of a domain lane or of the domain binding whose machine block declares an identity
+    in the namespace `ns`."""
     found = {}
     for lane in LANES:
         for f in sorted([*(registry / lane).glob("*/*.md"), *(registry / lane).glob("*/*.yaml")]):
@@ -295,7 +296,7 @@ def main(argv: list[str]) -> int:
     passing = sorted({c["component"] for c in counted})
     at_component = sorted({n for c in counted for n in c["cases"]})
     held, run_records = through_run(runs, cases_file)
-    bound = [e["identity"] for e in elements if e["kind"] == "runtime_binding"
+    bound = [e["identity"] for e in elements if e["kind"] == "domain_execution_runtime_binding"
              and any(c["record"] == record_of(present, e) and c["module"] == digest_of(present, e) for c in counted)]
     measures = {
         "declaration": {"answered": len(asked) - len(unanswered), "of": len(asked), "unanswered": unanswered,

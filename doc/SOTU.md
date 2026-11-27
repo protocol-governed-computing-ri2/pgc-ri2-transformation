@@ -3,42 +3,35 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-11-26 · A second profile: signed_federated signs its snapshots, and crypto_wallet promotes unchanged
+## SOTU Handoff — 2026-11-27 · Every system gains a binding part: PERB and DERB
 
 ### What changed
-- **The documents are a lasting set.** `DESIGN.md` holds the design and decisions D1 to D40,
-  `ROADMAP.md` the open work, and this file only its newest entry. The finished plans are folded in
-  and deleted.
-- **`signed_federated` is complete.** The designer confirmed every answer. A-8 keeps evidence
-  without expiry, and A-5 selects the addresses and execution plan that the runtime needs (D21).
-  `PBCS_STORE_RECORDS` is copied from `local_unsigned`, with the same module digest.
-- **Read operations generate per platform.** The seven `PBRO_*` moved from the shared registry into
-  the lane map, each governed by its platform's profile. `local_unsigned`'s genesis stays
-  `32129a78…`.
-- **Snapshots are signed (D39).** A profile whose genesis discharge names a signed manifest has
-  construction sign each snapshot with `--sign`. Acceptance and every runtime binary verify it
-  against `--trust`. The Ed25519 signature sits in `<store>/signatures/<identity>.json`, outside
-  the identity (`SPECIFICATION.md` §5). The build makes the operator key once, in the store's
-  `state/keys/`.
-- **A domain promotes unchanged (D40).** crypto_wallet's first release builds on `signed_federated`
-  from the same dossier: 20 of 20 run cases pass, and it is complete. Its modules and 33 of its 38
-  artifacts are byte for byte the same. Collatz is refused at the behavior seal, because its side
-  effect needs a door that platform does not offer.
-- **`DESIGN.md` §33** classifies every platform ledger question by what a changed answer costs.
-- `change_request.py` is removed, because `ledger.py apply` replaces it.
+- **D41 and D42 are decided.** Every system has three parts: policy, behavior and binding. One
+  snapshot will hold the platform and the domain as members, and each snapshot will carry a name
+  such as `address_book.3@local_unsigned.1`. `ROADMAP.md` item 9 holds the two steps still open.
+- **The binding kinds are built.** `DBRB` becomes `DERB`, the domain execution runtime binding,
+  in `registry/domain-binding/`. The platform gains `PERB`, in `registry/platform-binding/`: the
+  component digest moved out of each `PBCS` into its own `PERB`. A binding kind declares `part`
+  instead of `lane`, and `PPCN_KIND_VOCABULARY` checks that each entry names one of the two.
+- **The platform ledgers changed A-2,** confirmed by the designer, so the kind vocabulary admits
+  `PERB` and `DERB`. Both geneses reseal.
+- **Law K7** refuses an M-1 binding that places a record-keeping operation outside
+  `domain_records`. A planted defect in `address_book` proves it.
+- **The kind index carries `part`,** and the inspector groups kinds by lane or part.
+- crypto_wallet's `CR_1` is rebased on its rebuilt first release.
 
 ### Gate
-- scratch: 215 of 215.
+- `--clean`: 572 passed. The 2 failures are the seeds checks, which compare with git, and pass
+  once the regenerated seeds are committed.
 - The four measures:
-  - 13 of 13 laws have a planted defect;
-  - 372 of 372 planted defects are refused;
+  - 14 of 14 laws have a planted defect;
+  - 373 of 373 planted defects are refused;
   - 43 of 43 removed rules are noticed;
   - no unplanned escape.
-- Genesis: `local_unsigned` `32129a78…`, `signed_federated` `5b781b9a…`, signed.
+- Genesis: `local_unsigned` `73f56128…`.
 
 ### Open
+- D41's member snapshot and D42's names (`ROADMAP.md` item 9).
 - `signed_federated` runs every node role in one process; a real federation is open.
 - A release package carries no signatures yet.
-- A promotion check could refuse a capability mismatch from the capability map, before anything is
-  generated.
 - The independent conformance checker, and standard revision `v2`.

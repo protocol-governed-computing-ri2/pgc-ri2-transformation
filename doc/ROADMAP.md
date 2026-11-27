@@ -52,6 +52,21 @@ and `.github/INSTANCES.md` what each instance holds.
    scripts.
 8. **Hand-written test data.** A developer writes each side effect's `INPUT_SETS.json`, and the
    owner confirms the restated cases. A structured `given` in O-5 could let a generator write both.
+9. **Build the rest of D41, and D42, in two steps.** The binding kinds are built: `PERB` and
+   `DERB` sit in each system's binding part, and law K7 checks each binding's place. Each step
+   below ends with every domain regenerated, both geneses resealed, every run case passing and the
+   derivation records full.
+   - **Step 2: the member snapshot.** `SPECIFICATION.md` fixes a root that lists two members, each
+     with three parts. The format crate, acceptance, the inspector, the runtime, the release
+     package and its verifier read that tree. Construction seals the parts in order and writes one
+     snapshot. The `_POLICY` and `_BEHAVIOR` snapshots go away.
+   - **Step 3: names.** The root declares its name, construction keeps the names index, and the
+     layout follows the names. Each baseline, component and check record carries a name and a
+     digest. `draft_proposal.py`, `package.py`, `tag.py` and the signature path take names. The
+     runbook and every `CLAUDE.md` command follow.
+
+   Each domain keeps three proposals, one per part, so a refused policy still stops the build
+   before anyone drafts behavior (D38).
 
 ## 3. Open decisions
 

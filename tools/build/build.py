@@ -22,7 +22,8 @@ A platform builds in five stages:
 3. the genesis proposal, over the platform's registry and the shared one. The build leaves out
    each read operation and capability that the capability map says no answer implies, and the
    rest must match the map;
-4. the platform's modules: each `PBCS` the proposal lists names its crate, `implementation/<name>/`;
+4. the platform's modules: each `PBCS` the proposal lists names its crate, `implementation/<name>/`,
+   and its `PERB` must bind the module the crate builds;
 5. the genesis seal.
 
 A domain builds its platform first, then in seven stages:
@@ -39,8 +40,8 @@ A domain builds its platform first, then in seven stages:
    transform's outcome needs its planted module, `PLANTED_<OUTCOME>.json`, built with its feature.
    A side effect is checked against its `INPUT_SETS.json`, with the platform module each of its
    `imports` names;
-6. bind: the runtime bindings from the passing check records, then their proposal and seal, on the
-   behavior;
+6. bind: the execution runtime bindings (`DERB`) from the passing check records, then their
+   proposal and seal, on the behavior;
 7. run: the run cases against the executable snapshot, then the derivation record;
 8. with `--package <dir>`, the release package (`tools/release/package.py`): the chain of seals,
    the dossier, the run cases, the derivation record, the reading views, and the record of each
@@ -269,7 +270,8 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
     extra = re.findall(r"^  EXTRA   (\S+)  ", r.stdout, re.M)
     if extra:
         text = (folder / proposal).read_text()
-        for ident in extra:
+        # a capability left out takes its execution runtime binding with it (D41)
+        for ident in extra + [i.replace("::PBCS_", "::PERB_", 1) for i in extra if "::PBCS_" in i]:
             text = re.sub(rf"^\s*- \{{identity: {re.escape(ident)}, .*\n", "", text, flags=re.M)
         (folder / proposal).write_text(text)
         print(f"3. left out, as no answer implies them: {', '.join(extra)}")
@@ -277,10 +279,10 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
     capabilities = re.findall(r"\{identity: \w+::PBCS_(\w+),", (folder / proposal).read_text())
     modules = {c: build_module(4, folder / "implementation" / c.lower(), workspace / "modules") for c in capabilities}
     for c, (_, d) in modules.items():
-        artifact = folder / "registry" / "platform-behavior" / "PLATFORM_CAPABILITY_SIDE_EFFECT" / f"PBCS_{c}.md"
-        bound = re.search(r"^    component: ([0-9a-f]{64})$", artifact.read_text(), re.M)
+        artifact = folder / "registry" / "platform-binding" / "PLATFORM_EXECUTION_RUNTIME_BINDING" / f"PERB_{c}.md"
+        bound = re.search(r"^    digest: ([0-9a-f]{64})$", artifact.read_text(), re.M) if artifact.is_file() else None
         if not bound or bound.group(1) != d:
-            raise Refused(f"refused at stage 4: platform::PBCS_{c} binds {bound.group(1) if bound else 'no module'}, and its crate builds {d}")
+            raise Refused(f"refused at stage 4: platform::PERB_{c} binds {bound.group(1) if bound else 'no module'}, and its crate builds {d}")
     sign, trust = operator(folder, into, construct)
     out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence", "--modules", workspace / "modules", *sign],
                 folder, "construction")
@@ -368,7 +370,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     stage(2, "the run cases", gen("generate_cases.py") + lt + ["registry", run_cases.relative_to(folder)]
           + (["--requests", requests.relative_to(folder)] if keeps_records else []), folder, "ledger")
     policy = sorted({f for f in written if f.startswith("registry/domain-policy/")})
-    behavior = sorted({f for f in written if f.startswith("registry/domain-behavior/") and "/RUNTIME_BINDING/" not in f})
+    behavior = sorted({f for f in written if f.startswith("registry/domain-behavior/")})
 
     seal_records: list[str] = []
 
@@ -400,7 +402,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     gone: list[str] = []
     if change is not None:
         made = {check_lanes.read_block(check_lanes.blocks_in(folder / f)[0])["envelope"]["identity"] for f in written}
-        made |= {f"{folder.name}::DBRB_{word(item['capability']).upper()}" for item in answers.get("M-1") or []}
+        made |= {f"{folder.name}::DERB_{word(item['capability']).upper()}" for item in answers.get("M-1") or []}
         held = json.loads((snaps / start / "root.json").read_text())["leaves"]
         gone = sorted(l["name"] for l in held if l["type"] == "artifact" and l["name"].startswith(f"{folder.name}::") and l["name"] not in made)
 
@@ -411,7 +413,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     kinds = {l["name"]: l["kind"] for l in json.loads((snaps / start / "root.json").read_text())["leaves"] if l["type"] == "artifact"} if gone else {}
     for ident in gone:
         nm = ident.split("::")[1]
-        f = folder / "registry" / ("domain-policy" if nm.startswith("DP") else "domain-behavior") / kinds[ident].upper() / f"{nm}.yaml"
+        f = folder / "registry" / {"DP": "domain-policy", "DB": "domain-behavior", "DE": "domain-binding"}[nm[:2]] / kinds[ident].upper() / f"{nm}.yaml"
         files(f)
         f.unlink()
         print(f"4. removed {f.relative_to(folder)}")
@@ -460,7 +462,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     # 6. bind
     bindings = wrote(stage(6, "the bindings", gen("generate_behavior.py") + lt + ["registry"] + base + ["--checks", *checks],
                            folder, "ledger"), folder)
-    b = seal(6, "binding", s, sorted(f for f in bindings if "/RUNTIME_BINDING/" in f))
+    b = seal(6, "binding", s, sorted(f for f in bindings if f.startswith("registry/domain-binding/")))
 
     # 7. run, and derive
     planted = []

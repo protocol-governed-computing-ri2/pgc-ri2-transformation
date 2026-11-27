@@ -335,7 +335,7 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
         return None
     vocab = admitted[VOCABULARY]["declaration"]
     kinds = {e["kind"] for e in vocab["vocabulary"]}
-    lane_of = {e["kind"]: e["lane"] for e in vocab["vocabulary"]}
+    lane_of = {e["kind"]: e.get("lane", e.get("part", "")) for e in vocab["vocabulary"]}
     registry = {e["kind"]: e["contract"] for e in vocab["registry"]}
     machine_block = admitted[MACHINE_BLOCK]["declaration"]["defines"]["machine_block"]
     run = Run(admitted, candidates, kinds)

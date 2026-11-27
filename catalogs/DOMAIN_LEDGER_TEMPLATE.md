@@ -217,7 +217,7 @@ fields: `operation`; `reaches`, an outside system the platform offers, such as a
 ## M. Asked by the machine
 
 ### M-1 · binding · Where does a capability run, or keep its state?
-`many` · seeds `DBRB` · traces `3d`
+`many` · seeds `DERB` · traces `3d`
 fields: `capability`, `place`. Answer only when the machine asks. `[]` means it has not asked.
 ```yaml
 ~
