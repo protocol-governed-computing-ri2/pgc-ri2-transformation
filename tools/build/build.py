@@ -266,7 +266,8 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
                             seeds / f"SEED_BEHAVIOR_{name}.yaml", LANE_MAP, folder / "registry"], folder, "ledger")
     proposal = f"construction_proposals/GENESIS_{name}.yaml"
     stage(3, "genesis proposal", py + [TOOLS / "generator" / "draft_proposal.py", "registry", f"GENESIS_{name}",
-                                       f"platform::PPNP_{name}", "platform_architect", proposal, "--shared", "../../registry"],
+                                       f"platform::PPNP_{name}", "platform_architect", proposal, "--shared", "../../registry",
+                                       "--name", f"{folder.name}.0"],
           folder, "generator")
     # The capability map works out the read operations and capabilities, and nobody chooses them. The
     # draft lists every one the registry holds, so the build leaves out each one no answer implies.
@@ -298,6 +299,21 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
     return name, genesis, modules, sign, trust
 
 
+def folder_of(name: str) -> Path:
+    """The folder a seal's name gives, relative to its store (D42)."""
+    release, part = name.rsplit(":", 1)
+    own, _, platform = release.partition("@")
+    return Path(platform, own, part) if platform else Path(own, part)
+
+
+def where(store: Path, identity: str) -> Path:
+    """The folder of the snapshot an identity names, through the store's names index (D42)."""
+    for e in json.loads((store / "names.json").read_bytes()):
+        if e["identity"] == identity:
+            return store / folder_of(e["name"])
+    raise Refused(f"refused: {store / 'names.json'} names no snapshot {identity}")
+
+
 def block(path: Path) -> dict:
     """The machine block of a generated `.yaml` file: everything after its comment line."""
     return ledger.read_yaml("\n".join(line for line in path.read_text().splitlines() if not line.startswith("#")))
@@ -324,6 +340,10 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     led, dec = dossier / f"CR_0_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"DOMAIN_DECISIONS_{name}.md"
     files(led, dec)
     start = genesis
+    # the release this build seals (D42): development, release 0, unless it packages a release. A
+    # first release is 1, and a change request is its predecessor's number plus one. The platform
+    # stays at release 0 until a platform has releases.
+    number = 1 if package is not None else 0
     if change is not None:
         # the change request applies to the full ledger before it, and builds on the predecessor's head
         m = re.fullmatch(r"CR_(\d+)_DIFF_[A-Z0-9_]+\.md", change.name)
@@ -335,10 +355,12 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         print(f"\ndomain {folder.name}, change request {n}")
         stage(1, "the change request", [sys.executable, "-I", TOOLS / "ledger" / "ledger.py", "apply", before, change, led], folder, "ledger")
         prev = json.loads((predecessor / "release.json").read_text())
+        number = int(prev["name"].split("@")[0].rsplit(".", 1)[1]) + 1
         start = ledger.diff_of(change)["baseline"]
         if prev.get("system") != folder.name or prev.get("head") != start:
             raise Refused(f"refused: {change.name} builds on {start}, and the release {predecessor.name} releases {prev.get('system')} with head {prev.get('head')}. "
                           f"After a platform change, point it at the release: ledger.py rebase {change.name} {before.name} <release>")
+    release = f"{folder.name}.{number}@{platform_folder.name}.0"
     template = template_of(led)
     answers = {q: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for q, v in ledger.questions(led).items()}
     keeps_records = bool(answers.get("C-1"))
@@ -351,7 +373,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     x = workspace / "pgc-ri2-execution" / "target" / "release"
     gen = lambda tool: [sys.executable, "-I", TOOLS / "generator" / tool]  # noqa: E731
     lt = [template, led, dec]
-    base = [inspect, snaps / genesis]
+    base = [inspect, where(snaps, genesis)]
 
     if change is None:
         print(f"\ndomain {folder.name}")
@@ -383,13 +405,13 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         # a change lists only what differs from the snapshot it builds on, and seals nothing when
         # nothing differs and nothing goes
         if change is not None:
-            listed = changed_from(snaps / baseline, folder, listed)
+            listed = changed_from(where(snaps, baseline), folder, listed)
             print(f"{n}. the {kind} changes {len(listed)} artifacts" + (f" and removes {len(removes)}" if removes else ""))
             if not listed and not removes:
                 return baseline
         proposal = f"construction_proposals/{name}_{kind.upper()}.yaml"
         stage(n, f"the {kind} proposal", gen("draft_proposal.py") + ["registry", f"{name}_{kind.upper()}", profile,
-              "domain_designer", proposal, "--baseline", baseline, *listed, *(["--removes", *removes] if removes else [])],
+              "domain_designer", proposal, "--name", release, "--baseline", baseline, *listed, *(["--removes", *removes] if removes else [])],
               folder, "generator")
         out = stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--modules", modules, *sign],
                     folder, "construction", proposal=folder / proposal)
@@ -408,14 +430,14 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     if change is not None:
         made = {check_lanes.read_block(check_lanes.blocks_in(folder / f)[0])["envelope"]["identity"] for f in written}
         made |= {f"{folder.name}::DERB_{word(item['capability']).upper()}" for item in answers.get("M-1") or []}
-        held = leaves_of(json.loads((snaps / start / "root.json").read_text()))
+        held = leaves_of(json.loads((where(snaps, start) / "root.json").read_text()))
         gone = sorted(l["name"] for l in held if l["type"] == "artifact" and l["name"].startswith(f"{folder.name}::") and l["name"] not in made)
 
     # 3 and 4: policy on the genesis, or on the predecessor's head, then behavior on the policy
     p = seal(3, "policy", start, policy)
     s = seal(4, "behavior", p, behavior, gone)
     # once sealed, a removed artifact's generated file goes too: nothing generates it any more
-    kinds = {l["name"]: l["kind"] for l in leaves_of(json.loads((snaps / start / "root.json").read_text())) if l["type"] == "artifact"} if gone else {}
+    kinds = {l["name"]: l["kind"] for l in leaves_of(json.loads((where(snaps, start) / "root.json").read_text())) if l["type"] == "artifact"} if gone else {}
     for ident in gone:
         nm = ident.split("::")[1]
         f = folder / "registry" / {"DP": "domain-policy", "DB": "domain-behavior", "DE": "domain-binding"}[nm[:2]] / kinds[ident].upper() / f"{nm}.yaml"
@@ -459,7 +481,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
             pwasm = platform_modules[imports[0].upper()][0]
             files(crate / "INPUT_SETS.json")
             extra = ["--platform", f"platform::PBCS_{imports[0].upper()}", pwasm, "--inputs", crate / "INPUT_SETS.json"]
-        out = stage(5, f"check {component}", [x / "check-component", snaps / s, workflow, component, wasm, run_cases,
+        out = stage(5, f"check {component}", [x / "check-component", where(snaps, s), workflow, component, wasm, run_cases,
                                                "--fuel", fuel, "--evidence", evidence, *extra, *trust], folder, "construction")
         checks.append(evidence / f"{record(out)}.json")
         print(f"check {checks[-1].stem} {component}")
@@ -478,7 +500,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
             feature = json.loads(pfile.read_text())["feature"]
             planted = ["--planted", pfile, crate / "target" / feature / "wasm32-unknown-unknown" / "release"
                        / f"{re.search(r'^name = \"([^\"]+)\"', (crate / 'Cargo.toml').read_text(), re.M).group(1).replace('-', '_')}.wasm"]
-    out = stage(7, "the run cases", [x / "run-cases", snaps / b, run_cases, "--evidence", evidence,
+    out = stage(7, "the run cases", [x / "run-cases", where(snaps, b), run_cases, "--evidence", evidence,
                                      "--fuel", fuel, *planted, *trust], folder, "construction")
     run = evidence / f"{record(out)}.json"
     passed = re.findall(r"^\d+ of \d+ cases pass their run.*$", out, re.M)

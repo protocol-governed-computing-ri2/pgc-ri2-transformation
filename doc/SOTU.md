@@ -3,22 +3,25 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-11-27 · Each system seals three parts, and one snapshot holds them as members
+## SOTU Handoff — 2026-11-27 · Snapshots carry names, and the store is laid out by them
 
 ### What changed
-- **D41 is built.** Every system has three parts: policy, behavior and binding. `PERB` and `DERB`
-  hold the bindings, in each system's binding part. Law K7 checks each binding's place.
-- **The root is a member tree** (`pgc-ri2-snapshot-v1`, `SPECIFICATION.md` §3.3). It lists members,
-  one per system. Each member lists its parts in order, each with its own digest. The projections
-  sit beside the members. Provenance names the parts each seal changed, in `seals`.
-- **A genesis seals in three steps.** Construction judges `GENESIS_<NAME>.yaml` once, then seals
-  its policy, its behavior and its binding as three snapshots. A domain still arrives in three
-  proposals, so every chain is 3 + 3 seals.
-- **Only a complete snapshot runs.** `run`, `run-cases` and `serve` refuse a snapshot whose
-  members lack a part. A component check still reads the snapshot before its binding.
-- **A removal names its part.** Construction keeps each removed artifact's kind for the seal.
-- crypto_wallet's `CR_1` is rebased on its rebuilt first release. The runbook finds the genesis
-  by its binding seal.
+- **D42 is built.** Each root declares its name: `local_unsigned.0:binding`, or
+  `collatz_conjecture.1@local_unsigned.0:policy`. The identity stays the digest of the root.
+- **A proposal declares its release name** (`name:`, and `draft_proposal.py --name`). Construction
+  adds the part a seal seals first.
+- **The store follows the names.** `<store>/<platform>.<n>/<part>/` holds a genesis seal, and
+  `<store>/<platform>.<n>/<domain>.<m>/<part>/` a domain seal. `<store>/names.json` binds each
+  name to its identity. Acceptance check 1 reads the identity from that index.
+- **Release numbers.** The platform stays `.0`. A domain is `.0` in the workspace, `.1` when first
+  packaged, and its predecessor's number plus one for each change request. A name with a `0` in
+  it is development, and rebuilding it replaces it. Every other name binds one identity forever.
+- **Construction replaces a development folder only after every check passes.** Before this fix,
+  a refused second head deleted the folder of the head it refused to replace.
+- **A release package carries its own `snapshots/names.json`,** and its root carries `name`.
+  Signatures stay keyed by identity.
+- crypto_wallet's `CR_1` is rebased again. The runbook and `CLAUDE.md` give snapshots by folder.
+- **Idea P24 is on the roadmap:** a chain of releases like a chain of blocks.
 
 ### Gate
 - `--clean`: 576 of 576.
@@ -27,10 +30,9 @@ stop. Earlier entries live in the history of this repository.
   - 373 of 373 planted defects are refused;
   - 43 of 43 removed rules are noticed;
   - no unplanned escape.
-- Genesis: `local_unsigned` `d0e5d539…`, sealed as policy, behavior and binding.
+- Genesis: `local_unsigned.0:binding` `179914535a33…`.
 
 ### Open
-- D42's names (`ROADMAP.md` item 9).
 - `signed_federated` runs every node role in one process; a real federation is open.
 - A release package carries no signatures yet.
 - The independent conformance checker, and standard revision `v2`.

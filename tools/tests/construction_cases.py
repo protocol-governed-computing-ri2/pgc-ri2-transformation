@@ -41,6 +41,16 @@ from pathlib import Path
 ENTRY = re.compile(r"^(\s*- \{identity: \S+, file: )(\S+)(, sha256: \w+\})$", re.M)
 
 
+
+def where(store: Path, identity: str) -> Path:
+    """The folder of the snapshot an identity names, through the store's names index (D42)."""
+    entry = next((e for e in json.loads((store / "names.json").read_bytes()) if e["identity"] == identity), None)
+    if entry is None:
+        return store / identity
+    release, part = entry["name"].rsplit(":", 1)
+    own, _, platform = release.partition("@")
+    return store / platform / own / part if platform else store / own / part
+
 def run(cmd: list) -> subprocess.CompletedProcess:
     return subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
 
@@ -57,7 +67,7 @@ def recorded(out: str) -> str | None:
 
 def report(out: str) -> str:
     """What construction decided, without the lines that name where it wrote."""
-    return "\n".join(l for l in out.splitlines() if not l.startswith(("recorded ", "sealed snapshot ", "sealed the ", "proposal ")))
+    return "\n".join(l for l in out.splitlines() if not l.startswith(("recorded ", "sealed snapshot ", "sealed the ", "named ", "proposal ")))
 
 
 def same_tree(a: Path, b: Path) -> bool:
@@ -152,7 +162,7 @@ def main(argv: list[str]) -> int:
         r1, s1 = seal(plain, "one")
         r2, s2 = seal(plain, "two")
         id1, id2 = sealed(r1.stdout), sealed(r2.stdout)
-        ok = bool(id1) and id1 == id2 and same_tree(s1 / id1, s2 / id2) \
+        ok = bool(id1) and id1 == id2 and same_tree(where(s1, id1), where(s2, id2)) \
             and determined(t / "ev_one", r1.stdout) == determined(t / "ev_two", r2.stdout)
         results.append(("the same proposal twice builds the same snapshot, byte for byte", ok, f"{id1} and {id2}"))
 
@@ -176,7 +186,7 @@ def main(argv: list[str]) -> int:
         r5, _ = seal(rewrite(proposal, t / "moved.yaml", place=place), "moved")
         results.append(("moved files give the same snapshot", sealed(r5.stdout) == id1, sealed(r5.stdout) or r5.stdout[-300:]))
 
-        acc = run([construct, "--accept", s1 / id1]) if id1 else None
+        acc = run([construct, "--accept", where(s1, id1)]) if id1 else None
         results.append(("acceptance passes the snapshot right after sealing", bool(acc) and acc.returncode == 0,
                          (acc.stdout + acc.stderr)[-200:] if acc else "nothing sealed"))
 
@@ -195,7 +205,7 @@ def main(argv: list[str]) -> int:
         # AI-3: construction, sealing and acceptance are separate commands, and none runs another
         judged = run([construct, plain, "--evidence", t / "ev_judge"])
         before = sorted(str(f.relative_to(s1)) for f in s1.rglob("*"))
-        acc2 = run([construct, "--accept", s1 / id1]) if id1 else None
+        acc2 = run([construct, "--accept", where(s1, id1)]) if id1 else None
         after = sorted(str(f.relative_to(s1)) for f in s1.rglob("*"))
         ok = judged.returncode == 0 and not sealed(judged.stdout) and not any(t.glob("snaps_judge*")) \
             and bool(acc2) and acc2.returncode == 0 and before == after and "recorded " not in acc2.stdout
@@ -220,7 +230,7 @@ def main(argv: list[str]) -> int:
         # EV-7: only the determinative part decides, from the reading side
         ok, detail = False, "nothing sealed"
         if id1 and inspect.exists():
-            ask = lambda ev: run([inspect, s1 / id1, "--evidence", ev, "platform::PBRO_DETERMINATIONS_ABOUT", f"identity={plain_profile(proposal)}"]).stdout
+            ask = lambda ev: run([inspect, where(s1, id1), "--evidence", ev, "platform::PBRO_DETERMINATIONS_ABOUT", f"identity={plain_profile(proposal)}"]).stdout
             first = ask(t / "ev_one")
             record = t / "ev_one" / f"{recorded(r1.stdout)}.json"
             d = json.loads(record.read_bytes())
@@ -239,9 +249,9 @@ def main(argv: list[str]) -> int:
         results.append(("a record's observational part changes no answer, and its determinative part does", ok, detail))
 
         # EV-15: four identities stay apart
-        root = json.loads((s1 / id1 / "root.json").read_text()) if id1 else {}
+        root = json.loads((where(s1, id1) / "root.json").read_text()) if id1 else {}
         names = [l.get("name", "") for m in root.get("members", []) for pt in m["parts"] for l in pt["leaves"] if l.get("type") == "artifact"]
-        leaves = "".join(f.read_text() for f in (s1 / id1).rglob("*.json")) if id1 else ""
+        leaves = "".join(f.read_text() for f in (where(s1, id1)).rglob("*.json")) if id1 else ""
         actors = {a for x in re.findall(r'"accepted_by":\[([^\]]*)\]', leaves) for a in re.findall(r'"([^"]+)"', x)}
         hexed = re.compile(r"^[0-9a-f]{64}$")
         rid = recorded(r1.stdout) or ""

@@ -81,6 +81,21 @@ def candidates(reg: Path, here: Path, steps: list[dict]) -> list[Path]:
     return out
 
 
+def release_of(proposal: str) -> str:
+    """The release a genesis proposal builds: `GENESIS_LOCAL_UNSIGNED` builds `local_unsigned.0` (D42)."""
+    return proposal.removeprefix("GENESIS_").lower() + ".0"
+
+
+def where(store: Path, identity: str) -> Path:
+    """The folder of the snapshot an identity names, through the store's names index (D42)."""
+    for e in json.loads((store / "names.json").read_bytes()):
+        if e["identity"] == identity:
+            release, part = e["name"].rsplit(":", 1)
+            own, _, platform = release.partition("@")
+            return store / (Path(platform, own, part) if platform else Path(own, part))
+    return store / identity
+
+
 def main(binary: str, source: Path, genesis: Path, cases_file: Path, modules: Path) -> int:
     binary = str(Path(binary).resolve())
     cases = json.loads(cases_file.read_text())
@@ -98,15 +113,15 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path, modules: Pa
             reg = t / "registry"
             plant.genesis_only(reg, genesis, source)
             gen = f"construction_proposals/{name}.yaml"
-            run([sys.executable, "-I", str(draft), "registry", name, profile, "platform_architect", gen], t)
+            run([sys.executable, "-I", str(draft), "registry", name, profile, "platform_architect", gen, "--name", release_of(name)], t)
             sealed = run([binary, gen, "--seal", "snapshots", "--evidence", "evidence", "--modules", str(modules)], t)
             base = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
             files = candidates(reg, cases_file.parent, case["candidates"])
             prop = "construction_proposals/CHANGE.yaml"
-            run([sys.executable, "-I", str(draft), "registry", "CHANGE", profile, "platform_architect", prop,
+            run([sys.executable, "-I", str(draft), "registry", "CHANGE", profile, "platform_architect", prop, "--name", "change.0",
                  "--baseline", "0" * 64 if spoil == "baseline" else base] + [str(f) for f in files], t)
             if spoil == "tamper":
-                leaf = sorted((t / "snapshots" / base / "artifacts").glob("*/*/*.json"))[0]
+                leaf = sorted((where(t / "snapshots", base) / "artifacts").glob("*/*/*.json"))[0]
                 leaf.write_bytes(leaf.read_bytes() + b" ")
             if spoil == "policy":
                 edit(t / prop, "  policy:\n", f"  policy:\n    - {{identity: {profile}, file: {profile_file}, sha256: {'0' * 64}}}\n")
@@ -118,9 +133,9 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path, modules: Pa
             note = ""
             if ok and expected == "admitted":
                 new = re.search(r"sealed snapshot (\w+)", out.stdout).group(1)
-                acc = run([binary, "--accept", f"snapshots/{new}"], t)
-                root = (t / "snapshots" / new / "root.json").read_text()
-                held = (t / "snapshots" / new / "projections/identity_index.json").read_text()
+                acc = run([binary, "--accept", str(where(t / "snapshots", new))], t)
+                root = (where(t / "snapshots", new) / "root.json").read_text()
+                held = (where(t / "snapshots", new) / "projections/identity_index.json").read_text()
                 ok = acc.returncode == 0
                 for c in case["candidates"]:
                     if c["do"] == "successor":

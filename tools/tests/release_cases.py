@@ -106,10 +106,23 @@ def false_attestation(pkg: Path, root: dict) -> None:
     f.write_bytes(canonical(a))
 
 
+def where(store: Path, identity: str) -> Path:
+    """The folder of the snapshot an identity names, through the store's names index (D42)."""
+    entry = next((e for e in json.loads((store / "names.json").read_bytes()) if e["identity"] == identity), None)
+    if entry is None:
+        return store / identity
+    release, part = entry["name"].rsplit(":", 1)
+    own, _, platform = release.partition("@")
+    return store / platform / own / part if platform else store / own / part
+
+
 def break_chain(pkg: Path, root: dict) -> None:
     """Remove the snapshot the head builds on, so the chain names one the package does not hold."""
-    baseline = json.loads((pkg / "snapshots" / root["head"] / "root.json").read_bytes())["provenance"]["baseline"]
-    shutil.rmtree(pkg / "snapshots" / baseline)
+    store = pkg / "snapshots"
+    baseline = json.loads((where(store, root["head"]) / "root.json").read_bytes())["provenance"]["baseline"]
+    shutil.rmtree(where(store, baseline))
+    index = [e for e in json.loads((store / "names.json").read_bytes()) if e["identity"] != baseline]
+    (store / "names.json").write_bytes(canonical(index))
 
 
 def edit_record(pkg: Path, part: str) -> None:
@@ -128,7 +141,7 @@ FORGED = [
     ("a file the root does not list", "totality", lambda p: (p / "requirements" / "NOTE.md").write_text("an extra file\n")),
     ("the root's bytes changed", "identity", lambda p: (p / "release.json").write_bytes((p / "release.json").read_bytes().replace(b'"system":"', b'"system":"x'))),
     ("an evidence record's determinative part changed", "members", lambda p: edit_record(p, "determinative")),
-    ("a snapshot outside the chain", "totality", lambda p: shutil.copytree(sorted((p / "snapshots").iterdir())[0], p / "snapshots" / ("0" * 64))),
+    ("a snapshot outside the chain", "totality", lambda p: shutil.copytree(sorted(d for d in (p / "snapshots").iterdir() if d.is_dir())[0], p / "snapshots" / "outside.0")),
 ]
 
 
@@ -149,7 +162,7 @@ def main(argv: list[str]) -> int:
         root = json.loads((pkg / "release.json").read_bytes())
         cases = sorted((pkg / "verification").glob("RUN_CASES_*.json"))
         planted = [x for c in sorted((pkg / "verification").glob("planted/*.json")) for x in ("--planted", str(c), str(c.with_suffix(".wasm")))]
-        ran = subprocess.run([run_cases, str(pkg / "snapshots" / root["head"]), str(cases[0]), "--evidence", str(Path(tmp) / "evidence"),
+        ran = subprocess.run([run_cases, str(where(pkg / "snapshots", root["head"])), str(cases[0]), "--evidence", str(Path(tmp) / "evidence"),
                               "--fuel", fuel, *planted], capture_output=True, text=True, cwd=tmp) if code == 0 and len(cases) == 1 else None
         ok = ran is not None and ran.returncode == 0
         n += 1
@@ -160,7 +173,7 @@ def main(argv: list[str]) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         pkg = copy(package, Path(tmp))
         root = json.loads((pkg / "release.json").read_bytes())
-        head = json.loads((pkg / "snapshots" / root["head"] / "root.json").read_bytes())
+        head = json.loads((where(pkg / "snapshots", root["head"]) / "root.json").read_bytes())
         own = [leaf["name"] for leaf in leaves_of(head) if leaf["type"] == "artifact" and leaf["name"].startswith(f"{root['system']}::")]
         traced = [i for i in own if (lambda r: r.returncode == 0 and "confirmed by" in r.stdout)(
             subprocess.run([inspect, "--release", str(pkg), "--trace", i], capture_output=True, text=True))]
@@ -195,7 +208,7 @@ def main(argv: list[str]) -> int:
         pkg = Path(tmp) / package.name
         code, out = verify(pkg)
         root = json.loads((pkg / "release.json").read_bytes()) if pkg.is_dir() else {"system": ""}
-        head = json.loads((pkg / "snapshots" / root["head"] / "root.json").read_bytes()) if code == 0 else {}
+        head = json.loads((where(pkg / "snapshots", root["head"]) / "root.json").read_bytes()) if code == 0 else {}
         own = [leaf["name"] for leaf in leaves_of(head) if leaf["type"] == "artifact" and leaf["name"].startswith(f"{root['system']}::")]
         traced = subprocess.run([inspect, "--release", str(pkg), "--trace", own[0]], capture_output=True, text=True) if own else None
         ok = (made.returncode == 0 and code == 0 and "public copy" in out and pkg.name == package.name

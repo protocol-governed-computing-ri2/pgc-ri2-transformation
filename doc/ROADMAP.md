@@ -52,11 +52,6 @@ and `.github/INSTANCES.md` what each instance holds.
    scripts.
 8. **Hand-written test data.** A developer writes each side effect's `INPUT_SETS.json`, and the
    owner confirms the restated cases. A structured `given` in O-5 could let a generator write both.
-9. **Build D42: names.** The root declares its name, construction keeps the names index, and the
-   layout follows the names. Each baseline, component and check record carries a name and a
-   digest. `draft_proposal.py`, `package.py`, `tag.py` and the signature path take names. The
-   runbook and every `CLAUDE.md` command follow. The step ends with every domain regenerated, both
-   geneses resealed, every run case passing and the derivation records full.
 
 ## 3. Open decisions
 
@@ -94,6 +89,7 @@ Each idea waits until the work reaches it. RI-2 then keeps, adapts, defers or dr
 | P20 | **Profile completeness**, with environment and domain profiles | Every profile states what its claims depend on |
 | P21 | **Secret inputs and an MCP binding** at the interaction boundary | The boundary marks sensitive data, and gains a second protocol |
 | P22 | **Extensions:** erasure under an append-only record, an emergency path that can only narrow, separation of duties for governance change | Capabilities the standard does not require yet |
+| P24 | **A chain of releases, like a chain of blocks.** One tracked snapshot's releases form a linked chain. The genesis release, at height 0, names no predecessor. Each later release records the full digest of the one before it, so release 2 holds release 1's digest, and the height counts the links from the genesis. A stable release number would then be the height | A release number nobody assigns, and a history nobody can rewrite without breaking every later link |
 
 RI-2 has already settled six ideas:
 

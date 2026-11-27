@@ -65,6 +65,20 @@ LANES = ("domain-policy", "domain-behavior", "domain-binding")
 NEEDS_COMPONENT = ("domain_capability_transform", "domain_capability_side_effect")
 
 
+def where(beside: Path, identity: str) -> Path:
+    """The folder of the snapshot an identity names, in the store that holds `beside` (D42). The
+    store is the folder above `beside` that its name's path leaves, and its names index finds the
+    identity."""
+    release = json.loads((beside / "root.json").read_bytes())["name"].rsplit(":", 1)[0]
+    store = beside.resolve().parents[2 if "@" in release else 1]
+    for e in json.loads((store / "names.json").read_bytes()):
+        if e["identity"] == identity:
+            rel, prt = e["name"].rsplit(":", 1)
+            own, _, platform = rel.partition("@")
+            return store / (Path(platform, own, prt) if platform else Path(own, prt))
+    return store / identity
+
+
 def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -181,7 +195,7 @@ def verify(checks: list[str], components: list[str], present: dict[str, Path], i
             refused.append(f"{path.name} checks no component of this domain")
             continue
         ran = [captured(path.parent, c) for c in det["captured_inputs"]]
-        snapshot = baseline.parent / det["input_ref"]
+        snapshot = where(baseline, det["input_ref"])
         reads = Baseline(inspect, snapshot)
         why = ""
         if det["consequence"] != "admitted":

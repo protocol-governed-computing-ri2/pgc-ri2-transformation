@@ -10,7 +10,7 @@ The package holds one release of one domain. It writes `<out>/<release identity>
 | Folder | Holds |
 |---|---|
 | `release.json` | The package root: every member by path and digest |
-| `snapshots/` | The chain of seals from `--head` back to the genesis, one folder per identity |
+| `snapshots/` | The chain of seals from `--head` back to the genesis, each in the folder its name gives, and `names.json`, which binds each name to its identity |
 | `requirements/` | The domain's `dossier/` files as they stood at the release's change request, and the ledger template they answer |
 | `verification/` | The domain's run cases, its derivation record, and in `planted/` each planted module the run cases need |
 | `views/` | A reading view of each artifact the domain's three proposals list |
@@ -85,6 +85,22 @@ def refuse(why: str) -> int:
     return 1
 
 
+def folder(name: str) -> Path:
+    """The folder a seal's name gives, relative to its store (D42): `<platform>.<n>/<part>`, or
+    `<platform>.<n>/<domain>.<m>/<part>`."""
+    release, part = name.rsplit(":", 1)
+    own, _, platform = release.partition("@")
+    return Path(platform, own, part) if platform else Path(own, part)
+
+
+def where(store: Path, identity: str) -> Path:
+    """The folder of the snapshot an identity names, through the store's names index."""
+    for e in json.loads((store / "names.json").read_bytes()):
+        if e["identity"] == identity:
+            return store / folder(e["name"])
+    raise FileNotFoundError(f"{store / 'names.json'} names no snapshot {identity}")
+
+
 def root_of(snapshot: Path) -> dict:
     return json.loads((snapshot / "root.json").read_bytes())
 
@@ -136,16 +152,22 @@ def main(argv: list[str]) -> int:
     # the chain of seals, from the head back to the genesis
     chain, at = [], a["--head"]
     while at != "none":
-        if not (snapshots / at / "root.json").is_file():
+        try:
+            held = where(snapshots, at)
+        except FileNotFoundError:
             return refuse(f"the chain names snapshot {at}, and {snapshots} does not hold it")
         chain.append(at)
-        at = root_of(snapshots / at)["provenance"]["baseline"]
+        at = root_of(held)["provenance"]["baseline"]
 
     Path(a["--out"]).mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=a["--out"]) as tmp:
         pkg = Path(tmp) / "package"
+        index = []
         for s in chain:
-            shutil.copytree(snapshots / s, pkg / "snapshots" / s, ignore=shutil.ignore_patterns(".*"))
+            seal_name = root_of(where(snapshots, s))["name"]
+            shutil.copytree(where(snapshots, s), pkg / "snapshots" / folder(seal_name), ignore=shutil.ignore_patterns(".*"))
+            index.append({"identity": s, "name": seal_name})
+        (pkg / "snapshots" / "names.json").write_bytes(canonical(sorted(index, key=lambda e: e["name"])))
         # the requirements as they stood at the release's change request: each change request up to
         # it, and the decision log as it stood then
         n = int(re.match(r"CR_(\d+)_", json.loads(derivation.read_text())["ledger"]["file"]).group(1))
@@ -198,8 +220,10 @@ def main(argv: list[str]) -> int:
                  else hashlib.sha256(data).hexdigest())
             members.append({"path": path, "digest": d})
 
-        head = artifacts(root_of(snapshots / a["--head"]))
-        named = {"format": FORMAT, "system": system, "predecessor": "none", "head": a["--head"], "members": members}
+        head_root = root_of(where(snapshots, a["--head"]))
+        head = artifacts(head_root)
+        named = {"format": FORMAT, "system": system, "name": head_root["name"].rsplit(":", 1)[0], "predecessor": "none",
+                 "head": a["--head"], "members": members}
         if a["--predecessor"] == "none":
             named["changed"] = sorted(head)
         else:
@@ -210,7 +234,7 @@ def main(argv: list[str]) -> int:
                 return refuse(f"the predecessor {prev.name} releases {prev_root['system']}, and this release {system}")
             if prev_root["head"] not in chain or prev_root["head"] == a["--head"]:
                 return refuse(f"the chain from {a['--head']} does not pass through the predecessor's head {prev_root['head']}")
-            before = artifacts(root_of(snapshots / prev_root["head"]))
+            before = artifacts(root_of(where(snapshots, prev_root["head"])))
             named |= {"predecessor": prev.name, "predecessor_head": prev_root["head"],
                       "changed": sorted(n for n in set(head) | set(before) if head.get(n) != before.get(n))}
         changed = named["changed"]

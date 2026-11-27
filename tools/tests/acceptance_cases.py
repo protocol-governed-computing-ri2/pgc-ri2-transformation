@@ -74,9 +74,10 @@ def reseal(snap: Path) -> Path:
             part["digest"] = digest(canonical(part["leaves"]))
     root_bytes = canonical(root)
     (snap / "root.json").write_bytes(root_bytes)
-    moved = snap.with_name(digest(root_bytes))
-    snap.rename(moved)
-    return moved
+    # the forged store's names index binds the snapshot's name to its new identity (D42)
+    store = snap.parents[1]
+    (store / "names.json").write_bytes(canonical([{"identity": digest(root_bytes), "name": root["name"]}]))
+    return snap
 
 
 def change(path: Path, edit) -> None:
@@ -124,7 +125,10 @@ def main(binary: str, genesis: Path, cases_file: Path, modules: Path) -> int:
         store = Path(tmp)
         sealed = subprocess.run([binary, str(genesis.resolve()), "--seal", str(store / "sealed"), "--evidence", str(store / "evidence"), "--modules", str(modules)],
                                 capture_output=True, text=True)
-        base = store / "sealed" / re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
+        identity = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
+        named = next(e["name"] for e in json.loads((store / "sealed" / "names.json").read_bytes()) if e["identity"] == identity)
+        within = Path(*named.rsplit(":", 1)[0].split("@")[::-1]) / named.rsplit(":", 1)[1]
+        base = store / "sealed" / within
         for f in sorted(base.rglob("*.json")):
             if canonical(json.loads(f.read_bytes())) != f.read_bytes():
                 print(f"this forger's canonical form differs from construction's on {f.relative_to(base)}")
@@ -133,7 +137,7 @@ def main(binary: str, genesis: Path, cases_file: Path, modules: Path) -> int:
             name, step, expected = case["name"], case["forge"], case["expect"]
             snap = base
             if step:
-                snap = store / f"forged{i}" / "x"
+                snap = store / f"forged{i}" / within
                 shutil.copytree(base, snap)
                 forge(snap, step)
                 snap = reseal(snap)

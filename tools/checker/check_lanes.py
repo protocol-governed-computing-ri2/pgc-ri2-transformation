@@ -370,7 +370,7 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
     return refusals
 
 
-PROPOSAL_FIELDS = ("proposal", "baseline", "proposed_by", "closure", "candidates")
+PROPOSAL_FIELDS = ("proposal", "name", "baseline", "proposed_by", "closure", "candidates")
 CLOSURE_FIELDS = ("claimed_profile", "policy")
 ENTRY_FIELDS = ("identity", "file", "sha256")
 POLICY_LANES = ("platform_policy", "domain_policy")

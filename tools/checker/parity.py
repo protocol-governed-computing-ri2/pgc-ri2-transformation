@@ -133,7 +133,8 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
             name, profile = plant.proposal_and_profile(genesis)
             prop = f"construction_proposals/{name}.yaml"
             drafted = subprocess.run([sys.executable, "-I", str(REPO / "tools/generator/draft_proposal.py"), "registry", name,
-                                      profile, "platform_architect", prop], cwd=t, capture_output=True, text=True)
+                                      profile, "platform_architect", prop, "--name", name.removeprefix("GENESIS_").lower() + ".0"],
+                                     cwd=t, capture_output=True, text=True)
             if drafted.returncode != 0:
                 failed += 1
                 print(f"UNDRAFTED {case['name']}: the draft tool refused the planted registry")

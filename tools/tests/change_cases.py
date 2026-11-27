@@ -43,7 +43,7 @@ def main(argv: list[str]) -> int:
                            if f.parent.name not in spec.get("leaves_out", []))
             proposal = root / "proposal.yaml"
             drafted = subprocess.run([sys.executable, "-I", str(HERE.parent / "generator" / "draft_proposal.py"), "registry", spec["proposal"], spec["profile"],
-                                      spec["proposed_by"], str(proposal), "--baseline", baseline, *files],
+                                      spec["proposed_by"], str(proposal), "--name", "change.0", "--baseline", baseline, *files],
                                      cwd=root, capture_output=True, text=True)
             if drafted.returncode != 0:
                 said, code = drafted.stdout + drafted.stderr, 1
