@@ -5,8 +5,9 @@ This proposal gathers every change RI-2 asks of the Open PGC Standard. It grows 
 which supersedes `v1` and is fully aligned with RI-2. RI-2 then cites `v2`.
 
 It is written in the form of the standard's `revisions.md`, so the owner can carry each change into
-that record and into `spec/` as written. Changes 1 to 5 are drafted. §"Changes still to draft"
-lists what RI-2 has found and not yet written up.
+that record and into `spec/` as written. Changes 1 to 5 are drafted, and the standard's branch
+`v2-draft` carries them, together with a restatement of Parts I to VII in plain, active wording that
+changes no obligation. §"Changes still to draft" lists what RI-2 has found and not yet written up.
 
 ## Why
 

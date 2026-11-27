@@ -3,52 +3,46 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-11-27 · Names mirror references, and each operation shows whole
+## SOTU Handoff — 2026-11-27 · D41 to D44 built; the standard's v2 draft starts
 
-### What changed
-- **Law N1 (D44): a name mirrors the reference it rests on.** An operation's workflow, ingress and
-  egress carry its intent's name. A capability carries its contract's name, a binding its
-  capability's, and a workflow's check contract is `DBCC_CHECK_<NAME>`. Construction refuses a
-  breach; two planted defects in webmail prove it. No artifact was renamed: all 180 references
-  already followed the law.
-- **The operations view.** `platform::PBRO_OPERATIONS` answers, for one system, a row per workflow
-  with everything it reaches by reference, the artifacts no workflow reaches, and the ledger
-  questions behind each column. The inspector's `/operations` page shows it, a dash marking each
-  absence the ledger decided. No placeholder artifact exists. Idea P3 is settled.
-- **The genesis gains one artifact,** `PBRO_OPERATIONS`, so every identity changed, and
-  crypto_wallet's `CR_1` is rebased. No domain artifact count changed.
-- **D43 is built.** A release has one folder, `local_unsigned.0/genesis/` or
-  `local_unsigned.0/<domain>.<m>/`. It stores the artifacts and components its seals sealed, once,
-  in `artifacts/` and `components/`. Each seal is a folder in it, `<part>/`, holding its
-  `root.json` and its projections.
-- **A seal stores only new bytes.** It stores a leaf only when no release folder down its baseline
-  chain holds the same bytes. A domain folder holds no platform leaf, and a change request stores
-  only the leaves it changes.
-- **Acceptance reads each leaf from the nearest release folder down the chain,** through the names
-  index, and checks its digest. Totality now covers the release folder too. The runtime reads a
-  component by type and name, since a platform side effect's component shares its artifact's name.
-- **D43 changed no identity.** The store then held 389 artifact files, 389 distinct, in 5 MB. Before,
-  it held 2,709 files with 392 distinct contents, in 17 MB.
-- **The store keeps no successor records.** Construction checks one head per chain (RP7) from the
-  roots the names index lists. The built modules sit in `module_cache/`, a build cache the runtime
-  never reads.
-- **Earlier today, under D42:**
-  - a genesis seals under `genesis/`;
-  - a domain's release number is its change request's number (`crypto_wallet.0`, `.1`);
-  - development is decided by the platform release;
-  - the regression's synthetic removal request seals into a scratch store.
+### Changes Made
+Every change is committed on `dev/4` in all seven repositories. Nothing is uncommitted.
+- **D41:** each system has three parts, policy, behavior and binding. `PERB` and `DERB` hold the
+  bindings, and law K7 checks each binding's place. One snapshot holds platform and domain as
+  members, a genesis seals in three steps, and only a complete snapshot runs.
+- **D42:** each snapshot carries a name, such as `crypto_wallet.1@local_unsigned.0:binding`.
+  `snapshots/names.json` binds each name to its identity. A genesis seals under `genesis/`. A
+  domain's release number is its change request's number, and development is decided by the
+  platform release.
+- **D43:** a release folder stores each artifact and component once. A seal folder holds its
+  `root.json` and projections, and acceptance finds each leaf down the baseline chain.
+- **D44:** law N1, a name mirrors the reference it rests on, lives in seven kind contracts.
+  `platform::PBRO_OPERATIONS` and the inspector's Operations page show each operation whole.
+- **Also:** the store keeps no `successors/`, since construction checks RP7 from the roots. Built
+  modules live in `module_cache/`, a build cache. The regression's synthetic removal request seals
+  into a scratch store.
 
-### Gate
-- `--clean`: 579 of 579.
-- The four measures:
-  - 15 of 15 laws have a planted defect;
-  - 375 of 375 planted defects are refused;
-  - 43 of 43 removed rules are noticed;
-  - no unplanned escape.
+### Build & Test Status
+- **PASSING.** `regression.sh`, scratch mode, run today for this handoff: 218 of 218.
+- **PASSING.** The owner's last `regression.sh --clean`: 579 of 579.
+- The four measures: 15 of 15 laws have a planted defect, 375 of 375 planted defects are refused,
+  43 of 43 removed rules are noticed, and no defect escapes unplanned.
 - Genesis: `local_unsigned.0:binding` `d56d37891746…`.
 
-### Open
-- `signed_federated` runs every node role in one process; a real federation is open.
-- A release package carries no signatures yet.
-- A stable release numbering for a released platform (idea P24).
-- The independent conformance checker, and standard revision `v2`.
+### Open Issues
+- None in RI-2. All known issues are resolved.
+- RI-2 is not ready to release, by the owner's decision. Signed release packages (`ROADMAP.md`
+  open work, item 1) and stable release numbers (idea P24) wait until it is.
+
+### Architectural Concerns
+- **Stable numbering.** On a released platform, every name binds one identity forever, and a
+  change needs a new change request. Chain height (P24) may replace the change-request number.
+- **Five silences of the standard**, S1, S3, S4 with K2, G3 and N1, still need requirement text
+  (`PROPOSED_STANDARD_REVISION.md`, "Changes still to draft").
+- **Whether the ledger enters the snapshot** (`ROADMAP.md`, open decision 3).
+
+### Next Session Should Start With
+Continue the standard's `v2` draft in `~/protocol-governed-computing-standards/standards`, on branch
+`v2-draft`: carry Changes 1 to 5 of `PROPOSED_STANDARD_REVISION.md` into `spec/` and
+`revisions.md`, then restate Parts I to VII in plain, active language. Check every requirement ID
+and force word old against new before declaring.
