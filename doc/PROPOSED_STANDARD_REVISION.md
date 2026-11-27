@@ -174,7 +174,7 @@ two meanings side by side, and whole-package re-admission favors moving everyone
 
 ## Changes still to draft
 
-**The standard is silent where four coherence laws apply.** RI-2 enforces each law in the kind
+**The standard is silent where five coherence laws apply.** RI-2 enforces each law in the kind
 contract of the kind it judges, because no requirement of the standard backs it. `webmail` supplies
 the evidence. Each becomes a change of `v2`, stated as a property and never as a form: it names
 neither a ledger nor an RI-2 kind.
@@ -185,6 +185,7 @@ neither a ledger nor an RI-2 kind.
 | S3 | Relations between stored entities, and their cardinality | `3a` §6, `6c` §5 |
 | S4, K2 | Whether declared transitions form a coherent lifecycle: every state reachable, every non-final state left | `3a` §6.1, `4a` |
 | G3 | Authorization on a record: the caller may act on the record it names | `2e`, `5a` |
+| N1 | Whether an artifact's name must follow the references it rests on, so a reader can predict every artifact of an operation from one name | To place when the change is drafted |
 
 **More changes join as RI-2 finishes `webmail`.** Each arrives with the RI-2 evidence that
 occasioned it.

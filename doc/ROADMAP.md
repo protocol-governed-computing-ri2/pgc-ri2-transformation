@@ -73,7 +73,6 @@ Each idea waits until the work reaches it. RI-2 then keeps, adapts, defers or dr
 | # | Idea | What it gives RI-2 |
 |---|---|---|
 | P1 | **Keep closure apart from proposal for every deciding value.** Each input to a deciding step declares its position in `determine(S, π, C)`: closure, proposal or state. Construction refuses a closure value taken from the payload, and an undeclared outcome-changing constant in code (AI-2, SM-3, SM-8) | A requester never helps write the rule that judges it |
-| P3 | **Act view.** Inspection returns a whole act on one page: the workflow, its intent, contracts, events and transport contracts | A readable view of a whole act |
 | P4 | **Impact queries.** Declared reads such as "who uses this contract?" and "what writes this store?" | Reviewers see the reach of a change before they make it |
 | P5 | **Refactoring as transformation.** Rename, promote and split rewrite every reference and declare the supersession | Nobody renames by hand |
 | P7 | **Prose and formatting change no identity**, tested on the canonical form | A test the canonical form must pass |
@@ -91,9 +90,10 @@ Each idea waits until the work reaches it. RI-2 then keeps, adapts, defers or dr
 | P22 | **Extensions:** erasure under an append-only record, an emergency path that can only narrow, separation of duties for governance change | Capabilities the standard does not require yet |
 | P24 | **A chain of releases, like a chain of blocks.** One tracked snapshot's releases form a linked chain. The genesis release, at height 0, names no predecessor. Each later release records the full digest of the one before it, so release 2 holds release 1's digest, and the height counts the links from the genesis. A stable release number would then be the height | A release number nobody assigns, and a history nobody can rewrite without breaking every later link |
 
-RI-2 has already settled six ideas:
+RI-2 has already settled seven ideas:
 
 - P2, every rule shown refusing (`tools/tests/refusal_coverage.py`);
+- P3, the act view, as the operations view (D44);
 - P6, the human and machine split (D13);
 - P11, intent, receipt and reconcile (D23);
 - P12, port classes (D22);

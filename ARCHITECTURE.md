@@ -139,6 +139,7 @@ question to fix. Construction applies the same conditions again.
 | G1 | Each operation names who may call it, and each object type names its owner field | `PPKC_OBJECT_TYPE`; the ledger checker |
 | G2 | The domain owner holds a domain role, never a platform role | `PPKC_DOMAIN_PROFILE` |
 | G3 | An operation on a record checks that the caller owns that record | The ingress's `on_record`; the runtime |
+| N1 | A name mirrors the reference it rests on: an operation's workflow, ingress and egress carry its intent's name, a capability its contract's, a binding its capability's, and a check contract its workflow's | The workflow, transport, capability and binding kind contracts |
 
 A law that judges answers outside the model view, such as result classes, bindings and messages,
 lives in `catalogs/DOMAIN_LEDGER_LAWS.md`, again as a condition. The ledger checker applies these

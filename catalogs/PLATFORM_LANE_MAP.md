@@ -274,6 +274,19 @@ artifacts:
       evidence: {value: false}
       inputs: {value: {identity: {required: true, holds: identity}}}
       answer: {value: {governed_by: {required: true, holds: list, of: identity}}}
+  - name: PBRO_OPERATIONS
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_governs_what}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_KIND_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      evidence: {value: false}
+      inputs: {value: {system: {required: true, holds: word}}}
+      answer: {value: {operations: {required: true, holds: list, of: mapping}, unreached: {required: true, holds: list, of: identity}, decided_by: {required: true, holds: mapping}}}
   - name: PBRO_SNAPSHOT_SELF
     kind: read_operation
     lane: platform-behavior

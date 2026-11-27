@@ -283,14 +283,14 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
         print(f"3. left out, as no answer implies them: {', '.join(extra)}")
     stage(3, "the capability map", implied, folder, "ledger")
     capabilities = re.findall(r"\{identity: \w+::PBCS_(\w+),", (folder / proposal).read_text())
-    modules = {c: build_module(4, folder / "implementation" / c.lower(), workspace / "modules") for c in capabilities}
+    modules = {c: build_module(4, folder / "implementation" / c.lower(), workspace / "module_cache") for c in capabilities}
     for c, (_, d) in modules.items():
         artifact = folder / "registry" / "platform-binding" / "PLATFORM_EXECUTION_RUNTIME_BINDING" / f"PERB_{c}.md"
         bound = re.search(r"^    digest: ([0-9a-f]{64})$", artifact.read_text(), re.M) if artifact.is_file() else None
         if not bound or bound.group(1) != d:
             raise Refused(f"refused at stage 4: platform::PERB_{c} binds {bound.group(1) if bound else 'no module'}, and its crate builds {d}")
     sign, trust = operator(folder, into, construct)
-    out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence", "--modules", workspace / "modules", *sign],
+    out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence", "--modules", workspace / "module_cache", *sign],
                 folder, "construction")
     genesis = sealed(out, 5, "genesis seal")
     print(f"genesis {genesis}")
@@ -410,7 +410,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     run_cases = verification / f"RUN_CASES_{name}.json"
     requests = verification / f"CASE_REQUESTS_{name}.md"
     profile = f"platform::PPNP_{pname}"
-    snaps, evidence, modules = into / "snapshots", into / "evidence", workspace / "modules"
+    snaps, evidence, modules = into / "snapshots", into / "evidence", workspace / "module_cache"
     inspect = workspace / "pgc-ri2-snapshot" / "target" / "release" / "inspect"
     construct = workspace / "pgc-ri2-construction" / "target" / "release" / "construct"
     x = workspace / "pgc-ri2-execution" / "target" / "release"
