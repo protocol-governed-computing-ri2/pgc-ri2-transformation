@@ -86,11 +86,11 @@ def refuse(why: str) -> int:
 
 
 def folder(name: str) -> Path:
-    """The folder a seal's name gives, relative to its store (D42): `<platform>.<n>/<part>`, or
+    """The folder a seal's name gives, relative to its store (D42): `<platform>.<n>/genesis/<part>`, or
     `<platform>.<n>/<domain>.<m>/<part>`."""
     release, part = name.rsplit(":", 1)
     own, _, platform = release.partition("@")
-    return Path(platform, own, part) if platform else Path(own, part)
+    return Path(platform, own, part) if platform else Path(own, "genesis", part)
 
 
 def where(store: Path, identity: str) -> Path:

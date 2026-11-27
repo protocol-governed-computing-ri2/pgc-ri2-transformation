@@ -75,7 +75,7 @@ def reseal(snap: Path) -> Path:
     root_bytes = canonical(root)
     (snap / "root.json").write_bytes(root_bytes)
     # the forged store's names index binds the snapshot's name to its new identity (D42)
-    store = snap.parents[1]
+    store = snap.parents[2]
     (store / "names.json").write_bytes(canonical([{"identity": digest(root_bytes), "name": root["name"]}]))
     return snap
 
@@ -127,7 +127,9 @@ def main(binary: str, genesis: Path, cases_file: Path, modules: Path) -> int:
                                 capture_output=True, text=True)
         identity = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
         named = next(e["name"] for e in json.loads((store / "sealed" / "names.json").read_bytes()) if e["identity"] == identity)
-        within = Path(*named.rsplit(":", 1)[0].split("@")[::-1]) / named.rsplit(":", 1)[1]
+        release, seal_part = named.rsplit(":", 1)
+        own, _, platform = release.partition("@")
+        within = Path(platform, own, seal_part) if platform else Path(own, "genesis", seal_part)
         base = store / "sealed" / within
         for f in sorted(base.rglob("*.json")):
             if canonical(json.loads(f.read_bytes())) != f.read_bytes():

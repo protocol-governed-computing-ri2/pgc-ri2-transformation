@@ -303,7 +303,7 @@ def folder_of(name: str) -> Path:
     """The folder a seal's name gives, relative to its store (D42)."""
     release, part = name.rsplit(":", 1)
     own, _, platform = release.partition("@")
-    return Path(platform, own, part) if platform else Path(own, part)
+    return Path(platform, own, part) if platform else Path(own, "genesis", part)
 
 
 def where(store: Path, identity: str) -> Path:
@@ -340,10 +340,9 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     led, dec = dossier / f"CR_0_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"DOMAIN_DECISIONS_{name}.md"
     files(led, dec)
     start = genesis
-    # the release this build seals (D42): development, release 0, unless it packages a release. A
-    # first release is 1, and a change request is its predecessor's number plus one. The platform
-    # stays at release 0 until a platform has releases.
-    number = 1 if package is not None else 0
+    # the release this build seals (D42): its change request's number, 0 for the full ledger and n for
+    # CR_n, whether or not it packages. The platform stays at release 0 until a platform has releases.
+    number = 0
     if change is not None:
         # the change request applies to the full ledger before it, and builds on the predecessor's head
         m = re.fullmatch(r"CR_(\d+)_DIFF_[A-Z0-9_]+\.md", change.name)
@@ -355,7 +354,9 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         print(f"\ndomain {folder.name}, change request {n}")
         stage(1, "the change request", [sys.executable, "-I", TOOLS / "ledger" / "ledger.py", "apply", before, change, led], folder, "ledger")
         prev = json.loads((predecessor / "release.json").read_text())
-        number = int(prev["name"].split("@")[0].rsplit(".", 1)[1]) + 1
+        number = n
+        if int(prev["name"].split("@")[0].rsplit(".", 1)[1]) != n - 1:
+            raise Refused(f"refused: {change.name} is change request {n}, and its predecessor {predecessor.name} is release {prev['name']}, not {n - 1}")
         start = ledger.diff_of(change)["baseline"]
         if prev.get("system") != folder.name or prev.get("head") != start:
             raise Refused(f"refused: {change.name} builds on {start}, and the release {predecessor.name} releases {prev.get('system')} with head {prev.get('head')}. "

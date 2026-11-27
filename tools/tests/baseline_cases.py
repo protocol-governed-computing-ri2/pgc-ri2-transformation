@@ -92,7 +92,7 @@ def where(store: Path, identity: str) -> Path:
         if e["identity"] == identity:
             release, part = e["name"].rsplit(":", 1)
             own, _, platform = release.partition("@")
-            return store / (Path(platform, own, part) if platform else Path(own, part))
+            return store / (Path(platform, own, part) if platform else Path(own, "genesis", part))
     return store / identity
 
 

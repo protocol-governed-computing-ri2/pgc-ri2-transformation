@@ -49,7 +49,7 @@ def where(store: Path, identity: str) -> Path:
         return store / identity
     release, part = entry["name"].rsplit(":", 1)
     own, _, platform = release.partition("@")
-    return store / platform / own / part if platform else store / own / part
+    return store / platform / own / part if platform else store / own / "genesis" / part
 
 def run(cmd: list) -> subprocess.CompletedProcess:
     return subprocess.run([str(c) for c in cmd], capture_output=True, text=True)

@@ -22,7 +22,7 @@ holds, how its root names each member, how the build makes it, and what the veri
 - **`snapshots/`** holds the chain from the head back to the genesis. A domain seals three times,
   for policy, behavior and binding, on the platform's genesis, which also seals three times. The
   package holds all six, so the domain runs with nothing outside the folder. Each sits in the folder
-  its name gives (D42), such as `snapshots/local_unsigned.0/webmail.1/binding/`, and
+  its name gives (D42), such as `snapshots/local_unsigned.0/webmail.0/binding/`, and
   `snapshots/names.json` binds each name to its identity. The head, the binding seal, is the snapshot that
   runs. The others prove how the head was reached.
 - **`requirements/`** holds the files of the domain's `dossier/` folder byte for byte: its ledger,
@@ -59,7 +59,7 @@ the snapshot format fixes:
 |---|---|
 | `format` | `pgc-ri2-release-v0` |
 | `system` | the domain's namespace, such as `webmail` |
-| `name` | the release name, the head's name without its part, such as `webmail.1@local_unsigned.0` |
+| `name` | the release name, the head's name without its part, such as `webmail.0@local_unsigned.0` |
 | `predecessor` | the previous release's identity, or `none` for the first |
 | `predecessor_head` | the predecessor's head, only in a later release. The release's own chain passes through it |
 | `head` | the identity of the snapshot that runs |
