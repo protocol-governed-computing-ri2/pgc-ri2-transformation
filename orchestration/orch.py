@@ -184,6 +184,10 @@ def run_checkpoint(run: Run, c: str, through: int, first: int) -> int:
     """Build through the checkpoint's last stage, then record what it covers and write its sheet."""
     meta = run.meta
     part = run.folder / "log.build.jsonl"
+    # the bytes before the build, so the sheet can tell a rewrite from a change
+    done = run.done()
+    earlier = list(json.loads((run.folder / f"{done[-1]}.json").read_text())["manifest"]) if done else []
+    before = manifest(meta, [str(WORKSPACE / p) for p in earlier])
     r = run.sh(build_cmd(meta, through, part), Path(meta["folder"]), c)
     out = r.stdout + r.stderr
     (run.folder / f"{c}.build.txt").write_text(out)
@@ -203,6 +207,8 @@ def run_checkpoint(run: Run, c: str, through: int, first: int) -> int:
     record = {
         "checkpoint": c, "stages": [first, through], "exit": r.returncode,
         "wrote_here": here,
+        "new_bytes": [p for p in here if (WORKSPACE / p).is_file() and before.get(p) != digest(WORKSPACE / p)],
+        "reports": [x for d in mine for x in d.get("report", [])],
         "sealed": [s for d in mine for s in d["sealed"]],
         "records": [x for d in mine for x in d["record"]],
         "commands": [{"stage": d["stage"], "name": d["name"], "exit": d["exit"], "record": d["record"]} for d in mine],
@@ -235,8 +241,9 @@ def template(c: str) -> tuple[str, str]:
     return m.group(1).strip(), m.group(2).strip()
 
 
-def group(paths: list[str], folder: Path) -> list[str]:
-    """Paths grouped by the folder that holds them, relative to the system folder, with counts."""
+def group(paths: list[str], folder: Path, names: bool = True) -> list[str]:
+    """Paths grouped by the folder that holds them, relative to the system folder, with counts, and
+    each file's name unless `names` is false."""
     by: dict[str, list[str]] = {}
     for p in paths:
         rel = (WORKSPACE / p).relative_to(folder) if (WORKSPACE / p).is_relative_to(folder) else Path(p)
@@ -244,7 +251,102 @@ def group(paths: list[str], folder: Path) -> list[str]:
     out = []
     for k in sorted(by):
         out.append(f"- `{k}/`: {len(by[k])} file{'s' if len(by[k]) > 1 else ''}")
-        out += [f"  - `{n}`" for n in sorted(by[k])]
+        if names:
+            out += [f"  - `{n}`" for n in sorted(by[k])]
+    return out
+
+
+def determinative(record: dict) -> str:
+    """The digest of a record's determinative part, the part a binding names (D20, D30)."""
+    return hashlib.sha256(json.dumps(record["determinative"], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def look_first(run: Run, c: str, rec: dict) -> list[str]:
+    """The facts a reviewer of this checkpoint needs first, read from the files its stages wrote and
+    the records they made."""
+    meta = run.meta
+    if meta["kind"] != "domain":
+        return []
+    folder = Path(meta["folder"])
+    name = folder.name.upper()
+    evidence = Path(meta["into"]) / "evidence"
+    cases_file = folder / "verification" / f"RUN_CASES_{name}.json"
+    out: list[str] = []
+    if c == "D2" and cases_file.is_file():
+        cases = json.loads(cases_file.read_text())
+        outcomes: dict[str, int] = {}
+        for k in cases.get("run_cases", []):
+            o = (k.get("expect") or {}).get("outcome", "?")
+            outcomes[o] = outcomes.get(o, 0) + 1
+        out += [f"The run cases hold {sum(outcomes.values())} cases, by the outcome each expects:", "",
+                "| Outcome | Cases |", "|---|---|", *[f"| `{o}` | {n} |" for o, n in sorted(outcomes.items(), key=lambda kv: -kv[1])], ""]
+        intents = [p for p in rec["wrote_here"] if "/INTENT/" in p]
+        if intents:
+            out += ["Each intent, and the ledger answers its provenance names:", ""]
+            for p in intents:
+                qs = list(dict.fromkeys(re.findall(r"question: ([A-Z]+-\d+)", (WORKSPACE / p).read_text())))
+                out.append(f"- `{Path(p).stem}`: {', '.join(qs) or 'no answer'}")
+            out.append("")
+    if c == "D4":
+        checks = {}
+        for d in rec["commands"]:
+            if d["name"].startswith("check ") and d["record"]:
+                f = evidence / f"{d['record'][-1]}.json"
+                if f.is_file():
+                    r = json.loads(f.read_text())
+                    checks[determinative(r)] = (d["record"][-1], r["determinative"])
+        bindings = [p for p in rec["wrote_here"] if "/DERB_" in p]
+        if bindings:
+            out += ["Each binding names a module and a check record. Its `check.record` is the digest of the record's",
+                    "determinative part, not the record file's name: the file's name also covers the record's observational",
+                    "part, such as times, which changes with every run. So a rerun of the same check gives the same binding.", "",
+                    "| Binding | Module | `check.record` | Record file | The check tested | State |", "|---|---|---|---|---|---|"]
+            for p in bindings:
+                text = (WORKSPACE / p).read_text()
+                mod = re.search(r"^\s+digest: ([0-9a-f]{64})$", text, re.M)
+                chk = re.search(r"^\s+record: ([0-9a-f]{64})$", text, re.M)
+                mod, chk = (mod.group(1) if mod else "?"), (chk.group(1) if chk else "?")
+                file, det = checks.get(chk, ("none of this run's", {}))
+                tested = det.get("subject_ref", "?")
+                mark = "same module" if tested == mod else "**a different module**"
+                out.append(f"| `{Path(p).stem}` | `{mod[:12]}…` | `{chk[:12]}…` | `{file[:12]}…` | `{tested[:12]}…`, {mark} | `{det.get('resulting_state', '?')}` |")
+            out.append("")
+    if c == "D5":
+        derivation = folder / "verification" / f"DERIVATION_{name}.json"
+        if derivation.is_file():
+            m = json.loads(derivation.read_text()).get("measures", {})
+            dec, der, ver = m.get("declaration", {}), m.get("derivation", {}), m.get("verification", {})
+            out += ["The three measures of completeness, from the derivation record:", "",
+                    "| Measure | Full | Result |", "|---|---|---|",
+                    f"| Declaration | {dec.get('full')} | {dec.get('answered')} of {dec.get('of')} questions answered, open: {', '.join(dec.get('open') or []) or 'none'} |",
+                    f"| Derivation | {der.get('full')} | {der.get('match_regeneration')} of {der.get('of')} elements match their regeneration, blocked: {', '.join(der.get('blocked') or []) or 'none'} |",
+                    f"| Verification | {ver.get('full')} | {ver.get('components_pass')} of {ver.get('of')} components pass, {ver.get('cases_pass')} of {ver.get('cases')} cases pass |", ""]
+        if cases_file.is_file():
+            cases = json.loads(cases_file.read_text())
+            coverage = {r["rule"]: r.get("refuses_in", []) for r in cases.get("rule_coverage", [])}
+            planted = cases.get("planted_defects", [])
+            if planted:
+                out += ["The planted defects. D4's component check runs a planted outcome's case against the planted module.",
+                        "A removed rule names the cases that catch it, which should be cases where the rule refuses:", "",
+                        "| Defect | In | Result |", "|---|---|---|"]
+                for d in planted:
+                    where_ = d.get("in", "?")
+                    if d.get("kind") == "capability_outcome":
+                        # the component check at D4 runs the case against the planted module
+                        result = "D4 ran no check of it"
+                        d4 = run.folder / "D4.json"
+                        for cmd in (json.loads(d4.read_text())["commands"] if d4.is_file() else []):
+                            if cmd["name"] == f"check {where_}" and cmd["record"]:
+                                r = json.loads((evidence / f"{cmd['record'][-1]}.json").read_text())["determinative"]
+                                held = [x.get("result") for x in r.get("results", []) if x.get("rule") == "cases"]
+                                result = (f"case {d.get('for_case')} ran against the planted module in D4's check, record "
+                                          f"`{cmd['record'][-1][:12]}…`: its `cases` rule {held[0] if held else 'is missing'}")
+                        out.append(f"| planted outcome `{d.get('outcome')}` | `{where_}` | {result} |")
+                    else:
+                        killed, refuses = d.get("killed_by", []), coverage.get(where_, [])
+                        inside = "each one refuses there" if set(killed) <= set(refuses) else f"**not all refuse there**: refuses in {refuses}"
+                        out.append(f"| removed rule | `{where_}` | caught by cases {killed}, {inside} |")
+                out.append("")
     return out
 
 
@@ -306,9 +408,19 @@ def sheet(run: Run, c: str, rec: dict, out: str, status: list[str]) -> str:
     report = key_lines(out, rec, meta)
     if report:
         s += ["## What the build reported", "", "```text", *report, "```", ""]
+    first = look_first(run, c, rec)
+    if first:
+        s += ["## What to look at first", "", *first, ""]
     s += ["## What changed", ""]
-    if rec["wrote_here"]:
-        s += [f"These stages wrote {len(rec['wrote_here'])} files:", "", *group(rec["wrote_here"], folder), ""]
+    wrote, new = rec["wrote_here"], rec.get("new_bytes", [])
+    same = [p for p in wrote if p not in new]
+    if new:
+        s += [f"These stages wrote {len(wrote)} files. {len(new)} have new bytes:", "", *group(new, folder), ""]
+        if same:
+            s += [f"The other {len(same)} came back with the bytes they had before this checkpoint:", "", *group(same, folder, names=False), ""]
+    elif wrote:
+        s += [f"These stages wrote {len(wrote)} files. Each came back with the bytes it had before this checkpoint:", "",
+              *group(same, folder, names=False), ""]
     else:
         s += ["These stages wrote no file the build names.", ""]
     s += ["Against the last commit, git reports in the system's folder:", ""]

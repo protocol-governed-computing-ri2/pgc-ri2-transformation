@@ -96,21 +96,26 @@ or the change request, never into generated output. The next run starts again fr
 
 **At each checkpoint, orchestration writes a review sheet** for the reviewer. A line such as "done
 successfully, next" gives the reviewer nothing to act on. The sheet tells them what happened, where
-to look and what to decide. Each sheet has the same six parts.
+to look and what to decide. Each sheet has the same seven parts.
 
 1. **What this stage did.** Two or three plain sentences.
-2. **What changed.** Each file the stages wrote, grouped by folder, with counts. Then what git
-   reports changed in the system's folder against the last commit, so a reviewer of a small change
-   reads only the difference.
-3. **What was sealed.** Each identity, with the inspector command that shows it.
-4. **What the machine already checked.** The checks that passed, each with its record, so the
+2. **What to look at first.** The facts a domain checkpoint's reviewer needs, read from the files
+   and records its stages made. D2 counts the run cases by outcome and names each intent's ledger
+   answers. D4 matches each binding to its check record and module. D5 gives the three measures of
+   completeness and each planted defect's result.
+3. **What changed.** Each file the stages wrote whose bytes changed, by name, grouped by folder. The
+   files that came back with the same bytes appear as counts only. Then what git reports changed in
+   the system's folder against the last commit, so a reviewer of a small change reads only the
+   difference.
+4. **What was sealed.** Each identity, with the inspector command that shows it.
+5. **What the machine already checked.** The checks that passed, each with its record, so the
    reviewer does not repeat them.
-5. **What only a person can judge.** Three to six questions for this checkpoint. Each one names the
+6. **What only a person can judge.** Three to six questions for this checkpoint. Each one names the
    file or view that answers it.
-6. **How to decide.** The accept and reject commands, and what each one does next.
+7. **How to decide.** The accept and reject commands, and what each one does next.
 
 **The machine writes the facts, and the worker may add a reading.** Orchestration fills parts 1 to
-6 from the build's output, the tools' `wrote` lines and the evidence records. Every run gives the
+7 from the build's output, the tools' `wrote` lines and the evidence records. Every run gives the
 same sheet for the same bytes. A worker may add one section, headed as the worker's reading, that
 explains the changes in plain words. That section only explains. The facts and the decision stay
 with the machine and the reviewer.

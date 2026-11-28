@@ -140,7 +140,9 @@ def call(n: int, name: str, cmd: list, cwd: Path, env: dict | None = None) -> su
                 "exit": r.returncode, "ms": round((time.time() - t) * 1000),
                 "wrote": [str(f) for f in ((Path(cwd) / m).resolve() for m in re.findall(r"^wrote (\S+?):?(?: |$)", out, re.M)) if f.exists()],
                 "sealed": re.findall(r"^sealed snapshot (\w+)", out, re.M),
-                "record": re.findall(r"^(?:record|recorded) (\w+)", out, re.M)}
+                "record": re.findall(r"^(?:record|recorded) (\w+)", out, re.M),
+                # a check's verdict on each thing it tried, such as each planted defect
+                "report": re.findall(r"^(?:ok|FAIL)\s.*$", out, re.M)[:100]}
         with LOG.open("a") as f:
             f.write(json.dumps(line) + "\n")
     return r
