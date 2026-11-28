@@ -38,7 +38,7 @@ Each constitution restates one part of the standard and names the standard's rev
 | `checked` | Where the rule runs: a construction step or a later activity |
 | `refuses_when` | The condition the checker reports, for a row that refuses |
 | `evidence` | `observational` for a refusal, otherwise `structural`, `comparative` or `derivational` |
-| `gap` | For a row with no condition: `pending`, `by_construction`, `not_platform` or `revised_in_v2` |
+| `gap` | For a row with no condition: `pending`, `by_construction`, `not_platform`, `revised_in_v2` or `added_in_v2` |
 | `proof` | For `by_construction`: the test of construction that proves the row |
 | `reason` | Why the row is decided this way |
 
@@ -51,6 +51,8 @@ The gap says who catches a violation when no condition does:
 - **`revised_in_v2`:** the proposed revision `v2` changes the requirement
   (`PROPOSED_STANDARD_REVISION.md`). The row's `reason` names the change and states the rule the
   platform keeps. RI-2 runs ahead of the standard until `v2` is cut.
+- **`added_in_v2`:** the proposed revision `v2` adds the requirement. The row's `reason` names the
+  change and states how the platform already meets it.
 
 A constitution's `conditions` field defines the rules its rows need, in the condition language
 (`doc/CONDITION_LANGUAGE.md`). A domain's constitution has the same rows, generated from its ledger

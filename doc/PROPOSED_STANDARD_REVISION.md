@@ -147,8 +147,8 @@ not conform to `v2`.
 
 ## What RI-2 already does ahead of `v2`
 
-RI-2 runs ahead of the standard. It implements Changes 1 to 3 before the cut, and Change 4 held
-already.
+RI-2 runs ahead of the standard. It implements Changes 1 to 3 before the cut, and Changes 4 and
+5 held already.
 
 | Area | Change |
 |---|---|
@@ -156,14 +156,14 @@ already.
 | Envelope | No envelope carries `version`. `PPCN_MACHINE_BLOCK` defines the envelope without it, and each kind contract states which changes change an artifact's meaning |
 | Construction | A candidate that keeps a baseline identity with another canonical form is an amendment, and replaces that artifact. Construction then judges the whole resulting package again, and refuses the proposal when any artifact no longer holds |
 | Refusals | `version_raised_without_semantic_change` and `identity_kept_while_canonical_form_changed` retired. `reference_to_superseded_identity` stays, because SU-5 still governs supersession between two identities |
-| Constitutions | Rows ID-5, KV-8, SU-11 and NP-9 carry the gap `revised_in_v2`. Each row's reason names its change and states the rule RI-2 keeps |
+| Constitutions | Rows ID-5, KV-8, SU-11 and NP-9 carry the gap `revised_in_v2`. Rows ID-16 and SU-13 carry the gap `added_in_v2`. Each row's reason names its change and states the rule RI-2 keeps |
 | Evidence | No change. Every record already names its snapshot |
 
 ## What RI-2 changes when `v2` is cut
 
 | Area | Change |
 |---|---|
-| Constitutions | Rows ID-5, KV-8, SU-11 and NP-9 restate the new text, and rows ID-16 and SU-13 join. The census reads the new ranges |
+| Constitutions | Rows ID-5, KV-8, SU-11 and NP-9 restate the new text, and rows ID-16 and SU-13 drop their gap. The census reads the new ranges |
 | Release | Each release lists the artifacts whose canonical forms differ from its predecessor's, and the verifier works out the same list (P3) |
 
 ## The cost
