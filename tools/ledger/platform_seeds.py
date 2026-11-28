@@ -159,6 +159,7 @@ def main(argv: list[str]) -> int:
         top = "deployment" if lane == "DEPLOY" else "seed"
         lines = ["# Generated from the platform ledger. Do not edit.", f"{top}:"] + emit(document, 1)
         (out_dir / f"{seed_name}.yaml").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"wrote {out_dir / f'{seed_name}.yaml'}")
         open_ = sorted(i for i, e in entries.items() if not e["decided"])
         print(f"{seed_name}: {len(entries)} items, undecided: {', '.join(open_) or 'none'}")
     return 0

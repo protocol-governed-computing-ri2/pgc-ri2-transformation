@@ -1,13 +1,17 @@
 """Build a platform, or a domain on its platform, with one command (M8).
 
-    python3 -I tools/build/build.py platform <platform folder> --workspace <dir> [--into <dir>]
+    python3 -I tools/build/build.py platform <platform folder> --workspace <dir> [--into <dir>] [--through <stage>] [--log <file>]
     python3 -I tools/build/build.py domain <domain folder> --platform <platform folder> --workspace <dir> [--into <dir>] [--fuel <units>] [--package <dir>]
-        [--change <CR_n_DIFF file> --predecessor <release folder>]
+        [--change <CR_n_DIFF file> --predecessor <release folder>] [--through <stage>] [--log <file>]
 
 The workspace is the RI-2 root. It holds the machine repositories and the module store `modules/`.
 The build seals snapshots into `<into>/snapshots` and writes records into `<into>/evidence`. `<into>`
 is the workspace unless given. `--fuel` bounds each component run in the checks and the run cases,
-and is 100000000 unless given.
+and is 100000000 unless given. `--through <stage>` stops the build once that stage completes: a platform
+stage for a platform, a domain stage for a domain, whose platform still builds in full. `--log <file>`
+appends one JSON line for each command the build runs: the time, the stage, the command, its exit
+code, how long it ran, and the files it wrote, the snapshot it sealed and the record it made.
+Orchestration (`orchestration/orch.py`) uses both.
 
 The build runs the existing tools in a fixed order and decides nothing of its own. Each tool still
 decides what it decides. Every folder and file the build reads follows from a system's name:
@@ -77,6 +81,8 @@ import re
 import shutil
 import subprocess
 import sys
+import time
+import datetime
 
 
 def leaves_of(root: dict) -> list:
@@ -103,6 +109,41 @@ import ledger  # noqa: E402
 
 class Refused(Exception):
     pass
+
+
+class Stopped(Exception):
+    """The build completed the stage `--through` names."""
+
+
+THROUGH: int | None = None
+LOG: Path | None = None
+SEQ = 0
+
+
+def done(n: int) -> None:
+    """Stage `n` is complete. Stop here if `--through` names it."""
+    if THROUGH == n:
+        raise Stopped(n)
+
+
+def call(n: int, name: str, cmd: list, cwd: Path, env: dict | None = None) -> subprocess.CompletedProcess:
+    """Run one command, and log it when `--log` names a file."""
+    global SEQ
+    argv = [str(c) for c in cmd]
+    t = time.time()
+    r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, env=env or environment())
+    if LOG is not None:
+        SEQ += 1
+        out = r.stdout + r.stderr
+        line = {"at": datetime.datetime.fromtimestamp(t, datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+                "source": "build", "seq": SEQ, "stage": n, "name": name, "argv": argv, "cwd": str(cwd),
+                "exit": r.returncode, "ms": round((time.time() - t) * 1000),
+                "wrote": [str(f) for f in ((Path(cwd) / m).resolve() for m in re.findall(r"^wrote (\S+?):?(?: |$)", out, re.M)) if f.exists()],
+                "sealed": re.findall(r"^sealed snapshot (\w+)", out, re.M),
+                "record": re.findall(r"^(?:record|recorded) (\w+)", out, re.M)}
+        with LOG.open("a") as f:
+            f.write(json.dumps(line) + "\n")
+    return r
 
 
 def environment() -> dict:
@@ -135,7 +176,7 @@ def stage(n: int, name: str, cmd: list, cwd: Path, cause: str, env: dict | None 
     """Run one command of a stage. Give its output, or refuse with the stage and its cause. A refused
     seal also names the ledger questions behind each refused candidate."""
     print(f"{n}. {name}", flush=True)
-    r = subprocess.run([str(c) for c in cmd], cwd=cwd, capture_output=True, text=True, env=env or environment())
+    r = call(n, name, cmd, cwd, env)
     out = r.stdout + r.stderr
     if r.returncode != 0:
         if "Traceback (most recent call last)" in out or ledger.DEFECT in out:
@@ -198,8 +239,8 @@ def wasm_env(crate: Path) -> dict:
     """Map the standard library's local paths back to /rustc/<commit>, as rustc does without rust-src,
     so every machine builds the same module digest."""
     env = environment()
-    sysroot = subprocess.run(["rustc", "--print", "sysroot"], cwd=crate, capture_output=True, text=True, env=env).stdout.strip()
-    version = subprocess.run(["rustc", "-vV"], cwd=crate, capture_output=True, text=True, env=env).stdout
+    sysroot = call(0, "rustc sysroot", ["rustc", "--print", "sysroot"], crate, env).stdout.strip()
+    version = call(0, "rustc version", ["rustc", "-vV"], crate, env).stdout
     commit = re.search(r"^commit-hash: (\S+)", version, re.M)
     if not sysroot or not commit:
         raise Refused(f"refused: rustc in {crate} gives no sysroot or commit hash")
@@ -262,8 +303,10 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
 
     print(f"platform {folder.name}")
     stage(1, "seeds", py + [TOOLS / "ledger" / "platform_seeds.py", template_of(led), led, dec, seeds], folder, "ledger")
+    done(1)
     stage(2, "lanes", py + [TOOLS / "generator" / "platform_lanes.py", seeds / f"SEED_POLICY_{name}.yaml",
                             seeds / f"SEED_BEHAVIOR_{name}.yaml", LANE_MAP, folder / "registry"], folder, "ledger")
+    done(2)
     proposal = f"construction_proposals/GENESIS_{name}.yaml"
     stage(3, "genesis proposal", py + [TOOLS / "generator" / "draft_proposal.py", "registry", f"GENESIS_{name}",
                                        f"platform::PPNP_{name}", "platform_architect", proposal, "--shared", "../../registry",
@@ -272,7 +315,7 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
     # The capability map works out the read operations and capabilities, and nobody chooses them. The
     # draft lists every one the registry holds, so the build leaves out each one no answer implies.
     implied = [sys.executable, "-I", TOOLS / "ledger" / "implied_set.py", led, CAPABILITY_MAP, proposal]
-    r = subprocess.run([str(c) for c in implied], cwd=folder, capture_output=True, text=True)
+    r = call(3, "the capability map, drafted", implied, folder)
     extra = re.findall(r"^  EXTRA   (\S+)  ", r.stdout, re.M)
     if extra:
         text = (folder / proposal).read_text()
@@ -282,6 +325,7 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
         (folder / proposal).write_text(text)
         print(f"3. left out, as no answer implies them: {', '.join(extra)}")
     stage(3, "the capability map", implied, folder, "ledger")
+    done(3)
     capabilities = re.findall(r"\{identity: \w+::PBCS_(\w+),", (folder / proposal).read_text())
     modules = {c: build_module(4, folder / "implementation" / c.lower(), workspace / "module_cache") for c in capabilities}
     for c, (_, d) in modules.items():
@@ -289,6 +333,7 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
         bound = re.search(r"^    digest: ([0-9a-f]{64})$", artifact.read_text(), re.M) if artifact.is_file() else None
         if not bound or bound.group(1) != d:
             raise Refused(f"refused at stage 4: platform::PERB_{c} binds {bound.group(1) if bound else 'no module'}, and its crate builds {d}")
+    done(4)
     sign, trust = operator(folder, into, construct)
     out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence", "--modules", workspace / "module_cache", *sign],
                 folder, "construction")
@@ -296,6 +341,7 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
     print(f"genesis {genesis}")
     for c, (_, d) in modules.items():
         print(f"module {d} platform::PBCS_{c}")
+    done(5)
     return name, genesis, modules, sign, trust
 
 
@@ -376,7 +422,10 @@ def leaf_file(seal: Path, leaf: dict) -> Path | None:
 
 def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str, package: Path | None = None,
            change: Path | None = None, predecessor: Path | None = None) -> int:
+    global THROUGH
+    through, THROUGH = THROUGH, None
     pname, genesis, platform_modules, sign, trust = platform(platform_folder, workspace, into)
+    THROUGH = through
     name = folder.name.upper()
     dossier, verification = folder / "dossier", folder / "verification"
     led, dec = dossier / f"CR_0_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"DOMAIN_DECISIONS_{name}.md"
@@ -426,6 +475,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     contracts = [(proposals / f).resolve() for f in re.findall(r"file: (\S+/KIND_CONTRACT/PPKC_\w+\.md)", genesis_proposal)]
     stage(1, "declare", [sys.executable, "-I", TOOLS / "ledger" / "ledger.py", "check", *lt, "--laws", *contracts, LEDGER_LAWS],
           folder, "ledger")
+    done(1)
 
     # 2. derive
     written = []
@@ -441,6 +491,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
           + (["--requests", requests.relative_to(folder)] if keeps_records else []), folder, "ledger")
     policy = sorted({f for f in written if f.startswith("registry/domain-policy/")})
     behavior = sorted({f for f in written if f.startswith("registry/domain-behavior/")})
+    done(2)
 
     seal_records: list[str] = []
 
@@ -478,6 +529,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
 
     # 3 and 4: policy on the genesis, or on the predecessor's head, then behavior on the policy
     p = seal(3, "policy", start, policy)
+    done(3)
     s = seal(4, "behavior", p, behavior, gone)
     # once sealed, a removed artifact's generated file goes too: nothing generates it any more
     kinds = {l["name"]: l["kind"] for l in leaves_of(json.loads((where(snaps, start) / "root.json").read_text())) if l["type"] == "artifact"} if gone else {}
@@ -487,6 +539,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         files(f)
         f.unlink()
         print(f"4. removed {f.relative_to(folder)}")
+    done(4)
 
     # 5. realize: build and check each component the machine binds
     cases = json.loads(run_cases.read_text())
@@ -529,10 +582,13 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         checks.append(evidence / f"{record(out)}.json")
         print(f"check {checks[-1].stem} {component}")
 
+    done(5)
+
     # 6. bind
     bindings = wrote(stage(6, "the bindings", gen("generate_behavior.py") + lt + ["registry"] + base + ["--checks", *checks],
                            folder, "ledger"), folder)
     b = seal(6, "binding", s, sorted(f for f in bindings if f.startswith("registry/domain-binding/")))
+    done(6)
 
     # 7. run, and derive
     planted = []
@@ -555,6 +611,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
                                              "--checks", *checks, "--runs", run], folder, "ledger")
     verdict = [line for line in out.splitlines() if line.endswith(("is complete", "is not complete"))]
     print(verdict[-1] if verdict else "derivation gives no verdict")
+    done(7)
     if package:
         out = stage(8, "the release package", [sys.executable, "-I", TOOLS / "release" / "package.py", folder, "--head", b,
                                                "--snapshots", snaps, "--evidence", evidence,
@@ -570,7 +627,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
 def main(argv: list[str]) -> int:
     a = list(argv[1:])
     flags = {}
-    for flag in ("--workspace", "--into", "--platform", "--fuel", "--package", "--change", "--predecessor"):
+    for flag in ("--workspace", "--into", "--platform", "--fuel", "--package", "--change", "--predecessor", "--through", "--log"):
         if flag in a:
             i = a.index(flag)
             if i + 1 >= len(a):
@@ -583,6 +640,13 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     workspace = Path(flags["--workspace"]).resolve()
+    global THROUGH, LOG
+    if "--through" in flags:
+        if not flags["--through"].isdigit():
+            print(__doc__)
+            return 2
+        THROUGH = int(flags["--through"])
+    LOG = Path(flags["--log"]).resolve() if "--log" in flags else None
     into = Path(flags.get("--into", workspace)).resolve()
     try:
         machines(workspace)
@@ -594,6 +658,9 @@ def main(argv: list[str]) -> int:
         predecessor = Path(flags["--predecessor"]).resolve() if "--predecessor" in flags else None
         return domain(Path(a[1]).resolve(), Path(flags["--platform"]).resolve(), workspace, into, flags.get("--fuel", FUEL), package,
                       change, predecessor)
+    except Stopped as s:
+        print(f"\nstopped after stage {s.args[0]}")
+        return 0
     except Refused as r:
         print(r)
         return 1
