@@ -94,9 +94,10 @@ class Run:
     def sh(self, argv: list, cwd: Path, checkpoint: str | None = None) -> subprocess.CompletedProcess:
         """Run one command and log it."""
         argv = [str(a) for a in argv]
-        t = time.time()
+        at, t = now(), time.time()
         r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True)
-        self.log({"checkpoint": checkpoint, "argv": argv, "cwd": str(cwd), "exit": r.returncode,
+        # a command is logged at the time it started, as the build logs its own
+        self.log({"at": at, "checkpoint": checkpoint, "argv": argv, "cwd": str(cwd), "exit": r.returncode,
                   "ms": round((time.time() - t) * 1000)})
         return r
 

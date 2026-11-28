@@ -229,10 +229,13 @@ orchestration/
     orch-status/SKILL.md
   hooks/
     claude_log.py       Claude Code's hook: guard denies accept and reject, log logs each tool call
+  claude_settings.json  the reference copy of the workspace's .claude/settings.json
 ```
 
 Claude Code finds the skills through links in the workspace's `.claude/skills/`, and runs the hook
-from the workspace's `.claude/settings.json`.
+from the workspace's `.claude/settings.json`. The workspace root is not versioned, so the repository
+keeps the reference copy. A person sets up a new workspace, or brings it up to date, by copying it:
+`cp pgc-ri2-transformation/orchestration/claude_settings.json .claude/settings.json`.
 
 **Each run keeps its records in the workspace's `transformation_log/<run>/`.** The machine writes
 them, and nobody commits them. `transformation_log/` sits at the workspace root, outside every

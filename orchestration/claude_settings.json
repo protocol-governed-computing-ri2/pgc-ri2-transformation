@@ -1,0 +1,46 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(*orch.py accept*)",
+      "Bash(*orch.py reject*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/pgc-ri2-transformation/orchestration/hooks/claude_log.py\" guard",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/pgc-ri2-transformation/orchestration/hooks/claude_log.py\" log",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/pgc-ri2-transformation/orchestration/hooks/claude_log.py\" log",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
