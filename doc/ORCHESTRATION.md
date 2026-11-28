@@ -159,10 +159,16 @@ own worker and folder.
 orchestration merges every part into the run's one `log.jsonl`, in time order, and deletes the
 parts. A person reads one file. `orch log <run>` prints it, one command per line.
 
-**Native tools will log through the worker's hooks.** Claude Code's `PreToolUse` and `PostToolUse`
-hooks can append a part, `log.claude.jsonl`, for each Bash, Edit and Write call. Another worker
-needs its own adapter. Until a worker has one, the log shows only the commands `orch` and the build
-ran.
+**Claude Code logs its own tool calls through a hook.** The workspace's `.claude/settings.json`
+runs `orchestration/hooks/claude_log.py log` after each Bash, Edit and Write call, whether the call
+succeeds or fails. The hook appends one line to the open run's part, `log.claude.jsonl`: the tool,
+the command or the file, and the session. `transformation_log/ACTIVE` names the open run. `orch`
+writes it when a run starts, and clears it when the last checkpoint is accepted, a person rejects
+one, or the build refuses. With no open run, the hook logs nothing.
+
+**One Claude-driven run is open at a time in a workspace.** The marker names one run, so a second
+Claude worker in the same workspace logs into the same run. Another worker needs its own adapter.
+Until a worker has one, the log shows only the commands `orch` and the build ran.
 
 **`orch analyze` reads every run's logs** and groups the commands by program and subcommand, such
 as `git commit`, `cargo build` or `build.py domain`. The groups show which commands a worker
@@ -175,8 +181,11 @@ actually needs, which it could avoid, and which a script should replace.
 **People decide what a worker may run.** Today Claude Code's permission rules carry this, such as a
 deny rule for `Bash(git commit:*)`. The person keeps every commit, push, merge and tag.
 
-**Only a person accepts or rejects a checkpoint.** A worker's settings deny `orch accept` and
-`orch reject`. Each skill says the same.
+**Only a person accepts or rejects a checkpoint.** The workspace's `.claude/settings.json` holds
+two deny rules, `Bash(*orch.py accept*)` and `Bash(*orch.py reject*)`. A rule matches a command's
+spelling, so `claude_log.py guard` backs it up. Before each Bash call, the guard denies any command
+that gives `orch.py` the subcommand `accept` or `reject`. Each skill says the same. The person runs
+these two commands in their own terminal.
 
 **A later safety module generates these rules.** People will write an allowlist of command kinds,
 taken from `orch analyze`. A machine will turn it into each worker's settings and hooks. Nobody
@@ -218,21 +227,27 @@ orchestration/
     orch-start/SKILL.md
     orch-continue/SKILL.md
     orch-status/SKILL.md
+  hooks/
+    claude_log.py       Claude Code's hook: guard denies accept and reject, log logs each tool call
 ```
 
-Claude Code finds the skills through links in the workspace's `.claude/skills/`.
+Claude Code finds the skills through links in the workspace's `.claude/skills/`, and runs the hook
+from the workspace's `.claude/settings.json`.
 
-**Each run keeps its records in the workspace's `log/<run>/`.** The machine writes them, and
-nobody commits them. `log/` sits outside every repository, and the clean-up in runbook §10 leaves
-it alone. A person deletes old runs by hand.
+**Each run keeps its records in the workspace's `transformation_log/<run>/`.** The machine writes
+them, and nobody commits them. `transformation_log/` sits at the workspace root, outside every
+repository, so no repository tracks it. The clean-up in runbook §10 runs `git clean -X` inside each
+repository and leaves the root alone. Old runs stay until a person deletes them.
 
 **A run's name says which change request produced it:** `<system>.CR_<n>.<UTC time>`, such as
 `collatz_conjecture.CR_0.20261127T153000Z`.
 
 ```text
-log/<run>/
+transformation_log/ACTIVE   the open run's name, while one is open
+transformation_log/<run>/
   run.json                the system, its folders, the ledger's digest, the worker, the checkpoints
   log.jsonl               every command of the run, in time order
+  log.<source>.jsonl      a part not yet merged, such as log.claude.jsonl
   <checkpoint>.json       what the checkpoint covers: the stages, the files and their digests, the seals
   <checkpoint>.build.txt  the build's full output
   <checkpoint>.md         the review sheet
@@ -260,7 +275,7 @@ changes during the run stops it, and the person starts a new run.
 | O7 | Orchestration covers `CR_0` first | The full ledger exercises every stage. Change requests and the release chain follow once `CR_0` runs end to end |
 | O8 | Tests rebuild a domain from ground zero and compare bytes | The build already promises byte-for-byte regeneration, so any difference is a fault of orchestration or the build |
 | O9 | Each checkpoint runs the build from stage 1 | The build keeps no state between stages, so rerunning is simpler than resuming, and it proves each accepted stage again |
-| O10 | Runs live in the workspace's `log/`, and a person deletes them | A run is a record of what happened. The clean-up removes what a machine can make again, and a run cannot be made again |
+| O10 | Runs live in the workspace's `transformation_log/`, and a person deletes them | A run is a record of what happened. The clean-up removes what a machine can make again, and a run cannot be made again |
 | O11 | Log parts merge into one file | A person inspects one file in time order, and no two writers share a file |
 
 ---
@@ -273,7 +288,7 @@ the repositories hold. The test plays the reviewer and accepts each checkpoint. 
 domain, because it is the smallest.
 
 **Every test seals into a scratch folder.** The test passes `--into <scratch>` to `orch`, so the
-workspace's `snapshots/`, `evidence/` and `log/` stay as they were. Generated registry files
+workspace's `snapshots/`, `evidence/` and `transformation_log/` stay as they were. Generated registry files
 land in the domain's folder, where git tracks them. `git -C pgc-ri2-domains checkout -- .` restores
 them after a test that fails.
 
@@ -304,4 +319,4 @@ python3 -I $W/pgc-ri2-transformation/tools/tests/orchestration_cases.py $W/pgc-r
 1. Should a sheet compare with the last accepted run of the same system, rather than the last
    commit?
 2. Which domain follows Collatz in the tests?
-3. Which worker hook comes first: Claude Code's, or a general one any worker can call?
+3. Should the hook tell apart two Claude sessions in one workspace, by the session it logs?

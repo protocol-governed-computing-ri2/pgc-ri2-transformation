@@ -3,7 +3,7 @@
     python3 -I tools/tests/orchestration_cases.py <domain folder> <platform folder> <workspace> <scratch>
 
 The test plays the reviewer and accepts each checkpoint. It seals into `<scratch>`, so the
-workspace's `snapshots/`, `evidence/` and `log/` stay as they were. It runs these cases:
+workspace's `snapshots/`, `evidence/` and `transformation_log/` stay as they were. It runs these cases:
 
 - T1 same bytes: it deletes what the machine wrote for the domain and its platform, runs the
   platform through P1 to P3 and the domain through D1 to D5, and then needs `git status` to list
@@ -99,7 +99,7 @@ def t1(domain: Path, platform: Path, workspace: Path, into: Path) -> str:
 
 
 def t7(run: str, into: Path) -> None:
-    folder = into / "log" / run
+    folder = into / "transformation_log" / run
     parts = sorted(p.name for p in folder.glob("log.*.jsonl"))
     if parts:
         raise AssertionError(f"log parts left: {parts}")

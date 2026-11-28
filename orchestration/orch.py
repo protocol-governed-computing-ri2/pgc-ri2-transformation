@@ -10,7 +10,7 @@
     python3 -I orchestration/orch.py analyze [--into <dir>]
 
 The workspace is the folder that holds this repository. A run seals into `<into>/snapshots` and
-records into `<into>/evidence`, and keeps its own records in `<into>/log/<run>/`. `<into>` is the
+records into `<into>/evidence`, and keeps its own records in `<into>/transformation_log/<run>/`. `<into>` is the
 workspace unless given. A run is named `<system>.CR_<n>.<UTC time>`, so its name says which change
 request produced it.
 
@@ -24,7 +24,10 @@ At each checkpoint the run writes a review sheet, `<checkpoint>.md`, from the bu
 sheet template `orchestration/sheets/<checkpoint>.md`. Only a person accepts or rejects one.
 
 Every source of log lines writes its own part, `log.<source>.jsonl`: `orch` for this command,
-`build` for the build, and one per worker hook. At the end of each command the run merges every
+`build` for the build, and one per worker hook, such as `claude` from
+`orchestration/hooks/claude_log.py`. While a run is open, `transformation_log/ACTIVE` names it, so a
+hook knows where to log. The run clears it once its last checkpoint is accepted, a person rejects
+one, or the build refuses. At the end of each command the run merges every
 part into `log.jsonl`, in time order, and deletes the parts.
 
 Uses only the Python standard library.
@@ -48,6 +51,9 @@ WORKSPACE = REPO.parent
 BUILD = REPO / "tools" / "build" / "build.py"
 SHEETS = ORCH / "sheets"
 CR = 0
+LOG_DIR = "transformation_log"
+# the run a worker's hook logs into: `<into>/transformation_log/ACTIVE` names it while the run is open
+ACTIVE = "ACTIVE"
 # each checkpoint and the last build stage it runs (doc/ORCHESTRATION.md §3)
 CHECKPOINTS = {
     "platform": [("P1", 2), ("P2", 3), ("P3", 5)],
@@ -121,6 +127,13 @@ class Run:
             if (self.folder / f"{c}.{d}.json").is_file():
                 return d
         return None
+
+
+def close(run: Run) -> None:
+    """The run ends: clear the marker that names it as open, if it still does."""
+    marker = Path(run.meta["into"]) / LOG_DIR / ACTIVE
+    if marker.is_file() and marker.read_text().strip() == run.name:
+        marker.unlink()
 
 
 def digest(path: Path) -> str:
@@ -341,7 +354,7 @@ def start(args: list[str], flags: dict) -> int:
     into = Path(flags.get("--into", WORKSPACE)).resolve()
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run_name = f"{folder.name}.CR_{CR}.{stamp}"
-    rf = into / "log" / run_name
+    rf = into / LOG_DIR / run_name
     if rf.exists():
         raise Refused(f"refused: {rf} exists. Wait one second and start again")
     rf.mkdir(parents=True)
@@ -350,6 +363,7 @@ def start(args: list[str], flags: dict) -> int:
             "into": str(into), "worker": flags.get("--worker", os.environ.get("ORCH_WORKER", "human")),
             "ledger": str(led), "ledger_digest": digest(led), "checkpoints": CHECKPOINTS[kind]}
     (rf / "run.json").write_text(json.dumps(meta, indent=1) + "\n")
+    (into / LOG_DIR / ACTIVE).write_text(run_name + "\n")
     run = Run(rf)
     run.log({"checkpoint": None, "argv": ["orch.py", "start", *args, *[x for kv in flags.items() for x in kv]], "cwd": os.getcwd()})
     print(f"run {run_name}")
@@ -384,6 +398,8 @@ def advance(run: Run) -> int:
     first = cps[i - 1][1] + 1 if i else 1
     print(f"checkpoint {c}: stages {first} to {through}", flush=True)
     code = run_checkpoint(run, c, through, first)
+    if code != 0:
+        close(run)
     print((run.folder / f"{c}.md").read_text())
     print(f"sheet {run.folder / (c + '.md')}")
     return code
@@ -411,6 +427,8 @@ def decide(run: Run, verdict: str, reason: str | None) -> int:
            "sheet_digest": digest(run.folder / f"{c}.md"), "manifest_digest": hashlib.sha256(m).hexdigest(),
            "manifest": rec["manifest"]}
     (run.folder / f"{c}.{verdict}.json").write_text(json.dumps(out, indent=1) + "\n")
+    if verdict == "reject" or c == run.checkpoints[-1][0]:
+        close(run)
     print(f"{verdict}ed {c} of {run.name}")
     return 0
 
@@ -431,14 +449,17 @@ def status(run: Run) -> int:
 def show_log(run: Run) -> int:
     for x in (run.folder / "log.jsonl").read_text().splitlines():
         d = json.loads(x)
-        argv = " ".join(d["argv"]) if d.get("argv") else d.get("tool", "")
+        argv = (f"[{d['tool']}] " if d.get("tool") else "") + (" ".join(d["argv"]) if d.get("argv") else d.get("file") or "")
         print(f"{d['at']}  {d['source']:<6} {d.get('checkpoint') or '-':<3} {str(d.get('exit', '')):>3}  {argv}")
     return 0
 
 
 def kind_of(argv: list[str]) -> str:
     """A command's kind: its program, and its subcommand or script."""
-    prog = Path(argv[0]).name
+    argv = [a for a in argv]
+    while len(argv) > 1 and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]):
+        argv = argv[1:]  # a shell assignment before the command
+    prog = Path(argv[0].rstrip(";")).name
     rest = [a for a in argv[1:] if not a.startswith("-")]
     if prog.startswith("python") and rest:
         return f"python {Path(rest[0]).name}" + (f" {rest[1]}" if Path(rest[0]).name in ("build.py", "orch.py", "ledger.py") and len(rest) > 1 else "")
@@ -448,7 +469,7 @@ def kind_of(argv: list[str]) -> str:
 
 
 def analyze(flags: dict) -> int:
-    root = Path(flags.get("--into", WORKSPACE)).resolve() / "log"
+    root = Path(flags.get("--into", WORKSPACE)).resolve() / LOG_DIR
     counts: dict[str, int] = {}
     runs = sorted(p for p in root.iterdir() if (p / "log.jsonl").is_file()) if root.is_dir() else []
     for r in runs:
@@ -511,11 +532,11 @@ def main(argv: list[str]) -> int:
 
 
 def find(run: str, flags: dict) -> Path:
-    """A run by its name, in `<into>/log/`, or by its folder."""
+    """A run by its name, in `<into>/transformation_log/`, or by its folder."""
     p = Path(run)
     if p.is_dir():
         return p.resolve()
-    return Path(flags.get("--into", WORKSPACE)).resolve() / "log" / run
+    return Path(flags.get("--into", WORKSPACE)).resolve() / LOG_DIR / run
 
 
 if __name__ == "__main__":
