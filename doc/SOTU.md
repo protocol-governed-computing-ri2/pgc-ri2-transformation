@@ -3,50 +3,46 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-11-27 · D41 to D44 built; the standard's v2 draft written, RI-2 checks against it
+## SOTU Handoff — 2026-11-27 · Orchestration built over build.py, tried on Collatz, and closed
 
 ### Changes Made
-Every change is committed on `dev/4` in all seven repositories. Nothing is uncommitted.
-- **D41:** each system has three parts, policy, behavior and binding. `PERB` and `DERB` hold the
-  bindings, and law K7 checks each binding's place. One snapshot holds platform and domain as
-  members, a genesis seals in three steps, and only a complete snapshot runs.
-- **D42:** each snapshot carries a name, such as `crypto_wallet.1@local_unsigned.0:binding`.
-  `snapshots/names.json` binds each name to its identity. A genesis seals under `genesis/`. A
-  domain's release number is its change request's number.
-- **D43:** a release folder stores each artifact and component once. A seal folder holds its
-  `root.json` and projections, and acceptance finds each leaf down the baseline chain.
-- **D44:** law N1, a name mirrors the reference it rests on, lives in seven kind contracts.
-  `platform::PBRO_OPERATIONS` and the inspector's Operations page show each operation whole.
-- **The standard's `v2` draft**, on branch `v2-draft` of the standards repository, commits
-  `216bc28` and `f924546`. It carries Changes 1 to 5 of `doc/PROPOSED_STANDARD_REVISION.md`, adding
-  ID-16 and SU-13. It also restates Parts I to VII in plain, active wording that changes no
-  obligation. `VERSION` still reads `v1`.
-- **Changes 6 to 9 of the standard's `v2` draft** give laws S1, S3, S4 and G3 requirement text:
-  EX-19, EX-20, EX-21 (`3a` §6.3) and IB-16 (`5a` §6). Change 6 corrects two `1a` definitions. K2
-  is already EX-8, and N1 stays a kind-level naming rule. `PPCN_EXECUTION_MODEL` and
-  `PPCN_GOVERNED_INTERACTION_BOUNDARY` gain rows with the gap `added_in_v2`, and
-  `PROPOSED_STANDARD_REVISION.md` records Changes 6 to 9 with none left to draft. The genesis is
-  resealed, and `CR_1_DIFF_WALLET.md` is rebased again.
-- **The standard's `v2-draft` is also copyedited** for plain, short wording (commits `cfe424a`,
-  `0c96fef`, `e62a10d`). No obligation changed. RI-2's census and all 23 row checks pass against it.
-- `doc/PROPOSED_STANDARD_REVISION.md` says the draft carries Changes 1 to 5 and the restatement.
-- **Rows ID-16 and SU-13** join `PPCN_IDENTITY_AND_ADDRESSING` and `PPCN_SUPERSESSION`, with the
-  new gap `added_in_v2`: the `v2` draft adds the requirement, and RI-2 already meets it. The kind
-  contract `PPKC_PLATFORM_CONSTITUTION`, `check_rows.py` and `CONSTITUTION_ROWS.md` admit the gap.
-  At the `v2` cut, both rows drop it. The genesis is resealed, and `CR_1_DIFF_WALLET.md` is rebased
-  onto the rebuilt crypto_wallet release 0.
+Every change is committed on `dev/4`. Only `pgc-ri2-transformation` changed. Nothing is
+uncommitted.
+- **Orchestration** (`orchestration/`, design in `doc/ORCHESTRATION.md`) runs a system's `CR_0`
+  ledger through `build.py` one checkpoint at a time: P1 to P3 for a platform, D1 to D5 for a
+  domain. Each checkpoint reruns the build from stage 1 and writes a review sheet. A person accepts
+  or rejects each sheet, and acceptance names the digest of every file the checkpoint covers.
+  `orch.py` starts, continues, reports, logs and analyzes a run.
+- **Review sheets** (`orchestration/sheets/`) give the facts a reviewer needs first. They name only
+  the files whose bytes changed, and list each seal and each check record. D4 matches each binding
+  to its check record, and D5 gives the completeness measures and each planted defect's result.
+- **`build.py`** gains `--through <stage>` and `--log <file>`. The log keeps one JSON line per
+  command, with what it wrote, sealed and recorded, and each check's `ok` and `FAIL` lines.
+  `platform_seeds.py` prints a `wrote` line for each seed.
+- **Runs live in the workspace's `transformation_log/<system>.CR_<n>.<UTC time>/`.** It sits
+  outside every repository, the clean-up leaves it alone, and a person deletes old runs. One run is
+  kept: `collatz_conjecture.CR_0.20261128T033534Z`, D1 to D5 accepted.
+- **Claude Code's hook and rules** (`orchestration/hooks/claude_log.py`, workspace
+  `.claude/settings.json`, reference copy `orchestration/claude_settings.json`). The guard denies
+  a worker the accept and reject commands. The logger writes each Bash, Edit and Write call into
+  the open run, which `transformation_log/ACTIVE` names. Three skills, `orch-start`,
+  `orch-continue` and `orch-status`, are linked from the workspace's `.claude/skills/`.
+- **`tools/tests/orchestration_cases.py`** runs T1 (rebuild from nothing, same bytes and
+  identities), T7 (complete log), T3 (a file changed after acceptance) and T4 (a rejection).
 
 ### Build & Test Status
-- **PASSING.** `regression.sh --clean` after Changes 6 to 9, three passes: 454, then 520 of 522,
-  then 579 of 579, with the standard's checkout on `v2-draft`. The first two failed only where the
-  reseal left crypto_wallet's change request on the old release, as before.
-- The four measures: 15 of 15 laws have a planted defect, 375 of 375 planted defects are refused,
-  43 of 43 removed rules are noticed, and no defect escapes unplanned.
-- **Genesis: `local_unsigned.0:binding` `c9eddf50ce69…`**, after rows EX-19 to EX-21 and IB-16
-  changed two platform constitutions.
+- **PASSING.** The owner ran `regression.sh --clean` after the last orchestration commit, and it
+  passed. `orchestration_cases.py` on Collatz: 4 cases, 0 failed.
+- **The pipeline is idempotent for the system.** A rerun gives the same generated files and the same
+  snapshot identities. Records are append-only: each run adds a run folder and new evidence files,
+  whose determinative parts are the same.
+- **Genesis: `local_unsigned.0:binding` `c9eddf50ce69…`**, unchanged.
 
 ### Open Issues
 - None in RI-2. All known issues are resolved.
+- The owner closed orchestration. It added little over one `build.py` command. Its unbuilt parts
+  stay unbuilt unless the owner reopens it: tests T2, T5 and T6, a quote-aware splitter for
+  `orch analyze`, and an allowlist drawn from the logs.
 - RI-2 is not ready to release, by the owner's decision. Signed release packages (`ROADMAP.md`
   open work, item 1) and stable release numbers (idea P24) wait until it is.
 
@@ -56,5 +52,6 @@ Every change is committed on `dev/4` in all seven repositories. Nothing is uncom
 - **Whether the ledger enters the snapshot** (`ROADMAP.md`, open decision 3).
 
 ### Next Session Should Start With
-Apply the owner's offline review of the standard's `v2-draft`. Then decide whether to audit the 146 `pending` constitution rows, many of which may be
-stale now that the runtime, web edge and inspector exist.
+Apply the owner's offline review of the standard's `v2-draft`. Then decide whether to audit the 146
+`pending` constitution rows, many of which may be stale now that the runtime, web edge and inspector
+exist.
