@@ -82,7 +82,7 @@ options: interaction boundary · inspection read surface · transformation · fe
 
 ### A-2 · Which artifact kinds does the platform admit?
 `many` · seeds `PPKV` · traces `6a` §7, KV-9
-options: PPNP platform profile · PPEP environment profile · PPKV kind vocabulary · PPKC kind contract · PPEC record field classification · PPAD admissibility table · PPPJ projection contract · PPAU authority · PPCN constitution · PBPL placement · PBSC scheduling · PBST state and storage · PBRC recovery · PBCT platform capability transform · PBCS platform capability side effect · PBEF external effects · PBDL debug log · PBBD interaction binding · PBRO read operation · PBEV evidence · PBBG budget · PBUP change and versioning · PERB platform execution runtime binding · DBAC actor · DBIN intent · DBWF workflow · DBCC capability contract · DBCT capability transform · DBCS capability side effect · DBEV event · DBTI transport ingress · DBTE transport egress · DPNP domain profile · DPCN domain constitution · DPAU domain authority · DPOT object type · DPLT link type · DERB domain execution runtime binding
+options: PPNP platform profile · PPEP environment profile · PPKV kind vocabulary · PPKC kind contract · PPEC record field classification · PPAD admissibility table · PPPJ projection contract · PPAU authority · PPCN constitution · PBPL placement · PBSC scheduling · PBST state and storage · PBRC recovery · PBCT platform capability transform · PBCS platform capability side effect · PBEF external effects · PBDL debug log · PBBD interaction binding · PBRO read operation · PBAC platform actor · PBEV evidence · PBBG budget · PBUP change and versioning · PERB platform execution runtime binding · DBAC actor · DBIN intent · DBWF workflow · DBCC capability contract · DBCT capability transform · DBCS capability side effect · DBEV event · DBTI transport ingress · DBTE transport egress · DPNP domain profile · DPCN domain constitution · DPAU domain authority · DPOT object type · DPLT link type · DERB domain execution runtime binding
 ```yaml
 ~
 ```
@@ -228,7 +228,7 @@ fields: each need the template does not offer, in plain words
 ```
 
 ### A-24 · How does the platform identify who reads it?
-`one` · seeds `PPNP` · traces `6a` §7, SM-13, AI-18
+`one` · seeds `PBAC` · traces `6a` §7, SM-13, AI-18
 options: a token only the operator can read · the name the caller gives
 ```yaml
 ~
@@ -242,7 +242,7 @@ options: the platform architect for the platform, a domain designer for domains 
 ```
 
 ### A-26 · Which caller classes may read the platform?
-`many` · seeds `PPNP` · requires A-9 · traces `5b` §11, CA-13
+`many` · seeds `PPNP`, `PBAC` · requires A-9 · traces `5b` §11, CA-13
 options: operator · client · checker · every caller
 ```yaml
 ~

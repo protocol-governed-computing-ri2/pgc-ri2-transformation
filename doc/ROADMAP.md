@@ -89,9 +89,9 @@ Each idea waits until the work reaches it. RI-2 then keeps, adapts, defers or dr
 | P21 | **Secret inputs and an MCP binding** at the interaction boundary | The boundary marks sensitive data, and gains a second protocol |
 | P22 | **Extensions:** erasure under an append-only record, an emergency path that can only narrow, separation of duties for governance change | Capabilities the standard does not require yet |
 | P24 | **A chain of releases, like a chain of blocks.** One tracked snapshot's releases form a linked chain. The genesis release, at height 0, names no predecessor. Each later release records the full digest of the one before it, so release 2 holds release 1's digest, and the height counts the links from the genesis. A stable release number would then be the height | A release number nobody assigns, and a history nobody can rewrite without breaking every later link |
-| P25 | **Platform actors and a rule per read.** The platform declares its actors, such as the operator, with how each is identified, and each read operation carries an `authorization` rule over the actor in the condition language, as a domain ingress does. The inspector evaluates the rule per read. The profile list `read_surface.readers` (D45) then goes, and the token stays how the operator proves who it is | Reads and operations follow one authorization model, rule by rule |
+| P26 | **A rule per read operation.** Each read operation carries an `authorization` rule over the platform actor, in the condition language, as a domain ingress does. The inspector evaluates it per read. The rule may only narrow what the profile's `read_surface.readers` allows, since `6a` §7 keeps read policy with the profile | One authorization model for reads and operations, rule by rule |
 
-RI-2 has already settled seven ideas:
+RI-2 has already settled eight ideas:
 
 - P2, every rule shown refusing (`tools/tests/refusal_coverage.py`);
 - P3, the act view, as the operations view (D44);
@@ -99,4 +99,5 @@ RI-2 has already settled seven ideas:
 - P11, intent, receipt and reconcile (D23);
 - P12, port classes (D22);
 - P13, a deterministic budget (D27);
-- P23, a shared catalog with coherence rules (D28).
+- P23, a shared catalog with coherence rules (D28);
+- P25, declared platform actors (D46).

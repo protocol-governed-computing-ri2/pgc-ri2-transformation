@@ -2,8 +2,8 @@
 
 Run: python3 -I tools/tests/inspector_cases.py <inspect> <snapshot-dir> <registry>
 
-The snapshot must claim a profile that identifies readers by the operator token and gives the
-operator alone standing, as local_unsigned does. The tool works in a temporary folder: it writes an
+The snapshot must declare one platform actor, `operator`, identified by the operator token, and its
+profile must give that actor alone standing, as local_unsigned does. The tool works in a temporary folder: it writes an
 operator token, asks the snapshot's reads with and without it, serves the web page once, and checks
 every read record against the shape the registry defines (`tools/checker/record_shapes.py`). Each
 case prints `ok` or `FAIL` with its name. The tool exits 1 when any case fails.
@@ -25,6 +25,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SELF = "platform::PBRO_SNAPSHOT_SELF"
+OPERATOR = "platform::PBAC_OPERATOR"
 ABOUT = "platform::PBRO_DETERMINATIONS_ABOUT"
 
 
@@ -98,8 +99,8 @@ def main(argv: list[str]) -> int:
         answered, r = asked(ev, [inspect, snap, "--evidence", ev, "--token", token, SELF])
         last = r[0] if len(r) == 1 else {}
         ok = answered.returncode == 0 and '"snapshot"' in answered.stdout and last.get("consequence") == "admitted" \
-            and last.get("principal") == "operator" and last.get("standing_ref", "").endswith("#read_surface.readers")
-        results.append(("the operator's token reads, and the read names its standing", ok, answered.stdout[-200:]))
+            and last.get("principal") == OPERATOR and last.get("standing_ref", "").endswith("#read_surface.readers")
+        results.append(("the operator's token reads, and the read names the declared actor and its standing", ok, answered.stdout[-200:]))
 
         bad_input, r = asked(ev, [inspect, snap, "--evidence", ev, "--token", token, ABOUT])
         ok = bad_input.returncode != 0 and len(r) == 1 and r[0]["consequence"] == "refused_by_rule"
