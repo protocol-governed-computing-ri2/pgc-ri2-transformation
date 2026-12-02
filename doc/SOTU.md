@@ -3,79 +3,84 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-01 · D45: only a reader with standing reads, only a declared proposer proposes
+## SOTU Handoff — 2026-12-01 · D46: a reader is a declared platform actor
 
 ### Changes Made
-The owner committed the D45 work on `dev/4` in `pgc-ri2-snapshot`, `pgc-ri2-construction`,
-`pgc-ri2-transformation`, `pgc-ri2-platforms`, `pgc-ri2-domains` and `.github`. This entry is
-the only uncommitted change. `pgc-ri2-execution` is unchanged.
+The owner committed the D46 work on `dev/4` in `pgc-ri2-snapshot` (`5e83138`),
+`pgc-ri2-transformation` (`24d004e`), `pgc-ri2-platforms` (`a08d6c2`), `pgc-ri2-domains`
+(`add4513`) and `.github` (`f3c9aec`). This entry is the only uncommitted change.
+`pgc-ri2-construction` and `pgc-ri2-execution` are unchanged.
 
-- **The leak.** The genesis inspector answered any local process through `127.0.0.1`, though the
-  profile says `operator_only`. Nothing named who was reading. The standard's `v2-draft` now
-  requires it: SM-13, AI-18, CA-13 and CD-18 (Changes 10 to 13).
-- **Three platform ledger questions put standing in the profile.**
-  - A-24 says how the inspector identifies a reader: by the operator token.
-  - A-25 says who may propose: the platform architect for the platform, a domain designer for
-    domains.
-  - A-26 lists the reader classes. `local_unsigned` names the operator. `signed_federated` names
-    operator, client and checker, and the inspector refuses clients and checkers, since only the
-    operator can be identified.
-  - The lane map writes them into `PPNP` as `read_surface.identified_by`, `read_surface.readers`
-    and `proposers`.
-- **The inspector determines every read** (`pgc-ri2-snapshot/crates/inspector/src/access.rs`).
-  - It refuses a reader the profile gives no standing, also on the same machine.
-  - It writes a `read` record of every read and every refusal. The record carries `principal` and
-    `standing_ref`.
-  - `PBRO_DETERMINATIONS_ABOUT` leaves read records out, so asking never changes the next answer.
-  - The web page starts only with the token, prints one address that carries it, and keeps it in a
-    cookie.
-  - `--new-token` writes a token. `--release` needs none, since a stranger checks a release (AI-16).
-- **Construction refuses a proposer without standing.** The condition `proposer_without_standing`
-  lives in `PPCN_SEMANTIC_MODEL`. Both readers expose the proposal's `proposed_by` as `proposer`.
-  `composition_holds` passes null, since it judges a whole package and no single proposal.
-- **The operator token** is `state/platform/operator.token`, readable by its owner alone. The build
-  writes it once. `tools/generator/baseline.py` reads `RI2_READER_TOKEN` and `RI2_READER_EVIDENCE`,
-  and `build.py` and the regression set both.
-- **Rows.** SM-13 is a refusal row. AI-18, CA-13 and IN-16 are `by_construction`, with proofs in
-  `tools/tests/inspector_cases.py` (16 cases). CA-1 and EV-15 are restated. CD-18 needs no row,
-  since `7b` is not restated.
-- **Planted cases.** Parity gains the SM-13 defect and its lookalike (80 cases).
-  `baseline_cases.py` drafts a domain change as `domain_designer`.
-- **Regenerated.** Every domain regenerated against the new genesis. `crypto_wallet` CR 1 was
-  rebased onto release `d58f6f4e…`.
-- **Written up.** D45 is in `DESIGN.md`, and Changes 10 to 13 are in `PROPOSED_STANDARD_REVISION.md`.
-  The runbook, both architecture files and the snapshot README show the new inspector commands.
+- **Idea P25 is settled as option B, actors only.** The owner chose it over a rule per read.
+- **A new kind, `platform_actor`, code `PBAC`, in platform behavior.**
+  - `PPKV` lists it, and `PPKC_PLATFORM_ACTOR` is its contract. `PPAU_PLATFORM` governs it.
+  - Each actor holds `actor`, a word, and `identified_by`: `operator_token`, `declared_name`,
+    `verified_credential` or `not_identified`.
+  - A-2 admits `PBAC` on both platforms. Each decision log has a new A-2 entry.
+- **The lane map writes one actor for each reader class A-26 chooses.**
+  - A new rule, `only_when: [<item>, <option>]`, writes an artifact only when the item chose that
+    option. `tools/generator/platform_lanes.py` removes the file otherwise.
+  - A-24 sets the operator's method. A client or checker takes `declared_name` when A-24 chooses
+    the name a caller gives, and `verified_credential` otherwise. `every_caller` takes
+    `not_identified`.
+  - A-24 now seeds `PBAC`, and A-26 seeds `PPNP` and `PBAC`. The template and both ledgers carry
+    the new metadata lines. No answer changed.
+  - `local_unsigned` gets `PBAC_OPERATOR`. `signed_federated` gets operator, client and checker.
+- **The profile keeps standing.** `read_surface.readers` names actors by their word.
+  `read_surface.identified_by` is gone.
+  - The profile names an actor by word, never by reference. A normative artifact may not refer to
+    a participatory one, and a domain ingress names its actors the same way.
+- **CA-13 is now a refusal row.** The condition `reader_not_a_declared_actor` in
+  `PPCN_GOVERNANCE_CLOSURE_AND_AUTHORITY` refuses a profile whose readers name a word that no
+  actor declares.
+  - It runs `over: candidates` and blames the proposed actors. At the closure stage, the actors
+    are not admitted yet.
+- **The inspector identifies a reader as an actor first, then checks standing**
+  (`pgc-ri2-snapshot/crates/inspector/src/access.rs`: `actors`, `token_holder`, `named_actor`,
+  `standing`).
+  - The token identifies the actor declared with `operator_token`. `--as` and `?as=` name an actor
+    declared with `declared_name`.
+  - A read record's `principal` is the actor's identity, such as `platform::PBAC_OPERATOR`.
+  - The page needs `--token` whenever an actor is declared with `operator_token`.
+- **Planted cases.** Parity gains the CA-13 defect and its lookalike, a second declared actor
+  (82 cases). `inspector_cases.py` expects the actor's identity as the principal.
+- **Regenerated.** Genesis and every domain were regenerated. `crypto_wallet` CR 1 was rebased
+  onto its first release, `1b10dea5…`.
+- **Written up.** D46 is in `DESIGN.md`. `ROADMAP.md` settles P25 and parks P26. Both snapshot docs
+  are updated, as is the runbook's parity count.
 
 ### Build & Test Status
-- **PASSING.** `regression.sh --clean`, run after the D45 commits: **580 passed, 0 failed**.
-  - Every regenerated file equals its committed bytes.
-  - 393 of 393 planted defects refused, 43 of 43 removed rules noticed, 0 unplanned escapes.
-  - 35 of 35 conditions have a planted defect, and 32 of 35 have an admitted lookalike.
-- **Genesis: `local_unsigned.0:binding` `23f5def37224…`.** The workspace `CLAUDE.md` names it.
+- **PASSING.** `regression.sh --clean`, run after the D46 commits: **580 passed, 0 failed**.
+  - Every regenerated file equals its committed bytes, and no new file appears.
+  - 395 of 395 planted defects refused, 43 of 43 removed rules noticed, 0 unplanned escapes.
+  - 36 of 36 conditions have a planted defect, and 33 of 36 have an admitted lookalike.
+  - Parity 82 cases, 0 failed. Inspector cases pass.
+- **Genesis: `local_unsigned.0:binding` `4dae1084f85e…`.** The workspace `CLAUDE.md` names it.
 - **Live check on the sealed genesis:**
-  - `inspect … platform::PBRO_ARTIFACTS_BY_KIND kind=authority` without `--token` gives
-    `refused: a reader of class unidentified has no standing`, exit 1.
-  - With `--token state/platform/operator.token` it answers the three authorities.
+  - `inspect … platform::PBRO_ARTIFACTS_BY_KIND kind=platform_actor` without `--token` gives
+    `refused: the reader unidentified has no standing`, exit 1.
+  - With `--token state/platform/operator.token` it answers `platform::PBAC_OPERATOR`.
 
 ### Open Issues
-- **Read standing is one profile list, not a rule per read** (idea P25). Domain operations use a
-  declared actor and an `authorization.when` rule per ingress. Platform reads use
-  `read_surface.readers`. Both are explicit, but they are two models for one thing. P25 declares
-  platform actors and gives each read operation its own rule.
-- **`signed_federated` cannot serve clients or checkers.** The token identifies only the operator.
-  A credential method for the other classes waits on P25 or a ledger answer.
-- **`--show` prints any leaf.** It now needs standing and leaves a record, but it is still no
-  declared read operation. Row IN-13 stays `pending`, as it was before D45.
-- **The standard's `v2` is drafted, not declared.** The rows for ID-16, SU-13, EX-19 to EX-21 and
-  IB-16 still carry `added_in_v2`. When the owner declares `v2`, RI-2 drops that gap and cites the
-  new revision.
+- **`signed_federated` cannot serve clients or checkers.** They are declared with
+  `verified_credential`, and this inspector verifies no credential. A credential method waits on a
+  ledger answer and an inspector change.
+- **`--show` prints any leaf.** It needs standing and leaves a record, but it is no declared read
+  operation. Row IN-13 stays `pending`.
+- **The standard's `v2` is drafted, not declared.** Rows for ID-16, SU-13, EX-19 to EX-21 and IB-16
+  still carry `added_in_v2`. When the owner declares `v2`, RI-2 drops that gap and cites the
+  revision.
+- **A-24's question reads "How does the platform identify who reads it?"** It now sets only the
+  operator's method and whether clients and checkers give a name. The wording is unchanged, so no
+  answer moved. Reword it at the next template revision.
 
 ### Architectural Concerns
-- **P25 changes the read-operation kind.** Each `PBRO` would gain an `authorization` field, and
-  the inspector would evaluate the condition language. Settle P25 before a third platform appears.
+- **Idea P26, a rule per read operation.** It would add an `authorization` field to `PBRO`, and the
+  inspector would evaluate the condition language. A rule may only narrow what the profile allows
+  (`6a` §7).
 - **Stable numbering** (P24) and **whether the ledger enters the snapshot** (`ROADMAP.md`, open
   decision 3) are unchanged.
 
 ### Next Session Should Start With
-Decide idea P25: declared platform actors with a rule per read operation. Then audit the 146
-`pending` constitution rows, starting with IN-13 (`--show`).
+Audit the 146 `pending` constitution rows, starting with IN-13: make `--show` a declared read
+operation, or retire it.
