@@ -118,7 +118,11 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path, modules: Pa
             base = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
             files = candidates(reg, cases_file.parent, case["candidates"])
             prop = "construction_proposals/CHANGE.yaml"
-            run([sys.executable, "-I", str(draft), "registry", "CHANGE", profile, "platform_architect", prop, "--name", "change.0",
+            # The profile gives the platform architect standing for platform changes, and a domain
+            # designer standing for domain changes (A-25, SM-13).
+            domain = any(not re.search(r"^\s*identity: platform::", Path(f).read_text(), re.M) for f in files)
+            proposer = "domain_designer" if domain else "platform_architect"
+            run([sys.executable, "-I", str(draft), "registry", "CHANGE", profile, proposer, prop, "--name", "change.0",
                  "--baseline", "0" * 64 if spoil == "baseline" else base] + [str(f) for f in files], t)
             if spoil == "tamper":
                 leaf = sorted((where(t / "snapshots", base).parent / "artifacts").glob("*/*/*.json"))[0]

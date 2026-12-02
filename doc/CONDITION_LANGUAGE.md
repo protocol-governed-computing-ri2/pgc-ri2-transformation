@@ -31,6 +31,7 @@ accepts is valid CEL.
 | `vocab` | The kind vocabulary's declaration |
 | `vocabulary_id`, `profile_id` | The identities of the vocabulary and the claimed profile |
 | `proposed` | Every candidate block the proposal lists, admitted or not |
+| `proposer` | The principal the proposal names in `proposed_by` (SM-13) |
 | `built_in` | The conditions the reader's own code reports: the field language's and construction's own steps |
 
 ## The subset

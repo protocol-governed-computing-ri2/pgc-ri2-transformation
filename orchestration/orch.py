@@ -432,7 +432,7 @@ def sheet(run: Run, c: str, rec: dict, out: str, status: list[str]) -> str:
     s += ["## What was sealed", ""]
     if rec["sealed"]:
         for i in rec["sealed"]:
-            s += [f"- `{i}`", f"  - `{inspect} {where(meta, i)} --evidence {evidence} --reads`"]
+            s += [f"- `{i}`", f"  - `{inspect} {where(meta, i)} --evidence {evidence} --token {evidence.parent / 'state' / 'platform' / 'operator.token'} --reads`"]
         s += [""]
     else:
         s += ["These stages seal nothing.", ""]

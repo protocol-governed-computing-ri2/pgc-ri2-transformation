@@ -52,6 +52,7 @@ MACHINE_BLOCK = ""
 VOCABULARY = ""
 PROFILE = ""
 PROPOSED: list = []
+PROPOSER = None
 
 
 def _load_language():
@@ -80,10 +81,11 @@ BUILT_IN = sorted([
 
 def rule_env(admitted: dict) -> dict:
     """What a condition can read: the admitted set, the vocabulary, the claimed profile's identity,
-    every candidate block the proposal lists, and the conditions this checker reports itself."""
+    every candidate block the proposal lists, the proposal's proposer, and the conditions this
+    checker reports itself."""
     return {"admitted": admitted, "vocab": admitted[VOCABULARY]["declaration"] if VOCABULARY in admitted else None,
             "vocabulary_id": VOCABULARY, "profile_id": PROFILE, "proposed": PROPOSED,
-            "built_in": BUILT_IN}
+            "proposer": PROPOSER, "built_in": BUILT_IN}
 
 
 def apply_conditions(over: str, admitted: dict, subjects: list, files: list, blocks: dict, result: dict) -> None:
@@ -565,8 +567,9 @@ def main(proposal: Path) -> int:
     policy_files = load(prop["closure"]["policy"], proposal.parent, blocks, early)
     candidate_files = load(prop["candidates"], proposal.parent, blocks, early)
     gaps: set[str] = set()
-    global PROFILE, PROPOSED
+    global PROFILE, PROPOSED, PROPOSER
     PROFILE, PROPOSED = profile, [blocks[f] for f in candidate_files if f in blocks]
+    PROPOSER = prop["proposed_by"]
     referential_closure(policy_files + candidate_files, blocks, early)
     if not find_anchors(profile, policy_files, blocks, early):
         return 1

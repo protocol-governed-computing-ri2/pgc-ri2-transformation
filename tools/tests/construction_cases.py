@@ -230,7 +230,8 @@ def main(argv: list[str]) -> int:
         # EV-7: only the determinative part decides, from the reading side
         ok, detail = False, "nothing sealed"
         if id1 and inspect.exists():
-            ask = lambda ev: run([inspect, where(s1, id1), "--evidence", ev, "platform::PBRO_DETERMINATIONS_ABOUT", f"identity={plain_profile(proposal)}"]).stdout
+            run([inspect, "--new-token", t / "operator.token"])
+            ask = lambda ev: run([inspect, where(s1, id1), "--evidence", ev, "--token", t / "operator.token", "platform::PBRO_DETERMINATIONS_ABOUT", f"identity={plain_profile(proposal)}"]).stdout
             first = ask(t / "ev_one")
             record = t / "ev_one" / f"{recorded(r1.stdout)}.json"
             d = json.loads(record.read_bytes())

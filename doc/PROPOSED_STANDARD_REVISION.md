@@ -173,6 +173,19 @@ initial state, and every state that is not final MUST have a declared transition
 **IB-16:** "Where an interaction names a record of governed state, its context requirements MUST
 cover authority over that record, and execution MUST refuse a caller who lacks it."
 
+### Changes 10 to 13 — a proposal names its principal, and admission rests on standing
+
+**Documents:** `1a` §3.2 and §5 (*principal*, *standing*), `1b` (**SM-13**), `1c` (**AI-18**), `2e`
+§3.6 (**CA-13**, CA-1 revised), `3e` §3.1 and §9 (EV-1 and EV-15 revised), `5a` §6, `5b` §11, `6a`
+§7, `7b` §9 (**CD-18**).
+
+**Occasioned by** RI-2's genesis. Its inspector answered any local process through `127.0.0.1`,
+though the profile reads `operator_only`. `v1` held that reachability is not permission, and named
+no principal and no rule for an established closure that supplies no rule.
+
+**SM-13:** "Every proposal MUST name its principal. A realization MUST admit a proposal only where
+its closure gives that principal standing. Otherwise the determination MUST be `refuse`."
+
 ### Considered, and left unchanged
 
 - **K2** is already EX-8: every change to governed state is a transition the declarations determined.
@@ -182,7 +195,8 @@ cover authority over that record, and execution MUST refuse a caller who lacks i
 ## What RI-2 already does ahead of `v2`
 
 RI-2 runs ahead of the standard. It implements Changes 1 to 3 before the cut. Changes 4 and 5
-held already, and so did Changes 7 to 9, which state laws RI-2 enforced first.
+held already, and so did Changes 7 to 9, which state laws RI-2 enforced first. RI-2 implements
+Changes 10 to 13 with them (D45).
 
 | Area | Change |
 |---|---|
@@ -191,7 +205,8 @@ held already, and so did Changes 7 to 9, which state laws RI-2 enforced first.
 | Construction | A candidate that keeps a baseline identity with another canonical form is an amendment, and replaces that artifact. Construction then judges the whole resulting package again, and refuses the proposal when any artifact no longer holds |
 | Refusals | `version_raised_without_semantic_change` and `identity_kept_while_canonical_form_changed` retired. `reference_to_superseded_identity` stays, because SU-5 still governs supersession between two identities |
 | Constitutions | Rows ID-5, KV-8, SU-11 and NP-9 carry the gap `revised_in_v2`. Rows ID-16, SU-13, EX-19, EX-20, EX-21 and IB-16 carry the gap `added_in_v2`. Each row's reason names its change and states the rule RI-2 keeps |
-| Evidence | No change. Every record already names its snapshot |
+| Standing | The profile declares `proposers` and `read_surface.readers` (A-24 to A-26). Construction refuses a proposer the profile leaves out (SM-13). The inspector refuses a reader without standing, and writes a `read` record of every read and refusal. Rows SM-13, AI-18 and CA-13 hold now, with no gap. CD-18 needs no row, since `7b` is not restated |
+| Evidence | Every record already names its snapshot. A read record also names its reader's class and the field that gave it standing |
 
 ## What RI-2 changes when `v2` is cut
 

@@ -46,7 +46,7 @@ artifacts:
     accepted_by: [platform_architect, domain_side_party]
     externality: pending_second_acceptor
     seed: policy
-    items: [A-1, A-3, A-4, A-5, A-6, A-7, A-8, A-9, A-10, A-11, A-12, A-13, A-14, A-15, A-16, A-17, A-18, A-21]
+    items: [A-1, A-3, A-4, A-5, A-6, A-7, A-8, A-9, A-10, A-11, A-12, A-13, A-14, A-15, A-16, A-17, A-18, A-21, A-24, A-25, A-26]
     fields:
       derives_from: {key: A-17, at: profile}
       facilities: {chosen: A-1}
@@ -69,6 +69,9 @@ artifacts:
         openness: {one: A-9}
         reads_attributed: {has: [A-10, "yes"]}
         reach: {one: A-11, values: [["not applicable", not_applicable], ["declared local port", declared_local_port], ["declared inspection binding", declared_inspection_binding], ["a local read tool on the same host", local_read_tool_on_same_host]]}
+        identified_by: {one: A-24, values: [["a token only the operator can read", operator_token], ["the name the caller gives", declared_by_caller]]}
+        readers: {chosen: A-26}
+      proposers: {one: A-25, values: [["the platform architect for the platform, a domain designer for domains", {platform: [platform_architect], domain: [domain_designer]}], ["the platform architect or the owner for the platform, a domain designer for domains", {platform: [platform_architect, owner], domain: [domain_designer]}]]}
       claims: {chosen: A-16, keep: true}
       genesis_discharge:
         discharged_by: {chosen: A-15, values: [["every node verifies a signed manifest", signed_manifest_verified_by_every_node], ["independent rebuild reproduces the identity", independent_rebuild_reproduces_identity], ["checker re-derives the closure", checker_rederives_closure], ["acceptance recomputes integrity from every artifact's bytes", integrity_recomputed_from_constituent_bytes], ["composition conformance rules pass", composition_conformance_rules_pass]]}

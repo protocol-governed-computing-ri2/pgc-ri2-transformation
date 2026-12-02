@@ -292,6 +292,21 @@ def operator(folder: Path, into: Path, construct: Path) -> tuple[list, list]:
     return ["--sign", base.with_suffix(".key")], ["--trust", base.with_suffix(".pub")]
 
 
+def reader(workspace: Path, into: Path) -> None:
+    """Name the operator token and the evidence folder for every read through the inspector (SM-13,
+    AI-18). The token lives in the store's `state/platform/operator.token`, outside every repository,
+    snapshot and record, and only its owner can read it. The build writes it the first time, as it
+    writes the operator key. `tools/generator/baseline.py` passes both to each read."""
+    token = into / "state" / "platform" / "operator.token"
+    if not token.exists():
+        token.parent.mkdir(parents=True, exist_ok=True)
+        r = call(0, "the operator token", [workspace / "pgc-ri2-snapshot" / "target" / "release" / "inspect", "--new-token", token], token.parent)
+        if r.returncode != 0:
+            raise Refused(f"refused: the inspector wrote no operator token: {(r.stdout + r.stderr).strip()}")
+    os.environ["RI2_READER_TOKEN"] = str(token)
+    os.environ["RI2_READER_EVIDENCE"] = str(into / "evidence")
+
+
 def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict, list, list]:
     """Build a platform. Give its name, its genesis identity, each platform module by capability,
     and the arguments that sign and verify its snapshots."""
@@ -652,6 +667,7 @@ def main(argv: list[str]) -> int:
     into = Path(flags.get("--into", workspace)).resolve()
     try:
         machines(workspace)
+        reader(workspace, into)
         if a[0] == "platform":
             platform(Path(a[1]).resolve(), workspace, into)
             return 0

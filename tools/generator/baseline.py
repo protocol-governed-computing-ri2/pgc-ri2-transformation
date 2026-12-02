@@ -5,6 +5,11 @@ the platform's files (Architecture §21). The inspector checks the snapshot befo
 answers each declared read as canonical JSON. This module asks those reads, and records each one
 with the sha256 of its answer, so the derivation record names every read a design rests on.
 
+Every read names the operator token and the evidence folder (SM-13, AI-18): the inspector refuses a
+reader the profile gives no standing, and records each read. The environment carries both,
+`RI2_READER_TOKEN` and `RI2_READER_EVIDENCE`, so every generator reads the same way without new
+arguments. `tools/build/build.py` sets them. A read without them refuses.
+
 It uses only the Python standard library.
 """
 
@@ -12,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -28,7 +34,10 @@ class Baseline:
         self.asked: list[dict] = []
 
     def ask(self, read: str, **inputs: str) -> dict:
-        args = [str(self.inspect), str(self.snapshot), read] + [f"{k}={v}" for k, v in sorted(inputs.items())]
+        token, evidence = os.environ.get("RI2_READER_TOKEN"), os.environ.get("RI2_READER_EVIDENCE")
+        if not token or not evidence:
+            raise SystemExit("refused: a read names the operator token and the evidence folder: set RI2_READER_TOKEN and RI2_READER_EVIDENCE")
+        args = [str(self.inspect), str(self.snapshot), "--evidence", evidence, "--token", token, read] + [f"{k}={v}" for k, v in sorted(inputs.items())]
         done = subprocess.run(args, capture_output=True)
         if done.returncode != 0:
             why = (done.stderr or done.stdout).decode().strip()

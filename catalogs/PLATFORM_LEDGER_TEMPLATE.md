@@ -227,6 +227,27 @@ fields: each need the template does not offer, in plain words
 ~
 ```
 
+### A-24 · How does the platform identify who reads it?
+`one` · seeds `PPNP` · traces `6a` §7, SM-13, AI-18
+options: a token only the operator can read · the name the caller gives
+```yaml
+~
+```
+
+### A-25 · Who may propose a change to construction?
+`one` · seeds `PPNP` · traces SM-13, `1b` §11, CA-13
+options: the platform architect for the platform, a domain designer for domains · the platform architect or the owner for the platform, a domain designer for domains
+```yaml
+~
+```
+
+### A-26 · Which caller classes may read the platform?
+`many` · seeds `PPNP` · requires A-9 · traces `5b` §11, CA-13
+options: operator · client · checker · every caller
+```yaml
+~
+```
+
 ## B. Platform policy — the environment
 
 ### B-1 · Which environment does the profile describe?
