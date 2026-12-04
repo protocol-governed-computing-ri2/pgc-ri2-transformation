@@ -3,63 +3,29 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-01 · D46: a reader is a declared platform actor
+## SOTU Handoff — 2026-12-03 · R-4: the request log keeps the events each run announced
 
 ### Changes Made
-The owner committed the D46 work on `dev/4` in `pgc-ri2-snapshot` (`5e83138`),
-`pgc-ri2-transformation` (`24d004e`), `pgc-ri2-platforms` (`a08d6c2`), `pgc-ri2-domains`
-(`add4513`) and `.github` (`f3c9aec`). This entry is the only uncommitted change.
-`pgc-ri2-construction` and `pgc-ri2-execution` are unchanged.
+The D46 work is committed on `dev/4` (see its entry in this file's history). This entry records the
+first of six changes that PGSpec-RI1's take-2 asks of RI-2 for `web_wallet`'s genesis (its
+`take_2/RI2_CHANGES_FOR_CR_0.md`, owner decision D-44). Only `pgc-ri2-execution` changed, and it is
+uncommitted.
 
-- **Idea P25 is settled as option B, actors only.** The owner chose it over a rule per read.
-- **A new kind, `platform_actor`, code `PBAC`, in platform behavior.**
-  - `PPKV` lists it, and `PPKC_PLATFORM_ACTOR` is its contract. `PPAU_PLATFORM` governs it.
-  - Each actor holds `actor`, a word, and `identified_by`: `operator_token`, `declared_name`,
-    `verified_credential` or `not_identified`.
-  - A-2 admits `PBAC` on both platforms. Each decision log has a new A-2 entry.
-- **The lane map writes one actor for each reader class A-26 chooses.**
-  - A new rule, `only_when: [<item>, <option>]`, writes an artifact only when the item chose that
-    option. `tools/generator/platform_lanes.py` removes the file otherwise.
-  - A-24 sets the operator's method. A client or checker takes `declared_name` when A-24 chooses
-    the name a caller gives, and `verified_credential` otherwise. `every_caller` takes
-    `not_identified`.
-  - A-24 now seeds `PBAC`, and A-26 seeds `PPNP` and `PBAC`. The template and both ledgers carry
-    the new metadata lines. No answer changed.
-  - `local_unsigned` gets `PBAC_OPERATOR`. `signed_federated` gets operator, client and checker.
-- **The profile keeps standing.** `read_surface.readers` names actors by their word.
-  `read_surface.identified_by` is gone.
-  - The profile names an actor by word, never by reference. A normative artifact may not refer to
-    a participatory one, and a domain ingress names its actors the same way.
-- **CA-13 is now a refusal row.** The condition `reader_not_a_declared_actor` in
-  `PPCN_GOVERNANCE_CLOSURE_AND_AUTHORITY` refuses a profile whose readers name a word that no
-  actor declares.
-  - It runs `over: candidates` and blames the proposed actors. At the closure stage, the actors
-    are not admitted yet.
-- **The inspector identifies a reader as an actor first, then checks standing**
-  (`pgc-ri2-snapshot/crates/inspector/src/access.rs`: `actors`, `token_holder`, `named_actor`,
-  `standing`).
-  - The token identifies the actor declared with `operator_token`. `--as` and `?as=` name an actor
-    declared with `declared_name`.
-  - A read record's `principal` is the actor's identity, such as `platform::PBAC_OPERATOR`.
-  - The page needs `--token` whenever an actor is declared with `operator_token`.
-- **Planted cases.** Parity gains the CA-13 defect and its lookalike, a second declared actor
-  (82 cases). `inspector_cases.py` expects the actor's identity as the principal.
-- **Regenerated.** Genesis and every domain were regenerated. `crypto_wallet` CR 1 was rebased
-  onto its first release, `1b10dea5…`.
-- **Written up.** D46 is in `DESIGN.md`. `ROADMAP.md` settles P25 and parks P26. Both snapshot docs
-  are updated, as is the runbook's parity count.
+- **A request-log entry keeps `announced`,** the events its run announced, when there are any
+  (`crates/runtime/src/lib.rs`). The log's announcing entries are then the domain's event ledger.
+  Each event names the records it carries by identifier, so the entry still holds no content.
+- **`run-cases` checks it** (`crates/checks/src/run_cases.rs`). In a domain that keeps a request log,
+  the last entry must name exactly the events the run announced.
 
 ### Build & Test Status
-- **PASSING.** `regression.sh --clean`, run after the D46 commits: **580 passed, 0 failed**.
-  - Every regenerated file equals its committed bytes, and no new file appears.
-  - 395 of 395 planted defects refused, 43 of 43 removed rules noticed, 0 unplanned escapes.
-  - 36 of 36 conditions have a planted defect, and 33 of 36 have an admitted lookalike.
-  - Parity 82 cases, 0 failed. Inspector cases pass.
-- **Genesis: `local_unsigned.0:binding` `4dae1084f85e…`.** The workspace `CLAUDE.md` names it.
-- **Live check on the sealed genesis:**
-  - `inspect … platform::PBRO_ARTIFACTS_BY_KIND kind=platform_actor` without `--token` gives
-    `refused: the reader unidentified has no standing`, exit 1.
-  - With `--token state/platform/operator.token` it answers `platform::PBAC_OPERATOR`.
+- **PASSING.** `cargo test --release` in `pgc-ri2-execution`: every test passes.
+- **`regression.sh`, scratch mode: 219 passed, 0 failed.** Genesis stays `4dae1084f85e…`. 395 of 395
+  planted defects refused, 43 of 43 removed rules noticed, 0 unplanned escapes.
+- **The check bites.** With a runtime that drops `announced`, `run-cases` fails 6 of 40
+  `book_library` cases and 6 of 30 `crypto_wallet` cases, each with "the log entry names the events
+  [], and the run announced …". With the change restored, 40 of 40 and 30 of 30 pass.
+- `--clean` has not run. No committed file is generated from the log, so the analyst expects no
+  regenerated file to change.
 
 ### Open Issues
 - **`signed_federated` cannot serve clients or checkers.** They are declared with
@@ -81,6 +47,19 @@ The owner committed the D46 work on `dev/4` in `pgc-ri2-snapshot` (`5e83138`),
 - **Stable numbering** (P24) and **whether the ledger enters the snapshot** (`ROADMAP.md`, open
   decision 3) are unchanged.
 
+- **Five more changes wait, in this order** (`RI2_CHANGES_FOR_CR_0.md` in PGSpec-RI1): R-1 a keyed
+  hash the platform offers; R-2 an identifier in a declared form, Ethereum's among them; R-3 the next
+  number for a key, diagnosed first; R-5 chained execution records; R-6 keyed request entries for a
+  domain that names personal data. Each has a note for the standard's `v2-draft`, and fixes nothing
+  there now.
+
+### Architectural Concerns
+- **Idea P26, a rule per read operation.** It would add an `authorization` field to `PBRO`, and the
+  inspector would evaluate the condition language. A rule may only narrow what the profile allows
+  (`6a` §7).
+- **Stable numbering** (P24) and **whether the ledger enters the snapshot** (`ROADMAP.md`, open
+  decision 3) are unchanged.
+
 ### Next Session Should Start With
-Audit the 146 `pending` constitution rows, starting with IN-13: make `--show` a declared read
-operation, or retire it.
+R-1, a keyed hash the platform offers, after its own plan. RI-2's own next step stands beside it:
+audit the 146 `pending` constitution rows, starting with IN-13.
