@@ -8,8 +8,10 @@ stop. Earlier entries live in the history of this repository.
 ### Changes Made
 R-4 (the request log keeps announced events) is committed on `dev/4`. This entry records R-1, the
 second change PGSpec-RI1's take-2 asks of RI-2 for `web_wallet` (its `RI2_CHANGES_FOR_CR_0.md`,
-owner decisions D-44 and D-45). It is uncommitted in `pgc-ri2-execution`, `pgc-ri2-platforms`,
-`pgc-ri2-transformation`, `pgc-ri2-domains` and `.github`. D47 in `DESIGN.md` states the decision.
+owner decisions D-44 and D-45). The owner committed it on `dev/4` in `pgc-ri2-execution`
+(`dd84b4c`), `pgc-ri2-platforms` (`7b7b3a4`), `pgc-ri2-transformation` (`c05cd9a`),
+`pgc-ri2-domains` (`741facb`) and `.github` (`eb8c5e7`). This entry is the only uncommitted change.
+D47 in `DESIGN.md` states the decision.
 
 - **Platform ledger C14 asks for keyed hashing.** C14-1: does the platform hash a value with a
   secret that only the domain's service holds? C14-2: where does it keep each domain's secret? Both
@@ -48,7 +50,9 @@ owner decisions D-44 and D-45). It is uncommitted in `pgc-ri2-execution`, `pgc-r
   regenerated seeds are not committed yet. Regenerated again, they equal the working copy, so both
   pass once committed. 396 of 396 planted defects refused, 43 of 43 removed rules noticed, 0
   unplanned escapes.
-- **Next run: `regression.sh --clean`, after the commit,** to rebuild the live set on the new genesis.
+- **PASSING. `regression.sh --clean`, run by the owner after the commits: 580 passed, 0 failed,**
+  on genesis `a6740b96…`. It regenerated no file that differs from its committed bytes. 396 of 396
+  planted defects refused, 43 of 43 removed rules noticed, 0 unplanned escapes.
 
 ### Open Issues
 - **`signed_federated` cannot serve clients or checkers.** They are declared with
@@ -84,6 +88,5 @@ owner decisions D-44 and D-45). It is uncommitted in `pgc-ri2-execution`, `pgc-r
   decision 3) are unchanged.
 
 ### Next Session Should Start With
-Run `regression.sh --clean` and commit what it reports. Then R-2, an identifier in a declared form,
-after its own plan. RI-2's own next step stands beside it: audit the 146 `pending` constitution rows,
+R-2, an identifier in a declared form, after its own plan. RI-2's own next step stands beside it: audit the 146 `pending` constitution rows,
 starting with IN-13.
