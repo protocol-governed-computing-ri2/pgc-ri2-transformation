@@ -17,7 +17,7 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 | `DBTE` egress | B-6, P-3, O-1 |
 | `DBWF` workflow | O-1, its `ends`, and C-3's `when_it_fails`. Each step's inputs come from the step that routes into it, where that step's contract gives a value of the same name, and otherwise from the request (D24) |
 | `DBCC` capability contracts | O-1 (one `check` step for its rules), C-2, C-3 |
-| `DBCT` transform | C-2 |
+| `DBCT` transform | C-2, unless its `reads_only` names the domain's secret: then a `DBCS` that imports `keyed_hash` (D48) |
 | `DBCS` side effect | C-3 |
 | `DBEV` event | O-4. Its operation's `DBWF` names it in `announces` |
 | `DERB` domain execution runtime binding | M-1, and the passing component-check record for each capability (`--checks`), under `<registry>/domain-binding/` |
@@ -380,7 +380,27 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
   outcomes:
 {rows}
 {trace(("C-2", comp))}"""))
-            files.append(("DOMAIN_CAPABILITY_TRANSFORM", dbct, "domain_capability_transform", f"Transform: {comp['by']}", f"""declaration:
+            if ledger.uses_secret(comp):
+                # a computation that hashes with the domain's secret is a side effect through the
+                # platform's keyed-hash door, never a transform: a transform reads only its inputs (D48)
+                if not baseline.serves("keyed_hash"):
+                    return refuse(f"C-2 {comp['by']!r} reads the domain's secret, and the baseline {baseline.identity} "
+                                  "offers no door that serves keyed_hash")
+                files.append(("DOMAIN_CAPABILITY_SIDE_EFFECT", ident("DBCS", comp["by"]), "domain_capability_side_effect",
+                              f"Side effect: {comp['by']}", f"""declaration:
+  realizes: {work}
+  inputs:
+{defs(takes, "    ")}
+  outcomes:
+{rows}
+  effect:
+    reads: domain_secret
+  determinism: deterministic
+  idempotent: true
+  imports: [keyed_hash]
+{trace(("C-2", comp))}"""))
+            else:
+                files.append(("DOMAIN_CAPABILITY_TRANSFORM", dbct, "domain_capability_transform", f"Transform: {comp['by']}", f"""declaration:
   realizes: {work}
   inputs:
 {defs(takes, "    ")}
@@ -456,11 +476,13 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         if det["record_type"] == "component_check" and det["consequence"] == "admitted":
             passing.setdefault(det["governing_ref"], []).append((det["subject_ref"], ledger.digest(det)))
     operations = {op["operation"] for op in a["O-1"]}
-    computations = {c["by"] for c in a.get("C-2") or []}
+    computations = {c["by"]: ledger.uses_secret(c) for c in a.get("C-2") or []}
     for item in [] if before_checks else a["M-1"] or []:
-        if item["capability"] not in operations | computations:
+        if item["capability"] not in operations | set(computations):
             return refuse(f"M-1 binds {item['capability']!r}, which is no operation of O-1 and no computation of C-2")
-        cap = ident("DBCT" if item["capability"] in computations else "DBCS", item["capability"])
+        # a computation is a transform, unless it reads the domain's secret (D48)
+        transform = item["capability"] in computations and not computations[item["capability"]]
+        cap = ident("DBCT" if transform else "DBCS", item["capability"])
         found = passing.get(cap, [])
         if len(found) != 1:
             return refuse(f"M-1 binds {item['capability']!r}; give exactly one passing component-check record for {cap} "
@@ -483,7 +505,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if len(argv) > 1 and argv[1] == "intents":
         return intents(argv)
     if len(argv) > 7 and ledger.has_lane(ledger.questions(Path(argv[2]))):
-        return lane(argv)
+        return lane(argv, baseline)
     before_checks = argv[7:] == ["--before-checks"]
     checks = argv[8:] if len(argv) > 7 and argv[7] == "--checks" else []
     if not before_checks and (len(argv) != 7 + bool(checks) + len(checks) or (len(argv) > 7 and not checks)):
@@ -584,6 +606,8 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
 
     # capabilities
     comp = a["C-2"][0]
+    if ledger.uses_secret(comp):
+        return refuse(f"C-2 {comp['by']!r} reads the domain's secret, which only a domain that remembers state can use yet")
     effect = a["C-3"][0]
     dbct, dbcs = ident("DBCT", comp["by"]), ident("DBCS", effect["by"])
     check, work, append = ident("DBCC", f"check {op['operation']}"), ident("DBCC", comp["by"]), ident("DBCC", effect["by"])

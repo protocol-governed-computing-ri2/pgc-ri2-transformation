@@ -63,6 +63,12 @@ class Baseline:
     def declaration(self, identity: str) -> dict:
         return self.ask(BY_IDENTITY, identity=identity)["declaration"]
 
+    def serves(self, name: str) -> bool:
+        """True when a platform side effect of the baseline serves the import `name`, such as
+        `keyed_hash`: the platform offers that door (D40, D48)."""
+        return any(self.declaration(identity).get("serves") == name
+                   for identity in self.ask(BY_KIND, kind="platform_capability_side_effect")["identities"])
+
     def door(self, asks: str) -> tuple[dict, dict]:
         """The one platform side effect whose `asks` declares the request `asks`, and that request.
         The door says how the request falls under the blocks, whether it repeats safely, and which

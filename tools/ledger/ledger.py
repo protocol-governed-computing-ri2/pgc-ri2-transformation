@@ -273,6 +273,14 @@ def has_lane(qs: dict) -> bool:
 
 
 REACHES = {"a mail server": "mail_server"}
+# what a C-2 computation reads (`reads_only`): its inputs alone, the default, or its inputs and the
+# domain's secret, which makes it a side effect through the platform's keyed-hash door (D48)
+READS_ONLY = {"its inputs": False, "its inputs and the domain's secret": True}
+
+
+def uses_secret(comp: dict) -> bool:
+    """True when a C-2 computation hashes with the domain's secret."""
+    return READS_ONLY.get(comp.get("reads_only", "its inputs"), False)
 # how two values compare (C-1 same_when, O-1 filters): each option names one closed rule
 SAME_WHEN = ("exactly", "ignoring case and repeated spaces")
 
@@ -530,6 +538,11 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
     for i in answer("C-3"):
         for name in (i.get("writes") or {}):
             term("C-3", "written field", name)
+
+    for i in answer("C-2"):
+        if isinstance(i, dict) and i.get("reads_only", "its inputs") not in READS_ONLY:
+            found.append(("shape", "C-2", f"{i.get('by')!r} reads only {i.get('reads_only')!r}; write "
+                          + " or ".join(repr(k) for k in READS_ONLY)))
 
     # references
     for i in answer("O-2"):

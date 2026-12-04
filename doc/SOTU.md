@@ -3,35 +3,41 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-03 · Two ledger-reader fixes, found by building `web_wallet` in scratch
+## SOTU Handoff — 2026-12-03 · D48: a computation that uses the domain's secret is a side effect
 
 ### Changes Made
-D47, the keyed-hash door, is committed on `dev/4` and passed `regression.sh --clean`: 580 passed,
-0 failed. PGSpec-RI1's take-2 then built its `web_wallet` genesis in a scratch copy of RI-2, through
-stage 4 (its decisions D-46 and D-47). Two RI-2 tools broke on it. Both are fixed; no artifact of an
-existing domain changes.
+The two ledger-reader fixes are committed on `dev/4`, and `regression.sh --clean` passed: 580
+passed, 0 failed. This entry records D48, the domain half of PGSpec-RI1's R-1 (its decision D-50);
+D47 gave the platform half. Nothing here is committed yet.
 
-- **The ledger check and the model generator read `unique_within` by one rule.** The generator
-  accepted only `the service`, and an owner field literally named `account`. The ledger check also
-  passed a bare `service`, which the generator then refused. `model_view.unique_scope` now holds the
-  one rule: `the service` is `service`, and the record's own `object_owner` field is `owner`. Both
-  tools call it. Any other word stays visibly the ledger's, so the kind contract refuses it at stage
-  1, declare.
-- **The behavior generator refuses an authorization with no `refuses_with` by name.** It crashed
-  with a `KeyError`. Both of its ingress paths now refuse: "B-5 <operation>: the authorization gives
-  no refuses_with, the message a caller it refuses sees".
-- **Each domain's derivation record names the two new generator digests.** Nothing else in them
-  changes.
+- **A C-2 computation says what it reads, in closed words.** `reads_only` is `its inputs`, the
+  default, or `its inputs and the domain's secret`. The ledger check refuses any other words
+  (`ledger.READS_ONLY`, `ledger.uses_secret`).
+- **The side-effect kind contract gains a third effect, `{reads: domain_secret}`,** and a law each
+  way: a side effect that reads the secret imports exactly `keyed_hash` and is deterministic, and
+  one that imports `keyed_hash` reads the secret.
+- **The generator writes a computation that reads the secret as `DBCS_<NAME>`,** realizing the same
+  `DBCC_<NAME>`, with that effect, `idempotent: true` and `imports: [keyed_hash]`. It refuses one at
+  stage 2 when the baseline serves no `keyed_hash` (`Baseline.serves`), and on a domain that keeps
+  no state. Its M-1 place is `domain_secret`.
+- **`generate_behavior.main` passes an injected baseline on to `lane`.** It dropped it, so a test's
+  stand-in baseline never reached a domain with lanes.
+- **Genesis is resealed: `local_unsigned.0:binding` `3ed69b616bf7…`.** The workspace `CLAUDE.md`
+  names it. Every domain's proposals, bindings and derivation record regenerate. `crypto_wallet`'s
+  CR 1 is rebased onto its rebuilt first release, baseline `b209b112…`.
+- **Three planted defects join the regression:** two in webmail's behavior defects (7 cases), one in
+  `crypto_wallet`'s ledger defects (12 cases).
+- **DESIGN D48 and the runbook** say how to write, bind and check a keyed computation.
 
 ### Build & Test Status
-- **`regression.sh`, scratch mode: 219 passed, 0 failed,** on genesis `a6740b96…`. 396 of 396
+- **`regression.sh`, scratch mode: 219 passed, 0 failed,** on genesis `3ed69b61…`. 399 of 399
   planted defects refused, 43 of 43 removed rules noticed, 0 unplanned escapes.
-- **Planted through a projected ledger** (scratch, not committed): a `unique_within: service` is
-  refused at stage 1 by the kind contract; an authorization with no `refuses_with` is refused at stage
-  2 by name.
-- **`web_wallet`, in scratch only:** its ledger, decisions and run cases, projected by take-2's
-  `project.py`, generate and seal through stage 4. It is not in `pgc-ri2-domains` and not in the
-  regression (take-2's D-46).
+- **End to end, in scratch only:** a fixture of PGSpec-RI1's `web_wallet`, with a developer-written
+  keyed component, built through stage 7 on `local_unsigned`: "web_wallet is complete", 14 of 14 run
+  cases pass, and each created record holds the exact HMAC-SHA-256 that Python's `hmac` gives with
+  `STAND_IN_SECRET`. Neither the stand-in nor the domain's own secret appears in any snapshot, record
+  or evidence. The generator refuses the computation on a baseline without the door. The fixture
+  stays out of `pgc-ri2-domains`, as PGSpec-RI1's D-46 asks.
 - **Run `regression.sh --clean` after the commits.**
 
 ### Open Issues
@@ -48,8 +54,10 @@ existing domain changes.
   answer moved. Reword it at the next template revision.
 - **Four changes for `web_wallet` wait, in this order** (`RI2_CHANGES_FOR_CR_0.md` in PGSpec-RI1):
   R-2 an identifier in a declared form, Ethereum's among them; R-3 the next number for a key,
-  diagnosed first; R-5 chained execution records; R-6 keyed request entries for a domain that names
-  personal data. R-4 and R-1 are done. Each has a note for the standard's `v2-draft`, and fixes
+  diagnosed first, trying the earlier-step route because a keyed step links no store; R-5 chained
+  execution records; R-6 keyed request entries for a domain that names personal data. R-4 and R-1
+  are done. PGSpec-RI1's Q-24 may add R-7: a created record takes fixed values, such as an account's
+  kind. Each has a note for the standard's `v2-draft`, and fixes
   nothing there now.
 
 ### Architectural Concerns
@@ -60,5 +68,5 @@ existing domain changes.
   decision 3) are unchanged.
 
 ### Next Session Should Start With
-R-2, an identifier in a declared form, after its own plan. RI-2's own next step stands beside it:
-audit the 146 `pending` constitution rows, starting with IN-13.
+R-2, an identifier in a declared form, after its own plan, with PGSpec-RI1's Q-24 beside it. RI-2's
+own next step stands beside them: audit the 146 `pending` constitution rows, starting with IN-13.
