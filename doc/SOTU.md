@@ -8,7 +8,7 @@ stop. Earlier entries live in the history of this repository.
 ### Changes Made
 D48 is committed on `dev/4` and passed `regression.sh --clean`, 580 of 580. This entry records four
 decisions, the rest of what PGSpec-RI1's `web_wallet` genesis needs (its D-52, D-53), and
-`web_wallet` itself. D49 to D52 and `web_wallet` are committed and passed `regression.sh --clean`, 583 of 583. Only the statement's removal below is uncommitted.
+`web_wallet` itself. D49 to D52 and `web_wallet` are committed and passed `regression.sh --clean`, 583 of 583. Only `web_wallet`'s revision below is uncommitted.
 
 - **D49, a keyed address.** A C-1 `identity` of `the service assigns, as a keyed address` gives
   `identified_by: keyed_address`. The store makes each identifier from its counter: HMAC-SHA-256
@@ -38,14 +38,23 @@ decisions, the rest of what PGSpec-RI1's `web_wallet` genesis needs (its D-52, D
   PGSpec-RI1, which specifies the domain; RI-2's build reads only the ledger and the decisions. The
   dossier now holds those two files.
 
+- **`web_wallet` follows PGSpec-RI1's signed `CR_0` statement** (its D-61, D-62, D-68). Its ledger
+  now comes from one YAML package that PGSpec-RI1 generates from the statement. Three answers change
+  it, and none needs an RI-2 change: an issued handle keeps its names part in plain form, and the
+  store numbers it within that names part; an email fingerprint holds no `use`; and the account holds
+  no registered email address. A developer changed CP-2's crate to hash the email address only and
+  give the names part as it is, and both input sets to match.
+
 ### Build & Test Status
 - **`regression.sh`, scratch mode: 222 passed, 0 failed,** on genesis `ab80f098…`. 403 of 403
   planted defects refused, 43 of 43 removed rules noticed, 0 unplanned escapes. After the commits,
   the owner's `--clean` passed 583 of 583. `web_wallet` rebuilt after it, and again without its
   problem statement, to the same executable snapshot.
-- **`web_wallet`, built into the live set: "web_wallet is complete", 17 of 17 run cases pass,**
-  executable snapshot `5571b62d…`. Both component checks pass; the store's input sets state the exact
-  keyed addresses and a second issued handle numbered 2.
+- **`web_wallet`, built in scratch and then into the live set: "web_wallet is complete", 17 of 17 run
+  cases pass,** executable snapshot `75ed835c…` both times. Both component checks pass. By hand, in
+  scratch: two John Smiths get issued handles `john.smith` 1 and 2, Mary Ann Smith gets
+  `mary-ann.smith` 1, a repeated email address is refused as in use, and the chain holds 5 records,
+  none missing. The earlier run by hand, below, was on snapshot `5571b62d…`.
 - **Run by hand** (scratch state): two John Smiths get addresses `9a287D34…` and `57D3FFd2…`, which
   an independent Python HMAC, Keccak-256 and EIP-55 reproduce, and issued handles 1 and 2; a repeated
   email address, an empty last name and a nameless caller are refused with their statuses; a
