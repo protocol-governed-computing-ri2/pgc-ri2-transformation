@@ -46,6 +46,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import ledger  # noqa: E402
+from model_view import identity_form  # noqa: E402
 from baseline import Baseline  # noqa: E402
 
 TOOL = "tools/generator/generate_behavior.py"
@@ -173,6 +174,11 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
     ns = a["P-1"]["name"]
     authority, profile, owner = a["B-2"]["concern"]["of"], f"{ns}::DPNP_{ns.upper()}", word(a["B-1"]["owner"])
     identifies = baseline.declaration(baseline.only("interaction_binding"))["actor_identity"]
+    # a record identified by a keyed address needs the platform's keyed-hash door (D49)
+    for st in a.get("C-1") or []:
+        if identity_form(st.get("identity")) == "keyed_address" and not baseline.serves("keyed_hash"):
+            return refuse(f"C-1 {st['state']!r} is identified by a keyed address, and the baseline {baseline.identity} "
+                          "offers no door that serves keyed_hash")
     identified_by = {"declared_by_caller": "declared_name", "verified_credential_at_adapter": "verified_credential"}[identifies]
     states = {st["state"]: st for st in a["C-1"] or []}
     rules = {r["applies_to"] for r in a["O-2"] or []}

@@ -595,6 +595,16 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for target, change in (op.get("affects") or {}).items():
             if target in links_of and (change or {}).get("link") not in ("adds", "ends"):
                 found.append(("references", "O-1", f"{name!r} changes the link {target!r}, and its `link` says neither adds nor ends"))
+            sets = (change or {}).get("sets") if isinstance(change, dict) else None
+            if sets is not None:
+                # fixed values a created record takes (D51): a mapping of the record's own fields
+                fields = (states_of.get(target) or {}).get("fields") or {}
+                if target not in states_of or change.get("from") is not None or not isinstance(sets, dict):
+                    found.append(("references", "O-1", f"{name!r} sets fixed values on {target!r}, which it does not create as a C-1 state"))
+                else:
+                    for k in sets:
+                        if k not in fields:
+                            found.append(("references", "O-1", f"{name!r} sets {k!r} on {target!r}, which is no field of {target!r}"))
         mine = op.get("outcomes") or []
         affects = op.get("affects") or {}
         for outcome, field in (op.get("refuses") or {}).items():

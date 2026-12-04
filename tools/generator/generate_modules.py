@@ -469,9 +469,13 @@ def body(op: dict, states: dict, links: dict, account: str | None, logs: set, co
     }}
 }}"""
         writes = [f for f in own_fields(t) if f in inputs]
+        record = fields_of(writes)
+        sets = ((affects.get(op["thing"]) or {}).get("sets") or {})
+        if sets:  # the fixed values the created record takes (D51)
+            record = record[:-2] + (", " if writes else "") + ", ".join(f'({rs(word(k))}, t({rs(str(v))}))' for k, v in sets.items()) + "])"
         return f"""fn act(req: &J) -> (&'static str, J) {{
 {unique_checks(t, '""')}
-    let reply = call(m(&[("op", t("create")), ("record", {fields_of(writes)}), ("type", t({rs(word(t))}))]));
+    let reply = call(m(&[("op", t("create")), ("record", {record}), ("type", t({rs(word(t))}))]));
     match outcome(&reply) {{
         "created" => ({rs(done)}, m(&[("id", reply.get("outputs").get("id").clone())])),
         {unexpected('o')}
@@ -593,6 +597,10 @@ def body(op: dict, states: dict, links: dict, account: str | None, logs: set, co
 
 
 def rich_body(op, states, links, done, inputs, affects, state_named, unique_checks, own_fields) -> str:
+    def fixed(st: str) -> list[str]:
+        # the fixed values a created record takes, from O-1 `affects` `sets` (D51)
+        return [f'({rs(word(k))}, t({rs(str(v))}))' for k, v in ((affects.get(st) or {}).get("sets") or {}).items()]
+
     """`act` for an operation that uses the fields only a richer domain needs (see `rich`)."""
     does, name, finds = op["does"], op["operation"], op.get("finds") or {}
     t = state_named(op["thing"])
@@ -639,6 +647,7 @@ def rich_body(op, states, links, done, inputs, affects, state_named, unique_chec
         lf = lifecycle_field(states[st])
         if lf and to is not None:
             pairs.append(f'({rs(lf)}, t({rs(word(to))}))')
+        pairs += fixed(st)
         return "m(&[" + ", ".join(pairs) + "])"
 
     def shown(st: str, record: str) -> list[str]:

@@ -36,10 +36,20 @@ def unique_scope(u, owner) -> str | None:
     return None
 
 
+def identity_form(ident):
+    """A C-1 `identity` as the kind contract spells it: a list of field names; `assigned`, from the
+    store's counter; or `keyed_address`, the counter hashed with the domain's secret (D49). Any other
+    answer is None, and the caller refuses it."""
+    if isinstance(ident, list):
+        return [word(f) for f in ident]
+    if isinstance(ident, str) and "the service assigns" in ident:
+        return "keyed_address" if "as a keyed address" in ident else "assigned"
+    return None
+
+
 def _object(st: dict, ns: str) -> dict:
     ident = st.get("identity")
-    identity = [word(f) for f in ident] if isinstance(ident, list) else (
-        "assigned" if isinstance(ident, str) and "the service assigns" in ident else ident)
+    identity = identity_form(ident) or ident
     owner = st.get("object_owner")
     fields = []
     for name, f in (st.get("fields") or {}).items():
@@ -51,6 +61,8 @@ def _object(st: dict, ns: str) -> dict:
             out["unique_within"] = unique_scope(u, owner) or f"the ledger's {u!r}"
         if f.get("refuses_with") is not None:
             out["refuses_with"] = f["refuses_with"]
+        if f.get("numbered_within") is not None:
+            out["numbered_within"] = [word(k) for k in f["numbered_within"]] if isinstance(f["numbered_within"], list) else f["numbered_within"]
         fields.append(out)
     life = st.get("lifecycle") if isinstance(st.get("lifecycle"), dict) else {}
     moves = []

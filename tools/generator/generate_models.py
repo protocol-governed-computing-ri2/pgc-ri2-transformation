@@ -27,7 +27,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import ledger  # noqa: E402
-from model_view import unique_scope  # noqa: E402
+from model_view import identity_form, unique_scope  # noqa: E402
 
 GOES = {"ends the link": "ends_the_link", "removes the other": "removes_the_other", "refuses": "refuses"}
 
@@ -74,13 +74,10 @@ def page(identity: str, block: str) -> str:
 
 
 def object_type(st: dict, ns: str, head: str, prov: str) -> str:
-    ident = st.get("identity")
-    if isinstance(ident, list):
-        identity = words(ident)
-    elif isinstance(ident, str) and "the service assigns" in ident:
-        identity = "assigned"
-    else:
+    form = identity_form(st.get("identity"))
+    if form is None:
         refuse(f"C-1 {st.get('state')!r}: identity names neither fields nor an identifier the service assigns")
+    identity = words(st["identity"]) if isinstance(form, list) else form
     lines = [head, "declaration:", f"  object: {word(st['state'])}", f"  identified_by: {identity}"]
     # how two identities compare, written only when it is not `exactly`, so the runtime can check it
     if st.get("same_when", "exactly") != "exactly":
@@ -98,6 +95,10 @@ def object_type(st: dict, ns: str, head: str, prov: str) -> str:
             parts.append(f"unique_within: {scope}")
         if f.get("refuses_with") is not None:
             parts.append(f"refuses_with: {q(f['refuses_with'])}")
+        if f.get("numbered_within") is not None:
+            if not isinstance(f["numbered_within"], list) or not f["numbered_within"]:
+                refuse(f"C-1 {st['state']!r}: field {name!r} is numbered within no list of fields")
+            parts.append(f"numbered_within: {words(f['numbered_within'])}")
         lines.append("    - {" + ", ".join(parts) + "}")
     if st.get("object_owner") is not None:
         lines.append(f"  object_owner: {word(st['object_owner'])}")
