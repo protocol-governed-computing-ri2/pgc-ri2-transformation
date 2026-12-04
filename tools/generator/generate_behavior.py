@@ -208,6 +208,8 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         name, opw = op["operation"], word(op["operation"])
         din, dbcc, dbcs = ident("DBIN", name), ident("DBCC", name), ident("DBCS", name)
         auth = next(x for x in a["B-5"] if x["operation"] == name)
+        if auth.get("refuses_with") is None:
+            return refuse(f"B-5 {name}: the authorization gives no refuses_with, the message a caller it refuses sees")
         pub = next(x for x in a["B-6"] if x["operation"] == name)
         inputs = {word(k): f"{{required: {'true' if v.get('required') else 'false'}, holds: {v['type']}}}" for k, v in op["inputs"].items()}
         files.append(("INTENT", din, "intent", f"Intent: {name}", intent_declaration(op, a, led_id, ns)))
@@ -553,6 +555,8 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
 
     # ingress and egress
     auth = next(x for x in a["B-5"] if x["operation"] == op["operation"])
+    if auth.get("refuses_with") is None:
+        return refuse(f"B-5 {op['operation']}: the authorization gives no refuses_with, the message a caller it refuses sees")
     pub = next(x for x in a["B-6"] if x["operation"] == op["operation"])
     enters = next(iter(a["P-3"]))["enters"]
     norm_in = "\n".join(f"    - {{input: {word(k)}, from: {q(f'the {k} entry, as the person typed it: {enters[k]}')}}}" for k in op["inputs"])

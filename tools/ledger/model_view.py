@@ -25,6 +25,17 @@ def word(s) -> str:
     return re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the ", "", str(s).lower())).strip("_")
 
 
+def unique_scope(u, owner) -> str | None:
+    """A C-1 field's `unique_within` as the kind contract spells it: `the service` is `service`, and
+    the record's `object_owner` field is `owner`. Any other word is None, and the caller refuses it.
+    The ledger check and the model generator both read it here, so they accept the same words."""
+    if u == "the service":
+        return "service"
+    if owner is not None and u == owner:
+        return "owner"
+    return None
+
+
 def _object(st: dict, ns: str) -> dict:
     ident = st.get("identity")
     identity = [word(f) for f in ident] if isinstance(ident, list) else (
@@ -36,7 +47,8 @@ def _object(st: dict, ns: str) -> dict:
         out = {"name": word(name), "type": f.get("type"), "role": f.get("role"), "required": bool(f.get("required"))}
         u = f.get("unique_within")
         if u is not None:
-            out["unique_within"] = "service" if u in ("the service", "service") else "owner" if u == owner else u
+            # a word neither reader accepts stays visibly the ledger's, so the kind contract refuses it
+            out["unique_within"] = unique_scope(u, owner) or f"the ledger's {u!r}"
         if f.get("refuses_with") is not None:
             out["refuses_with"] = f["refuses_with"]
         fields.append(out)

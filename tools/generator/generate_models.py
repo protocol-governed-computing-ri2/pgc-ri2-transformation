@@ -27,8 +27,8 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
 import ledger  # noqa: E402
+from model_view import unique_scope  # noqa: E402
 
-UNIQUE = {"the service": "service", "account": "owner"}
 GOES = {"ends the link": "ends_the_link", "removes the other": "removes_the_other", "refuses": "refuses"}
 
 
@@ -92,9 +92,10 @@ def object_type(st: dict, ns: str, head: str, prov: str) -> str:
         parts = [f"name: {word(name)}", f"type: {f.get('type')}", f"role: {f.get('role')}",
                  f"required: {'true' if f.get('required') else 'false'}"]
         if f.get("unique_within") is not None:
-            if f["unique_within"] not in UNIQUE:
-                refuse(f"C-1 {st['state']!r}: unique_within {f['unique_within']!r} is neither the service nor the owner")
-            parts.append(f"unique_within: {UNIQUE[f['unique_within']]}")
+            scope = unique_scope(f["unique_within"], st.get("object_owner"))
+            if scope is None:
+                refuse(f"C-1 {st['state']!r}: unique_within {f['unique_within']!r} is neither `the service` nor the record's object_owner field")
+            parts.append(f"unique_within: {scope}")
         if f.get("refuses_with") is not None:
             parts.append(f"refuses_with: {q(f['refuses_with'])}")
         lines.append("    - {" + ", ".join(parts) + "}")
