@@ -38,6 +38,10 @@ decisions, the rest of what PGSpec-RI1's `web_wallet` genesis needs (its D-52, D
   PGSpec-RI1, which specifies the domain; RI-2's build reads only the ledger and the decisions. The
   dossier now holds those two files.
 
+- **Runbook §7b names `web_wallet`'s source at its new path,** `pgspec-ri1-domains/web_wallet/`
+  (PGSpec-RI1 D-71). A review found no RI-2 code or artifact that PGSpec-RI1's ledger projection
+  makes redundant: RI-2 has no tool that writes a domain ledger, and `ledger.py next` and `digest`
+  still serve its platform ledgers and its own domains.
 - **`web_wallet` follows PGSpec-RI1's signed `CR_0` statement** (its D-61, D-62, D-68). Its ledger
   now comes from one YAML package that PGSpec-RI1 generates from the statement. Three answers change
   it, and none needs an RI-2 change: an issued handle keeps its names part in plain form, and the
