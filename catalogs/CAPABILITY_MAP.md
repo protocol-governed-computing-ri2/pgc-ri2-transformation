@@ -39,7 +39,7 @@ A platform capability serves a platform workflow. A domain declares its own capa
 those that write the stores it uses (Architecture §15). A platform capability may also be a door: the
 one way a domain's own side effect reaches something the platform keeps. The mutable record class
 implies the door to a domain's records, as mutating external effects imply the door to the outside
-world. Every other store class implies no platform capability.
+world. Keyed hashing implies the door to the domain's secret. Every other store class implies no platform capability.
 
 | When | Implies | Needs |
 |---|---|---|
@@ -50,6 +50,7 @@ world. Every other store class implies no platform capability.
 | C6-1 · observing | `platform::PBCS_OBSERVE_EXTERNAL` | — |
 | C6-1 · mutating | `platform::PBCS_MUTATE_EXTERNAL` | C6-2 · intent, receipt and reconcile |
 | C10-1 · yes, with a routable BUDGET_EXHAUSTED outcome | `platform::PBCT_BUDGET_REMAINING` | — |
+| C14-1 · yes | `platform::PBCS_KEYED_HASH` | C14-2 · a local secrets file for each domain |
 
 ## Checking a platform against the map
 

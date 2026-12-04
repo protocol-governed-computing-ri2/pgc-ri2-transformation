@@ -30,7 +30,8 @@ A platform builds in five stages:
    and its `PERB` must bind the module the crate builds;
 5. the genesis seal.
 
-A domain builds its platform first, then in seven stages:
+A domain builds its platform first, and gets its secret when the platform offers the keyed-hash
+door (C14). Then it builds in seven stages:
 
 1. declare: the ledger checks clean under the declared ledger laws and the kind contracts the
    genesis admits;
@@ -78,6 +79,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -292,6 +294,24 @@ def operator(folder: Path, into: Path, construct: Path) -> tuple[list, list]:
     return ["--sign", base.with_suffix(".key")], ["--trust", base.with_suffix(".pub")]
 
 
+def secret(folder: Path, into: Path, platform_modules: dict) -> None:
+    """The domain's secret, on a platform that offers the keyed-hash door (C14-1, C14-2). It lives in
+    the store's `state/platform/secrets/<domain>.secret`, outside every repository, snapshot, ledger, request,
+    record and evidence, and only its owner can read it. The build makes it the first time, as it
+    makes the operator token: 32 random bytes as 64 lowercase hex characters. The runtime hands it to
+    the host, never to a module."""
+    if "KEYED_HASH" not in platform_modules:
+        return
+    path = into / "state" / "platform" / "secrets" / f"{folder.name}.secret"
+    if path.exists():
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(secrets.token_hex(32))
+    print(f"wrote the domain's secret, {path}")
+
+
 def reader(workspace: Path, into: Path) -> None:
     """Name the operator token and the evidence folder for every read through the inspector (SM-13,
     AI-18). The token lives in the store's `state/platform/operator.token`, outside every repository,
@@ -443,6 +463,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     through, THROUGH = THROUGH, None
     pname, genesis, platform_modules, sign, trust = platform(platform_folder, workspace, into)
     THROUGH = through
+    secret(folder, into, platform_modules)
     name = folder.name.upper()
     dossier, verification = folder / "dossier", folder / "verification"
     led, dec = dossier / f"CR_0_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"DOMAIN_DECISIONS_{name}.md"

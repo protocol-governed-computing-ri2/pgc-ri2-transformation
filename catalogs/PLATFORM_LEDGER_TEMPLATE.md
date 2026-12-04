@@ -642,6 +642,28 @@ options: with the run's changes, in one transaction · on its own
 ~
 ```
 
+### C14. Keyed hashing
+
+A domain may keep a value it must compare but must not reveal, such as an email address another
+account may not reuse. The platform then hashes the value with a secret that only the domain's
+service holds, so nobody without the secret can test a guess against the hash. The platform holds
+the secret outside every snapshot, ledger, request, record and evidence. A domain side effect asks
+for the hash through a door, and a transform never sees the secret.
+
+#### C14-1 · Does the platform hash a value with a secret that only the domain's service holds?
+`one` · seeds `PBCS` · traces `industry`
+options: yes · no
+```yaml
+~
+```
+
+#### C14-2 · Where does the platform keep each domain's secret?
+`one` · seeds `PBCS` · requires C14-1 · when `(answer["C14-1"] == "yes") == (answer["C14-2"] != "not applicable")` · traces `industry`
+options: a local secrets file for each domain · not applicable
+```yaml
+~
+```
+
 ## X. Open, parked and unplaced
 
 ### X-1 · open · Which questions wait on someone?

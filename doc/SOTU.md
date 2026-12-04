@@ -3,29 +3,52 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-03 · R-4: the request log keeps the events each run announced
+## SOTU Handoff — 2026-12-03 · D47: a domain hashes a value with its secret, through a third door
 
 ### Changes Made
-The D46 work is committed on `dev/4` (see its entry in this file's history). This entry records the
-first of six changes that PGSpec-RI1's take-2 asks of RI-2 for `web_wallet`'s genesis (its
-`take_2/RI2_CHANGES_FOR_CR_0.md`, owner decision D-44). Only `pgc-ri2-execution` changed, and it is
-uncommitted.
+R-4 (the request log keeps announced events) is committed on `dev/4`. This entry records R-1, the
+second change PGSpec-RI1's take-2 asks of RI-2 for `web_wallet` (its `RI2_CHANGES_FOR_CR_0.md`,
+owner decisions D-44 and D-45). It is uncommitted in `pgc-ri2-execution`, `pgc-ri2-platforms`,
+`pgc-ri2-transformation`, `pgc-ri2-domains` and `.github`. D47 in `DESIGN.md` states the decision.
 
-- **A request-log entry keeps `announced`,** the events its run announced, when there are any
-  (`crates/runtime/src/lib.rs`). The log's announcing entries are then the domain's event ledger.
-  Each event names the records it carries by identifier, so the entry still holds no content.
-- **`run-cases` checks it** (`crates/checks/src/run_cases.rs`). In a domain that keeps a request log,
-  the last entry must name exactly the events the run announced.
+- **Platform ledger C14 asks for keyed hashing.** C14-1: does the platform hash a value with a
+  secret that only the domain's service holds? C14-2: where does it keep each domain's secret? Both
+  platforms answer yes, a local secrets file for each domain, with new decision log entries.
+- **The capability map makes C14-1 `yes` imply `platform::PBCS_KEYED_HASH`.** It serves
+  `keyed_hash`. Both platforms author it and its binding `PERB_KEYED_HASH`, and its crate
+  `implementation/keyed_hash/` builds module `d881caf4…` on both.
+- **The host computes the hash.** `pgc.secret_hash`, linked into the door's module alone, gives
+  HMAC-SHA-256 of a value with the domain's secret, in lowercase hex. A domain side effect imports
+  `pgc.keyed_hash`, and gets `{"outcome":"hashed","outputs":{<name>: <hash>}}`. No module holds the
+  secret. `sha2` joins the host's dependencies.
+- **The runtime reads the secret from `state/platform/secrets/<domain>.secret`,** and the build
+  writes it once for each domain on a platform that offers the door. A run whose domain has no
+  secret stops with a closure failure.
+- **Checks and run cases use `STAND_IN_SECRET`,** so a case states the exact hash. `check-component`
+  gains a keyed-hash path; `run-cases` writes the stand-in secret into each case's scratch state.
+- **A planted platform build case** answers C14-1 `no`, and the genesis leaves out the door.
+- **Genesis is resealed: `local_unsigned.0:binding` `a6740b96ead4…`.** The workspace `CLAUDE.md`
+  names it. Every domain's generated proposals, bindings and derivation records regenerate.
+  `crypto_wallet`'s CR 1 is rebased onto its rebuilt first release, `4aebfcc3…`, baseline
+  `41c57506…`.
+- **The secret's first path collided with a domain's places.** The plan put it in
+  `state/<domain>/service.secret`, and `run-cases` counted it as a place line, failing Collatz and
+  webmail. The platform keeps the secret, so it moved to the platform's own folder.
+- **Two expected counts rise:** the Collatz chain holds 6 component leaves, and 82 artifacts carry
+  prose.
 
 ### Build & Test Status
-- **PASSING.** `cargo test --release` in `pgc-ri2-execution`: every test passes.
-- **`regression.sh`, scratch mode: 219 passed, 0 failed.** Genesis stays `4dae1084f85e…`. 395 of 395
-  planted defects refused, 43 of 43 removed rules noticed, 0 unplanned escapes.
-- **The check bites.** With a runtime that drops `announced`, `run-cases` fails 6 of 40
-  `book_library` cases and 6 of 30 `crypto_wallet` cases, each with "the log entry names the events
-  [], and the run announced …". With the change restored, 40 of 40 and 30 of 30 pass.
-- `--clean` has not run. No committed file is generated from the log, so the analyst expects no
-  regenerated file to change.
+- **Execution:** `cargo test --release` passes, including RFC 4231 test cases 2 and 6 for the HMAC.
+- **The door, end to end** (a scratch harness, not committed): through the door, the hashes of
+  `john@example.com` and a value with an escaped `é` and quote match Python's `hmac` exactly. The same
+  module as a transform cannot start; a module that imports `secret_hash` directly cannot start; a
+  malformed request stops the door's module with a trap.
+- **`regression.sh`, scratch mode: 217 passed, 2 failed.** The two are "seeds of local_unsigned
+  regenerate unchanged" and the same for signed_federated. Each compares the seeds with git, and the
+  regenerated seeds are not committed yet. Regenerated again, they equal the working copy, so both
+  pass once committed. 396 of 396 planted defects refused, 43 of 43 removed rules noticed, 0
+  unplanned escapes.
+- **Next run: `regression.sh --clean`, after the commit,** to rebuild the live set on the new genesis.
 
 ### Open Issues
 - **`signed_federated` cannot serve clients or checkers.** They are declared with
@@ -61,5 +84,6 @@ uncommitted.
   decision 3) are unchanged.
 
 ### Next Session Should Start With
-R-1, a keyed hash the platform offers, after its own plan. RI-2's own next step stands beside it:
-audit the 146 `pending` constitution rows, starting with IN-13.
+Run `regression.sh --clean` and commit what it reports. Then R-2, an identifier in a declared form,
+after its own plan. RI-2's own next step stands beside it: audit the 146 `pending` constitution rows,
+starting with IN-13.
