@@ -8,7 +8,7 @@ stop. Earlier entries live in the history of this repository.
 ### Changes Made
 D48 is committed on `dev/4` and passed `regression.sh --clean`, 580 of 580. This entry records four
 decisions, the rest of what PGSpec-RI1's `web_wallet` genesis needs (its D-52, D-53), and
-`web_wallet` itself. Nothing here is committed yet.
+`web_wallet` itself. D49 to D52 and `web_wallet` are committed and passed `regression.sh --clean`, 583 of 583. Only the statement's removal below is uncommitted.
 
 - **D49, a keyed address.** A C-1 `identity` of `the service assigns, as a keyed address` gives
   `identified_by: keyed_address`. The store makes each identifier from its counter: HMAC-SHA-256
@@ -34,10 +34,15 @@ decisions, the rest of what PGSpec-RI1's `web_wallet` genesis needs (its D-52, D
   §7b). Its dossier is projected by PGSpec-RI1's take-2 from its accepted `CR_0` package. A developer
   wrote its keyed computation and both input sets.
 
+- **`web_wallet`'s problem statement leaves RI-2** (PGSpec-RI1 D-60). The statement belongs to
+  PGSpec-RI1, which specifies the domain; RI-2's build reads only the ledger and the decisions. The
+  dossier now holds those two files.
+
 ### Build & Test Status
 - **`regression.sh`, scratch mode: 222 passed, 0 failed,** on genesis `ab80f098…`. 403 of 403
-  planted defects refused, 43 of 43 removed rules noticed, 0 unplanned escapes. Run `--clean` after
-  the commits, alone.
+  planted defects refused, 43 of 43 removed rules noticed, 0 unplanned escapes. After the commits,
+  the owner's `--clean` passed 583 of 583. `web_wallet` rebuilt after it, and again without its
+  problem statement, to the same executable snapshot.
 - **`web_wallet`, built into the live set: "web_wallet is complete", 17 of 17 run cases pass,**
   executable snapshot `5571b62d…`. Both component checks pass; the store's input sets state the exact
   keyed addresses and a second issued handle numbered 2.
