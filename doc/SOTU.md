@@ -8,7 +8,9 @@ stop. Earlier entries live in the history of this repository.
 ### Changes Made
 The two ledger-reader fixes are committed on `dev/4`, and `regression.sh --clean` passed: 580
 passed, 0 failed. This entry records D48, the domain half of PGSpec-RI1's R-1 (its decision D-50);
-D47 gave the platform half. Nothing here is committed yet.
+D47 gave the platform half. The owner committed it on `dev/4` in `pgc-ri2-platforms` (`a74d9e4`),
+`pgc-ri2-transformation` (`6c28c47`), `pgc-ri2-domains` (`07b18c5`) and `.github` (`0287729`). This
+entry is the only uncommitted change.
 
 - **A C-2 computation says what it reads, in closed words.** `reads_only` is `its inputs`, the
   default, or `its inputs and the domain's secret`. The ledger check refuses any other words
@@ -38,7 +40,12 @@ D47 gave the platform half. Nothing here is committed yet.
   `STAND_IN_SECRET`. Neither the stand-in nor the domain's own secret appears in any snapshot, record
   or evidence. The generator refuses the computation on a baseline without the door. The fixture
   stays out of `pgc-ri2-domains`, as PGSpec-RI1's D-46 asks.
-- **Run `regression.sh --clean` after the commits.**
+- **PASSING. `regression.sh --clean`, run by the owner after the commits: 580 passed, 0 failed,**
+  on genesis `3ed69b61…`. It regenerated no file that differs from its committed bytes. 399 of 399
+  planted defects refused, 43 of 43 removed rules noticed, 0 unplanned escapes.
+- **A first `--clean` failed 42 checks, none of them D48's.** A repeated `pgc-ri2-domains` commit and
+  a second `--clean` ran while it rebuilt, and the commit recorded 292 generated files as deleted.
+  That commit was dropped before any push. Run `--clean` alone, and commit only after it ends.
 
 ### Open Issues
 - **`signed_federated` cannot serve clients or checkers.** They are declared with
