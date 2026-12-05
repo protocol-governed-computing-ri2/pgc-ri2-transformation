@@ -11,7 +11,6 @@ and is 100000000 unless given. `--through <stage>` stops the build once that sta
 stage for a platform, a domain stage for a domain, whose platform still builds in full. `--log <file>`
 appends one JSON line for each command the build runs: the time, the stage, the command, its exit
 code, how long it ran, and the files it wrote, the snapshot it sealed and the record it made.
-Orchestration (`orchestration/orch.py`) uses both.
 
 The build runs the existing tools in a fixed order and decides nothing of its own. Each tool still
 decides what it decides. Every folder and file the build reads follows from a system's name:
