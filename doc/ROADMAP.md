@@ -65,6 +65,21 @@ The owner decides each when the work reaches it.
 3. **Whether the ledger enters the snapshot.** Today the ledger stays in `pgc-ri2-domains`, the
    snapshot holds only what construction judges, and the derivation record links the two by digest.
    As a leaf, the ledger would travel with what it produced.
+4. **How `CR_1` holds what `CR_0` keeps** (`CR_RECORD.md` Q-32). One option: `CR_1` starts as a copy
+   of `CR_0` and changes it in place, and the extension test lists what changed. The other: `CR_1`
+   holds only its new lines, and the tools read `CR_0` to `CR_1` in order. `web_mail`'s `CR_1`,
+   open a message, needs the answer.
+5. **How a signed CR relates to the ledger diff.** A signed CR, `CR_<n>_REQUEST_<DOMAIN>.md`, and a
+   ledger diff, `CR_<n>_DIFF_<NAME>.md`, both carry change number `n`. Settle whether the tools
+   project the diff from the CR, beside Q-32.
+6. **How an event starts a follow-on workflow** (`CR_RECORD.md` Q-4). The proposed default: the
+   listening workflow pulls from the activity trail, with a cursor for each listener, and a platform
+   scheduler that also serves timers. Decide when the first listener arrives.
+7. **Where the domain profile goes in the standard** (`CR_RECORD.md` Q-2): a revision of part `6c`,
+   in the v2 draft.
+8. **Keyed request entries** (`CR_RECORD.md` R-6), for a domain that names personal data. It waits
+   on EV-18, reworded in the v2 draft.
+9. **A simpler flow from CR to snapshot** (`CR_RECORD.md` Q-11). Parked by the owner.
 
 ## 4. Ideas
 

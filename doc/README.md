@@ -19,6 +19,7 @@ deeper.
 |---|---|
 | `CONDITION_LANGUAGE.md` | The language every cross-artifact rule is written in |
 | `CR_FORMAT.md` | How a CR is written: numbered lines, with its package as YAML blocks under them |
+| `CR_RECORD.md`, `CR_TRAIL.jsonl` | PGSpec-RI1's closed record: the decisions `D-n` behind the CR format and the modeling rules, which other documents cite as "PGSpec-RI1 D-n" |
 | `CR_SCHEMA.md` | Each CR block kind's fields and values, drawn from RI-2 by `template_to_schema.py`. Nobody edits it |
 | `CONSTITUTION_ROWS.md` | How a constitution decides each requirement of the standard exactly once |
 | `PROPOSED_STANDARD_REVISION.md` | Every change RI-2 asks of the standard, gathered for revision `v2` |

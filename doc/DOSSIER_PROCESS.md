@@ -216,6 +216,21 @@ next diff applies to it. Git keeps it, as it keeps every generated file.
 
 ---
 
+## 6a. Signed CRs
+
+A domain may be specified by a signed CR instead of answering its ledger directly
+(`doc/CR_FORMAT.md`). The machine then projects the ledger and the decision log from the CR, and
+nobody edits them (runbook §9f).
+
+- **The owner signs each CR.** The owner's prose is the source, and every line carries a number.
+- **The analyst proposes, and the owner decides.** The analyst brings each open item with a proposed
+  default and its basis, in business terms.
+- **Each answer carries its label:** `decision` when the owner decides, `accepted default` when the
+  owner accepts the analyst's recommendation, and `popular choice` when the owner takes what most
+  comparable systems do.
+- **The analyst applies a decision everywhere it reaches,** in the CR, the documents and the READMEs,
+  and records it in `DESIGN.md`.
+
 ## 7. What the machine checks
 
 | Check | Every ledger |
