@@ -28,6 +28,10 @@ decisions it needed. Nothing here is committed yet.
   operation as `mailbox owner`; the secrets file's name stays the person's name. `webmail` runs as
   before.
 
+- **PGSpec-RI1 moves into this organization as `pgc-ri2-specifications`** (its D-81), beside the
+  other repositories in this workspace. Runbook §7b and §7c name its `domains/` folder, and
+  `.github/ARCHITECTURE.md` and the workspace `CLAUDE.md` list it.
+
 ### Build & Test Status
 - **`regression.sh`, scratch mode: 222 passed, 0 failed,** on genesis `ab80f098…`. 403 of 403
   planted defects refused, 43 of 43 removed rules noticed, 0 unplanned escapes. `cargo test` passes:
