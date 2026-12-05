@@ -182,7 +182,7 @@ answers it read, each by question and digest.
 **It owns:**
 
 - **the CR tools:** numbering a domain's CR, checking it, projecting it into the domain's ledger,
-  decision log and case requests, and drawing its views;
+  decision log and case requests, and drawing its diagrams;
 - **the ledger tools:** checking a ledger, reporting what comes next, digesting an answer, building
   the model view, writing a platform's seeds, and comparing a proposal with the capability map;
 - **the generators:** the platform lanes, and the domain's model, policy, behavior, store modules,

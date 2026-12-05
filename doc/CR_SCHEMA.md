@@ -1,7 +1,7 @@
-# Specification Package Schema
+# CR Schema
 
 > Drawn by `template_to_schema.py` from RI-2. Do not edit: run it again when RI-2 changes. An analyst writes a
-> package from the problem statement, `CR_FORMAT.md` and this schema, and never reads RI-2
+> package from the CR, `CR_FORMAT.md` and this schema, and never reads RI-2
 > (D-33).
 
 | RI-2 source | Digest |

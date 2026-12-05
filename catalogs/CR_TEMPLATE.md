@@ -1,6 +1,6 @@
-# `CR_<n>` Problem Statement · [domain name]
+# `CR_<n>` · [domain name]
 
-> Copy this file to `<domain>/dossiers/cr_<n>/problem_statement.md`, and replace each hint
+> Copy this file to `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`, and replace each hint
 > with your answer. Then the worker, in order (D-56): numbers every line with `number_lines.py`; clarifies
 > the lines with you in `Clarify` tables, until you sign; and writes the package as YAML blocks under
 > the lines they rest on (`CR_FORMAT.md`).
@@ -19,8 +19,8 @@
 - **Every question gets an answer.** "None" is a good answer. Put anything not decided yet in Q9,
   with who decides. A blank is not an answer.
 - **The analyst reviews the answers with you,** proposes what this form does not ask (such as
-  hosting, time limits, day-one lists and who approves changes), and edits the statement once you
-  agree. The statement holds only the current answers.
+  hosting, time limits, day-one lists and who approves changes), and edits the CR once you
+  agree. The CR holds only the current answers.
 
 ---
 
@@ -117,7 +117,7 @@ workflows the business intends.*
 ## Q9 · What is out of scope, and what is not decided yet?
 
 *List what is out of scope, under **Out of scope for `CR_<n>`:**, and say which later change adds
-each item. Then list what is not decided yet. A final statement has nothing left in this table.*
+each item. Then list what is not decided yet. A final CR has nothing left in this table.*
 
 | Question | Current answer, to confirm | Who decides | By when |
 | --- | --- | --- | --- |

@@ -1,13 +1,15 @@
 """Project a specification package into RI-2's domain ledger and decision log (D-17, D-58).
 
-    python3 -I package_to_ledger.py <change> <RI-2 transformation> <out>
+    python3 -I package_to_ledger.py <CR> <RI-2 transformation> [<out>]
 
-<change> is a change's folder, `<domain>/dossiers/cr_<n>`. Its `problem_statement.md` holds
-the package: every YAML block in it holds elements, each under the line it rests on (D-68). <RI-2
-transformation> is RI-2's `pgc-ri2-transformation` folder: the tool reads its domain ledger template,
-and uses its ledger reader, so the package's YAML is read exactly as RI-2 reads it. <out> receives
-`CR_<n>_FULL_DOMAIN_LEDGER_<DOMAIN>.md` and `DOMAIN_DECISIONS_<DOMAIN>.md`, and, for a domain that
-keeps records, `CASE_REQUESTS_<DOMAIN>.md`, the run cases restated as requests (D-47).
+<CR> is a CR file, `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. A tool refuses
+a file whose name disagrees with its folder `cr_<n>` or with the domain its DN-1 declares. The CR holds the package: every YAML block
+in it holds elements, each under the line it rests on (D-68). <RI-2 transformation> is RI-2's
+`pgc-ri2-transformation` folder: the tool reads its domain ledger template, and uses its ledger
+reader, so the package's YAML is read exactly as RI-2 reads it. The tool writes
+`CR_<n>_FULL_DOMAIN_LEDGER_<DOMAIN>.md` and `DOMAIN_DECISIONS_<DOMAIN>.md` into the domain's
+`dossier/` and, for a domain that keeps records, `CASE_REQUESTS_<DOMAIN>.md`, the run cases restated
+as requests (D-47), into its `verification/`. Given <out>, it writes all three there instead.
 
 The projection is a pure function of the package and the template:
 - each block that `feeds` a question gives one item of its answer, in id order;
@@ -63,14 +65,36 @@ def load_ledger_module(transformation: Path):
 
 # ---------- reading the package ----------
 
-def read_blocks(change: Path, ledger) -> list[dict]:
-    """The package: every element of every YAML block in the change's problem statement (D-68). An
-    element is `<id>: {kind, title, from, feeds, label, since, value}`; `from` names the statement's
-    lines it rests on."""
-    statement = change / "problem_statement.md"
-    if not statement.is_file():
-        raise FormatError(f"no problem statement at {statement}")
-    text = statement.read_text()
+CR_FILE = re.compile(r"CR_(\d+)_REQUEST_([A-Z0-9_]+)\.md")
+
+
+def change_of(cr: Path) -> int:
+    """The number of the CR at `cr`. The file is `CR_<n>_REQUEST_<DOMAIN>.md`, in its change's folder
+    `cr_<n>`, under the domain's `dossier/change_requests/`. A name that disagrees is refused."""
+    m = CR_FILE.fullmatch(cr.name)
+    if not m:
+        raise FormatError(f"{cr.name} is not a CR file, CR_<n>_REQUEST_<DOMAIN>.md")
+    if cr.parent.name != f"cr_{m.group(1)}":
+        raise FormatError(f"{cr.name} sits in {cr.parent.name}/, not in cr_{m.group(1)}/")
+    if cr.parent.parent.name != "change_requests" or cr.parent.parent.parent.name != "dossier":
+        raise FormatError(f"{cr.name} sits outside a domain's dossier/change_requests/")
+    if not cr.is_file():
+        raise FormatError(f"no CR at {cr}")
+    return int(m.group(1))
+
+
+def placed(cr: Path) -> tuple[Path, Path]:
+    """Where the CR's projection goes: the domain's `dossier/` and `verification/`."""
+    dossier = cr.parent.parent.parent
+    return dossier, dossier.parent / "verification"
+
+
+def read_blocks(cr: Path, ledger) -> list[dict]:
+    """The package: every element of every YAML block in the CR (D-68). An element is
+    `<id>: {kind, title, from, feeds, label, since, value}`; `from` names the CR's lines it rests on.
+    The CR's file name must name the domain its DN-1 declares."""
+    change_of(cr)
+    text = cr.read_text()
     blocks, seen = [], set()
     for m in FENCE.finditer(text):
         where = text[:m.start()].count("\n") + 1
@@ -100,12 +124,16 @@ def read_blocks(change: Path, ledger) -> list[dict]:
                 "id": bid, "prefix": idm.group(1), "num": int(idm.group(2)), "kind": e["kind"],
                 "title": str(e["title"]), "feeds": [str(q) for q in e["feeds"] or []],
                 "from": ", ".join(map(str, lines)), "lines": [str(x) for x in lines], "label": e["label"],
-                "since": int(since.group(1)), "value": e["value"], "file": statement.name,
+                "since": int(since.group(1)), "value": e["value"], "file": cr.name,
             })
     blocks.sort(key=lambda b: (b["prefix"], b["num"]))
     wrong = [f"{b['id']}: {w}" for b in blocks for w in shape_problems(b)]
     if wrong:
         raise FormatError("a block's answer has the wrong shape (D-39): " + "; ".join(wrong))
+    named = CR_FILE.fullmatch(cr.name).group(2)
+    declared = next((str(b["value"].get("name", "")) for b in blocks if b["id"] == "DN-1" and isinstance(b["value"], dict)), "")
+    if named != declared.upper():
+        raise FormatError(f"{cr.name} names the domain {named}, and its DN-1 declares {declared or 'none'}")
     return blocks
 
 
@@ -437,7 +465,7 @@ def decisions_text(domain: str, cr: int, answers: dict, sources: dict, template:
                 label = min((b["label"] for b in blocks), key=list(ORIGIN).index)
                 ids = ", ".join(dict.fromkeys(f"{b['id']} ({b['label']})" if len(blocks) > 1 else b["id"] for b in blocks))
                 src = "; ".join(sorted({b["from"] for b in blocks}))
-                said = f"{ids}: confirmed in the package, from the problem statement {src}"
+                said = f"{ids}: confirmed in the package, from the CR {src}"
             entries.append({
                 "question": qid,
                 "cr": cr,
@@ -453,32 +481,33 @@ def decisions_text(domain: str, cr: int, answers: dict, sources: dict, template:
             f"identity: `{domain}::DOMAIN_DECISIONS_{name}` · ledger `{domain}::DOMAIN_LEDGER_{name}`\n\n"
             "Each entry records one answer item of the projected ledger. `change_request/package_to_ledger.py` writes\n"
             "it from the accepted specification package. `designer_said` names the package blocks and the\n"
-            "problem statement answers they trace to.\n\n"
+            "CR answers they trace to.\n\n"
             "```yaml\n" + yaml_text(entries, ledger) + "```\n")
 
 
-def run(package: Path, transformation: Path, out: Path) -> int:
+def run(cr_file: Path, transformation: Path, out: Path | None = None) -> int:
+    """Project the CR. Without `out`, write the ledger and the decision log into the domain's
+    `dossier/`, and the case requests into its `verification/`. With `out`, write all three there."""
     ledger = load_ledger_module(transformation)
     template_path = transformation / "catalogs" / "DOMAIN_LEDGER_TEMPLATE.md"
     template = ledger.questions(template_path)
-    m = re.fullmatch(r"cr_(\d+)", package.name)
-    if not m:
-        raise FormatError(f"{package} is not a change's folder, dossiers/cr_<n>")
-    cr = int(m.group(1))
-    blocks = read_blocks(package, ledger)
+    cr = change_of(cr_file)
+    blocks = read_blocks(cr_file, ledger)
     domain_blocks = [b for b in blocks if b["id"] == "DN-1"]
     if not domain_blocks:
         raise FormatError("the package has no DN-1, which names the domain")
     domain = domain_blocks[0]["value"]["name"]
     answers, sources = project(blocks, template)
-    out.mkdir(parents=True, exist_ok=True)
+    dossier, verification = (out, out) if out else placed(cr_file)
+    dossier.mkdir(parents=True, exist_ok=True)
     name = domain.upper()
-    led = out / f"CR_{cr}_FULL_DOMAIN_LEDGER_{name}.md"
-    dec = out / f"DOMAIN_DECISIONS_{name}.md"
+    led = dossier / f"CR_{cr}_FULL_DOMAIN_LEDGER_{name}.md"
+    dec = dossier / f"DOMAIN_DECISIONS_{name}.md"
     led.write_text(ledger_text(domain, cr, template_path, answers, ledger))
     dec.write_text(decisions_text(domain, cr, answers, sources, template, ledger))
     if answers.get("C-1"):
-        req = out / f"CASE_REQUESTS_{name}.md"
+        verification.mkdir(parents=True, exist_ok=True)
+        req = verification / f"CASE_REQUESTS_{name}.md"
         req.write_text(case_requests_text(domain, blocks, answers))
         restated = ledger.read_yaml(req.read_text().split("```yaml\n", 1)[1].split("```", 1)[0])
         if not isinstance(restated, list) or len(restated) != len(answers.get("O-5") or []):
@@ -490,11 +519,12 @@ def run(package: Path, transformation: Path, out: Path) -> int:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 4:
+    if len(argv) not in (3, 4):
         print(__doc__.split("\n\n")[1])
         return 2
     try:
-        return run(Path(argv[1]).resolve(), Path(argv[2]).expanduser().resolve(), Path(argv[3]).resolve())
+        return run(Path(argv[1]).resolve(), Path(argv[2]).expanduser().resolve(),
+                   Path(argv[3]).resolve() if len(argv) == 4 else None)
     except FormatError as e:
         print(f"refused: {e}")
         return 1

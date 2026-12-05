@@ -1,18 +1,21 @@
-# Specification Package Format
+# CR Format
 
-> **Status: accepted** (D-20), revised by D-56, D-58 and D-68. Every change follows it.
-> `web_wallet/dossiers/cr_0/` is the reference change.
+Every change follows this format. The owner accepted it in D-20 and revised it in D-56, D-58 and
+D-68. `web_wallet`'s `dossier/change_requests/cr_0/` is the reference change.
 
-A change's specification is one document, its problem statement. The owner writes the prose; the
+A change's specification is one document, its CR. The owner writes the prose; the
 worker numbers its lines, clarifies them with the owner, and writes the package under them as YAML
 blocks. One tool collects those blocks into one YAML package, and another projects that package into
 RI-2's domain ledger. RI-2 builds from the ledger.
 
 ```text
-dossiers/cr_<n>/problem_statement.md   the source: prose, numbered lines, and the package's YAML blocks
-dossiers/cr_<n>/views/                 diagrams and tables, drawn from the package, committed (D-20)
-dossiers/cr_<n>/package.yaml           the single YAML package, generated, ignored by git (D-58)
-dossiers/cr_<n>/carry/                 the check report and the projected ledger, produced, ignored by git
+dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md  the source: prose, numbered lines, and the package's YAML blocks
+dossier/change_requests/cr_<n>/diagrams/                     diagrams and tables, drawn from the package, committed (D-20)
+dossier/change_requests/cr_<n>/package.yaml                  the single YAML package, generated, ignored by git (D-58)
+dossier/change_requests/cr_<n>/carry/                        the check report and the projection it compares, ignored by git
+dossier/CR_<n>_FULL_DOMAIN_LEDGER_<DOMAIN>.md                the projected ledger, committed
+dossier/DOMAIN_DECISIONS_<DOMAIN>.md                         the projected decision log, committed
+verification/CASE_REQUESTS_<DOMAIN>.md                       the projected case requests, committed
 ```
 
 ## 1. What RI-2 fixes
@@ -32,7 +35,7 @@ reads: `catalogs/DOMAIN_LEDGER_TEMPLATE.md`, `catalogs/DOMAIN_LEDGER_LAWS.md` an
   cites B-3 and C-5 whole; an empty list gets only that one.
 - **The laws judge answers across questions,** and the kind contracts judge each artifact.
 
-## 2. The statement and its elements
+## 2. The CR and its elements
 
 **Every line has a number.** `number_lines.py` writes `Q<n>.<m>` at the start of each paragraph, list item
 and table row under a question, and never changes one (D-56). A `Clarify` table under a line holds a
@@ -64,7 +67,7 @@ RC-3:
 | --- | --- |
 | `kind` | The element's kind (§3) |
 | `title` | A short name for people |
-| `from` | The statement's lines the element rests on, or `header` for the statement's header table |
+| `from` | The CR's lines the element rests on, or `header` for the CR's header table |
 | `feeds` | The RI-2 questions its value goes to. `[]` marks a package-only element (§6) |
 | `label` | `decision`, `accepted default`, `popular choice` or `platform constraint` (§7) |
 | `since` | The change that added it, `CR_<n>` |
@@ -138,7 +141,7 @@ owner's; nothing normative sits outside a block.
 
 **The projection is a pure function.** It gathers the elements that feed each question, in id order,
 drops every key the question does not ask, and writes each answer in one canonical form. The same
-statement always gives the same bytes.
+CR always gives the same bytes.
 
 ## 6. Package-only content
 
@@ -163,19 +166,19 @@ An element with `feeds: []` stays normative in the package, and the check report
 
 Each answer item takes one origin. When elements merge into one item, such as a record and its
 lifecycle, the item takes the label with the most owner involvement, and its `designer_said` names
-every element and the statement lines it rests on. The entry for a whole list takes the label with
+every element and the CR lines it rests on. The entry for a whole list takes the label with
 the most owner involvement among its items. An empty list takes `decision`: the owner signed a
-statement that gives nothing for it.
+CR that gives nothing for it.
 
 ## 8. The tools
 
 | Step | Tool |
 | --- | --- |
-| Number the statement's lines | `number_lines.py` |
+| Number the CR's lines | `number_lines.py` |
 | Collect the elements into `package.yaml` | `cr_to_package.py` |
-| Check the statement and package, project, and write the report | `check_cr.py` |
+| Check the CR and package, project, and write the report | `check_cr.py` |
 | Project into RI-2's ledger, decision log and case requests | `package_to_ledger.py` |
-| Draw the views | `draw_views.py` |
+| Draw the diagrams | `draw_diagrams.py` |
 | Draw `CR_SCHEMA.md` from RI-2 | `template_to_schema.py` |
 
 The runbook, `.github/process/RUNBOOK.md` §9f, gives their commands.

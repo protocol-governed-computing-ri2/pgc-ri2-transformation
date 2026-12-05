@@ -24,7 +24,7 @@ transforms, `check_<what>.py` checks, and `draw_<what>.py` draws a view (D56).
 | Path | Holds |
 |---|---|
 | `tools/build.py` | The one-command build of a platform, or of a domain on its platform |
-| `tools/change_request/` | The CR tools: number a CR's lines, check it, project it into the domain's ledger, and draw its views |
+| `tools/change_request/` | The CR tools: number a CR's lines, check it, project it into the domain's ledger, and draw its diagrams |
 | `tools/ledger/` | The ledger check, the platform seeds, and the capability comparison |
 | `tools/lanes/` | The lane generators, the reference checker, and the model, row and census checks and reading views |
 | `tools/proposal/` | The proposal draft tool |

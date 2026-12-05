@@ -1,7 +1,7 @@
-"""Number every line of a problem statement, so tables, packages and changes can cite it (D-56).
+"""Number every line of a CR, so tables, packages and changes can cite it (D-56).
 
-    python3 number_lines.py <problem_statement.md>            number the lines that have no number yet
-    python3 number_lines.py <problem_statement.md> --check    report unnumbered lines and repeated numbers
+    python3 number_lines.py <CR>            number the lines that have no number yet
+    python3 number_lines.py <CR> --check    report unnumbered lines and repeated numbers
 
 A line is a paragraph, a list item, or a row in the body of a table, under a heading
 `## Q<n> · …`. Its number is `Q<n>.<m>`, written in backticks at the start of the line: after the
@@ -14,7 +14,7 @@ it, which the owner answers in place.
 Retire a line by rewording it, never by removing it: the tool reuses a removed number that was
 the highest in its question.
 
-Numbering changes no word of the statement. `--check` exits 1 when a line has no number, or a number
+Numbering changes no word of the CR. `--check` exits 1 when a line has no number, or a number
 appears twice.
 """
 from __future__ import annotations
@@ -71,7 +71,7 @@ def items(lines: list[str]) -> list[tuple[int, int, int]]:
 
 
 def number(text: str) -> tuple[str, list[str]]:
-    """The statement with every line numbered, and the problems found on the way."""
+    """The CR with every line numbered, and the problems found on the way."""
     lines = text.split("\n")
     found = items(lines)
     used: dict[int, set[int]] = {}

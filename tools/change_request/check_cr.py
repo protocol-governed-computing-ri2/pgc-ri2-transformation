@@ -1,14 +1,16 @@
-"""Check a change's problem statement and its package, and write the check report (D-17, D-58).
+"""Check a change's CR and its package, and write the check report (D-17, D-58).
 
-    python3 -I check_cr.py <change> <RI-2 root> <out>
+    python3 -I check_cr.py <CR> <RI-2 root> <out>
 
-<change> is a change's folder, `<domain>/dossiers/cr_<n>`. Its `problem_statement.md` holds
-the package as YAML blocks under its lines (D-68). The check writes `<change>/package.yaml` with
-`cr_to_package.py`. <RI-2 root> is the `protocol-governed-computing-ri2` folder. <out> receives
-`CHECK_REPORT_CR_<n>_<DOMAIN>.md` and the projected ledger and decision log.
+<CR> is a CR file, `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. A tool refuses
+a file whose name disagrees with its folder `cr_<n>` or with the domain its DN-1 declares. The CR holds the package as YAML blocks
+under its lines (D-68). The check writes `package.yaml` beside the CR with `cr_to_package.py`.
+<RI-2 root> is the `protocol-governed-computing-ri2` folder. <out>, the change's `carry/`, receives
+`CHECK_REPORT_CR_<n>_<DOMAIN>.md` and a fresh projection, which the check compares with the
+committed ledger, decision log and case requests.
 
 The report is the evidence the owner accepts a package on. It shows:
-- the trace both ways: every element names the statement's lines it rests on, every question
+- the trace both ways: every element names the CR's lines it rests on, every question
   reaches an element, and each example, term, status, field and name reaches one. An example that
   runs in a later change has a package-only run case;
 - the format: ids, prefixes, labels and the element's keys, no field left as `~`, a success
@@ -46,10 +48,10 @@ def load(name: str, path: Path):
     return module
 
 
-# ---------- the problem statement ----------
+# ---------- the CR ----------
 
-def statement_text(text: str) -> str:
-    """The statement as its answers read: without line numbers (D-56), `Clarify` tables, which hold a
+def cr_text(text: str) -> str:
+    """The CR as its answers read: without line numbers (D-56), `Clarify` tables, which hold a
     worker's open proposals, or the package's YAML blocks (D-68)."""
     text = re.sub(r"^```yaml\n.*?^```\n?", "", text, flags=re.M | re.S)
     kept, lines, n = [], text.split("\n"), 0
@@ -64,8 +66,8 @@ def statement_text(text: str) -> str:
     return re.sub(r"`Q\d+\.\d+` ", "", "\n".join(kept))
 
 
-def statement_sections(path: Path) -> dict[str, str]:
-    text = statement_text(path.read_text())
+def cr_sections(path: Path) -> dict[str, str]:
+    text = cr_text(path.read_text())
     parts = re.split(r"^## (Q\d+) · [^\n]*\n", text, flags=re.M)
     return {parts[i]: parts[i + 1] for i in range(1, len(parts), 2)}
 
@@ -159,8 +161,8 @@ def check_rules_of_form(blocks: list[dict], rep: Report):
                     rep.problem("form", f"{b['id']}: {field} is erased when {f['erased_when']}, so it cannot be required (D-33)")
 
 
-def statement_lines(text: str, here: Path) -> dict[str, str]:
-    """Each numbered line of the statement, by its number, as written."""
+def cr_lines(text: str, here: Path) -> dict[str, str]:
+    """Each numbered line of the CR, by its number, as written."""
     number = load("number_lines", here / "number_lines.py")
     raw = text.split("\n")
     lines = {}
@@ -179,12 +181,12 @@ def check_trace(blocks: list[dict], lines: dict[str, str], sections: dict[str, s
             if ref == "header":
                 continue
             if ref not in lines:
-                rep.problem("trace", f"{b['id']}: from {ref}, which the problem statement does not have")
+                rep.problem("trace", f"{b['id']}: from {ref}, which the CR does not have")
                 continue
             reached.setdefault(ref.split(".")[0], []).append(b["id"])
     for q, ids in reached.items():
         if not ids:
-            rep.problem("trace", f"{q} of the problem statement reaches no element")
+            rep.problem("trace", f"{q} of the CR reaches no element")
 
     wf = [b for b in blocks if b["prefix"] == "WF"]
     # each example of Q10 is one run case's line; D-36: one that runs later is package-only
@@ -471,12 +473,12 @@ def check_after(answers: dict, blocks: list[dict], rep: Report):
                 rep.problem("cases", f"{bid}: given names {', '.join(named)}, and after does not (D-47)")
 
 
-def check_extension(package: Path, blocks: list[dict], cr: int, project, ledger, rep: Report) -> list[str]:
+def check_extension(cr_file: Path, blocks: list[dict], cr: int, name: str, project, ledger, rep: Report) -> list[str]:
     if cr == 0:
         return ["Genesis: no change comes before `CR_0`, so there is nothing to compare."]
-    before = package.parent / f"cr_{cr - 1}"
-    if not (before / "problem_statement.md").is_file():
-        rep.problem("extension", f"the problem statement of CR_{cr - 1} is not at {before}")
+    before = cr_file.parent.parent / f"cr_{cr - 1}" / f"CR_{cr - 1}_REQUEST_{name}.md"
+    if not before.is_file():
+        rep.problem("extension", f"the CR before, CR_{cr - 1}, is not at {before}")
         return []
     old = {b["id"]: b for b in project.read_blocks(before, ledger)}
     new = {b["id"]: b for b in blocks}
@@ -491,10 +493,10 @@ def check_extension(package: Path, blocks: list[dict], cr: int, project, ledger,
     return lines or ["No block was added or changed."]
 
 
-def check_projection(project_mod, package: Path, ri2: Path, out: Path, rep: Report) -> list[str]:
+def check_projection(project_mod, cr_file: Path, ri2: Path, out: Path, rep: Report) -> list[str]:
     transformation = ri2 / "pgc-ri2-transformation"
     try:
-        code = project_mod.run(package, transformation, out)
+        code = project_mod.run(cr_file, transformation, out)
     except project_mod.FormatError as e:
         rep.problem("projection", f"package_to_ledger.py refuses the package: {e}")
         return []
@@ -515,28 +517,38 @@ def check_projection(project_mod, package: Path, ri2: Path, out: Path, rep: Repo
         rep.problem("projection", f"RI-2's ledger check stopped with exit {run.returncode} and no finding: {why}")
     lines = [f"RI-2's ledger check, with {len(contracts)} kind contracts and the ledger laws, exits "
              f"{run.returncode}.", "", "```text", run.stdout.strip(), "```"]
+    dossier, verification = project_mod.placed(cr_file)
+    stale = []
+    for made in sorted(out.glob("*.md")):
+        if made.name.startswith("CHECK_REPORT_"):
+            continue
+        kept = (verification if made.name.startswith("CASE_REQUESTS_") else dossier) / made.name
+        if not kept.is_file() or kept.read_bytes() != made.read_bytes():
+            stale.append(made.name)
+            rep.problem("projection", f"the committed {made.name} differs from the projection: run package_to_ledger.py")
+    lines += ["", f"The committed projection: {'differs in ' + ', '.join(stale) if stale else 'equals the projection'}."]
     if run.stderr.strip():
         lines += ["", "Its error output:", "", "```text", run.stderr.strip(), "```"]
     return lines
 
 
-def check_views(package: Path, blocks: list[dict], here: Path, rep: Report):
-    """PF-7: the committed views are exactly what draw_views.py draws from the blocks."""
-    draw = load("draw_views", here / "draw_views.py")
+def check_diagrams(cr_file: Path, blocks: list[dict], here: Path, rep: Report):
+    """PF-7: the committed diagrams are exactly what draw_diagrams.py draws from the blocks."""
+    draw = load("draw_diagrams", here / "draw_diagrams.py")
     expected = draw.render(blocks)
-    views = package / "views"
-    if not views.is_dir():
-        rep.problem("views", "no views/: run draw_views.py, and commit what it writes")
+    diagrams = cr_file.parent / "diagrams"
+    if not diagrams.is_dir():
+        rep.problem("diagrams", "no diagrams/: run draw_diagrams.py, and commit what it writes")
         return
     for name, text in expected.items():
-        f = views / name
+        f = diagrams / name
         if not f.is_file():
-            rep.problem("views", f"views/{name} is missing: run draw_views.py")
+            rep.problem("diagrams", f"diagrams/{name} is missing: run draw_diagrams.py")
         elif f.read_text() != text:
-            rep.problem("views", f"views/{name} differs from what draw_views.py draws: it is stale or edited by hand")
-    for f in sorted(views.iterdir()):
+            rep.problem("diagrams", f"diagrams/{name} differs from what draw_diagrams.py draws: it is stale or edited by hand")
+    for f in sorted(diagrams.iterdir()):
         if f.name not in expected and f.name != ".DS_Store":
-            rep.problem("views", f"views/{f.name} is not a view draw_views.py draws")
+            rep.problem("diagrams", f"diagrams/{f.name} is not a diagram draw_diagrams.py draws")
 
 
 def package_digest(blocks: list[dict]) -> str:
@@ -547,31 +559,27 @@ def package_digest(blocks: list[dict]) -> str:
 
 # ---------- the report ----------
 
-def run(package: Path, ri2: Path, out: Path) -> int:
+def run(cr_file: Path, ri2: Path, out: Path) -> int:
     here = Path(__file__).resolve().parent
     project = load("package_to_ledger", here / "package_to_ledger.py")
     ledger = project.load_ledger_module(ri2 / "pgc-ri2-transformation")
     template = ledger.questions(ri2 / "pgc-ri2-transformation" / "catalogs" / "DOMAIN_LEDGER_TEMPLATE.md")
-    m = re.fullmatch(r"cr_(\d+)", package.name)
-    if not m:
-        print(f"refused: {package} is not a change's folder, dossiers/cr_<n>")
-        return 1
-    cr = int(m.group(1))
-    statement = package / "problem_statement.md"
-    if not statement.is_file():
-        print(f"refused: no problem statement at {statement}")
+    try:
+        cr = project.change_of(cr_file)
+    except project.FormatError as e:
+        print(f"refused: {e}")
         return 1
     rep = Report()
     generate = load("cr_to_package", here / "cr_to_package.py")
     try:
-        _, blocks = generate.generate(package, ri2 / "pgc-ri2-transformation", project)
+        _, blocks = generate.generate(cr_file, ri2 / "pgc-ri2-transformation", project)
         answers, _ = project.project(blocks, template)
     except project.FormatError as e:
         print(f"refused: {e}")
         return 1
     domain = next(b["value"]["name"] for b in blocks if b["id"] == "DN-1")
-    sections = statement_sections(statement)
-    lines = statement_lines(statement.read_text(), here)
+    sections = cr_sections(cr_file)
+    lines = cr_lines(cr_file.read_text(), here)
 
     check_format(blocks, cr, rep)
     check_unfilled(blocks, rep)
@@ -581,9 +589,9 @@ def run(package: Path, ri2: Path, out: Path) -> int:
     check_cases(answers, blocks, rep)
     check_after(answers, blocks, rep)
     runs = check_run(answers, blocks, ri2, rep)
-    extension = check_extension(package, blocks, cr, project, ledger, rep)
-    projection = check_projection(project, package, ri2, out, rep)
-    check_views(package, blocks, here, rep)
+    extension = check_extension(cr_file, blocks, cr, domain.upper(), project, ledger, rep)
+    projection = check_projection(project, cr_file, ri2, out, rep)
+    check_diagrams(cr_file, blocks, here, rep)
 
     labels: dict[str, list[str]] = {}
     for b in blocks:
@@ -595,13 +603,13 @@ def run(package: Path, ri2: Path, out: Path) -> int:
          "Written by `check_cr.py`. The owner accepts the package with this report. It holds no time: the",
          "same package always gives the same report.", "",
          "| Package | Digest | Blocks | Problems | Notices |", "| --- | --- | --- | --- | --- |",
-         f"| `dossiers/cr_{cr}/package.yaml` | `{package_digest(blocks)[:16]}…` | {len(blocks)} | "
+         f"| `cr_{cr}/package.yaml` | `{package_digest(blocks)[:16]}…` | {len(blocks)} | "
          f"{len(rep.problems)} | {len(rep.notices)} |", "",
          "## Problems", ""]
     r += [f"- **{a}:** {w}" for a, w in rep.problems] or ["None."]
     r += ["", "## Notices", ""]
     r += [f"- **{a}:** {w}" for a, w in rep.notices] or ["None."]
-    r += ["", "## Trace: the problem statement to the package", "",
+    r += ["", "## Trace: the CR to the package", "",
           "| Answer | Blocks |", "| --- | --- |"]
     r += [f"| {q} | {', '.join(ids) if ids else '**none**'} |" for q, ids in reached.items()]
     r += ["", "The check also matches each Q10 example to one run case, each Q6 term to a TM element, each",

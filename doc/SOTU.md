@@ -43,8 +43,14 @@ decisions it needed. Nothing here is committed yet.
   schema and the domain modeling rules move into `doc/`, and the CR template into `catalogs/`. Runbook
   §9f gives the commands. Each projected decision log now names its worker
   `change_request/package_to_ledger.py`, so Collatz's decision log and derivation record change once.
-- **`regression.sh --clean` deletes every folder named `views`,** including PGSpec-RI1's committed
-  CR views. After a clean run, redraw them with `draw_views.py` (runbook §9f).
+- **Each domain's signed CR moves into its dossier,** as
+  `dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`, with its committed `diagrams/` beside
+  it (`draw_views.py` becomes `draw_diagrams.py`, since `pgc-ri2-domains` ignores `views/`). Each CR
+  tool takes the CR file, and refuses one whose name disagrees with its folder or its DN-1.
+  `package_to_ledger.py` writes the ledger and decision log into `dossier/` and the case requests into
+  `verification/`. `check_cr.py` also reports a committed projection that differs from a fresh one,
+  and `regression.sh` runs it, with `number_lines.py --check`, for all three CRs. The decision logs
+  now say "from the CR", so Collatz's derivation record changes once.
 
 ### Build & Test Status
 - **`regression.sh`, scratch mode: 222 passed, 0 failed,** on genesis `ab80f098…`. 403 of 403

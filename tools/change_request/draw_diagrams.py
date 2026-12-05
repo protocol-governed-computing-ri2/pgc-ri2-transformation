@@ -1,12 +1,15 @@
-"""Draw a specification package's views (D-20, PF-7).
+"""Draw a specification package's diagrams (D-20, PF-7).
 
-    python3 -I draw_views.py <change> <RI-2 transformation>
+    python3 -I draw_diagrams.py <CR> <RI-2 transformation>
 
-It writes `<change>/views/`: Markdown files with Mermaid diagrams and tables, drawn from the
-package's blocks alone. GitHub draws the Mermaid blocks. Nobody edits a view: `check_cr.py` draws them
-again and refuses a package whose committed views differ, byte for byte.
+<CR> is a CR file, `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. A tool refuses
+a file whose name disagrees with its folder `cr_<n>` or with the domain its DN-1 declares.
 
-| View | Shows |
+It writes `diagrams/` beside the CR: Markdown files with Mermaid diagrams and tables, drawn from the
+package's blocks alone. GitHub draws the Mermaid blocks. Nobody edits a diagram: `check_cr.py` draws them
+again and refuses a package whose committed diagrams differ, byte for byte.
+
+| Diagram | Shows |
 | --- | --- |
 | `records.md` | The records and their links, as an ER diagram, with each field's facts |
 | `lifecycles.md` | Each record's stages and transitions, as a state diagram |
@@ -14,7 +17,7 @@ again and refuses a package whose committed views differ, byte for byte.
 | `rules.md` | Every rule, by kind |
 | `run_cases.md` | Every run case |
 
-It exits 0 when it writes the views, 1 when the package breaks the format, and 3 on a defect of its
+It exits 0 when it writes the diagrams, 1 when the package breaks the format, and 3 on a defect of its
 own.
 """
 from __future__ import annotations
@@ -24,7 +27,7 @@ import re
 import sys
 from pathlib import Path
 
-HEAD = "> Drawn by `draw_views.py` from the package's blocks. Do not edit: `check_cr.py` draws it again and compares."
+HEAD = "> Drawn by `draw_diagrams.py` from the package's blocks. Do not edit: `check_cr.py` draws it again and compares."
 CARDINALITY = {"one to one": "||--||", "one to many": "||--o{", "many to many": "}o--o{"}
 
 
@@ -184,7 +187,7 @@ def view_run_cases(blocks: list[dict]) -> str:
 
 
 def render(blocks: list[dict]) -> dict[str, str]:
-    """Every view, by file name. A pure function of the blocks."""
+    """Every diagram, by file name. A pure function of the blocks."""
     return {
         "records.md": view_records(blocks),
         "lifecycles.md": view_lifecycles(blocks),
@@ -194,19 +197,19 @@ def render(blocks: list[dict]) -> dict[str, str]:
     }
 
 
-def run(package: Path, transformation: Path) -> int:
+def run(cr: Path, transformation: Path) -> int:
     project = load("package_to_ledger", Path(__file__).resolve().parent / "package_to_ledger.py")
     ledger = project.load_ledger_module(transformation)
     try:
-        blocks = project.read_blocks(package, ledger)
+        blocks = project.read_blocks(cr, ledger)
     except project.FormatError as e:
         print(f"refused: {e}")
         return 1
-    views = package / "views"
-    views.mkdir(exist_ok=True)
+    diagrams = cr.parent / "diagrams"
+    diagrams.mkdir(exist_ok=True)
     for name, text in render(blocks).items():
-        (views / name).write_text(text)
-    print(f"wrote {len(render(blocks))} views into {views}")
+        (diagrams / name).write_text(text)
+    print(f"wrote {len(render(blocks))} diagrams into {diagrams}")
     return 0
 
 
@@ -217,7 +220,7 @@ def main(argv: list[str]) -> int:
     try:
         return run(Path(argv[1]).resolve(), Path(argv[2]).expanduser().resolve())
     except Exception as e:  # noqa: BLE001 — a crash is the tool's defect, never the package's
-        print(f"refused: draw_views.py stopped on a defect of its own: {type(e).__name__}: {e}")
+        print(f"refused: draw_diagrams.py stopped on a defect of its own: {type(e).__name__}: {e}")
         return 3
 
 

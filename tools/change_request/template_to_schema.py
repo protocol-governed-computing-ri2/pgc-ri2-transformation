@@ -3,7 +3,7 @@ its kind contracts (D-33, fix i).
 
     python3 -I template_to_schema.py <RI-2 root> <out file>
 
-An analyst writes a package from the problem statement, `CR_FORMAT.md` and this schema,
+An analyst writes a package from the CR, `CR_FORMAT.md` and this schema,
 and never reads RI-2. RI-2 stays the source of the rules: this tool reads them, and writes for each
 block kind the RI-2 questions it feeds, each question's mark and allowed fields, the closed value
 lists, the rule language and its pattern subset, and the laws that judge a ledger.
@@ -200,9 +200,9 @@ def run(ri2: Path, out: Path) -> int:
     examples, used = shape_examples(ledger, project, ri2 / "pgc-ri2-domains")
     cond = cond_path.read_text()
 
-    r = ["# Specification Package Schema", "",
+    r = ["# CR Schema", "",
          "> Drawn by `template_to_schema.py` from RI-2. Do not edit: run it again when RI-2 changes. An analyst writes a",
-         "> package from the problem statement, `CR_FORMAT.md` and this schema, and never reads RI-2",
+         "> package from the CR, `CR_FORMAT.md` and this schema, and never reads RI-2",
          "> (D-33).", "",
          "| RI-2 source | Digest |", "| --- | --- |",
          f"| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `{digest(template_path)}` |",
