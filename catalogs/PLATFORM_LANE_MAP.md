@@ -2,7 +2,7 @@
 
 The rules that turn a platform's seeds into the platform's own lane artifacts. Every platform answers
 the same template questions with the same options, so one map serves every platform.
-`tools/generator/platform_lanes.py` applies it. The tool holds no content. Every value it writes
+`tools/lanes/seeds_to_platform_lanes.py` applies it. The tool holds no content. Every value it writes
 comes from a seed answer or from this map.
 
 The map covers the artifacts that belong to one platform: 12 named after it, the read operations,

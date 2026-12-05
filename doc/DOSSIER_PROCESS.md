@@ -125,7 +125,7 @@ template asks. The process gives every idea one place to wait:
 **The dossier is the only state.** A worker carries nothing between sessions. It reads the
 ledger, the log and the X items, and asks the machine what comes next.
 
-1. **Ask the machine where the ledger stands.** `ledger.py next` prints the stage, the first
+1. **Ask the machine where the ledger stands.** `check_ledger.py next` prints the stage, the first
    unanswered question in it, the parked items whose question has come, and every finding.
 2. **Start from the designer's own words.** For a new system, the first questions state its
    purpose. Assume nothing beyond what the designer says, even about a well-known system.
@@ -190,8 +190,8 @@ of change request `k` or before.
 remembers state, `cr: <n>` marks each case a change request adds. The ledger at change request `k`
 runs the cases up to `k`, so one file serves every release.
 
-**The build applies the diff and builds on the predecessor release** (`tools/build/build.py
---change <diff> --predecessor <release>`). `ledger.py apply` writes `CR_<n>_FULL_…`, which names the
+**The build applies the diff and builds on the predecessor release** (`tools/build.py
+--change <diff> --predecessor <release>`). `check_ledger.py apply` writes `CR_<n>_FULL_…`, which names the
 predecessor's digest and the diff's on its `merges` line. Nobody edits it. The build seals each lane
 against the snapshot before it, listing only the artifacts that changed, and packages the release
 with its predecessor. Construction keeps one successor of each snapshot in a domain's chain and
@@ -201,7 +201,7 @@ refuses a second head (RP7).
 holds only the elements that changed. A changed artifact keeps its identity, and the new snapshot
 fixes its meaning. The build reports how many artifacts each lane changes, and refuses a diff whose
 predecessor differs from the full ledger before it. It also refuses a diff whose baseline is not
-its predecessor release's head. After a platform change, `ledger.py rebase` points the diff at the
+its predecessor release's head. After a platform change, `check_ledger.py rebase` points the diff at the
 rebuilt predecessor release, and changes only its header line.
 
 **A diff may remove an artifact.** When the changed ledger no longer implies an artifact, the build

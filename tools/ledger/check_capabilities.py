@@ -1,6 +1,6 @@
 """Apply the capability map to one platform ledger, and compare the result with a proposal.
 
-Usage: python3 -I tools/ledger/implied_set.py <platform ledger.md> <map.md> <proposal.yaml>
+Usage: python3 -I tools/ledger/check_capabilities.py <platform ledger.md> <map.md> <proposal.yaml>
 
 The tool works out every read operation and capability the ledger's answers imply. It refuses
 when an applying row's need fails. It then lists each implied artifact the proposal leaves out, and
@@ -28,8 +28,8 @@ def load(role: str, name: str):
     return module
 
 
-ledger = load("ledger", "ledger")
-lanes = load("checker", "check_lanes")
+ledger = load("ledger", "check_ledger")
+lanes = load("lanes", "check_lanes")
 ROW = re.compile(r"^\| ([A-Z]\d*-\d+) · (.+?) \| `([a-z_]+::[A-Z0-9_]+)` \| (.+?) \|$")
 MAPPED = ("PBRO_", "PBCT_", "PBCS_")
 

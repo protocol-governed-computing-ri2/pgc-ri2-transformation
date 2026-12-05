@@ -32,7 +32,7 @@ holds, how its root names each member, how the build makes it, and what the veri
 - **`verification/`** holds the domain's run cases and its derivation record, so anyone can rerun
   every case against the head. A run case that plants a defective module needs that module, so
   `verification/planted/` holds each one the build used, beside its case file.
-- **`views/`** holds what `tools/checker/reading_views.py` writes from the domain's three
+- **`views/`** holds what `tools/lanes/draw_reading_views.py` writes from the domain's three
   proposals.
 - **`evidence/`** holds the construction record of each of the domain's three seals, the record of
   each component check, and the record of the run cases.
@@ -83,7 +83,7 @@ release lists every artifact of its head.
 `<dir>/<release identity>/` and prints `release <identity>`:
 
 ```text
-python3 -I tools/build/build.py domain <domain folder> --platform <platform folder> --workspace <dir> --package <dir>
+python3 -I tools/build.py domain <domain folder> --platform <platform folder> --workspace <dir> --package <dir>
 ```
 
 The build knows each record it caused, because construction and the checks print each one's digest.

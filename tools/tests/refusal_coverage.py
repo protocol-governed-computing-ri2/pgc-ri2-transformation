@@ -32,7 +32,7 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "checker"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lanes"))
 import check_lanes  # noqa: E402
 
 ROW = re.compile(r"\{requirement: ([\w-]+),[^\n]*?refuses_when: (\w+)")

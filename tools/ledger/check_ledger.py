@@ -1,12 +1,12 @@
 """Check a platform or domain ledger against its template and its decision log
 (`doc/DOSSIER_PROCESS.md`).
 
-    python3 -I tools/ledger/ledger.py check <template> <ledger> <decisions> [--laws <kind contract>...]
-    python3 -I tools/ledger/ledger.py next <template> <ledger> <decisions>
-    python3 -I tools/ledger/ledger.py digest <ledger> <question> [<item>]
-    python3 -I tools/ledger/ledger.py view <ledger>
-    python3 -I tools/ledger/ledger.py apply <full ledger> <change request> <next full ledger>
-    python3 -I tools/ledger/ledger.py rebase <change request> <full ledger before it> <predecessor release>
+    python3 -I tools/ledger/check_ledger.py check <template> <ledger> <decisions> [--laws <kind contract>...]
+    python3 -I tools/ledger/check_ledger.py next <template> <ledger> <decisions>
+    python3 -I tools/ledger/check_ledger.py digest <ledger> <question> [<item>]
+    python3 -I tools/ledger/check_ledger.py view <ledger>
+    python3 -I tools/ledger/check_ledger.py apply <full ledger> <change request> <next full ledger>
+    python3 -I tools/ledger/check_ledger.py rebase <change request> <full ledger before it> <predecessor release>
 
 `check` reads the three files and reports every finding, then the ledger's state:
 
@@ -64,7 +64,7 @@ import re
 import sys
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 
 # ---------- the reader ----------
 

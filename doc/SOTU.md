@@ -31,6 +31,16 @@ decisions it needed. Nothing here is committed yet.
 - **PGSpec-RI1 moves into this organization as `pgc-ri2-specifications`** (its D-81), beside the
   other repositories in this workspace. Runbook §7b and §7c name its `domains/` folder, and
   `.github/ARCHITECTURE.md` and the workspace `CLAUDE.md` list it.
+- **Orchestration is parked.** The tag `orchestration-parked` keeps `orchestration/`, its document and
+  its test. The workspace drops its skills, its hooks and `transformation_log/`.
+- **D56, a tool's folder names its stage, and its file name names its kind.** `tools/` holds
+  `build.py`, then `ledger/`, `lanes/`, `proposal/`, `evidence/`, `release/`, `lib/` and `tests/`. A
+  transformation is `<from>_to_<to>.py`, a check `check_<what>.py`, a view `draw_<what>.py`. Every
+  path in the repositories follows. The generated artifacts change only in their provenance line, and
+  every snapshot identity stays the same. `regression.sh --clean` passes 584 of 584.
+- **`regression.sh --clean` deletes every folder named `views`,** including PGSpec-RI1's committed
+  CR views. After a clean run, restore them with `git checkout -- domains` in
+  `pgc-ri2-specifications`.
 
 ### Build & Test Status
 - **`regression.sh`, scratch mode: 222 passed, 0 failed,** on genesis `ab80f098…`. 403 of 403

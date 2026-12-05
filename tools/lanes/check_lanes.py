@@ -56,7 +56,7 @@ PROPOSER = None
 
 
 def _load_language():
-    spec = importlib.util.spec_from_file_location("condition_language", Path(__file__).resolve().parent / "condition_language.py")
+    spec = importlib.util.spec_from_file_location("condition_language", Path(__file__).resolve().parent.parent / "lib" / "condition_language.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

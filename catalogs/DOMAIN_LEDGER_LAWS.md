@@ -4,7 +4,7 @@ The laws a domain ledger's answers must meet across questions, where no kind con
 them. A kind contract judges the model view: object types, link types and intents. These laws judge
 answers that never become a model: result classes, bindings and messages.
 
-The ledger checker applies each law to the ledger's answers (`ledger.py check --laws`), and reports
+The ledger checker applies each law to the ledger's answers (`check_ledger.py check --laws`), and reports
 a breach under `laws`, naming the questions to fix. Each law is a condition in the condition
 language (`doc/CONDITION_LANGUAGE.md`). Its subject `x` holds `answers`, a mapping from each
 question to its answer, so `get(x, "answers.O-1")` reads O-1.

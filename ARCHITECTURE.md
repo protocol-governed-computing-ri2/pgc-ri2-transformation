@@ -78,8 +78,8 @@ questions, and one tool reads both.
 
 **A platform** goes through two machines:
 
-1. `ledger/platform_seeds.py` turns the platform ledger into one seed per lane: every answer as data.
-2. `generator/platform_lanes.py` applies the rules of `catalogs/PLATFORM_LANE_MAP.md` to the
+1. `ledger/ledger_to_seeds.py` turns the platform ledger into one seed per lane: every answer as data.
+2. `lanes/seeds_to_platform_lanes.py` applies the rules of `catalogs/PLATFORM_LANE_MAP.md` to the
    seeds, and writes the platform's 12 own lane artifacts. It refuses, naming each answer the
    designer has not decided yet.
 
@@ -90,13 +90,13 @@ The contracts, constitutions and defaults that every platform shares live in one
 
 | Generator | Writes |
 |---|---|
-| `generate_models.py` | The semantic model: one object type per C-1 state, one link type per C-4 link |
-| `generate_policy.py` | The domain profile and the domain constitution, whose conditions state each O-2 rule |
-| `generate_behavior.py` | Intents, workflows, contracts, the ingress and egress, the actors and, from passing check records, the runtime bindings |
-| `generate_modules.py` | One Rust store module per operation, for a domain that keeps records |
-| `generate_cases.py` | The run cases and planted defects, after checking each O-5 case against the rules |
+| `ledger_to_models.py` | The semantic model: one object type per C-1 state, one link type per C-4 link |
+| `ledger_to_policy.py` | The domain profile and the domain constitution, whose conditions state each O-2 rule |
+| `ledger_to_behavior.py` | Intents, workflows, contracts, the ingress and egress, the actors and, from passing check records, the runtime bindings |
+| `ledger_to_modules.py` | One Rust store module per operation, for a domain that keeps records |
+| `cases_to_run_cases.py` | The run cases and planted defects, after checking each O-5 case against the rules |
 
-`generator/draft_proposal.py` then lists the artifacts a proposal hands to construction.
+`proposal/registry_to_proposal.py` then lists the artifacts a proposal hands to construction.
 
 **One command runs the whole chain.** `build/build.py` builds a platform, or a domain on its
 platform, from the dossier to an executable snapshot. It runs the generators, drafts and seals each
@@ -104,7 +104,7 @@ proposal, builds and checks each component, binds it, runs the run cases and wri
 record. It decides nothing of its own. Each generator prints one `wrote <path>` line per file, and a
 proposal lists exactly those files. A refusal stops the build and names its stage and its cause: the
 designer's ledger, a generator, the baseline, or construction or a check.
-`generator/derivation.py` regenerates every element, compares it byte for byte with the registry,
+`evidence/check_derivation.py` regenerates every element, compares it byte for byte with the registry,
 and writes the derivation record with its three measures of completeness.
 
 **A file's extension says who writes it (D31).** A person writes `.md`: prose, and one fenced YAML
@@ -113,15 +113,15 @@ tool. The snapshot holds each block as canonical JSON.
 
 ## 5. The model view and the coherence laws
 
-**One neutral view of a domain's model serves both ends.** `ledger/model_view.py` builds the object
-types, link types and intents from the ledger's answers. `checker/check_models.py` builds the same
+**One neutral view of a domain's model serves both ends.** `lib/model_view.py` builds the object
+types, link types and intents from the ledger's answers. `lanes/check_models.py` builds the same
 view from the generated artifacts. Both must be equal, byte for byte.
 
 **The laws judge that view.** Each law sits in exactly one home. Where the standard has a
 requirement behind a law, the law fills that requirement's row. Where it has none, the law lives in
 the kind contract of the kind it judges, as a condition in the condition language. Kind contracts
 are platform policy, so a domain cannot weaken them. The ledger checker applies the kind contracts'
-conditions to the view (`ledger.py check --laws`), so a breach stops at the ledger, naming the
+conditions to the view (`check_ledger.py check --laws`), so a breach stops at the ledger, naming the
 question to fix. Construction applies the same conditions again.
 
 | Law | Every design meets | Home |
@@ -210,7 +210,7 @@ From a domain folder, check the address_book ledger under its laws:
 cd ~/protocol-governed-computing-ri2/pgc-ri2-domains/address_book
 T=../../pgc-ri2-transformation
 K=../../pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
-python3 -I $T/tools/ledger/ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE.md \
+python3 -I $T/tools/ledger/check_ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE.md \
   dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md dossier/DOMAIN_DECISIONS_ADDRESS_BOOK.md \
   --laws $K/PPKC_OBJECT_TYPE.md $K/PPKC_LINK_TYPE.md $K/PPKC_INTENT.md
 ```
@@ -229,7 +229,7 @@ Now ask the same of a platform still being designed:
 ```sh
 cd ../../pgc-ri2-platforms/platforms/signed_federated
 T=../../../pgc-ri2-transformation
-python3 -I $T/tools/ledger/ledger.py next $T/catalogs/PLATFORM_LEDGER_TEMPLATE.md \
+python3 -I $T/tools/ledger/check_ledger.py next $T/catalogs/PLATFORM_LEDGER_TEMPLATE.md \
   dossier/CR_0_FULL_PLATFORM_LEDGER_SIGNED_FEDERATED.md dossier/PLATFORM_DECISIONS_SIGNED_FEDERATED.md
 ```
 
@@ -239,34 +239,34 @@ instead of guessing an answer.
 
 ## 9. Two readers, one report
 
-The reference checker, `checker/check_lanes.py`, reads the same constitutions as the Rust
+The reference checker, `lanes/check_lanes.py`, reads the same constitutions as the Rust
 construction. For every genesis proposal and every planted defect, the two must give the same
-report. `checker/parity.py` runs both and compares them. The checker stays small on purpose: it is
+report. `evidence/check_parity.py` runs both and compares them. The checker stays small on purpose: it is
 the second reader that keeps construction honest.
 
 ## 10. Layout
 
 ```text
 tools/
-    ledger/          ledger.py            check · next · digest · view · apply · rebase, for every template
+    ledger/          check_ledger.py            check · next · digest · view · apply · rebase, for every template
                      model_view.py        a domain ledger → its neutral model view
-                     platform_seeds.py    a platform ledger → one seed per lane
-                     implied_set.py       a proposal compared with the capability map
-    generator/       platform_lanes.py    a platform's seeds → its own lane artifacts
-                     generate_models.py   a domain ledger → its object and link types
-                     generate_policy.py   a domain ledger → the domain policy lane
-                     generate_behavior.py a domain ledger → the domain behavior lane
-                     generate_modules.py  a domain ledger → its store modules
-                     generate_cases.py    a domain ledger → its run cases
-                     derivation.py        regenerate, compare, write the derivation record
-                     draft_proposal.py    a registry → a proposal construction reads
+                     ledger_to_seeds.py    a platform ledger → one seed per lane
+                     check_capabilities.py       a proposal compared with the capability map
+    generator/       seeds_to_platform_lanes.py    a platform's seeds → its own lane artifacts
+                     ledger_to_models.py   a domain ledger → its object and link types
+                     ledger_to_policy.py   a domain ledger → the domain policy lane
+                     ledger_to_behavior.py a domain ledger → the domain behavior lane
+                     ledger_to_modules.py  a domain ledger → its store modules
+                     cases_to_run_cases.py    a domain ledger → its run cases
+                     check_derivation.py        regenerate, compare, write the derivation record
+                     registry_to_proposal.py    a registry → a proposal construction reads
                      baseline.py          the sealed baseline, read through the inspector
     checker/         check_lanes.py       the reference checker
                      check_models.py      a domain's model against its kind contracts
                      condition_language.py  the condition language, for the Python readers
-                     check_rows.py census.py  a constitution's rows, and the standard's coverage
-                     record_shapes.py     each record against the shape the platform defines
-                     parity.py            the checker and construction, report for report
+                     check_rows.py check_census.py  a constitution's rows, and the standard's coverage
+                     check_records.py     each record against the shape the platform defines
+                     check_parity.py            the checker and construction, report for report
     tests/           *_cases.py plant.py plant_module.py  the planted defects that prove each tool refuses,
                      build_cases.py included: one planted mistake per cause of a build refusal
                      measures.py          the four measures, from the laws and the suites' outputs

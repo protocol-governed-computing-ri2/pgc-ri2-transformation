@@ -5,7 +5,7 @@ Run: python3 -I tools/tests/inspector_cases.py <inspect> <snapshot-dir> <registr
 The snapshot must declare one platform actor, `operator`, identified by the operator token, and its
 profile must give that actor alone standing, as local_unsigned does. The tool works in a temporary folder: it writes an
 operator token, asks the snapshot's reads with and without it, serves the web page once, and checks
-every read record against the shape the registry defines (`tools/checker/record_shapes.py`). Each
+every read record against the shape the registry defines (`tools/evidence/check_records.py`). Each
 case prints `ok` or `FAIL` with its name. The tool exits 1 when any case fails.
 
 Uses only the Python standard library.
@@ -114,7 +114,7 @@ def main(argv: list[str]) -> int:
         second = run([inspect, snap, "--evidence", ev, "--token", token, ABOUT, f"identity={json.loads(answered.stdout)['claimed_profile']}"]).stdout
         results.append(("a read record never changes the answer about what was determined", bool(first) and first == second, first[-200:]))
 
-        shape = run([sys.executable, "-I", HERE.parent / "checker" / "record_shapes.py", registry, *sorted(ev.glob("*.json"))])
+        shape = run([sys.executable, "-I", HERE.parent / "evidence" / "check_records.py", registry, *sorted(ev.glob("*.json"))])
         results.append(("every read record fits the shape", shape.returncode == 0 and " 0 misses" in shape.stdout, shape.stdout[-300:]))
 
         # AI-18 at the web page: 127.0.0.1 is reachable from every local process

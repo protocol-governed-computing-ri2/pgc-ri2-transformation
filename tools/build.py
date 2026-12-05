@@ -1,7 +1,7 @@
 """Build a platform, or a domain on its platform, with one command (M8).
 
-    python3 -I tools/build/build.py platform <platform folder> --workspace <dir> [--into <dir>] [--through <stage>] [--log <file>]
-    python3 -I tools/build/build.py domain <domain folder> --platform <platform folder> --workspace <dir> [--into <dir>] [--fuel <units>] [--package <dir>]
+    python3 -I tools/build.py platform <platform folder> --workspace <dir> [--into <dir>] [--through <stage>] [--log <file>]
+    python3 -I tools/build.py domain <domain folder> --platform <platform folder> --workspace <dir> [--into <dir>] [--fuel <units>] [--package <dir>]
         [--change <CR_n_DIFF file> --predecessor <release folder>] [--through <stage>] [--log <file>]
 
 The workspace is the RI-2 root. It holds the machine repositories and the module store `modules/`.
@@ -53,7 +53,7 @@ door (C14). Then it builds in seven stages:
 
 **A change request builds on the release before it** (P5, `doc/DOSSIER_PROCESS.md` §6). With
 `--change dossier/CR_<n>_DIFF_<NAME>.md` and `--predecessor <release folder>`, the build applies the
-change to `dossier/CR_<n-1>_FULL_…` with `ledger.py apply`, and writes `dossier/CR_<n>_FULL_…`,
+change to `dossier/CR_<n-1>_FULL_…` with `check_ledger.py apply`, and writes `dossier/CR_<n>_FULL_…`,
 which nobody edits. It works from that ledger. The change names its baseline, and the predecessor
 release must release the same domain with that snapshot as its head. The policy then seals on that
 head, and each of the three proposals lists only the artifacts whose canonical form differs from
@@ -91,7 +91,7 @@ def leaves_of(root: dict) -> list:
     return [leaf for m in root.get("members", []) for p in m["parts"] for leaf in p["leaves"]] + root.get("projections", [])
 from pathlib import Path
 
-TOOLS = Path(__file__).resolve().parent.parent
+TOOLS = Path(__file__).resolve().parent
 CATALOGS = TOOLS.parent / "catalogs"
 LANE_MAP = CATALOGS / "PLATFORM_LANE_MAP.md"
 CAPABILITY_MAP = CATALOGS / "CAPABILITY_MAP.md"
@@ -103,9 +103,9 @@ CAUSES = {
     "baseline": "the baseline",
     "construction": "construction or a check",
 }
-sys.path[:0] = [str(TOOLS / "ledger"), str(TOOLS / "checker")]
+sys.path[:0] = [str(TOOLS / "ledger"), str(TOOLS / "lanes"), str(TOOLS / "lib")]
 import check_lanes  # noqa: E402
-import ledger  # noqa: E402
+import check_ledger as ledger  # noqa: E402
 
 
 class Refused(Exception):
@@ -315,7 +315,7 @@ def reader(workspace: Path, into: Path) -> None:
     """Name the operator token and the evidence folder for every read through the inspector (SM-13,
     AI-18). The token lives in the store's `state/platform/operator.token`, outside every repository,
     snapshot and record, and only its owner can read it. The build writes it the first time, as it
-    writes the operator key. `tools/generator/baseline.py` passes both to each read."""
+    writes the operator key. `tools/lib/baseline.py` passes both to each read."""
     token = into / "state" / "platform" / "operator.token"
     if not token.exists():
         token.parent.mkdir(parents=True, exist_ok=True)
@@ -338,19 +338,19 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
     py = [sys.executable, "-I"]
 
     print(f"platform {folder.name}")
-    stage(1, "seeds", py + [TOOLS / "ledger" / "platform_seeds.py", template_of(led), led, dec, seeds], folder, "ledger")
+    stage(1, "seeds", py + [TOOLS / "ledger" / "ledger_to_seeds.py", template_of(led), led, dec, seeds], folder, "ledger")
     done(1)
-    stage(2, "lanes", py + [TOOLS / "generator" / "platform_lanes.py", seeds / f"SEED_POLICY_{name}.yaml",
+    stage(2, "lanes", py + [TOOLS / "lanes" / "seeds_to_platform_lanes.py", seeds / f"SEED_POLICY_{name}.yaml",
                             seeds / f"SEED_BEHAVIOR_{name}.yaml", LANE_MAP, folder / "registry"], folder, "ledger")
     done(2)
     proposal = f"construction_proposals/GENESIS_{name}.yaml"
-    stage(3, "genesis proposal", py + [TOOLS / "generator" / "draft_proposal.py", "registry", f"GENESIS_{name}",
+    stage(3, "genesis proposal", py + [TOOLS / "proposal" / "registry_to_proposal.py", "registry", f"GENESIS_{name}",
                                        f"platform::PPNP_{name}", "platform_architect", proposal, "--shared", "../../registry",
                                        "--name", f"{folder.name}.0"],
           folder, "generator")
     # The capability map works out the read operations and capabilities, and nobody chooses them. The
     # draft lists every one the registry holds, so the build leaves out each one no answer implies.
-    implied = [sys.executable, "-I", TOOLS / "ledger" / "implied_set.py", led, CAPABILITY_MAP, proposal]
+    implied = [sys.executable, "-I", TOOLS / "ledger" / "check_capabilities.py", led, CAPABILITY_MAP, proposal]
     r = call(3, "the capability map, drafted", implied, folder)
     extra = re.findall(r"^  EXTRA   (\S+)  ", r.stdout, re.M)
     if extra:
@@ -480,7 +480,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         before, led = dossier / f"CR_{n - 1}_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"CR_{n}_FULL_DOMAIN_LEDGER_{name}.md"
         files(before, change, predecessor / "release.json")
         print(f"\ndomain {folder.name}, change request {n}")
-        stage(1, "the change request", [sys.executable, "-I", TOOLS / "ledger" / "ledger.py", "apply", before, change, led], folder, "ledger")
+        stage(1, "the change request", [sys.executable, "-I", TOOLS / "ledger" / "check_ledger.py", "apply", before, change, led], folder, "ledger")
         prev = json.loads((predecessor / "release.json").read_text())
         number = n
         if int(prev["name"].split("@")[0].rsplit(".", 1)[1]) != n - 1:
@@ -488,7 +488,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         start = ledger.diff_of(change)["baseline"]
         if prev.get("system") != folder.name or prev.get("head") != start:
             raise Refused(f"refused: {change.name} builds on {start}, and the release {predecessor.name} releases {prev.get('system')} with head {prev.get('head')}. "
-                          f"After a platform change, point it at the release: ledger.py rebase {change.name} {before.name} <release>")
+                          f"After a platform change, point it at the release: check_ledger.py rebase {change.name} {before.name} <release>")
     release = f"{folder.name}.{number}@{platform_folder.name}.0"
     template = template_of(led)
     answers = {q: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for q, v in ledger.questions(led).items()}
@@ -500,7 +500,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     inspect = workspace / "pgc-ri2-snapshot" / "target" / "release" / "inspect"
     construct = workspace / "pgc-ri2-construction" / "target" / "release" / "construct"
     x = workspace / "pgc-ri2-execution" / "target" / "release"
-    gen = lambda tool: [sys.executable, "-I", TOOLS / "generator" / tool]  # noqa: E731
+    gen = lambda tool: [sys.executable, "-I", TOOLS / "lanes" / tool]  # noqa: E731
     lt = [template, led, dec]
     base = [inspect, where(snaps, genesis)]
 
@@ -510,21 +510,21 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     proposals = platform_folder / "construction_proposals"
     genesis_proposal = (proposals / f"GENESIS_{pname}.yaml").read_text()
     contracts = [(proposals / f).resolve() for f in re.findall(r"file: (\S+/KIND_CONTRACT/PPKC_\w+\.md)", genesis_proposal)]
-    stage(1, "declare", [sys.executable, "-I", TOOLS / "ledger" / "ledger.py", "check", *lt, "--laws", *contracts, LEDGER_LAWS],
+    stage(1, "declare", [sys.executable, "-I", TOOLS / "ledger" / "check_ledger.py", "check", *lt, "--laws", *contracts, LEDGER_LAWS],
           folder, "ledger")
     done(1)
 
     # 2. derive
     written = []
     if ledger.keeps_state(ledger.questions(led)):
-        written += wrote(stage(2, "the semantic model", gen("generate_models.py") + lt + ["registry"], folder, "ledger"), folder)
-        written += wrote(stage(2, "the intents", gen("generate_behavior.py") + ["intents"] + lt + ["registry"], folder, "ledger"), folder)
-    written += wrote(stage(2, "the policy", gen("generate_policy.py") + lt + ["registry"] + base, folder, "ledger"), folder)
+        written += wrote(stage(2, "the semantic model", gen("ledger_to_models.py") + lt + ["registry"], folder, "ledger"), folder)
+        written += wrote(stage(2, "the intents", gen("ledger_to_behavior.py") + ["intents"] + lt + ["registry"], folder, "ledger"), folder)
+    written += wrote(stage(2, "the policy", gen("ledger_to_policy.py") + lt + ["registry"] + base, folder, "ledger"), folder)
     if keeps_records or answers.get("C-6"):
-        stage(2, "the side-effect modules", gen("generate_modules.py") + lt + ["implementation"] + base, folder, "ledger")
-    written += wrote(stage(2, "the behavior, without bindings", gen("generate_behavior.py") + lt + ["registry"] + base
+        stage(2, "the side-effect modules", gen("ledger_to_modules.py") + lt + ["implementation"] + base, folder, "ledger")
+    written += wrote(stage(2, "the behavior, without bindings", gen("ledger_to_behavior.py") + lt + ["registry"] + base
                            + ["--before-checks"], folder, "ledger"), folder)
-    stage(2, "the run cases", gen("generate_cases.py") + lt + ["registry", run_cases.relative_to(folder)]
+    stage(2, "the run cases", gen("cases_to_run_cases.py") + lt + ["registry", run_cases.relative_to(folder)]
           + (["--requests", requests.relative_to(folder)] if keeps_records else []), folder, "ledger")
     policy = sorted({f for f in written if f.startswith("registry/domain-policy/")})
     behavior = sorted({f for f in written if f.startswith("registry/domain-behavior/")})
@@ -541,7 +541,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
             if not listed and not removes:
                 return baseline
         proposal = f"construction_proposals/{name}_{kind.upper()}.yaml"
-        stage(n, f"the {kind} proposal", gen("draft_proposal.py") + ["registry", f"{name}_{kind.upper()}", profile,
+        stage(n, f"the {kind} proposal", [sys.executable, "-I", TOOLS / "proposal" / "registry_to_proposal.py"] + ["registry", f"{name}_{kind.upper()}", profile,
               "domain_designer", proposal, "--name", release, "--baseline", baseline, *listed, *(["--removes", *removes] if removes else [])],
               folder, "generator")
         out = stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--modules", modules, *sign],
@@ -622,7 +622,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     done(5)
 
     # 6. bind
-    bindings = wrote(stage(6, "the bindings", gen("generate_behavior.py") + lt + ["registry"] + base + ["--checks", *checks],
+    bindings = wrote(stage(6, "the bindings", gen("ledger_to_behavior.py") + lt + ["registry"] + base + ["--checks", *checks],
                            folder, "ledger"), folder)
     b = seal(6, "binding", s, sorted(f for f in bindings if f.startswith("registry/domain-binding/")))
     done(6)
@@ -642,7 +642,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     passed = re.findall(r"^\d+ of \d+ cases pass their run.*$", out, re.M)
     print(passed[-1] if passed else "the run cases report no count")
     print(f"run {run.stem}")
-    out = stage(7, "the derivation record", [sys.executable, "-I", TOOLS / "generator" / "derivation.py", *lt, "registry", *base,
+    out = stage(7, "the derivation record", [sys.executable, "-I", TOOLS / "evidence" / "check_derivation.py", *lt, "registry", *base,
                                              verification / f"DERIVATION_{name}.json", "--cases", run_cases,
                                              *(["--requests", requests] if keeps_records else []),
                                              "--checks", *checks, "--runs", run], folder, "ledger")

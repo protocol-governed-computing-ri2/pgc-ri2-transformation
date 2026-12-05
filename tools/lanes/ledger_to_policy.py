@@ -1,8 +1,8 @@
 """Generate a domain's policy lane from its ledger: the domain profile and the domain constitution.
 
-    python3 -I tools/generator/generate_policy.py <template> <ledger> <decisions> <registry> <inspect> <baseline>
+    python3 -I tools/lanes/ledger_to_policy.py <template> <ledger> <decisions> <registry> <inspect> <baseline>
 
-It checks the ledger first (tools/ledger/ledger.py) and writes nothing unless the ledger checks clean.
+It checks the ledger first (tools/ledger/check_ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-policy/:
 
 - DOMAIN_PROFILE/DPNP_<DOMAIN>.yaml, from P-1, P-2, B-1, B-2 and B-3, and from C-5 the request log it asks the platform to keep;
@@ -12,7 +12,7 @@ Then it writes, under <registry>/domain-policy/:
   `collatz_conjecture::DPCN_COLLATZ_CONJECTURE#CC-1`.
 
 <baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
-(`tools/generator/baseline.py`). The profile the baseline claims judges the domain profile. Each rule's
+(`tools/lib/baseline.py`). The profile the baseline claims judges the domain profile. Each rule's
 requirement is the
 domain's prefix, the initials of its name, and the rule's place in O-2: CC-1 for collatz_conjecture.
 A one-word name gives its first two letters: WE-1 for webmail.
@@ -28,11 +28,11 @@ import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
-import ledger  # noqa: E402
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
+import check_ledger as ledger  # noqa: E402
 from baseline import Baseline  # noqa: E402
 
-TOOL = "tools/generator/generate_policy.py"
+TOOL = "tools/lanes/ledger_to_policy.py"
 
 
 def q(s: str) -> str:
@@ -204,4 +204,4 @@ condition runs against each request, and refuses it when the check fails.
 
 
 if __name__ == "__main__":
-    sys.exit(ledger.guarded("tools/generator/generate_policy.py", main, sys.argv))
+    sys.exit(ledger.guarded("tools/lanes/ledger_to_policy.py", main, sys.argv))

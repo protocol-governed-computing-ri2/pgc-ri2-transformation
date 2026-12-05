@@ -25,7 +25,7 @@ owns alone: the kind contracts, projection contracts, constitutions, read operat
 and defaults. `--shared <dir>` names it as a second root, and the draft lists its artifacts beside
 the platform's own.
 
-Usage: draft_proposal.py <registry-dir> <proposal-name> <claimed-profile> <proposed-by> <out.yaml> --name <release>
+Usage: registry_to_proposal.py <registry-dir> <proposal-name> <claimed-profile> <proposed-by> <out.yaml> --name <release>
                          [--shared <registry-dir>] [--baseline <snapshot-identity> <file>... [--removes <identity>...]]
 """
 
@@ -78,7 +78,7 @@ def main(registry: Path | list, name: str, profile: str, proposer: str, out: Pat
         return 1
     entry = "{{identity: {}, file: {}, sha256: {}}}"
     lines = [
-        "# Drafted by tools/generator/draft_proposal.py. The proposer reviews it before construction reads it.",
+        "# Drafted by tools/proposal/registry_to_proposal.py. The proposer reviews it before construction reads it.",
         f"proposal: {name}",
         f"name: {release}",
         f"baseline: {baseline}",
@@ -99,7 +99,7 @@ def main(registry: Path | list, name: str, profile: str, proposer: str, out: Pat
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ledger"))
-    from ledger import guarded  # noqa: E402
+    from check_ledger import guarded  # noqa: E402
     a = list(sys.argv)
     roots = []
     if "--name" not in a or a.index("--name") + 1 >= len(a):
@@ -115,10 +115,10 @@ if __name__ == "__main__":
         roots.append(Path(a[i + 1]))
         del a[i:i + 2]
     if len(a) == 6:
-        sys.exit(guarded("tools/generator/draft_proposal.py", main, [Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5]), "none", None, None, release))
+        sys.exit(guarded("tools/proposal/registry_to_proposal.py", main, [Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5]), "none", None, None, release))
     if len(a) >= 8 and a[6] == "--baseline":
         files, removes = (a[8:a.index("--removes")], a[a.index("--removes") + 1:]) if "--removes" in a else (a[8:], [])
         if files or removes:
-            sys.exit(guarded("tools/generator/draft_proposal.py", main, [Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5]), a[7], files, removes, release))
+            sys.exit(guarded("tools/proposal/registry_to_proposal.py", main, [Path(a[1])] + roots, a[2], a[3], a[4], Path(a[5]), a[7], files, removes, release))
     print(__doc__)
     sys.exit(2)

@@ -24,7 +24,7 @@ its last entry of change request `n` or before.
 
 **The builder reads only what it is given.** It walks the chain through each root's `baseline`.
 Each `--records` entry names a record file in `--evidence` by its digest, as construction and the
-checks print it. Every other file follows from the domain's name, as in `tools/build/build.py`. It
+checks print it. Every other file follows from the domain's name, as in `tools/build.py`. It
 copies nothing from `state/`, no secrets file (RP9), and no file whose name starts with a dot, such
 as a Finder file. Acceptance and the verifier ignore those too.
 
@@ -68,9 +68,9 @@ def leaves_of(root: dict) -> list:
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "checker")]
-import ledger  # noqa: E402
-import reading_views  # noqa: E402
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "lib")]
+import check_ledger as ledger  # noqa: E402
+import draw_reading_views as reading_views  # noqa: E402
 
 FORMAT = "pgc-ri2-release-v0"
 FLAGS = ("--head", "--snapshots", "--evidence", "--records", "--template", "--predecessor", "--runtime", "--out")
@@ -243,7 +243,7 @@ def main(argv: list[str]) -> int:
             shutil.copyfile(module, pkg / "verification" / "planted" / f"{case.stem}.wasm")
         proposals = [domain / "construction_proposals" / f"{name}_{k}.yaml" for k in ("POLICY", "BEHAVIOR", "BINDING")]
         with redirect_stdout(io.StringIO()):
-            if reading_views.main(["reading_views.py", str(pkg / "views"), *map(str, proposals)]) != 0:
+            if reading_views.main(["draw_reading_views.py", str(pkg / "views"), *map(str, proposals)]) != 0:
                 return refuse("the reading views could not be written")
         (pkg / "evidence").mkdir()
         runs = []

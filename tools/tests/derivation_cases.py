@@ -1,5 +1,5 @@
 """Plant one defect at a time in a copy of a domain's registry and dossier, and check that
-`tools/generator/derivation.py` refuses each one for the right reason. The clean copy must pass.
+`tools/evidence/check_derivation.py` refuses each one for the right reason. The clean copy must pass.
 
     python3 -I tools/tests/derivation_cases.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <cases.json> --cases <run cases.json> [--checks <check.json>...] [--runs <run_cases.json>]
 
@@ -20,8 +20,8 @@ import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
-import derivation  # noqa: E402
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
+import check_derivation as derivation  # noqa: E402
 import plant  # noqa: E402
 
 

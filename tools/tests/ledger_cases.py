@@ -6,7 +6,7 @@ The case file belongs to the domain. Each case lists steps (`tools/tests/plant.p
 `ledger` or `decisions`, applied to copies in a temporary folder, and names the kind of finding it
 expects. A case may also name `says`, a text the report must hold. A lookalike names `finding: null`:
 its change is near a defect and still allowed, so the checker finds nothing but the decision log's
-missing confirmation of the changed answer. With `--laws`, the checker also applies the kind contracts' laws (`ledger.py check --laws`).
+missing confirmation of the changed answer. With `--laws`, the checker also applies the kind contracts' laws (`check_ledger.py check --laws`).
 The untouched ledger must check clean first. Uses only the Python standard library.
 """
 
@@ -19,10 +19,10 @@ import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import json  # noqa: E402
 
-import ledger  # noqa: E402
+import check_ledger as ledger  # noqa: E402
 import plant  # noqa: E402
 
 def run(template: Path, led: Path, dec: Path, laws: list | None = None) -> tuple[int, str]:

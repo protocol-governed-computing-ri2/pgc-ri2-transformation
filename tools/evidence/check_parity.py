@@ -1,6 +1,6 @@
 """Show that two readers of the rule set agree (TR-24): the Python checker and the Rust construction.
 
-Usage: python3 -I tools/checker/parity.py <construct> <registry> <genesis-proposal> <cases.json>
+Usage: python3 -I tools/evidence/check_parity.py <construct> <registry> <genesis-proposal> <cases.json>
 
 For the genesis and each planted defect in the platform's case file, the tool copies the registry
 to a scratch folder, keeps only what the genesis proposal lists, plants the defect, drafts the
@@ -24,7 +24,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import plant  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
@@ -70,7 +70,7 @@ def refile(registry: Path) -> None:
 
 
 def checker():
-    spec = importlib.util.spec_from_file_location("check_lanes", REPO / "tools/checker/check_lanes.py")
+    spec = importlib.util.spec_from_file_location("check_lanes", REPO / "tools/lanes/check_lanes.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -132,7 +132,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
             refile(reg)
             name, profile = plant.proposal_and_profile(genesis)
             prop = f"construction_proposals/{name}.yaml"
-            drafted = subprocess.run([sys.executable, "-I", str(REPO / "tools/generator/draft_proposal.py"), "registry", name,
+            drafted = subprocess.run([sys.executable, "-I", str(REPO / "tools/proposal/registry_to_proposal.py"), "registry", name,
                                       profile, "platform_architect", prop, "--name", name.removeprefix("GENESIS_").lower() + ".0"],
                                      cwd=t, capture_output=True, text=True)
             if drafted.returncode != 0:
@@ -150,7 +150,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
                         text = (t / prop).read_text()
                         entry = re.search(rf"^(\s*- \{{identity: \S+, file: \S*/{re.escape(f.name)}, sha256: )(\w+)(\}})$", text, re.M)
                         (t / prop).write_text(text[:entry.start(2)] + hashlib.sha256(f.read_bytes()).hexdigest() + text[entry.end(2):])
-            py = subprocess.run([sys.executable, "-I", str(REPO / "tools/checker/check_lanes.py"), prop], cwd=t, capture_output=True, text=True)
+            py = subprocess.run([sys.executable, "-I", str(REPO / "tools/lanes/check_lanes.py"), prop], cwd=t, capture_output=True, text=True)
             rs = subprocess.run([binary, prop, "--evidence", "evidence"], cwd=t, capture_output=True, text=True)
             # Construction ends its report with the record it wrote. The checker writes none.
             report = "".join(line for line in rs.stdout.splitlines(keepends=True) if not line.startswith("recorded "))

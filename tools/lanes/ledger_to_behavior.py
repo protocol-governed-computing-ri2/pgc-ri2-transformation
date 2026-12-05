@@ -1,12 +1,12 @@
 """Generate a domain's behavior lane from its ledger.
 
-    python3 -I tools/generator/generate_behavior.py <template> <ledger> <decisions> <registry> <inspect> <baseline> [--checks <record.json>... | --before-checks]
-    python3 -I tools/generator/generate_behavior.py intents <template> <ledger> <decisions> <registry>
+    python3 -I tools/lanes/ledger_to_behavior.py <template> <ledger> <decisions> <registry> <inspect> <baseline> [--checks <record.json>... | --before-checks]
+    python3 -I tools/lanes/ledger_to_behavior.py intents <template> <ledger> <decisions> <registry>
 
 A ledger that answers template V1 gets the lane for many operations (`lane`): one ingress, egress,
 workflow and side effect per operation of O-1, before the component checks.
 
-It checks the ledger first (tools/ledger/ledger.py) and writes nothing unless the ledger checks clean.
+It checks the ledger first (tools/ledger/check_ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-behavior/, one artifact per kind the ledger calls for:
 
 | Kind | From |
@@ -23,7 +23,7 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 | `DERB` domain execution runtime binding | M-1, and the passing component-check record for each capability (`--checks`), under `<registry>/domain-binding/` |
 
 <baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
-(`tools/generator/baseline.py`). The generator reads the platform only from there: the one interaction binding
+(`tools/lib/baseline.py`). The generator reads the platform only from there: the one interaction binding
 the baseline holds. It writes one `DBEV` for each O-4 answer, and none while O-4 is empty, in either kind of domain. It writes one `DERB` for each M-1
 answer, from the one passing component-check record `--checks` gives for that capability: the
 binding names the record's module digest and, as provenance, the digest of the record's
@@ -44,12 +44,12 @@ import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
-import ledger  # noqa: E402
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
+import check_ledger as ledger  # noqa: E402
 from model_view import identity_form  # noqa: E402
 from baseline import Baseline  # noqa: E402
 
-TOOL = "tools/generator/generate_behavior.py"
+TOOL = "tools/lanes/ledger_to_behavior.py"
 
 
 def says_of(pub: dict, outcome: str) -> str:
@@ -804,4 +804,4 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(ledger.guarded("tools/generator/generate_behavior.py", main, sys.argv))
+    sys.exit(ledger.guarded("tools/lanes/ledger_to_behavior.py", main, sys.argv))

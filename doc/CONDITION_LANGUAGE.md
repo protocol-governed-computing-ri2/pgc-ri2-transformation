@@ -83,7 +83,7 @@ themselves, with no regular expression library, so they cannot drift apart.
 ## Domain rules
 
 **A domain's rules use the same language.** The worker writes each rule in the ledger's `rule`
-question, and the ledger checker (`tools/ledger/ledger.py`) checks it before anything is generated:
+question, and the ledger checker (`tools/ledger/check_ledger.py`) checks it before anything is generated:
 
 - **Typed inputs.** A rule reads only inputs its operation declares, and calls `matches` only on an
   input whose type is text. An authorization reads only the actor.

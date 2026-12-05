@@ -47,7 +47,7 @@ def main(argv: list[str]) -> int:
             for step in case["steps"]:
                 head, _, rest = step["file"].partition("/")
                 plant.apply(step, lambda f, h=head, r=rest: places[h] / r)
-            r = subprocess.run([sys.executable, "-I", root / "transformation" / "tools" / "build" / "build.py", "domain", copy,
+            r = subprocess.run([sys.executable, "-I", root / "transformation" / "tools" / "build.py", "domain", copy,
                                 "--platform", platform, "--workspace", workspace, "--into", root / "into"],
                                capture_output=True, text=True)
             out = r.stdout + r.stderr

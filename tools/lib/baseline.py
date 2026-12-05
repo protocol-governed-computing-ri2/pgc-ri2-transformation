@@ -8,7 +8,7 @@ with the sha256 of its answer, so the derivation record names every read a desig
 Every read names the operator token and the evidence folder (SM-13, AI-18): the inspector refuses a
 reader the profile gives no standing, and records each read. The environment carries both,
 `RI2_READER_TOKEN` and `RI2_READER_EVIDENCE`, so every generator reads the same way without new
-arguments. `tools/build/build.py` sets them. A read without them refuses.
+arguments. `tools/build.py` sets them. A read without them refuses.
 
 It uses only the Python standard library.
 """

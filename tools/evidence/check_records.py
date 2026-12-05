@@ -1,9 +1,9 @@
 """Check that determination records fit the shape the platform defines (EV-3, EV-16).
 
-    python3 -I tools/checker/record_shapes.py <registry> [<record.json>...] [--executions-of <run_cases.json>]
+    python3 -I tools/evidence/check_records.py <registry> [<record.json>...] [--executions-of <run_cases.json>]
 
 The tool reads the determination record's shape from the one constitution in the registry that
-defines it, and checks each record with the field language `tools/checker/check_lanes.py` uses. Each record
+defines it, and checks each record with the field language `tools/lanes/check_lanes.py` uses. Each record
 must be named by the SHA-256 of its bytes. `--executions-of` checks a `run_cases` record and every
 execution record it lists, from the same folder, so one command checks a whole run of the run cases.
 The record lists each file in its observational part, and each file's determinative part must have
@@ -18,10 +18,10 @@ import json
 import sys
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import check_lanes  # noqa: E402
-import ledger  # noqa: E402
-from parity import record_shape  # noqa: E402
+import check_ledger as ledger  # noqa: E402
+from check_parity import record_shape  # noqa: E402
 
 
 def misses(path: Path, shape: dict) -> list[str]:

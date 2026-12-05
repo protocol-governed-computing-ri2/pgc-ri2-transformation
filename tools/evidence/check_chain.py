@@ -1,6 +1,6 @@
 """Walk a domain's chain of execution records, so a removed or altered record shows (D52).
 
-    python3 -I tools/checker/execution_chain.py <state> <domain> <evidence>
+    python3 -I tools/evidence/check_chain.py <state> <domain> <evidence>
 
 The runtime keeps the head of each domain's chain in `<state>/platform/heads/<domain>.head`: the
 digest of the domain's newest execution record. Each execution record names the one before it in

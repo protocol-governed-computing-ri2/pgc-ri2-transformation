@@ -28,7 +28,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import plant  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
@@ -102,7 +102,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path, modules: Pa
     name, profile = plant.proposal_and_profile(genesis)
     profile_file = f"../registry/platform-policy/PLATFORM_PROFILE/{profile.split('::')[1]}.yaml"
     failed = 0
-    draft = REPO / "tools/generator/draft_proposal.py"
+    draft = REPO / "tools/proposal/registry_to_proposal.py"
     for case in cases:
         expected, spoil = case["expect"], case["spoil"]
         with tempfile.TemporaryDirectory() as tmp:

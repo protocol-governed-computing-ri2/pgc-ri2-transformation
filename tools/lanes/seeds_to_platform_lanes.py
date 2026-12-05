@@ -1,8 +1,8 @@
 """Generate a platform's own lane artifacts from its seeds (TR-11).
 
-    python3 -I tools/generator/platform_lanes.py <policy seed> <behavior seed> <lane map> <registry>
+    python3 -I tools/lanes/seeds_to_platform_lanes.py <policy seed> <behavior seed> <lane map> <registry>
 
-The seeds hold every platform answer as data (`tools/ledger/platform_seeds.py`). The lane map,
+The seeds hold every platform answer as data (`tools/ledger/ledger_to_seeds.py`). The lane map,
 `catalogs/PLATFORM_LANE_MAP.md`, holds the rules that turn answers into declaration fields. The
 tool applies the rules and writes each artifact the map names into `<registry>/<lane>/<KIND>/`,
 under the platform's name. It holds no content: every value comes from a seed or from the map.
@@ -22,10 +22,10 @@ import re
 import sys
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
-import ledger  # noqa: E402
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
+import check_ledger as ledger  # noqa: E402
 
-TOOL = "tools/generator/platform_lanes.py"
+TOOL = "tools/lanes/seeds_to_platform_lanes.py"
 LINE = re.compile(r'^( *)(?:("(?:[^"\\]|\\.)*"):(?: (.*))?|- (.*))$')
 
 
@@ -34,7 +34,7 @@ class Refused(Exception):
 
 
 def read_seed(text: str) -> dict:
-    """A seed file, as `platform_seeds.py` writes it: quoted keys, JSON scalars, two-space indents."""
+    """A seed file, as `ledger_to_seeds.py` writes it: quoted keys, JSON scalars, two-space indents."""
     lines = [ln for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
     root = lines[0].rstrip(":")
 
@@ -250,4 +250,4 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(ledger.guarded("tools/generator/platform_lanes.py", main, sys.argv))
+    sys.exit(ledger.guarded("tools/lanes/seeds_to_platform_lanes.py", main, sys.argv))

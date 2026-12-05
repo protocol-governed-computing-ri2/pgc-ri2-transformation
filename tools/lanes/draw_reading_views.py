@@ -1,7 +1,7 @@
 """Write a reading view of each artifact from its machine block, and compare the views with the
 prose people wrote.
 
-    python3 -I tools/checker/reading_views.py <views folder> <proposal>... [--compare]
+    python3 -I tools/lanes/draw_reading_views.py <views folder> <proposal>... [--compare]
 
 The tool reads every file each proposal lists, as a candidate or as policy, and nothing else
 (GC-4). For each artifact it writes `<views folder>/<KIND>/<NAME>.md`: the identity, the envelope as
