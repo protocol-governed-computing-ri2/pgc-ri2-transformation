@@ -8,7 +8,8 @@ stop. Earlier entries live in the history of this repository.
 ### Changes Made
 The `web_mail` `CR_0` work and D53 to D55 are committed. This session moved PGSpec-RI1 into RI-2's
 repositories in five steps, each passing `regression.sh --clean` before the owner committed it. The
-plan is `pgc-ri2-specifications/doc/SUBSUMPTION_PLAN.md`, in that repository's `final` tag.
+owner then deleted `pgc-ri2-specifications`, `pgspec-ri1-engine` and `pgspec-ri1-domains` from
+GitHub, with the plan and the `take-1` tag. `CR_RECORD.md` and `CR_TRAIL.jsonl` are what remains.
 
 1. **Orchestration is parked.** The tag `orchestration-parked` keeps `orchestration/`, its document
    and its test. The workspace drops its skills, hooks, `.claude/settings.json` and
@@ -65,6 +66,4 @@ plan is `pgc-ri2-specifications/doc/SUBSUMPTION_PLAN.md`, in that repository's `
   composed into domains. Its open point is who owns state: each atom alone, or the domain.
 
 ### Next Session Should Start With
-The owner commits this session's last step, tags `final` on `pgc-ri2-specifications`, archives it on
-GitHub and deletes its local folder. Then `web_mail`'s `CR_1`, open a message, starting with open
-decisions 4 and 5 in `ROADMAP.md`.
+`web_mail`'s `CR_1`, open a message, starting with open decisions 4 and 5 in `ROADMAP.md`.

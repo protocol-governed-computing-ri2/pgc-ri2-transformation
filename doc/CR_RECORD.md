@@ -3,6 +3,8 @@
 This record is closed. It keeps PGSpec-RI1's decisions as they were made, and RI-2 now holds the
 work it describes. New decisions go to `DESIGN.md`. Its paths stay as they were written, and its
 ids keep their dash, `D-79`, apart from RI-2's `D79`. Its trail is `CR_TRAIL.jsonl` beside it.
+The repositories and tags it names, such as `pgspec-ri1-engine` and `take-1`, are deleted, so this
+record and its trail are the whole account.
 
 This record holds take-2's owner decisions, its method log and its open questions. The creation
 trail, one JSON line per move, is `TRAIL.jsonl` beside it.
