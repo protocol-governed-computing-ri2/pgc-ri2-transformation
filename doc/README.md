@@ -10,6 +10,7 @@ deeper.
 |---|---|
 | `DESIGN.md` | The whole design of RI-2: its principles, the determination contract, the lanes, the repositories, domain design, releases, what RI-2 can prove, and every decision with its reason |
 | `DOSSIER_PROCESS.md` | The process every designer and worker follows to answer a ledger, and to write a change request |
+| `DOMAIN_MODELING_RULES.md` | How a domain's workflows are found and ordered, and which one is genesis |
 | `RELEASE_PACKAGE.md` | What a release package holds, how its root names each member, and what the verifier checks |
 
 ## Reference
@@ -17,6 +18,8 @@ deeper.
 | Document | Read it to learn |
 |---|---|
 | `CONDITION_LANGUAGE.md` | The language every cross-artifact rule is written in |
+| `CR_FORMAT.md` | How a CR is written: numbered lines, with its package as YAML blocks under them |
+| `CR_SCHEMA.md` | Each CR block kind's fields and values, drawn from RI-2 by `template_to_schema.py`. Nobody edits it |
 | `CONSTITUTION_ROWS.md` | How a constitution decides each requirement of the standard exactly once |
 | `PROPOSED_STANDARD_REVISION.md` | Every change RI-2 asks of the standard, gathered for revision `v2` |
 

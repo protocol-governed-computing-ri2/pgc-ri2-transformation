@@ -11,8 +11,9 @@ describes what this repository owns.
 > cases, and hands the tools its files as arguments.
 
 ```
-ledger → ledger/ checks it → lanes/ writes the lanes → evidence/ proves them
-       → proposal/ writes the proposal → construction
+CR → change_request/ projects the ledger
+   → ledger/ checks it → lanes/ writes the lanes → evidence/ proves them
+   → proposal/ writes the proposal → construction
 ```
 
 ## Contents
@@ -23,6 +24,7 @@ transforms, `check_<what>.py` checks, and `draw_<what>.py` draws a view (D56).
 | Path | Holds |
 |---|---|
 | `tools/build.py` | The one-command build of a platform, or of a domain on its platform |
+| `tools/change_request/` | The CR tools: number a CR's lines, check it, project it into the domain's ledger, and draw its views |
 | `tools/ledger/` | The ledger check, the platform seeds, and the capability comparison |
 | `tools/lanes/` | The lane generators, the reference checker, and the model, row and census checks and reading views |
 | `tools/proposal/` | The proposal draft tool |
@@ -30,7 +32,7 @@ transforms, `check_<what>.py` checks, and `draw_<what>.py` draws a view (D56).
 | `tools/lib/` | The condition language, the model view and the baseline reader, which other tools import |
 | `tools/release/` | The release package builder, and the public copy that withholds decision logs |
 | `tools/tests/` | The planted-defect tests for every tool |
-| `catalogs/` | The platform and domain ledger templates, and the capability map |
+| `catalogs/` | The CR template, the platform and domain ledger templates, and the capability map |
 | `doc/` | The design, the dossier process, the release package, the reference documents, the roadmap and the session handoff. `doc/README.md` lists them |
 
 ## Use

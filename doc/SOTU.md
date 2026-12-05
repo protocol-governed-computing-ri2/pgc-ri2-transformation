@@ -38,9 +38,13 @@ decisions it needed. Nothing here is committed yet.
   transformation is `<from>_to_<to>.py`, a check `check_<what>.py`, a view `draw_<what>.py`. Every
   path in the repositories follows. The generated artifacts change only in their provenance line, and
   every snapshot identity stays the same. `regression.sh --clean` passes 584 of 584.
+- **PGSpec-RI1's tools move in as `tools/change_request/`:** `number_lines.py`, `cr_to_package.py`,
+  `check_cr.py`, `package_to_ledger.py`, `draw_views.py` and `template_to_schema.py`. The CR format, its
+  schema and the domain modeling rules move into `doc/`, and the CR template into `catalogs/`. Runbook
+  §9f gives the commands. Each projected decision log now names its worker
+  `change_request/package_to_ledger.py`, so Collatz's decision log and derivation record change once.
 - **`regression.sh --clean` deletes every folder named `views`,** including PGSpec-RI1's committed
-  CR views. After a clean run, restore them with `git checkout -- domains` in
-  `pgc-ri2-specifications`.
+  CR views. After a clean run, redraw them with `draw_views.py` (runbook §9f).
 
 ### Build & Test Status
 - **`regression.sh`, scratch mode: 222 passed, 0 failed,** on genesis `ab80f098…`. 403 of 403
