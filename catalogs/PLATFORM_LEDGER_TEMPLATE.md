@@ -443,7 +443,7 @@ options: yes · no
 ```
 
 #### C4-2 · What does the platform do with an open attempt when it restarts?
-`one` · seeds `PBRC` · requires C4-1 · traces D8
+`one` · seeds `PBRC` · requires C4-1 · when `(answer["C4-1"] == "yes") == (answer["C4-2"] != "not applicable")` · traces D8
 options: resume · discard · not applicable
 ```yaml
 ~
@@ -519,14 +519,14 @@ options: HTTP · CLI · MCP
 ```
 
 #### C7-2 · How does the platform establish who an actor is?
-`one` · seeds `PBBD` · requires A-1 · traces `5a`
+`one` · seeds `PBBD` · requires A-1 · when `("interaction boundary" in as_list(answer["A-1"])) == (answer["C7-2"] != "not applicable")` · traces `5a`
 options: declared by caller · verified credential at the adapter · not applicable
 ```yaml
 ~
 ```
 
 #### C7-3 · Who can reach the boundary?
-`one` · seeds `PBBD` · requires A-1 · traces `5a`, `industry`
+`one` · seeds `PBBD` · requires A-1 · when `("interaction boundary" in as_list(answer["A-1"])) == (answer["C7-3"] != "not applicable")` · traces `5a`, `industry`
 options: this host only · the local network · anyone · not applicable
 ```yaml
 ~
@@ -636,7 +636,7 @@ options: yes · no
 ```
 
 #### C13-2 · How does a log entry commit?
-`one` · seeds `PBST` · requires C13-1, C3-3 · traces SM-7a, D8
+`one` · seeds `PBST` · requires C13-1, C3-3, C3-1 · when `"append only log" in as_list(answer["C3-1"])` · traces SM-7a, D8
 options: with the run's changes, in one transaction · on its own
 ```yaml
 ~

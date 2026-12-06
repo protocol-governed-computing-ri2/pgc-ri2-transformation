@@ -36,6 +36,11 @@ written as `_`.
 **The tool refuses** a rule that reads an item the platform has not decided, a `one` that finds no
 choice or several, and an option that `values` does not list. It names the item.
 
+**`tools/lanes/check_lane_map.py` proves the map against the kind contracts** (D58). It changes
+a platform's answers one at a time, as far as the template's rules allow, and runs these rules on
+each answer set. It refuses the map when a rule refuses an answer the template allows, or when a
+kind contract refuses an artifact the map writes.
+
 ## Machine block
 
 ```yaml
@@ -160,7 +165,7 @@ artifacts:
     seed: behavior
     items: [C4-1, C4-2]
     fields:
-      attempts: {one: C4-1, values: [["no", not_recorded]]}
+      attempts: {when: [C4-1, "yes"], then: {on_restart: {one: C4-2, values: [[resume, resume], [discard, discard]]}}, otherwise: {value: not_recorded}}
   - name: PBEF_{P}
     kind: external_effects
     lane: platform-behavior
@@ -184,6 +189,7 @@ artifacts:
     governed_by: [platform::PPNP_{P}]
     seed: behavior
     items: [C7-1, C7-2, C7-3]
+    only_when: [A-1, "interaction boundary"]
     fields:
       protocols: {chosen: C7-1}
       actor_identity: {one: C7-2, values: [["declared by caller", declared_by_caller], ["verified credential at the adapter", verified_credential_at_adapter]]}
@@ -222,12 +228,15 @@ artifacts:
     items: [C12-1, C12-2, C12-3, C12-4]
     fields:
       kept:
-        lines_at: {one: C12-1, values: [["yes, a line when each run starts and one when it ends", [run_start, run_end]]]}
-        line_holds: {value: [time, public_operation, outcome, result_class, error]}
-        keeps_lines: {key: C12-2, at: lines}
-        time: {one: C12-3, values: [["UTC, ISO 8601, to the millisecond", utc_iso8601_milliseconds]]}
-        readers: {one: C12-4, values: [["the operator only", operator_only], ["the callers the platform admits as readers (A-9)", platform_readers]]}
-        evidence: {value: never}
+        when: [C12-1, "no"]
+        then: {value: not_kept}
+        otherwise:
+          lines_at: {one: C12-1, values: [["yes, a line when each run starts and one when it ends", [run_start, run_end]]]}
+          line_holds: {value: [time, public_operation, outcome, result_class, error]}
+          keeps_lines: {key: C12-2, at: lines}
+          time: {one: C12-3, values: [["UTC, ISO 8601, to the millisecond", utc_iso8601_milliseconds]]}
+          readers: {one: C12-4, values: [["the operator only", operator_only], ["the callers the platform admits as readers (A-9)", platform_readers]]}
+          evidence: {value: never}
   - name: PBAC_OPERATOR
     kind: platform_actor
     lane: platform-behavior

@@ -3,46 +3,42 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-05 · `web_mail` complete in four CRs; `webmail` retired
+## SOTU Handoff — 2026-12-06 · the lane map proven against the kind contracts; kind contracts written once
 
 ### Changes Made
-D57 and `web_mail`'s `CR_1` are committed. This session wrote and built `CR_2` and `CR_3`, retired
-`webmail`, and moved its regression coverage to `web_mail`.
+The aim is fewer authored lines on the platform side, with nothing that can drift. Platforms keep
+no CR: their policy follows the standard.
 
-1. **`web_mail` holds all four workflows,** each a signed CR that holds only its change (D57):
-   - `CR_0` lists the inbox, `CR_1` opens a message, `CR_2` marks it, and `CR_3` sends one.
-   - The full package has 83 elements, and 34 run cases pass on `web_mail.3`.
-   - Each change builds on the release before it, and equals its full ledger built from scratch.
-   - Each mail server answer to a change is one of four words. So "The mark was not set." and "The
-     message was not sent." cover no such message, a refused password and no connection.
-   - `RU-2` and `RU-3`, the message id's form, are the owner's accepted defaults.
-   - `CR_3` adds the terms `to`, `subject` and `text`, which RI-2's ledger law requires of every
-     input.
-2. **`webmail` is retired.** Its folder is gone from `pgc-ri2-domains`. Its coverage moves to
-   `web_mail`: the web page test, the seven behavior defects (`verification/defects/`), a rebuild
-   that reproduces the release identity, the reading views, the module and run case regeneration,
-   and its run cases in the four measures. Decision logs and records keep the old name.
-3. **`build.py --scratch <dir>`** keeps a change's from-scratch build. The behavior defects judge
-   against that build's policy seal, which holds no domain behavior yet.
-4. **`diff_to_ledger` replaces the ledger's `merges:` line** rather than adding a second, so a signed
-   `CR_2` or later matches its projection byte for byte.
-5. **`check_cr.py` projects into a temporary folder.** `carry/` keeps only the check report, so the
-   committed ledger in `dossier/` is the one copy on disk.
-6. **Documents:** runbook §7a is now `web_mail`, with the chain build, the offline page and the Gmail
-   smoke test; §7c is gone; §8's release example uses Collatz. The READMEs, `ARCHITECTURE.md`,
-   `RELEASE_PACKAGE.md`, `DESIGN.md`'s domain table, `ROADMAP.md` and
-   `PROPOSED_STANDARD_REVISION.md` follow.
+1. **`check_lane_map.py` proves the lane map against the kind contracts (D58).** It starts from a
+   platform's seeds, changes one closed answer at a time as far as the template's rules allow, and
+   judges every artifact the generator writes with the checker's field check. Its first run found
+   five gaps that no platform had met:
+   - the debug log had no rule for C12-1 "no", and recovery none for C4-1 "yes";
+   - the interaction binding could write `not_applicable` (C7-2, C7-3);
+   - a request log could name a store class the platform did not offer (C13-2).
+   The lane map gained the two rules and writes `PBBD` only with an interaction boundary (A-1). The
+   template and both platform ledgers gained rules for C4-2, C7-2, C7-3 and C13-2. No generated
+   artifact changed.
+2. **A kind contract's author writes only what its block cannot say (D59).** `draw_reading_views.py`
+   writes each contract's view as the whole contract. The 39 kind contracts drop 819 of 2,416 prose
+   lines. `--compare` reports any shared part written out again.
+3. **The genesis identities stay.** `local_unsigned` is still `ab80f098…`, and `signed_federated`
+   builds to `768da7a5…` before and after.
 
 ### Build & Test Status
-- **`regression.sh --clean`: 609 passed, 0 failed,** on genesis `ab80f098…`, bindings `3cba3bc2…`, in
-  about 18 minutes. Every working tree stays clean after it: each generated file regenerates to its
-  committed bytes.
-- **The `web_mail` chain:** `CR_0` 9 cases, `CR_1` 16, `CR_2` 26, `CR_3` 34; each change equals its
-  build from scratch. The last release verifies and passes 18 release cases.
-- **Six signed CRs check clean:** `web_wallet` `CR_0`, `collatz_conjecture` `CR_0`, and `web_mail`
-  `CR_0` to `CR_3`.
+- Both platforms: 0 lane map findings over about 190 answer sets each; a planted map is refused.
+- Every kind contract's view equals its file before the change, apart from wording.
+- **A full `regression.sh --clean` has not run since these changes.** A default (scratch) run passed
+  the new checks, then failed the `web_mail` chain: that chain needs `--clean`, and the scratch run
+  rewrote `web_mail`'s generated files.
 
 ### Open Issues
+- **The default regression mode cannot build the `web_mail` chain.** The registry holds `CR_3`'s
+  artifacts when the chain rebuilds `CR_1`. Run `--clean`, or make the chain build in a copy.
+- **Moving contract-only facts into the lane map (option B) is deferred.** It would generate 14 kind
+  contracts. Revisit it when the template gains many kinds or a third platform profile arrives.
+- **Constitutions, projection contracts and the other shared artifacts** still carry prose the
+  block could give. D59's approach extends to them.
 - **`signed_federated` cannot serve clients or checkers.** They are declared with
   `verified_credential`, and this inspector verifies no credential.
 - **`--show` prints any leaf.** It needs standing and leaves a record, but it is no declared read
@@ -64,4 +60,5 @@ D57 and `web_mail`'s `CR_1` are committed. This session wrote and built `CR_2` a
   composed into domains. Its open point is who owns state: each atom alone, or the domain.
 
 ### Next Session Should Start With
-The owner's next task. `v2` waits.
+`regression.sh --clean`, to confirm D58 and D59 end to end. Then D59 for the constitutions and
+projection contracts, or the owner's next task. `v2` waits.

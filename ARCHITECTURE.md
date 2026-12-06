@@ -122,12 +122,14 @@ flowchart TB
     RTPG[["proposal/registry_to_proposal.py"]]:::tool
     GENP["GENESIS_PLATFORM.yaml"]:::made
     CCAP{{"ledger/check_capabilities.py<br/>with catalogs/CAPABILITY_MAP.md"}}:::gate
+    CLM{{"lanes/check_lane_map.py<br/>every answer the map can meet"}}:::gate
     SEALG(["construct"]):::machine
     GEN[("sealed genesis")]:::made
   end
   PLED --> LTS --> SEEDS --> STPL --> PREG
   PREG & SHARED --> RTPG --> GENP --> SEALG --> GEN
   GENP --> CCAP
+  SEEDS & SHARED --> CLM
 
   subgraph CRS["1 · Change request · change_request/"]
     CRF["cr_n/CR_n_REQUEST_DOMAIN.md<br/>signed by the owner"]:::person
@@ -265,7 +267,8 @@ flowchart TB
 - `diagrams/` are the CR's drawings for the owner. They are committed, and read only by people.
 - `carry/CHECK_REPORT_…` is the evidence the owner accepts a CR on. Git ignores it.
 - `doc/CR_SCHEMA.md` tells an analyst what each element may hold. People read it.
-- `views/` are reading views of the artifacts each proposal lists. Git ignores them.
+- `views/` are reading views of the artifacts each proposal lists. A kind contract's view is the
+  whole contract, with the parts its block gives (D59). Git ignores them.
 - The temporary store of a from-scratch build is deleted once it matches, unless `--scratch` keeps it.
 - A public copy and a signed tag publish a release. Nothing in the pipeline reads them back.
 
@@ -331,7 +334,8 @@ No tool holds a rule about a particular platform or domain.
 - **The capability map holds the implications.** `catalogs/CAPABILITY_MAP.md` works out each
   platform's read operations and capabilities from its answers. Nobody chooses them.
 - **The lane map holds the platform's transformation rules.** `catalogs/PLATFORM_LANE_MAP.md`
-  says how each field of each platform artifact comes from the seeds.
+  says how each field of each platform artifact comes from the seeds. `lanes/check_lane_map.py`
+  proves that every artifact it can write fits its kind contract (D58).
 - **The constitutions and kind contracts hold the rules.** A rule that spans artifacts is a
   condition in the condition language (`doc/CONDITION_LANGUAGE.md`). The checker evaluates it, and
   its code holds no rule.
@@ -431,6 +435,7 @@ tools/
                            ledger_to_seeds.py      a platform ledger → one seed per lane
                            check_capabilities.py   a proposal compared with the capability map
     lanes/                 seeds_to_platform_lanes.py  a platform's seeds → its own lane artifacts
+                           check_lane_map.py       the lane map against the kind contracts
                            ledger_to_models.py     a domain ledger → its object and link types
                            ledger_to_policy.py     a domain ledger → the domain policy lane
                            ledger_to_behavior.py   a domain ledger → the domain behavior lane and bindings
