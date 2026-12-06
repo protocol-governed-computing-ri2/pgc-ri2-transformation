@@ -191,7 +191,7 @@ remembers state, `cr: <n>` marks each case a change request adds. The ledger at 
 runs the cases up to `k`, so one file serves every release.
 
 **The build applies the diff and builds on the predecessor release** (`tools/build.py
---change <diff> --predecessor <release>`). `check_ledger.py apply` writes `CR_<n>_FULL_…`, which names the
+--change <diff> --predecessor <release>`). `diff_to_ledger.py` writes `CR_<n>_FULL_…`, which names the
 predecessor's digest and the diff's on its `merges` line. Nobody edits it. The build seals each lane
 against the snapshot before it, listing only the artifacts that changed, and packages the release
 with its predecessor. Construction keeps one successor of each snapshot in a domain's chain and
@@ -220,7 +220,7 @@ next diff applies to it. Git keeps it, as it keeps every generated file.
 
 A domain may be specified by a signed CR instead of answering its ledger directly
 (`doc/CR_FORMAT.md`). The machine then projects the ledger and the decision log from the CR, and
-nobody edits them (runbook §9f).
+nobody edits them (runbook §9a).
 
 - **The owner signs each CR.** The owner's prose is the source, and every line carries a number.
 - **The analyst proposes, and the owner decides.** The analyst brings each open item with a proposed

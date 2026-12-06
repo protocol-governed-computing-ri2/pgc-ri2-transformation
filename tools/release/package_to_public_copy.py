@@ -1,6 +1,6 @@
 """Make a public copy of a release package (RP12).
 
-    python3 -I tools/release/public_copy.py <package> --out <dir>
+    python3 -I tools/release/package_to_public_copy.py <package> --out <dir>
 
 A decision log holds people's names and their own words. A public copy withholds each one and keeps
 everything else. The tool copies the package into `<dir>/<release identity>/`, removes each

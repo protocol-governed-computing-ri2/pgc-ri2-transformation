@@ -98,8 +98,8 @@ def main(registry: Path | list, name: str, profile: str, proposer: str, out: Pat
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ledger"))
-    from check_ledger import guarded  # noqa: E402
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+    from ledger import guarded  # noqa: E402
     a = list(sys.argv)
     roots = []
     if "--name" not in a or a.index("--name") + 1 >= len(a):

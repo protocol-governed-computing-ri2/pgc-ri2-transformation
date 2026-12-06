@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
-import check_ledger as ledger  # noqa: E402
+import ledger  # noqa: E402
 
 LANES = {"PP": "platform_policy", "PB": "platform_behavior", "DEPLOY": "deployment"}
 SEED_PREFIX = {"PP": "SEED_POLICY_", "PB": "SEED_BEHAVIOR_", "DEPLOY": "DEPLOYMENT_"}

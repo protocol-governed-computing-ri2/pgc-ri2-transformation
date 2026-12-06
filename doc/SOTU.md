@@ -22,7 +22,7 @@ GitHub, with the plan and the `take-1` tag. `CR_RECORD.md` and `CR_TRAIL.jsonl` 
 3. **The CR tools move in as `tools/change_request/`:** `number_lines.py`, `cr_to_package.py`,
    `check_cr.py`, `package_to_ledger.py`, `draw_diagrams.py` and `template_to_schema.py`. `doc/` gains
    `CR_FORMAT.md`, `CR_SCHEMA.md` and `DOMAIN_MODELING_RULES.md`, and `catalogs/` gains
-   `CR_TEMPLATE.md`. Runbook §9f gives the commands.
+   `CR_TEMPLATE.md`. Runbook §9a gives the commands.
 4. **Each signed CR lives in its domain's dossier,** as
    `dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`, with its committed `diagrams/`. Each
    tool takes the CR file, and refuses one whose name disagrees with its folder or its DN-1.
@@ -33,6 +33,13 @@ GitHub, with the plan and the `take-1` tag. `CR_RECORD.md` and `CR_TRAIL.jsonl` 
    `doc/CR_TRAIL.jsonl`, closed, and cited as "PGSpec-RI1 D-n". Its open questions join
    `ROADMAP.md`'s open decisions, 4 to 9. `DOSSIER_PROCESS.md` §6a holds the rules for CR work. The
    method log and the trail stop: decisions go to `DESIGN.md`, the state to this SOTU.
+
+6. **Every stage now reads as the pipeline.** `ledger_to_run_cases.py`, `registry_to_derivation.py`,
+   `snapshot_to_package.py`, `package_to_public_copy.py` and `package_to_tag.py` take the D56 form.
+   The ledger library moves to `lib/ledger.py`. `ledger/check_ledger.py` keeps `check`, `next`,
+   `digest`, `view` and `rebase`, and `ledger/diff_to_ledger.py` replaces `apply`. Every module is
+   imported under its own name. Runbook §9 opens with the pipeline map and runs in pipeline order,
+   change requests first: the old §9f is §9a, and §9a to §9e move down one letter.
 
 ### Build & Test Status
 - **`regression.sh --clean`: 590 passed, 0 failed,** on genesis `ab80f098…`, bindings `3cba3bc2…`. It adds six CR

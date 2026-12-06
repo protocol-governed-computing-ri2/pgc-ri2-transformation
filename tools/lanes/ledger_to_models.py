@@ -26,7 +26,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
-import check_ledger as ledger  # noqa: E402
+import ledger  # noqa: E402
 from model_view import identity_form, unique_scope  # noqa: E402
 
 GOES = {"ends the link": "ends_the_link", "removes the other": "removes_the_other", "refuses": "refuses"}

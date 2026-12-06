@@ -1,12 +1,12 @@
 """Write a domain's derivation record, and report its three measures of completeness.
 
-    python3 -I tools/evidence/check_derivation.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <record.json> --cases <run cases.json> [--requests <case requests.md>] [--checks <check.json>...] [--runs <run_cases.json>]
+    python3 -I tools/evidence/registry_to_derivation.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <record.json> --cases <run cases.json> [--requests <case requests.md>] [--checks <check.json>...] [--runs <run_cases.json>]
 
 The tool regenerates both of the domain's lanes from its ledger into a scratch folder, with
 `tools/lanes/ledger_to_policy.py` and `tools/lanes/ledger_to_behavior.py`, and compares each element with the
 registry byte for byte. For a domain whose ledger declares links (template V1), it also regenerates the
 semantic model with `tools/lanes/ledger_to_models.py`. A domain that keeps records names its
-restated case requests with `--requests`, which the tool hands to `cases_to_run_cases.py`. It regenerates the run cases with `tools/lanes/cases_to_run_cases.py` and compares
+restated case requests with `--requests`, which the tool hands to `ledger_to_run_cases.py`. It regenerates the run cases with `tools/lanes/ledger_to_run_cases.py` and compares
 them with the file `--cases` names the same way. It refuses, and writes no record, when the
 ledger does not check clean, when an element or the run cases differ from their regeneration, or
 when an element in the domain's namespace has no generator behind it. Nobody edits a generated element, and this is where
@@ -52,15 +52,15 @@ from pathlib import Path
 HERE = Path(__file__).parent
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import check_lanes  # noqa: E402
-import ledger_to_behavior as generate_behavior  # noqa: E402
-import cases_to_run_cases as generate_cases  # noqa: E402
-import ledger_to_models as generate_models  # noqa: E402
-import ledger_to_policy as generate_policy  # noqa: E402
-import check_ledger as ledger  # noqa: E402
+import ledger_to_behavior  # noqa: E402
+import ledger_to_run_cases  # noqa: E402
+import ledger_to_models  # noqa: E402
+import ledger_to_policy  # noqa: E402
+import ledger  # noqa: E402
 from baseline import Baseline  # noqa: E402
 
-GENERATORS = {"tools/lanes/ledger_to_policy.py": generate_policy, "tools/lanes/ledger_to_behavior.py": generate_behavior,
-              "tools/lanes/cases_to_run_cases.py": generate_cases}
+GENERATORS = {"tools/lanes/ledger_to_policy.py": ledger_to_policy, "tools/lanes/ledger_to_behavior.py": ledger_to_behavior,
+              "tools/lanes/ledger_to_run_cases.py": ledger_to_run_cases}
 LANES = ("domain-policy", "domain-behavior", "domain-binding")
 NEEDS_COMPONENT = ("domain_capability_transform", "domain_capability_side_effect")
 
@@ -243,7 +243,7 @@ def main(argv: list[str]) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp)
         if models:
-            code, said = quiet(generate_models.main, template, led, dec, scratch)
+            code, said = quiet(ledger_to_models.main, template, led, dec, scratch)
             if code != 0:
                 print(said)
                 print("refused: tools/lanes/ledger_to_models.py refused the ledger")
@@ -257,12 +257,12 @@ def main(argv: list[str]) -> int:
                 print(f"refused: {tool} refused the ledger")
                 return 1
         regenerated = {rel: f.read_bytes() for rel, f in files_in(scratch, ns).items()}
-        code, said = quiet(generate_cases.main, ["tools/lanes/cases_to_run_cases.py", str(template), str(led), str(dec),
+        code, said = quiet(ledger_to_run_cases.main, ["tools/lanes/ledger_to_run_cases.py", str(template), str(led), str(dec),
                                                   str(registry), str(scratch / "cases.json"),
                                                   *(["--requests", requests[0]] if requests else [])])
         if code != 0:
             print(said)
-            print("refused: tools/lanes/cases_to_run_cases.py refused the cases")
+            print("refused: tools/lanes/ledger_to_run_cases.py refused the cases")
             return 1
         cases_bytes = (scratch / "cases.json").read_bytes()
     present = files_in(registry, ns)
@@ -362,4 +362,4 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(ledger.guarded("tools/evidence/check_derivation.py", main, sys.argv))
+    sys.exit(ledger.guarded("tools/evidence/registry_to_derivation.py", main, sys.argv))

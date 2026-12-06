@@ -34,7 +34,7 @@ Each must name the ledger questions behind it, each answer confirmed in the pack
 record does not hold is refused under `attestations`.
 
 **A public copy verifies, keeps the identity, and traces without the decision logs (RP12).**
-`tools/release/public_copy.py` withholds the decision logs. The verifier accepts the copy, its folder
+`tools/release/package_to_public_copy.py` withholds the decision logs. The verifier accepts the copy, its folder
 keeps the release identity, and a trace still names each question. A copy that withholds a snapshot
 file, or that leaves a withheld log in place, is refused under `withheld`.
 
@@ -201,7 +201,7 @@ def main(argv: list[str]) -> int:
         failed += not ok
         print(f"{'ok  ' if ok else 'FAIL'} the package attests the runtime that reran it, {Path(run_cases).name} {digest[:12]}…")
 
-    public = Path(__file__).resolve().parent.parent / "release" / "public_copy.py"
+    public = Path(__file__).resolve().parent.parent / "release" / "package_to_public_copy.py"
     with tempfile.TemporaryDirectory() as tmp:
         made = subprocess.run([sys.executable, "-I", str(public), str(package), "--out", tmp], capture_output=True, text=True)
         beside(package, Path(tmp))

@@ -56,7 +56,7 @@ class FormatError(Exception):
 
 
 def load_ledger_module(transformation: Path):
-    path = transformation / "tools" / "ledger" / "check_ledger.py"
+    path = transformation / "tools" / "lib" / "ledger.py"
     spec = importlib.util.spec_from_file_location("ri2_ledger", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

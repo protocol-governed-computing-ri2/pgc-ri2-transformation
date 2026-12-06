@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import check_lanes  # noqa: E402
-import check_ledger as ledger  # noqa: E402
+import ledger  # noqa: E402
 from check_parity import record_shape  # noqa: E402
 
 

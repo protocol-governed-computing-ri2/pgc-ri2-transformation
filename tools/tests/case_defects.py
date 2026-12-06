@@ -1,5 +1,5 @@
 """Plant one defect at a time in a copy of a domain's generated rules, and check that
-`tools/lanes/cases_to_run_cases.py` refuses each one: the cases must catch a mistranslated rule. The clean
+`tools/lanes/ledger_to_run_cases.py` refuses each one: the cases must catch a mistranslated rule. The clean
 copy must pass.
 
     python3 -I tools/tests/case_defects.py <template> <ledger> <decisions> <registry> <cases.json>
@@ -20,7 +20,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
-import cases_to_run_cases as generate_cases  # noqa: E402
+import ledger_to_run_cases  # noqa: E402
 import plant  # noqa: E402
 
 
@@ -39,7 +39,7 @@ def main(argv: list[str]) -> int:
                 plant.apply(step, lambda f: root / f)
             out = io.StringIO()
             with redirect_stdout(out):
-                code = generate_cases.main(["generate_cases", template, led, dec, str(root / "registry"), str(root / "cases.json")])
+                code = ledger_to_run_cases.main(["ledger_to_run_cases", template, led, dec, str(root / "registry"), str(root / "cases.json")])
             said, expect = out.getvalue(), case["expect"]
             ok = code == 0 if expect is None else (code == 1 and expect in said)
             failed += not ok

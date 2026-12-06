@@ -1,6 +1,6 @@
 """Give the command that publishes a release's identity outside its package, as a signed tag (RP11).
 
-    python3 -I tools/release/tag.py <release folder> <domains repository>
+    python3 -I tools/release/package_to_tag.py <release folder> <domains repository>
 
 A release's identity is the SHA-256 of its `release.json`. The tag names the domain and the change
 request the release builds, `release/<domain>/cr-<n>`, and its message holds the release identity

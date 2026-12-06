@@ -22,7 +22,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import json  # noqa: E402
 
-import check_ledger as ledger  # noqa: E402
+import ledger  # noqa: E402
 import plant  # noqa: E402
 
 def run(template: Path, led: Path, dec: Path, laws: list | None = None) -> tuple[int, str]:

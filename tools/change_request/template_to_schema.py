@@ -44,47 +44,47 @@ CLOSED = [
 # How RI-2 reads a package's answers, where no closed list says it. Each fact names the RI-2 file it
 # comes from, whose digest the schema's header gives, so a stale fact shows (D-36, fix a).
 FACTS = [
-    ("Names", "`tools/ledger/check_ledger.py`",
+    ("Names", "`tools/lib/ledger.py`",
      "Every operation input, P-3 entry, run-case request entry, C-2 `from` entry and C-3 written field "
      "is a term that T-1 defines. Every outcome a run case, B-6 or C-3 names is one O-1 declares."),
     ("Identity", "`tools/lib/model_view.py`",
      "A C-1 `identity` is a list of the record's field names, or words that say `the service assigns` it."),
-    ("What a rule reads", "`tools/ledger/check_ledger.py`",
+    ("What a rule reads", "`tools/lib/ledger.py`",
      "A rule reads only the inputs of the operation it `applies_to`, each by its name with every space "
      "written as `_`: `last name` is `last_name`. It reads no record, no O-3 table and no clock. A limit "
      "a rule checks is written into the rule; a VL block keeps the business's view of it."),
-    ("The order of the checks", "`tools/lanes/cases_to_run_cases.py`",
+    ("The order of the checks", "`tools/lanes/ledger_to_run_cases.py`",
      "The runtime checks a request in this order: the authorization, the caller's account, the records "
      "the request names, then the operation's rules in the order O-2 lists them, which is the order of "
      "the RU ids. It stops at the first check that fails."),
-    ("What a refusal is called", "`tools/lanes/cases_to_run_cases.py`, `tools/lanes/ledger_to_behavior.py`",
+    ("What a refusal is called", "`tools/lanes/ledger_to_run_cases.py`, `tools/lanes/ledger_to_behavior.py`",
      "A request that the authorization or a rule stops ends in the outcome `refused`, and shows the "
      "rule's `refuses_with`. So every operation with a rule declares `refused`, and a run case a rule "
      "stops says `then: refused`. An outcome whose name starts with `refused` is a failure; every other "
      "outcome is a success. An outcome that `refuses` a value already in use starts `refused, `."),
-    ("Computations", "`tools/ledger/check_ledger.py`, `tools/lib/model_view.py`",
+    ("Computations", "`tools/lib/ledger.py`, `tools/lib/model_view.py`",
      "A C-2 `value` is a list of the values it gives, and `types` gives each one's type. `by` names the "
      "computation. An operation's `works_out` names a C-2 `by`; its `ends` names each C-2 outcome once, "
      "with at least one `goes on`; and every C-2 `from` entry is one of the operation's inputs."),
-    ("Changes an operation makes", "`tools/ledger/check_ledger.py`",
+    ("Changes an operation makes", "`tools/lib/ledger.py`",
      "An O-1 `affects` entry for a record gives `change`, and `to`, with `from` once the record exists. "
      "An entry for a link gives `change` and `link`."),
     ("Time", "`doc/DESIGN.md` D23, `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md`",
      "No run reads a clock: each log entry carries its position in the log. A time enters only through a "
      "side effect that declares it `captures` the clock."),
-    ("Who may call", "`tools/lanes/ledger_to_behavior.py`, `tools/lanes/cases_to_run_cases.py`",
+    ("Who may call", "`tools/lanes/ledger_to_behavior.py`, `tools/lanes/ledger_to_run_cases.py`",
      "Every authorization gives `when` and `refuses_with`, the message a caller it refuses sees. Its "
      "`when` reads only `actor.name`, the name the platform gives the caller. A `when` of `true` refuses "
      "no case, so the coverage law fails; `actor.name != ''` admits every caller the platform names."),
-    ("Every check is shown", "`tools/lanes/cases_to_run_cases.py`",
+    ("Every check is shown", "`tools/lanes/ledger_to_run_cases.py`",
      "RI-2's coverage law: over the run cases that feed O-5, each rule and each authorization refuses "
      "some case and passes another, and removing it changes some case. `check_cr.py` applies it."),
-    ("Run cases that start from records", "`tools/lanes/cases_to_run_cases.py`",
+    ("Run cases that start from records", "`tools/lanes/ledger_to_run_cases.py`",
      "RI-2 runs each case from an empty store. A case that starts from records names, in `after`, the "
      "run cases whose requests make them, in order, and each ends in its operation's one success "
      "outcome. The actor block names, in `sample_name`, the person who calls in run cases. Both keys "
      "stay in the package: `package_to_ledger.py` restates the cases as the requests RI-2 runs."),
-    ("Matching forms", "`tools/ledger/check_ledger.py`",
+    ("Matching forms", "`tools/lib/ledger.py`",
      "`same_when` cannot say \"spaces at either end and letter case\" alone. The nearest is `ignoring "
      "case and repeated spaces`; a package that uses it for that reason labels the block `platform "
      "constraint`."),
@@ -186,7 +186,7 @@ def closed_values(contract: Path, key: str) -> list[str]:
 
 def run(ri2: Path, out: Path) -> int:
     tr = ri2 / "pgc-ri2-transformation"
-    ledger = load("ri2_ledger", tr / "tools" / "ledger" / "check_ledger.py")
+    ledger = load("ri2_ledger", tr / "tools" / "lib" / "ledger.py")
     template_path = tr / "catalogs" / "DOMAIN_LEDGER_TEMPLATE.md"
     laws_path = tr / "catalogs" / "DOMAIN_LEDGER_LAWS.md"
     cond_path = tr / "doc" / "CONDITION_LANGUAGE.md"
@@ -211,7 +211,7 @@ def run(ri2: Path, out: Path) -> int:
          f"| `doc/DESIGN.md` | `{digest(tr / 'doc' / 'DESIGN.md')}` |"]
     r += [f"| `pgc-ri2-domains/{p.relative_to(ri2 / 'pgc-ri2-domains')}` | `{digest(p)}` |" for p in used]
     r += [f"| `tools/{p}` | `{digest(tr / 'tools' / p)}` |" for p in
-          ("ledger/check_ledger.py", "lib/model_view.py", "lanes/cases_to_run_cases.py", "lanes/ledger_to_behavior.py")]
+          ("lib/ledger.py", "lib/model_view.py", "lanes/ledger_to_run_cases.py", "lanes/ledger_to_behavior.py")]
     r += [f"| `KIND_CONTRACT/{c}.md` | `{digest(kc / f'{c}.md')}` |" for c in CONTRACTS if (kc / f"{c}.md").is_file()]
     r += ["", "## 1. Each block kind, and the RI-2 answers it gives", "",
           "A block's YAML holds the fields its question names. Any other key stays in the package, and the",
@@ -234,7 +234,7 @@ def run(ri2: Path, out: Path) -> int:
           f"| `same_when`, how two identities compare | {', '.join(f'`{v}`' for v in ledger.SAME_WHEN)} | "
           f"`PPKC_OBJECT_TYPE` | as listed |",
           f"| A C-2 `reads_only`, what a computation reads | {', '.join(f'`{v}`' for v in ledger.READS_ONLY)} | "
-          f"`tools/ledger/check_ledger.py` | as listed. The second makes the computation a side effect through the "
+          f"`tools/lib/ledger.py` | as listed. The second makes the computation a side effect through the "
           f"platform's keyed-hash door, not a transform |"]
     for where, contract, key, spelled in CLOSED:
         values = closed_values(kc / f"{contract}.md", key)

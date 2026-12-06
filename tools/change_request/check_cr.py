@@ -372,7 +372,7 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         """Where a case's request stops, in the runtime's order, or ("passes", None)."""
         outside = {o.get("operation") for o in answers.get("C-6") or []}
         if v.get("given") and not answers.get("C-1") and v["when"] not in outside:
-            return "passes", None  # RI-2 runs it against a planted defect (cases_to_run_cases.py, check 5)
+            return "passes", None  # RI-2 runs it against a planted defect (ledger_to_run_cases.py, check 5)
         inputs = ops[v["when"]].get("inputs") or {}
         empty = {word(k): str(d["when_empty"]) for k, d in inputs.items() if isinstance(d, dict) and d.get("when_empty") is not None}
         request = {word(k): str(x) for k, x in (v.get("request") or {}).items()}

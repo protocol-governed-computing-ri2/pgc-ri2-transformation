@@ -1,6 +1,6 @@
 """Build a domain's release package (P3, `doc/RELEASE_PACKAGE.md`).
 
-    python3 -I tools/release/package.py <domain folder> --head <snapshot> --snapshots <dir>
+    python3 -I tools/release/snapshot_to_package.py <domain folder> --head <snapshot> --snapshots <dir>
         --evidence <dir> --records <record>... --template <domain ledger template>
         --predecessor <release folder | none> --runtime <run-cases binary> --out <dir>
         [--planted <planted.json> <planted.wasm>]...
@@ -69,8 +69,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "lib")]
-import check_ledger as ledger  # noqa: E402
-import draw_reading_views as reading_views  # noqa: E402
+import ledger  # noqa: E402
+import draw_reading_views  # noqa: E402
 
 FORMAT = "pgc-ri2-release-v0"
 FLAGS = ("--head", "--snapshots", "--evidence", "--records", "--template", "--predecessor", "--runtime", "--out")
@@ -243,7 +243,7 @@ def main(argv: list[str]) -> int:
             shutil.copyfile(module, pkg / "verification" / "planted" / f"{case.stem}.wasm")
         proposals = [domain / "construction_proposals" / f"{name}_{k}.yaml" for k in ("POLICY", "BEHAVIOR", "BINDING")]
         with redirect_stdout(io.StringIO()):
-            if reading_views.main(["draw_reading_views.py", str(pkg / "views"), *map(str, proposals)]) != 0:
+            if draw_reading_views.main(["draw_reading_views.py", str(pkg / "views"), *map(str, proposals)]) != 0:
                 return refuse("the reading views could not be written")
         (pkg / "evidence").mkdir()
         runs = []
@@ -304,4 +304,4 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(ledger.guarded("tools/release/package.py", main, sys.argv))
+    sys.exit(ledger.guarded("tools/release/snapshot_to_package.py", main, sys.argv))

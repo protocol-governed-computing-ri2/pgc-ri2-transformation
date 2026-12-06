@@ -87,7 +87,7 @@ python3 -I tools/build.py domain <domain folder> --platform <platform folder> --
 ```
 
 The build knows each record it caused, because construction and the checks print each one's digest.
-It hands them to `tools/release/package.py`, with the head, and the predecessor release when it
+It hands them to `tools/release/snapshot_to_package.py`, with the head, and the predecessor release when it
 builds a change request (`--change`, `--predecessor`). The builder walks the chain from the head
 through each root's `baseline`. Every other file follows from the domain's name. It reads no folder
 it was not given, and writes `release.json` last.
@@ -119,7 +119,7 @@ in order:
 The verifier refuses at the first failure and names the check and the member. It writes nothing.
 
 **A public copy may withhold the decision logs (RP12).** A decision log holds people's names and
-their own words. `tools/release/public_copy.py` copies a package, removes each requirement whose
+their own words. `tools/release/package_to_public_copy.py` copies a package, removes each requirement whose
 header declares a decision log, and lists the removed paths in `withheld.json` beside the root.
 
 The copy keeps `release.json` byte for byte, so it keeps the release identity. The root still lists
@@ -179,7 +179,7 @@ domain constitution included, which names one answer per rule of O-2.
 ## 6. The published identity
 
 **A signed tag publishes each release's identity outside the package (RP11).**
-`tools/release/tag.py <release> <domains repository>` checks that the folder carries its identity.
+`tools/release/package_to_tag.py <release> <domains repository>` checks that the folder carries its identity.
 It prints one command, `git tag -s release/<domain>/cr-<n>`, whose message holds the release
 identity and its predecessor. The owner runs it and signs with their own key. Anyone who rewrites a
 past release changes its identity, so the published tag no longer matches.

@@ -30,7 +30,7 @@ binding names the record's module digest and, as provenance, the digest of the r
 determinative part (D20, D30), so a rerun of the same check gives the same binding. Construction
 never reads the record (AI-15). `--before-checks` writes every element except the execution runtime bindings,
 for the behavior change that the component checks run against. The bindings then arrive as a
-change of their own, from the passing records (runbook §9d, §9e). The same inputs always give the same bytes. Nobody edits what it writes.
+change of their own, from the passing records (runbook §9e, §9f). The same inputs always give the same bytes. Nobody edits what it writes.
 Uses only the Python standard library.
 """
 
@@ -45,7 +45,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
-import check_ledger as ledger  # noqa: E402
+import ledger  # noqa: E402
 from model_view import identity_form  # noqa: E402
 from baseline import Baseline  # noqa: E402
 

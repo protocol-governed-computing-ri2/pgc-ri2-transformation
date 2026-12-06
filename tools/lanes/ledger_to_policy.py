@@ -29,7 +29,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
-import check_ledger as ledger  # noqa: E402
+import ledger  # noqa: E402
 from baseline import Baseline  # noqa: E402
 
 TOOL = "tools/lanes/ledger_to_policy.py"

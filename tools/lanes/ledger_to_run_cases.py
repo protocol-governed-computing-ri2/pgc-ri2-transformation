@@ -1,8 +1,8 @@
 """Turn a domain's cases (O-5) into run cases and planted defects, after checking each case against
 the domain's generated rules.
 
-    python3 -I tools/lanes/cases_to_run_cases.py <template> <ledger> <decisions> <registry> <out.json>
-    python3 -I tools/lanes/cases_to_run_cases.py <template> <ledger> <decisions> <registry> <out.json> --requests <case_requests.md>
+    python3 -I tools/lanes/ledger_to_run_cases.py <template> <ledger> <decisions> <registry> <out.json>
+    python3 -I tools/lanes/ledger_to_run_cases.py <template> <ledger> <decisions> <registry> <out.json> --requests <case_requests.md>
 
 The tool reads the ledger, which must check clean, and the generated artifacts the cases exercise:
 the domain constitution's conditions, and the ingress's authorization condition. Both are in the
@@ -62,10 +62,10 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import check_lanes  # noqa: E402
 import condition_language as cl  # noqa: E402
-import check_ledger as ledger  # noqa: E402
+import ledger  # noqa: E402
 from ledger_to_behavior import word  # noqa: E402
 
-TOOL = "tools/lanes/cases_to_run_cases.py"
+TOOL = "tools/lanes/ledger_to_run_cases.py"
 AUTHORIZATION = "authorization"
 
 
@@ -467,4 +467,4 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(ledger.guarded("tools/lanes/cases_to_run_cases.py", main, sys.argv))
+    sys.exit(ledger.guarded("tools/lanes/ledger_to_run_cases.py", main, sys.argv))

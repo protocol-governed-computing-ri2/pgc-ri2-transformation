@@ -47,13 +47,13 @@ door (C14). Then it builds in seven stages:
 6. bind: the execution runtime bindings (`DERB`) from the passing check records, then their
    proposal and seal, on the behavior;
 7. run: the run cases against the executable snapshot, then the derivation record;
-8. with `--package <dir>`, the release package (`tools/release/package.py`): the chain of seals,
+8. with `--package <dir>`, the release package (`tools/release/snapshot_to_package.py`): the chain of seals,
    the dossier, the run cases, the derivation record, the reading views, and the record of each
    seal, check and run, into `<dir>/<release identity>/`.
 
 **A change request builds on the release before it** (P5, `doc/DOSSIER_PROCESS.md` §6). With
 `--change dossier/CR_<n>_DIFF_<NAME>.md` and `--predecessor <release folder>`, the build applies the
-change to `dossier/CR_<n-1>_FULL_…` with `check_ledger.py apply`, and writes `dossier/CR_<n>_FULL_…`,
+change to `dossier/CR_<n-1>_FULL_…` with `diff_to_ledger.py`, and writes `dossier/CR_<n>_FULL_…`,
 which nobody edits. It works from that ledger. The change names its baseline, and the predecessor
 release must release the same domain with that snapshot as its head. The policy then seals on that
 head, and each of the three proposals lists only the artifacts whose canonical form differs from
@@ -105,7 +105,7 @@ CAUSES = {
 }
 sys.path[:0] = [str(TOOLS / "ledger"), str(TOOLS / "lanes"), str(TOOLS / "lib")]
 import check_lanes  # noqa: E402
-import check_ledger as ledger  # noqa: E402
+import ledger  # noqa: E402
 
 
 class Refused(Exception):
@@ -480,7 +480,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         before, led = dossier / f"CR_{n - 1}_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"CR_{n}_FULL_DOMAIN_LEDGER_{name}.md"
         files(before, change, predecessor / "release.json")
         print(f"\ndomain {folder.name}, change request {n}")
-        stage(1, "the change request", [sys.executable, "-I", TOOLS / "ledger" / "check_ledger.py", "apply", before, change, led], folder, "ledger")
+        stage(1, "the change request", [sys.executable, "-I", TOOLS / "ledger" / "diff_to_ledger.py", before, change, led], folder, "ledger")
         prev = json.loads((predecessor / "release.json").read_text())
         number = n
         if int(prev["name"].split("@")[0].rsplit(".", 1)[1]) != n - 1:
@@ -524,7 +524,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         stage(2, "the side-effect modules", gen("ledger_to_modules.py") + lt + ["implementation"] + base, folder, "ledger")
     written += wrote(stage(2, "the behavior, without bindings", gen("ledger_to_behavior.py") + lt + ["registry"] + base
                            + ["--before-checks"], folder, "ledger"), folder)
-    stage(2, "the run cases", gen("cases_to_run_cases.py") + lt + ["registry", run_cases.relative_to(folder)]
+    stage(2, "the run cases", gen("ledger_to_run_cases.py") + lt + ["registry", run_cases.relative_to(folder)]
           + (["--requests", requests.relative_to(folder)] if keeps_records else []), folder, "ledger")
     policy = sorted({f for f in written if f.startswith("registry/domain-policy/")})
     behavior = sorted({f for f in written if f.startswith("registry/domain-behavior/")})
@@ -642,7 +642,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     passed = re.findall(r"^\d+ of \d+ cases pass their run.*$", out, re.M)
     print(passed[-1] if passed else "the run cases report no count")
     print(f"run {run.stem}")
-    out = stage(7, "the derivation record", [sys.executable, "-I", TOOLS / "evidence" / "check_derivation.py", *lt, "registry", *base,
+    out = stage(7, "the derivation record", [sys.executable, "-I", TOOLS / "evidence" / "registry_to_derivation.py", *lt, "registry", *base,
                                              verification / f"DERIVATION_{name}.json", "--cases", run_cases,
                                              *(["--requests", requests] if keeps_records else []),
                                              "--checks", *checks, "--runs", run], folder, "ledger")
@@ -650,7 +650,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     print(verdict[-1] if verdict else "derivation gives no verdict")
     done(7)
     if package:
-        out = stage(8, "the release package", [sys.executable, "-I", TOOLS / "release" / "package.py", folder, "--head", b,
+        out = stage(8, "the release package", [sys.executable, "-I", TOOLS / "release" / "snapshot_to_package.py", folder, "--head", b,
                                                "--snapshots", snaps, "--evidence", evidence,
                                                "--records", *seal_records, *[c.stem for c in checks], run.stem,
                                                "--template", template, "--predecessor", predecessor or "none", "--runtime", x / "run-cases",

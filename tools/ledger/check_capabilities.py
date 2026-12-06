@@ -28,7 +28,7 @@ def load(role: str, name: str):
     return module
 
 
-ledger = load("ledger", "check_ledger")
+ledger = load("lib", "ledger")
 lanes = load("lanes", "check_lanes")
 ROW = re.compile(r"^\| ([A-Z]\d*-\d+) · (.+?) \| `([a-z_]+::[A-Z0-9_]+)` \| (.+?) \|$")
 MAPPED = ("PBRO_", "PBCT_", "PBCS_")

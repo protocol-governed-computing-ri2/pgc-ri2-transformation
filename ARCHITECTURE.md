@@ -94,7 +94,7 @@ The contracts, constitutions and defaults that every platform shares live in one
 | `ledger_to_policy.py` | The domain profile and the domain constitution, whose conditions state each O-2 rule |
 | `ledger_to_behavior.py` | Intents, workflows, contracts, the ingress and egress, the actors and, from passing check records, the runtime bindings |
 | `ledger_to_modules.py` | One Rust store module per operation, for a domain that keeps records |
-| `cases_to_run_cases.py` | The run cases and planted defects, after checking each O-5 case against the rules |
+| `ledger_to_run_cases.py` | The run cases and planted defects, after checking each O-5 case against the rules |
 
 `proposal/registry_to_proposal.py` then lists the artifacts a proposal hands to construction.
 
@@ -104,7 +104,7 @@ proposal, builds and checks each component, binds it, runs the run cases and wri
 record. It decides nothing of its own. Each generator prints one `wrote <path>` line per file, and a
 proposal lists exactly those files. A refusal stops the build and names its stage and its cause: the
 designer's ledger, a generator, the baseline, or construction or a check.
-`evidence/check_derivation.py` regenerates every element, compares it byte for byte with the registry,
+`evidence/registry_to_derivation.py` regenerates every element, compares it byte for byte with the registry,
 and writes the derivation record with its three measures of completeness.
 
 **A file's extension says who writes it (D31).** A person writes `.md`: prose, and one fenced YAML
@@ -259,8 +259,8 @@ tools/
                      ledger_to_policy.py   a domain ledger → the domain policy lane
                      ledger_to_behavior.py a domain ledger → the domain behavior lane
                      ledger_to_modules.py  a domain ledger → its store modules
-                     cases_to_run_cases.py    a domain ledger → its run cases
-                     check_derivation.py        regenerate, compare, write the derivation record
+                     ledger_to_run_cases.py    a domain ledger → its run cases
+                     registry_to_derivation.py        regenerate, compare, write the derivation record
                      registry_to_proposal.py    a registry → a proposal construction reads
                      baseline.py          the sealed baseline, read through the inspector
     checker/         check_lanes.py       the reference checker

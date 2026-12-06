@@ -20,8 +20,8 @@ import re
 import sys
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger",)]
-import check_ledger as ledger  # noqa: E402
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("lib", "lanes")]
+import ledger  # noqa: E402
 
 
 def confirm(log: Path, qid: str, answer, cr: int) -> None:
