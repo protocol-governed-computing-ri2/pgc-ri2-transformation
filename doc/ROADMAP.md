@@ -26,6 +26,8 @@ and `.github/INSTANCES.md` what each instance holds.
    - **An earlier refusal.** Construction refuses a domain that needs a capability the target
      platform lacks at the behavior seal. A promotion check could refuse it from the capability map,
      before anything is generated.
+   - **Verified callers.** It declares clients and checkers with `verified_credential`, and the
+     inspector verifies no credential yet, so only the operator reads it.
 2. **More platforms.** Each new platform answers the same template. The lane map generates its
    lanes and read operations, and only its capability side effects are authored.
 3. **The independent conformance checker,** `pgc-ri2-conformance`. People build it from the written
@@ -57,6 +59,20 @@ and `.github/INSTANCES.md` what each instance holds.
    move a file, shuffle the candidates, and run without the evidence folder. 10 rows give a reason
    that starts with "Check", a fact still to confirm, and 80 titles are shared by more than one
    row.
+10. **`web_wallet`'s rehost, its `CR_1`.** It is deferred, and `web_wallet` builds outside the
+   regression until then (PGSpec-RI1 D-46). When it resumes, `CR_1` takes over the checks only
+   `crypto_wallet` holds today: the `signed_federated` promotion and its signature checks, the
+   release edge cases (removal, rebase, a second head, a signed tag), and its ledger and runtime
+   defect suites. `crypto_wallet` then retires.
+11. **Generating the 14 lane map kind contracts** (D58, option B). The contracts stay written by
+   people, and `check_lane_map.py` holds them to the map. Generating them would move about 20
+   contract-only facts into the lane map. Revisit it when the template gains many kinds or a third
+   platform profile arrives.
+12. **The next domain template revision.** The opening lines of `DOMAIN_LEDGER_TEMPLATE.md` and
+   `DOMAIN_LEDGER_LAWS.md` still cite `doc/` paths. Every domain's derivation record pins the
+   template's digest, so fix them together with the next change to the template.
+13. **`--show` prints any leaf.** It needs standing and leaves a record, but it is no declared read
+   operation, so row IN-13 stays `pending`.
 
 ## 3. Open decisions
 
@@ -107,6 +123,7 @@ Each idea waits until the work reaches it. RI-2 then keeps, adapts, defers or dr
 | P22 | **Extensions:** erasure under an append-only record, an emergency path that can only narrow, separation of duties for governance change | Capabilities the standard does not require yet |
 | P24 | **A chain of releases, like a chain of blocks.** One tracked snapshot's releases form a linked chain. The genesis release, at height 0, names no predecessor. Each later release records the full digest of the one before it, so release 2 holds release 1's digest, and the height counts the links from the genesis. A stable release number would then be the height | A release number nobody assigns, and a history nobody can rewrite without breaking every later link |
 | P26 | **A rule per read operation.** Each read operation carries an `authorization` rule over the platform actor, in the condition language, as a domain ingress does. The inspector evaluates it per read. The rule may only narrow what the profile's `read_surface.readers` allows, since `6a` §7 keeps read policy with the profile | One authorization model for reads and operations, rule by rule |
+| P27 | **Functional atoms.** A workflow, with its intent, event, contracts, binding and transports, as a globally addressable unit sealed and changed alone, and composed into domains. Its open point is who owns state: each atom alone, or the domain | A workflow reused across domains, and a change that reseals only what it touches |
 
 RI-2 has already settled eight ideas:
 

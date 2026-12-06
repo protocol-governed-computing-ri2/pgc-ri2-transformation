@@ -70,9 +70,7 @@ no CR: their policy follows the standard.
   beyond `ROADMAP.md`, comes first.
 - **Idea P26, a rule per read operation,** stable numbering (P24) and whether the ledger enters the
   snapshot (open decision 3) are unchanged.
-- **A new idea, "functional atoms",** was discussed and not recorded: a workflow, with its intent,
-  event, contracts, binding and transports, as a globally addressable unit sealed and changed alone,
-  composed into domains. Its open point is who owns state: each atom alone, or the domain.
+- **"Functional atoms"** is recorded as idea P27 in `ROADMAP.md`.
 
 ### Next Session Should Start With
 `regression.sh`, once in the default mode and once with `--clean`, to confirm the `web_mail` chain
