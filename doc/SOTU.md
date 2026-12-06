@@ -33,20 +33,23 @@ no CR: their policy follows the standard.
    - Gone, kept in history: `CR_RECORD.md`, `CR_TRAIL.jsonl`, `CONSTITUTION_ROWS.md`'s account of
      what it proved, and `doc/README.md`. Their open items moved to `ROADMAP.md` and to the proposed
      revision's changes still to draft.
-4. **The genesis identities stay.** `local_unsigned` is still `ab80f098…`, and `signed_federated`
+4. **Two parked items closed.**
+   - `regression.sh` builds `web_mail`'s whole chain in a copy, then writes its generated folders
+     back, so the default mode builds the chain too and leaves the tree as committed.
+   - A-24 reads "How does the platform identify a reader?" in the template and both ledgers.
+5. **The genesis identities stay.** `local_unsigned` is still `ab80f098…`, and `signed_federated`
    builds to `768da7a5…` before and after.
 
 ### Build & Test Status
-- **`regression.sh --clean`: 613 checks, all passing once the seeds were committed,** on genesis
-  `ab80f098…`, bindings `3cba3bc2…`. That run covered D58 and the kind contracts; the rest of D59
-  followed, checked by the page proof and two platform builds.
+- **The last `regression.sh --clean`: 605 passed, 8 failed,** on genesis `ab80f098…`, bindings
+  `3cba3bc2…`. All eight trace to one prose edit made while it ran: the genesis proposal pinned the
+  file's earlier digest. On the committed files the construction cases pass 12 of 12, and the
+  reference checker admits all 27 candidates. Both platform builds give the same genesis identities.
 - Both platforms: 0 lane map findings over about 190 answer sets each; a planted map is refused.
 - Every shared file's view equals the file before the change, apart from wrapping and the eight
   kind contract rewordings.
 
 ### Open Issues
-- **The default regression mode cannot build the `web_mail` chain.** The registry holds `CR_3`'s
-  artifacts when the chain rebuilds `CR_1`. Run `--clean`, or make the chain build in a copy.
 - **Moving contract-only facts into the lane map (option B) is deferred.** It would generate 14 kind
   contracts. Revisit it when the template gains many kinds or a third platform profile arrives.
 - **The domain ledger template and laws still cite `doc/` paths** in their opening lines. Every
@@ -59,8 +62,6 @@ no CR: their policy follows the standard.
   operation. Row IN-13 stays `pending`.
 - **The standard's `v2` is drafted, not declared.** Rows for ID-16, SU-13, EX-19 to EX-21 and IB-16
   still carry `added_in_v2`.
-- **A-24's question reads "How does the platform identify who reads it?"** Reword it at the next
-  template revision.
 - **`web_wallet` builds outside the regression** (PGSpec-RI1 D-46). `--clean` moves the live set
   aside; rebuild `web_wallet` with runbook §7b and `web_mail` with §7a.
 
@@ -74,5 +75,5 @@ no CR: their policy follows the standard.
   composed into domains. Its open point is who owns state: each atom alone, or the domain.
 
 ### Next Session Should Start With
-`regression.sh --clean`, to confirm D59 across every shared file. Then the owner's next task. `v2`
-waits.
+`regression.sh`, once in the default mode and once with `--clean`, to confirm the `web_mail` chain
+in both. Then the owner's next task. `v2` waits.

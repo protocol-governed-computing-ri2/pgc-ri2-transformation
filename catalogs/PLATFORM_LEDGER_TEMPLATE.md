@@ -227,7 +227,7 @@ fields: each need the template does not offer, in plain words
 ~
 ```
 
-### A-24 · How does the platform identify who reads it?
+### A-24 · How does the platform identify a reader?
 `one` · seeds `PBAC` · traces `6a` §7, SM-13, AI-18
 options: a token only the operator can read · the name the caller gives
 ```yaml
