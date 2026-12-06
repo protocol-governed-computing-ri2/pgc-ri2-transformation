@@ -9,15 +9,16 @@ For how the RI-2 repositories compose, see `.github/ARCHITECTURE.md`.
 
 ## 1. What this repo is
 
-This is **how a definition becomes artifacts.** A designer says what a platform or a domain must do,
-in a ledger. This repository's tools check the answers, generate the lane artifacts from them, prove
-the generated artifacts match their source, and draft the proposal construction reads.
+This is **how a definition becomes artifacts.** An owner signs what a domain must do, in a change
+request, or a designer answers a ledger directly. This repository's tools turn either into the
+ledger, check the answers, generate the lane artifacts, draft the proposals construction reads,
+prove that every generated artifact matches its source, and package each release.
 
 > A system starts as answers a designer confirms, and ends as artifacts a person accepts. This
 > repository is the checked path between the two, and it refuses a step it cannot trace.
 
-It also holds what every platform and domain shares: the ledger templates, the capability map and
-the platform lane map. And it holds the documents about building RI-2.
+It also holds what every platform and domain shares: the CR template, the ledger templates, the
+capability map, the platform lane map and the laws. And it holds the documents about building RI-2.
 
 **What this repo is not.** It holds no platform and no domain. It runs before a snapshot exists, and
 no snapshot ever admits a ledger. It is not part of the running system: no runtime calls a tool, and
@@ -26,17 +27,15 @@ no tool runs a request.
 ## 2. Where it sits
 
 ```text
-                     ┌─────────────────────────────────────────────┐
-   a designer's      │  transformation        ← YOU ARE HERE       │      lane artifacts
-   answers   ───────▶│                                             │───▶  and proposals in
-   in a ledger       │  ledger/     check the answers, write seeds │      a platform or
-                     │  generator/  write lanes, cases, proposals  │      domain folder
-                     │  checker/    the reference checker          │            │
-                     └──────────────────────┬──────────────────────┘            │
-                                            │ reads the platform only           ▼
-                                            │ from a sealed snapshot      construction
-                                            │                                   │
-                                   pgc-ri2-snapshot inspector ◀── sealed ◀──────┘
+   a signed CR, or a     ┌──────────────────────────────────────────────┐     lane artifacts,
+   ledger answered  ────▶│  transformation          ← YOU ARE HERE      │───▶ proposals and run
+   directly              │  tools/ by stage: change_request · ledger ·  │     cases in a platform
+                         │  lanes · proposal · evidence · release       │     or domain folder
+                         └───────────────────────┬──────────────────────┘           │
+                                                 │ reads the platform only          ▼
+                                                 │ from its sealed snapshot   construction
+                                                 │                                  │
+                                pgc-ri2-snapshot inspector ◀── sealed ◀─────────────┘
 ```
 
 A domain's generators read what the platform offers from the platform's sealed snapshot, through
@@ -50,12 +49,20 @@ Every platform and every domain answers one ledger, through one process
 
 | Role | Does |
 |---|---|
-| **Designer** | Makes every decision: the purpose, the choices, the cases and the rules |
-| **Worker** | Asks, records and translates. Decides nothing |
-| **Machine** | Checks the ledger, reports what comes next, and generates. Never edits an answer |
+| **Owner or designer** | Makes every decision: the purpose, the choices, the cases and the rules |
+| **Worker or analyst** | Asks, records and translates. Proposes a default, and decides nothing |
+| **Machine** | Checks, reports what comes next, and generates. Never edits an answer |
 
-A ledger starts as a copy of its template. Each question has a heading, one line of facts, its
-fields or options, and one answer:
+A domain takes its answers one of two ways:
+
+- **From a signed CR** (`doc/CR_FORMAT.md`). The owner signs `CR_<n>_REQUEST_<DOMAIN>.md`: plain
+  prose, every line numbered, and YAML elements under the lines they rest on. A later CR holds only
+  what it changes (D57). The tools compose `CR_0` to `CR_<n>` and project the ledger, the decision
+  log and, from `CR_1` on, the ledger diff. Nobody edits what they project.
+- **From a ledger answered directly.** A designer answers a copy of the template, and a worker logs
+  each confirmed answer. `address_book`, `book_library` and `crypto_wallet` work this way.
+
+A ledger question has a heading, one line of facts, its fields or options, and one answer:
 
 ````text
 ### A-7 · trust_root · What does a checker trust when it verifies the platform's evidence?
@@ -67,45 +74,200 @@ one operator key
 ````
 
 The facts line says how the answer is shaped, which artifact kinds it feeds, and where in the
-standard the question comes from. A decision log beside the ledger records each answer in the
-designer's own words, with its `origin` and the digest of the answer. The machine refuses an answer
-that has no confirmed log entry.
+standard the question comes from. A decision log beside the ledger records each answer with its
+`origin` and digest. The machine refuses an answer that has no confirmed log entry.
 
 **One grammar serves every template.** A platform ledger and a domain ledger ask different
 questions, and one tool reads both.
 
-## 4. From answers to artifacts
+## 4. The pipeline
 
-**A platform** goes through two machines:
-
-1. `ledger/ledger_to_seeds.py` turns the platform ledger into one seed per lane: every answer as data.
-2. `lanes/seeds_to_platform_lanes.py` applies the rules of `catalogs/PLATFORM_LANE_MAP.md` to the
-   seeds, and writes the platform's 12 own lane artifacts. It refuses, naming each answer the
-   designer has not decided yet.
-
-The contracts, constitutions and defaults that every platform shares live in one shared registry,
-`pgc-ri2-platforms/registry/`. A platform's answer to A-2 selects the kinds it admits.
-
-**A domain** goes through five generators, each reading only the ledger and the sealed platform:
-
-| Generator | Writes |
-|---|---|
-| `ledger_to_models.py` | The semantic model: one object type per C-1 state, one link type per C-4 link |
-| `ledger_to_policy.py` | The domain profile and the domain constitution, whose conditions state each O-2 rule |
-| `ledger_to_behavior.py` | Intents, workflows, contracts, the ingress and egress, the actors and, from passing check records, the runtime bindings |
-| `ledger_to_modules.py` | One Rust store module per operation, for a domain that keeps records |
-| `ledger_to_run_cases.py` | The run cases and planted defects, after checking each O-5 case against the rules |
-
-`proposal/registry_to_proposal.py` then lists the artifacts a proposal hands to construction.
-
-**One command runs the whole chain.** `build/build.py` builds a platform, or a domain on its
-platform, from the dossier to an executable snapshot. It runs the generators, drafts and seals each
-proposal, builds and checks each component, binds it, runs the run cases and writes the derivation
-record. It decides nothing of its own. Each generator prints one `wrote <path>` line per file, and a
+**One command runs it.** `tools/build.py` builds a platform, or a domain on its platform, from the
+ledger to an executable snapshot, and with `--package` to a release. It runs the tools in a fixed
+order and decides nothing of its own. Each generator prints one `wrote <path>` line per file, and a
 proposal lists exactly those files. A refusal stops the build and names its stage and its cause: the
-designer's ledger, a generator, the baseline, or construction or a check.
-`evidence/registry_to_derivation.py` regenerates every element, compares it byte for byte with the registry,
-and writes the derivation record with its three measures of completeness.
+designer's ledger, a generator, the baseline, or construction or a check. The CR tools run before
+it, and the build starts from the projected ledger.
+
+The chart follows one domain through every stage, from the owner's CR to a release. Stage 0 builds
+the platform genesis that every domain builds on. A dashed grey box is a leaf: a file people read,
+or a check's by-product, that no later stage reads.
+
+```mermaid
+flowchart TB
+  classDef person fill:#fff4d6,stroke:#b8860b,color:#222
+  classDef tool fill:#e8f0fe,stroke:#3b6fd8,color:#222
+  classDef machine fill:#e6f4ea,stroke:#2e7d32,color:#222
+  classDef made fill:#ffffff,stroke:#555,color:#222
+  classDef leaf fill:#f2f2f2,stroke:#999,stroke-dasharray:4 3,color:#666
+  classDef gate fill:#fdecea,stroke:#c62828,color:#222
+
+  subgraph KEY["Key"]
+    direction LR
+    K1["written by a person"]:::person
+    K2[["tool in tools/"]]:::tool
+    K3(["machine in another repository"]):::machine
+    K4["generated file"]:::made
+    K5{{"check: passes or stops the build"}}:::gate
+    K6["leaf: nothing reads it further"]:::leaf
+  end
+
+  subgraph PLAT["0 · Platform genesis · build.py platform"]
+    PLED["platform ledger and decision log"]:::person
+    LTS[["ledger/ledger_to_seeds.py"]]:::tool
+    SEEDS["dossier/seeds/"]:::made
+    STPL[["lanes/seeds_to_platform_lanes.py<br/>with catalogs/PLATFORM_LANE_MAP.md"]]:::tool
+    PREG["platform registry/"]:::made
+    SHARED["pgc-ri2-platforms/registry/<br/>kind contracts and constitutions"]:::person
+    RTPG[["proposal/registry_to_proposal.py"]]:::tool
+    GENP["GENESIS_PLATFORM.yaml"]:::made
+    CCAP{{"ledger/check_capabilities.py<br/>with catalogs/CAPABILITY_MAP.md"}}:::gate
+    SEALG(["construct"]):::machine
+    GEN[("sealed genesis")]:::made
+  end
+  PLED --> LTS --> SEEDS --> STPL --> PREG
+  PREG & SHARED --> RTPG --> GENP --> SEALG --> GEN
+  GENP --> CCAP
+
+  subgraph CRS["1 · Change request · change_request/"]
+    CRF["cr_n/CR_n_REQUEST_DOMAIN.md<br/>signed by the owner"]:::person
+    NL[["number_lines.py"]]:::tool
+    CTP[["cr_to_package.py"]]:::tool
+    PKG["cr_n/package.yaml<br/>CR_0 to CR_n composed"]:::leaf
+    DD[["draw_diagrams.py"]]:::tool
+    DIA["cr_n/diagrams/"]:::leaf
+    CCR{{"check_cr.py"}}:::gate
+    REP["cr_n/carry/CHECK_REPORT"]:::leaf
+    TTS[["template_to_schema.py"]]:::tool
+    SCH["doc/CR_SCHEMA.md"]:::leaf
+    PTL[["package_to_ledger.py"]]:::tool
+  end
+  NL -- "numbers every line" --> CRF
+  CRF --> CTP --> PKG
+  CRF --> DD --> DIA
+  CRF --> CCR --> REP
+  TTS --> SCH
+  CRF --> PTL
+
+  subgraph LED["2 · Ledger · dossier/"]
+    HAND["a ledger answered directly<br/>address_book, book_library, crypto_wallet"]:::person
+    FULL["CR_n_FULL_DOMAIN_LEDGER"]:::made
+    DEC["DOMAIN_DECISIONS"]:::made
+    CASEQ["CASE_REQUESTS<br/>a domain that keeps records"]:::made
+    DIFF["CR_n_DIFF<br/>from CR_1 on"]:::made
+    DTL{{"ledger/diff_to_ledger.py<br/>must give the projection, byte for byte"}}:::gate
+    CL{{"ledger/check_ledger.py check<br/>with kind contracts and ledger laws"}}:::gate
+  end
+  PTL --> FULL & DEC & CASEQ & DIFF
+  HAND --> FULL & DEC
+  DIFF --> DTL --> FULL
+  FULL & DEC --> CL
+
+  subgraph DER["3 · Derive · build.py stage 2 · lanes/"]
+    LTM[["ledger_to_models.py"]]:::tool
+    LTP[["ledger_to_policy.py"]]:::tool
+    LTB[["ledger_to_behavior.py"]]:::tool
+    LTMOD[["ledger_to_modules.py"]]:::tool
+    LTRC[["ledger_to_run_cases.py"]]:::tool
+    RPOL["registry/domain-policy/<br/>profile, constitution, object and link types"]:::made
+    RBEH["registry/domain-behavior/<br/>actor, intent, workflow, contracts,<br/>side effects, event, ingress, egress"]:::made
+    CRATE["implementation/CAPABILITY/<br/>store modules and mail side effects"]:::made
+    DEVC["implementation/CAPABILITY/<br/>transforms, other side effects,<br/>every INPUT_SETS.json"]:::person
+    RC["verification/RUN_CASES"]:::made
+  end
+  CL --> DER
+  GEN -. "baseline, read through the inspector" .-> DER
+  LTM --> RPOL
+  LTP --> RPOL
+  LTB --> RBEH
+  LTMOD --> CRATE
+  CASEQ --> LTRC
+  LTRC --> RC
+
+  subgraph SEAL["4 · Seal · proposal/ and construct"]
+    RTP1[["registry_to_proposal.py"]]:::tool
+    PP["DOMAIN_POLICY.yaml"]:::made
+    CON1(["construct"]):::machine
+    SPOL[("policy snapshot")]:::made
+    RTP2[["registry_to_proposal.py"]]:::tool
+    BP["DOMAIN_BEHAVIOR.yaml"]:::made
+    CON2(["construct"]):::machine
+    SBEH[("behavior snapshot")]:::made
+    DRV[["lanes/draw_reading_views.py"]]:::tool
+    VIEWS["views/"]:::leaf
+  end
+  RPOL --> RTP1 --> PP --> CON1 --> SPOL
+  GEN --> CON1
+  RBEH --> RTP2 --> BP --> CON2 --> SBEH
+  SPOL --> CON2
+  PP & BP --> DRV --> VIEWS
+
+  subgraph BIND["5 · Realize and bind · pgc-ri2-execution"]
+    CARGO(["cargo build"]):::machine
+    WASM["module_cache/DIGEST.wasm"]:::made
+    CHK(["check-component"]):::machine
+    CREC["check records"]:::made
+    LTB2[["lanes/ledger_to_behavior.py --checks"]]:::tool
+    DERB["registry/domain-binding/<br/>runtime bindings"]:::made
+    RTP3[["registry_to_proposal.py"]]:::tool
+    BIP["DOMAIN_BINDING.yaml"]:::made
+    CON3(["construct"]):::machine
+    SX[("executable snapshot")]:::made
+  end
+  CRATE & DEVC --> CARGO --> WASM --> CHK
+  SBEH & RC --> CHK
+  CHK --> CREC --> LTB2 --> DERB --> RTP3 --> BIP --> CON3 --> SX
+  SBEH --> CON3
+
+  subgraph PROVE["6 · Run and prove"]
+    direction LR
+    RUN(["run-cases"]):::machine
+    RREC["run record"]:::made
+    RTD[["evidence/registry_to_derivation.py"]]:::tool
+    DERJ["verification/DERIVATION"]:::made
+    FS{{"from scratch: CR_n_FULL built again<br/>in its own store, snapshots compared"}}:::gate
+    TMPS["temporary store<br/>deleted, or kept with --scratch"]:::leaf
+  end
+  SX & RC --> RUN --> RREC
+  RREC & CREC --> RTD --> DERJ
+  SX --> FS --> TMPS
+
+  subgraph REL["7 · Release · release/"]
+    direction LR
+    STP[["snapshot_to_package.py"]]:::tool
+    PKGR[("release package")]:::made
+    PUB[["package_to_public_copy.py"]]:::tool
+    PUBC["public copy<br/>decision logs withheld"]:::leaf
+    TAG[["package_to_tag.py"]]:::tool
+    TAGO["signed tag<br/>release/DOMAIN/cr-n"]:::leaf
+  end
+  SX & DERJ & RREC --> STP --> PKGR
+  PKGR --> PUB --> PUBC
+  PKGR --> TAG --> TAGO
+  PKGR -. "the predecessor of CR_n+1" .-> DTL
+```
+
+| Stage | What happens | Where it stops |
+|---|---|---|
+| 0 · Platform genesis | `ledger_to_seeds.py` turns the platform ledger into one seed per lane. `seeds_to_platform_lanes.py` applies `catalogs/PLATFORM_LANE_MAP.md` and writes the platform's own lane artifacts. The genesis proposal adds the shared registry's kind contracts and constitutions, and must match the capability map. Construction seals it | A ledger answer not decided yet; a proposal that differs from the capability map |
+| 1 · Change request | `number_lines.py` numbers every line. `package_to_ledger.py` composes `CR_0` to `CR_<n>` and projects the ledger. `cr_to_package.py`, `draw_diagrams.py` and `check_cr.py` write views and a report for people | A CR that breaks the format; a committed projection that differs from a fresh one |
+| 2 · Ledger | From `CR_1` on, `diff_to_ledger.py` applies the diff to the ledger before it, and must give the projection byte for byte. `check_ledger.py check` applies the kind contracts and the ledger laws | Any finding |
+| 3 · Derive | Five generators read the ledger, and the platform through the inspector. They write the domain policy, the domain behavior, the generated Rust modules and the run cases | A generator that refuses an answer |
+| 4 · Seal | `registry_to_proposal.py` drafts the policy proposal, then the behavior proposal. Construction seals each on the snapshot before it. A change lists only the artifacts that differ, and removes what the ledger no longer gives | Construction's refusal, naming its rule |
+| 5 · Realize and bind | Cargo builds each component into `module_cache/`. `check-component` checks it against the sealed behavior, the run cases and its `INPUT_SETS.json`. Each passing check record lets `ledger_to_behavior.py --checks` write a runtime binding, and the binding proposal seals the executable snapshot | A failing component check |
+| 6 · Run and prove | `run-cases` runs every case end to end. `registry_to_derivation.py` regenerates every artifact, compares it with the registry, and writes the derivation record with its three measures. A change also builds its full ledger from scratch in a store of its own: the two executable snapshots may differ only in their chain (D57) | A failing run case; drift between a change and its build from scratch |
+| 7 · Release | `snapshot_to_package.py` packages the chain of seals, the dossier and signed CRs, the run cases, the derivation record and the records. The next change names this package as its predecessor. A public copy and a signed tag branch off it | — |
+
+**The leaves, and why each stays a leaf:**
+
+- `package.yaml` is the composed full package, for a newcomer who wants the whole service in one
+  place. Git ignores it, and the projection composes the CRs itself.
+- `diagrams/` are the CR's drawings for the owner. They are committed, and read only by people.
+- `carry/CHECK_REPORT_…` is the evidence the owner accepts a CR on. Git ignores it.
+- `doc/CR_SCHEMA.md` tells an analyst what each element may hold. People read it.
+- `views/` are reading views of the artifacts each proposal lists. Git ignores them.
+- The temporary store of a from-scratch build is deleted once it matches, unless `--scratch` keeps it.
+- A public copy and a signed tag publish a release. Nothing in the pipeline reads them back.
 
 **A file's extension says who writes it (D31).** A person writes `.md`: prose, and one fenced YAML
 machine block. A tool writes `.yaml`: the machine block alone, under one comment line that names the
@@ -162,10 +324,10 @@ from the candidate's provenance.
 
 No tool holds a rule about a particular platform or domain.
 
-- **The templates hold the questions.** `catalogs/PLATFORM_LEDGER_TEMPLATE.md` and
-  `catalogs/DOMAIN_LEDGER_TEMPLATE.md` list every question, its shape and the kinds it feeds. A
-  question keeps its id for life. Each template is one file with no version, and every ledger
-  answers the current one.
+- **The templates hold the questions.** `catalogs/CR_TEMPLATE.md`,
+  `catalogs/PLATFORM_LEDGER_TEMPLATE.md` and `catalogs/DOMAIN_LEDGER_TEMPLATE.md` list every
+  question, its shape and the kinds it feeds. A question keeps its id for life. Each template is
+  one file with no version, and every ledger answers the current one.
 - **The capability map holds the implications.** `catalogs/CAPABILITY_MAP.md` works out each
   platform's read operations and capabilities from its answers. Nobody chooses them.
 - **The lane map holds the platform's transformation rules.** `catalogs/PLATFORM_LANE_MAP.md`
@@ -181,27 +343,29 @@ answers it read, each by question and digest.
 
 **It owns:**
 
-- **the CR tools:** numbering a domain's CR, checking it, projecting it into the domain's ledger,
-  decision log and case requests, and drawing its diagrams;
-- **the ledger tools:** checking a ledger, reporting what comes next, digesting an answer, building
-  the model view, writing a platform's seeds, and comparing a proposal with the capability map;
-- **the generators:** the platform lanes, and the domain's model, policy, behavior, store modules,
+- **the CR tools:** numbering a CR, composing a later CR with the ones before it, checking it,
+  projecting the ledger, decision log, case requests and diff, and drawing its diagrams;
+- **the ledger tools:** checking a ledger, reporting what comes next, digesting an answer, applying
+  a diff, rebasing a change, writing a platform's seeds, and comparing a proposal with the
+  capability map;
+- **the generators:** the platform lanes, and the domain's model, policy, behavior, Rust modules,
   run cases and proposals;
-- **derivation:** the proof that every generated element matches its regeneration;
+- **the evidence tools:** derivation, the record shape and chain checks, and the parity check;
+- **the release tools:** the package, the public copy and the signed tag;
 - **the reference checker:** the small Python reader of genesis proposals that construction must
   match, report for report;
 - **the shared catalogs and the design documents.**
 
 **It never:**
 
-- **holds content.** Each tool takes its registry, ledger, proposal and case files as arguments.
+- **holds content.** Each tool takes its CR, ledger, registry, proposal and case files as arguments.
   Each platform and domain keeps its own cases and planted defects.
 - **reads a platform's files from a domain tool.** The domain generators read the platform only from
   a sealed snapshot, through the inspector, and record each read with the digest of its answer.
-- **lets a worker decide.** A worker drafts and records. The designer confirms, and the machine
-  checks.
+- **lets a worker decide.** A worker drafts and records. The owner or designer confirms, and the
+  machine checks.
 - **puts a ledger in a snapshot.** A ledger defines what a system requires. It is not part of the
-  system.
+  system. A release package carries it beside the snapshots.
 - **depends on anything beyond the Python standard library.**
 
 ## 8. Try it: ask a ledger where it stands
@@ -214,19 +378,21 @@ T=../../pgc-ri2-transformation
 K=../../pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
 python3 -I $T/tools/ledger/check_ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE.md \
   dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md dossier/DOMAIN_DECISIONS_ADDRESS_BOOK.md \
-  --laws $K/PPKC_OBJECT_TYPE.md $K/PPKC_LINK_TYPE.md $K/PPKC_INTENT.md
+  --laws $K/PPKC_OBJECT_TYPE.md $K/PPKC_LINK_TYPE.md $K/PPKC_INTENT.md $T/catalogs/DOMAIN_LEDGER_LAWS.md
 ```
 
 ```text
 template: 0 findings
 shape: 0 findings
 …
+laws: 0 findings
 model: 0 findings
 decisions: 0 findings
-ledger: 23 of 23 questions answered
+
+ledger: 24 of 24 questions answered
 ```
 
-Now ask the same of a platform still being designed:
+Then ask a platform ledger what comes next:
 
 ```sh
 cd ../../pgc-ri2-platforms/platforms/signed_federated
@@ -237,53 +403,64 @@ python3 -I $T/tools/ledger/check_ledger.py next $T/catalogs/PLATFORM_LEDGER_TEMP
 
 The tool reads nothing but the files it is handed. **The dossier is the only state**, so any worker
 can pick up where another stopped. For an incomplete ledger, the tool names the next question
-instead of guessing an answer.
+instead of guessing an answer. This one prints `next: every question is answered`.
 
 ## 9. Two readers, one report
 
 The reference checker, `lanes/check_lanes.py`, reads the same constitutions as the Rust
 construction. For every genesis proposal and every planted defect, the two must give the same
-report. `evidence/check_parity.py` runs both and compares them. The checker stays small on purpose: it is
-the second reader that keeps construction honest.
+report. `evidence/check_parity.py` runs both and compares them. The checker stays small on purpose:
+it is the second reader that keeps construction honest.
 
 ## 10. Layout
 
+A tool's folder names its stage, and its file name names its kind (D56): a transformation is
+`<from>_to_<to>.py`, a check `check_<what>.py`, a drawing `draw_<what>.py`.
+
 ```text
 tools/
-    ledger/          check_ledger.py            check · next · digest · view · apply · rebase, for every template
-                     model_view.py        a domain ledger → its neutral model view
-                     ledger_to_seeds.py    a platform ledger → one seed per lane
-                     check_capabilities.py       a proposal compared with the capability map
-    generator/       seeds_to_platform_lanes.py    a platform's seeds → its own lane artifacts
-                     ledger_to_models.py   a domain ledger → its object and link types
-                     ledger_to_policy.py   a domain ledger → the domain policy lane
-                     ledger_to_behavior.py a domain ledger → the domain behavior lane
-                     ledger_to_modules.py  a domain ledger → its store modules
-                     ledger_to_run_cases.py    a domain ledger → its run cases
-                     registry_to_derivation.py        regenerate, compare, write the derivation record
-                     registry_to_proposal.py    a registry → a proposal construction reads
-                     baseline.py          the sealed baseline, read through the inspector
-    checker/         check_lanes.py       the reference checker
-                     check_models.py      a domain's model against its kind contracts
-                     condition_language.py  the condition language, for the Python readers
-                     check_rows.py check_census.py  a constitution's rows, and the standard's coverage
-                     check_records.py     each record against the shape the platform defines
-                     check_parity.py            the checker and construction, report for report
-    tests/           *_cases.py plant.py plant_module.py  the planted defects that prove each tool refuses,
-                     build_cases.py included: one planted mistake per cause of a build refusal
-                     measures.py          the four measures, from the laws and the suites' outputs
-                     construction_cases.py  what holds by construction's own code: twice, moved, shuffled
-    build/           build.py             one command: every stage in order, each refusal with its cause
+    build.py               one command: every stage in order, each refusal with its cause
+    change_request/        number_lines.py         a CR → every line numbered
+                           cr_to_package.py        CR_0 to CR_n → package.yaml, composed
+                           package_to_ledger.py    CR_0 to CR_n → ledger, decision log, case requests, diff
+                           check_cr.py             a CR → its check report
+                           draw_diagrams.py        CR_0 to CR_n → diagrams/
+                           template_to_schema.py   RI-2's template and laws → doc/CR_SCHEMA.md
+    ledger/                check_ledger.py         check · next · digest · view · rebase, for every template
+                           diff_to_ledger.py       a ledger and its diff → the next full ledger
+                           ledger_to_seeds.py      a platform ledger → one seed per lane
+                           check_capabilities.py   a proposal compared with the capability map
+    lanes/                 seeds_to_platform_lanes.py  a platform's seeds → its own lane artifacts
+                           ledger_to_models.py     a domain ledger → its object and link types
+                           ledger_to_policy.py     a domain ledger → the domain policy lane
+                           ledger_to_behavior.py   a domain ledger → the domain behavior lane and bindings
+                           ledger_to_modules.py    a domain ledger → its generated Rust modules
+                           ledger_to_run_cases.py  a domain ledger → its run cases
+                           check_lanes.py          the reference checker
+                           check_models.py         a domain's model against its kind contracts
+                           check_rows.py           a constitution's rows against the standard
+                           check_census.py         the standard's requirements, each in one place
+                           draw_reading_views.py   a proposal → reading views
+    proposal/              registry_to_proposal.py a registry → a proposal construction reads
+    evidence/              registry_to_derivation.py  regenerate, compare, write the derivation record
+                           check_records.py        each record against the shape the platform defines
+                           check_chain.py          a domain's chain of execution records
+                           check_parity.py         the reference checker and construction, report for report
+    release/               snapshot_to_package.py  a chain of seals → a release package
+                           package_to_public_copy.py  a package → a copy with the decision logs withheld
+                           package_to_tag.py       a package → a signed tag
+    lib/                   ledger.py baseline.py condition_language.py model_view.py  what the tools import
+    tests/                 *_cases.py plant.py plant_module.py measures.py  the planted defects and the measures
 
-catalogs/            the ledger templates, the capability map, the platform lane map, the
-                     ledger laws and the coherence laws
-doc/                 the architecture, the process, the reference documents, the roadmap and the
-                     session handoff (doc/README.md lists them)
+catalogs/                  the CR template, the ledger templates, the capability map, the platform lane
+                           map, the ledger laws and the coherence laws
+doc/                       the design, the process, the reference documents, the roadmap and the
+                           session handoff (doc/README.md lists them)
 ```
 
 ## 11. Rules this repo enforces
 
-1. **The designer decides.** The machine writes only what the designer confirmed, and refuses an
+1. **The owner or designer decides.** The machine writes only what was confirmed, and refuses an
    answer without a confirmed log entry.
 2. **Every ledger asks exactly its template's questions.** When a template changes, the machine
    migrates every ledger by question id.
@@ -293,7 +470,8 @@ doc/                 the architecture, the process, the reference documents, the
 5. **A domain reads its platform only from a sealed snapshot.**
 6. **Tools hold no content**, and read only the files they are handed.
 7. **The checker and construction give the same report** for every genesis proposal.
-8. **The tools use only the Python standard library.**
+8. **A later CR holds only its change, and every change equals a build from scratch** (D57).
+9. **The tools use only the Python standard library.**
 
 ## 12. How to know it works
 
@@ -303,9 +481,10 @@ bash .github/process/regression.sh --clean
 ```
 
 The clean regression deletes every seed, generated artifact, run case file and proposal,
-regenerates them from the ledgers, and compares each with its old bytes. Along the way it runs every
-planted defect: ledger, model, case, behavior, policy, derivation, parity, baseline and planted
-modules. A tool that stops refusing what it should fails the run.
+regenerates them from the ledgers and CRs, and compares each with its old bytes. Along the way it
+checks every signed CR, builds each release chain, and runs every planted defect: ledger, model,
+case, behavior, policy, derivation, parity, baseline and planted modules. A tool that stops refusing
+what it should fails the run.
 
 ## 13. Where to read more
 
