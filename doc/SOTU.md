@@ -34,10 +34,9 @@ D57 and `web_mail`'s `CR_1` are committed. This session wrote and built `CR_2` a
    `PROPOSED_STANDARD_REVISION.md` follow.
 
 ### Build & Test Status
-- **`regression.sh --clean`: 242 passed, 1 failed,** in 18 minutes, after an aborted run had cleared
-  the generated files. With no files to compare, it skipped the per-file checks and flagged 366
-  regenerated files as new. Every regenerated file equals its committed bytes, or for `web_mail`
-  the `CR_3` build's bytes. The next `--clean` run, after the commit, gives the full count.
+- **`regression.sh --clean`: 609 passed, 0 failed,** on genesis `ab80f098…`, bindings `3cba3bc2…`, in
+  about 18 minutes. Every working tree stays clean after it: each generated file regenerates to its
+  committed bytes.
 - **The `web_mail` chain:** `CR_0` 9 cases, `CR_1` 16, `CR_2` 26, `CR_3` 34; each change equals its
   build from scratch. The last release verifies and passes 18 release cases.
 - **Six signed CRs check clean:** `web_wallet` `CR_0`, `collatz_conjecture` `CR_0`, and `web_mail`
@@ -56,8 +55,8 @@ D57 and `web_mail`'s `CR_1` are committed. This session wrote and built `CR_2` a
   aside; rebuild `web_wallet` with runbook §7b and `web_mail` with §7a.
 
 ### Architectural Concerns
-- **Open decision 1 is due.** `ROADMAP.md` says the owner cuts the standard's `v2` once `web_mail` is
-  finished. With `CR_3`, it holds every workflow the business intends.
+- **The owner holds the standard's `v2`** (open decision 1). `web_mail` is finished, and more work,
+  beyond `ROADMAP.md`, comes first.
 - **Idea P26, a rule per read operation,** stable numbering (P24) and whether the ledger enters the
   snapshot (open decision 3) are unchanged.
 - **A new idea, "functional atoms",** was discussed and not recorded: a workflow, with its intent,
@@ -65,5 +64,4 @@ D57 and `web_mail`'s `CR_1` are committed. This session wrote and built `CR_2` a
   composed into domains. Its open point is who owns state: each atom alone, or the domain.
 
 ### Next Session Should Start With
-A clean `regression.sh --clean` run after the commit. Then the owner's call on open decision 1,
-cutting `v2`.
+The owner's next task. `v2` waits.
