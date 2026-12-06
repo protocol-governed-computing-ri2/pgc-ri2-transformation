@@ -52,6 +52,11 @@ and `.github/INSTANCES.md` what each instance holds.
    scripts.
 8. **Hand-written test data.** A developer writes each side effect's `INPUT_SETS.json`, and the
    owner confirms the restated cases. A structured `given` in O-5 could let a generator write both.
+9. **Constitution rows still to finish.** 14 `pending` rows need only a condition. 24
+   `by_construction` rows need their test, mostly four small ones: construct twice and compare,
+   move a file, shuffle the candidates, and run without the evidence folder. 10 rows give a reason
+   that starts with "Check", a fact still to confirm, and 80 titles are shared by more than one
+   row.
 
 ## 3. Open decisions
 
@@ -62,18 +67,21 @@ The owner decides each when the work reaches it.
    on. `web_mail` is finished, and the owner holds the cut: more work comes first, beyond this
    roadmap.
 2. **Where the standard is silent.** Four laws have no requirement behind them: S1, S3, S4 with K2,
-   and G3. They live in kind contracts today. Each is a change still to draft for `v2`.
+   and G3. They live in kind contracts today. Changes 7 to 9 of `PROPOSED_STANDARD_REVISION.md` give
+   them requirement text in `v2`.
 3. **Whether the ledger enters the snapshot.** Today the ledger stays in `pgc-ri2-domains`, the
    snapshot holds only what construction judges, and the derivation record links the two by digest.
    As a leaf, the ledger would travel with what it produced.
-4. **How an event starts a follow-on workflow** (`CR_RECORD.md` Q-4). The proposed default: the
+4. **How an event starts a follow-on workflow.** The proposed default: the
    listening workflow pulls from the activity trail, with a cursor for each listener, and a platform
    scheduler that also serves timers. Decide when the first listener arrives.
-5. **Where the domain profile goes in the standard** (`CR_RECORD.md` Q-2): a revision of part `6c`,
-   in the v2 draft.
-6. **Keyed request entries** (`CR_RECORD.md` R-6), for a domain that names personal data. It waits
+5. **Where the domain profile goes in the standard:** a revision of part `6c`, in the v2 draft, with
+   a scope sheet for domains beside the platform's.
+6. **Keyed request entries**, for a domain that names personal data. It waits
    on EV-18, reworded in the v2 draft.
-7. **A simpler flow from CR to snapshot** (`CR_RECORD.md` Q-11). Parked by the owner.
+7. **A simpler flow from CR to snapshot,** so drafting depends less on the worker. The proposed
+   direction shrinks the judgment step rather than the pipeline: each `accepted default` in a
+   package marks a question the CR template should ask the business. Parked by the owner.
 
 ## 4. Ideas
 

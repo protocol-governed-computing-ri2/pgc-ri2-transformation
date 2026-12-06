@@ -69,7 +69,7 @@ FACTS = [
     ("Changes an operation makes", "`tools/lib/ledger.py`",
      "An O-1 `affects` entry for a record gives `change`, and `to`, with `from` once the record exists. "
      "An entry for a link gives `change` and `link`."),
-    ("Time", "`doc/DESIGN.md` D23, `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md`",
+    ("Time", "`reference/DESIGN.md` D23, `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md`",
      "No run reads a clock: each log entry carries its position in the log. A time enters only through a "
      "side effect that declares it `captures` the clock."),
     ("Who may call", "`tools/lanes/ledger_to_behavior.py`, `tools/lanes/ledger_to_run_cases.py`",
@@ -189,7 +189,7 @@ def run(ri2: Path, out: Path) -> int:
     ledger = load("ri2_ledger", tr / "tools" / "lib" / "ledger.py")
     template_path = tr / "catalogs" / "DOMAIN_LEDGER_TEMPLATE.md"
     laws_path = tr / "catalogs" / "DOMAIN_LEDGER_LAWS.md"
-    cond_path = tr / "doc" / "CONDITION_LANGUAGE.md"
+    cond_path = tr / "reference" / "CONDITION_LANGUAGE.md"
     kc = ri2 / "pgc-ri2-platforms" / "registry" / "platform-policy" / "KIND_CONTRACT"
     template = ledger.questions(template_path)
     model_view = load("ri2_model_view", tr / "tools" / "lib" / "model_view.py")
@@ -207,8 +207,8 @@ def run(ri2: Path, out: Path) -> int:
          "| RI-2 source | Digest |", "| --- | --- |",
          f"| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `{digest(template_path)}` |",
          f"| `catalogs/DOMAIN_LEDGER_LAWS.md` | `{digest(laws_path)}` |",
-         f"| `doc/CONDITION_LANGUAGE.md` | `{digest(cond_path)}` |",
-         f"| `doc/DESIGN.md` | `{digest(tr / 'doc' / 'DESIGN.md')}` |"]
+         f"| `reference/CONDITION_LANGUAGE.md` | `{digest(cond_path)}` |",
+         f"| `reference/DESIGN.md` | `{digest(tr / 'reference' / 'DESIGN.md')}` |"]
     r += [f"| `pgc-ri2-domains/{p.relative_to(ri2 / 'pgc-ri2-domains')}` | `{digest(p)}` |" for p in used]
     r += [f"| `tools/{p}` | `{digest(tr / 'tools' / p)}` |" for p in
           ("lib/ledger.py", "lib/model_view.py", "lanes/ledger_to_run_cases.py", "lanes/ledger_to_behavior.py")]

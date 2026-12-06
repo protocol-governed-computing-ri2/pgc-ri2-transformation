@@ -5,7 +5,7 @@ A constitution's `conditions` field states each rule that spans artifacts as dat
 the condition the checker reports, the point where it runs (`over`), the artifacts it ranges over
 (`kind`), and CEL expressions: optional `let` bindings, an optional `when` guard, an optional `each`
 list, the `check` test, an optional `blame` list and the `says` message. A finding arises for each
-artifact, and each item of `each`, where `check` is false. doc/CONDITION_LANGUAGE.md defines the
+artifact, and each item of `each`, where `check` is false. reference/CONDITION_LANGUAGE.md defines the
 subset. It uses only the Python standard library.
 
 Every rule is valid CEL. The subset pins one rule of its own: `&&` and `||` evaluate left to right

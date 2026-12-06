@@ -219,7 +219,7 @@ next diff applies to it. Git keeps it, as it keeps every generated file.
 ## 6a. Signed CRs
 
 A domain may be specified by a signed CR instead of answering its ledger directly
-(`doc/CR_FORMAT.md`). The machine then projects the ledger and the decision log from the CR, and
+(`reference/CR_FORMAT.md`). The machine then projects the ledger and the decision log from the CR, and
 nobody edits them (runbook §9a).
 
 - **The owner signs each CR.** The owner's prose is the source, and every line carries a number.

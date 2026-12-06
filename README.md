@@ -33,7 +33,8 @@ transforms, `check_<what>.py` checks, and `draw_<what>.py` draws a view (D56).
 | `tools/release/` | The release package, the public copy that withholds decision logs, and the signed tag command |
 | `tools/tests/` | The planted-defect tests for every tool |
 | `catalogs/` | The CR template, the platform and domain ledger templates, and the capability map |
-| `doc/` | The design, the dossier process, the release package, the reference documents, the roadmap and the session handoff. `doc/README.md` lists them |
+| `reference/` | The design, the dossier process, the CR format, the condition language and the release package. `reference/README.md` lists them |
+| `doc/` | The workspace: the session handoff, the roadmap and the changes RI-2 asks of the standard |
 
 ## Use
 

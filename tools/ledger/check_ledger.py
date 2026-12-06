@@ -1,5 +1,5 @@
 """Check a platform or domain ledger against its template and its decision log
-(`doc/DOSSIER_PROCESS.md`). The checks themselves live in `lib/ledger.py`.
+(`reference/DOSSIER_PROCESS.md`). The checks themselves live in `lib/ledger.py`.
 
     python3 -I tools/ledger/check_ledger.py check <template> <ledger> <decisions> [--laws <kind contract>...]
     python3 -I tools/ledger/check_ledger.py next <template> <ledger> <decisions>

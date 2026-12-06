@@ -3,7 +3,7 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-06 · the lane map proven against the kind contracts; kind contracts written once
+## SOTU Handoff — 2026-12-06 · the lane map proven against the kind contracts; shared policy written once
 
 ### Changes Made
 The aim is fewer authored lines on the platform side, with nothing that can drift. Platforms keep
@@ -19,26 +19,40 @@ no CR: their policy follows the standard.
    The lane map gained the two rules and writes `PBBD` only with an interaction boundary (A-1). The
    template and both platform ledgers gained rules for C4-2, C7-2, C7-3 and C13-2. No generated
    artifact changed.
-2. **A kind contract's author writes only what its block cannot say (D59).** `draw_reading_views.py`
-   writes each contract's view as the whole contract. The 39 kind contracts drop 819 of 2,416 prose
-   lines. `--compare` reports any shared part written out again.
-3. **The genesis identities stay.** `local_unsigned` is still `ab80f098…`, and `signed_federated`
+2. **The author of a shared policy artifact writes only what its block cannot say (D59).**
+   `draw_reading_views.py` writes each one's view as the whole artifact. The 74 shared files drop
+   1,261 prose lines: 819 from the kind contracts and 442 from the constitutions, projection
+   contracts and the rest. `--compare` reports any shared part written out again.
+3. **`reference/` holds RI-2's permanent documents, and `doc/` is the workspace.**
+   - `reference/`: `DESIGN.md`, `DOSSIER_PROCESS.md`, `CR_FORMAT.md`, `CONDITION_LANGUAGE.md`,
+     `RELEASE_PACKAGE.md` and an index. `CR_SCHEMA.md` moves to `catalogs/`, beside the template it
+     serves.
+   - `doc/`: `SOTU.md`, `ROADMAP.md` and `PROPOSED_STANDARD_REVISION.md`, which leaves when `v2` is cut.
+   - The domain modeling rules are `CR_FORMAT.md` §9. The constitution row is `DESIGN.md` §19a. The
+     PGSpec-RI1 decisions the tools cite are `DESIGN.md` §2a, one row each.
+   - Gone, kept in history: `CR_RECORD.md`, `CR_TRAIL.jsonl`, `CONSTITUTION_ROWS.md`'s account of
+     what it proved, and `doc/README.md`. Their open items moved to `ROADMAP.md` and to the proposed
+     revision's changes still to draft.
+4. **The genesis identities stay.** `local_unsigned` is still `ab80f098…`, and `signed_federated`
    builds to `768da7a5…` before and after.
 
 ### Build & Test Status
+- **`regression.sh --clean`: 613 checks, all passing once the seeds were committed,** on genesis
+  `ab80f098…`, bindings `3cba3bc2…`. That run covered D58 and the kind contracts; the rest of D59
+  followed, checked by the page proof and two platform builds.
 - Both platforms: 0 lane map findings over about 190 answer sets each; a planted map is refused.
-- Every kind contract's view equals its file before the change, apart from wording.
-- **A full `regression.sh --clean` has not run since these changes.** A default (scratch) run passed
-  the new checks, then failed the `web_mail` chain: that chain needs `--clean`, and the scratch run
-  rewrote `web_mail`'s generated files.
+- Every shared file's view equals the file before the change, apart from wrapping and the eight
+  kind contract rewordings.
 
 ### Open Issues
 - **The default regression mode cannot build the `web_mail` chain.** The registry holds `CR_3`'s
   artifacts when the chain rebuilds `CR_1`. Run `--clean`, or make the chain build in a copy.
 - **Moving contract-only facts into the lane map (option B) is deferred.** It would generate 14 kind
   contracts. Revisit it when the template gains many kinds or a third platform profile arrives.
-- **Constitutions, projection contracts and the other shared artifacts** still carry prose the
-  block could give. D59's approach extends to them.
+- **The domain ledger template and laws still cite `doc/` paths** in their opening lines. Every
+  domain's derivation record pins the template's digest, so fix both at the next template revision.
+- **A constitution's `Conditions it defines` table** stays written: the block's conditions hold no
+  human description of what each refuses.
 - **`signed_federated` cannot serve clients or checkers.** They are declared with
   `verified_credential`, and this inspector verifies no credential.
 - **`--show` prints any leaf.** It needs standing and leaves a record, but it is no declared read
@@ -60,5 +74,5 @@ no CR: their policy follows the standard.
   composed into domains. Its open point is who owns state: each atom alone, or the domain.
 
 ### Next Session Should Start With
-`regression.sh --clean`, to confirm D58 and D59 end to end. Then D59 for the constitutions and
-projection contracts, or the owner's next task. `v2` waits.
+`regression.sh --clean`, to confirm D59 across every shared file. Then the owner's next task. `v2`
+waits.

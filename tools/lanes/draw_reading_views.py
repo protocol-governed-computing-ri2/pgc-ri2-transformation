@@ -9,19 +9,21 @@ a table, and each declaration field in the block's order. A list of mappings bec
 holds nothing but what the block holds, so it cannot drift from it. Views are written, never
 committed.
 
-**A kind contract's view is the whole contract** (D59). A person writes only what the block cannot
-say: the opening, what each field means, the rules and the parts of the standard it restates. The
-block gives the rest, in the words every contract shares: the header rows, and the identity,
-governance, references, changes and projection sections. The view puts each one the person left out
-in its place, so a reader sees the complete contract.
+**The view of a shared policy artifact is the whole artifact** (D59). This covers the kind
+contracts, constitutions, projection contracts, authorities, kind vocabulary, admissibility table
+and record field classification. A person writes only what the block cannot say. The block gives
+the rest, in the words every artifact of its kind shares: header rows such as kind, lane, authority
+and acceptance, and sections such as a contract's identity, governance, references, changes and
+projection, or a constitution's paragraph on how each requirement is enforced. The view puts each
+part the person left out in its place, so a reader sees the complete artifact.
 
 **`--compare` reports prose that its block does not back.** For each person's `.md` file, it reads
 the prose outside the machine block. It reports each identity the prose names in backticks that
 neither a proposal nor the block names, and each word the prose puts in a table's first column that the block never
 uses. It ends with
 `<n> of <m> artifacts with prose name something their block does not hold`. The owner decides from
-the report which prose to retire. It also reports each header row or section a kind contract's
-author wrote that says exactly what the block gives, and ends with
+the report which prose to retire. It also reports each header row or section the author of a shared
+policy artifact wrote that says exactly what the block gives, and ends with
 `<n> parts restate what their block gives`. The tool exits 0 either way: drift is a finding to read,
 not a refusal.
 
@@ -93,21 +95,42 @@ def view(block: dict) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-# ---------- a kind contract's page ----------
+# ---------- the page of a shared policy artifact ----------
 
 LANES = {"PP": "platform policy", "PB": "platform behavior", "DP": "domain policy", "DB": "domain behavior"}
-ORDER = {"Identity": 0, "Governance": 1, "The declaration": 2, "References": 4, "Changes": 5, "Projection": 6}
 JUDGES = {
     "platform_profile": ("the platform profile that judges it", "profile that judges"),
     "platform_profile_and_environment_profile": ("the platform profile and the environment profile that judge it", "profiles that judge"),
     "domain_profile": ("the domain profile that judges it", "profile that judges"),
     "constituted_by": ("the authority that constituted it", None),
 }
-ROW = re.compile(r"^\| \*\*(.+?)\*\* \|", re.M)
+ROW = re.compile(r"^\| \*\*(.+?)\*\* \|")
+# The order of each kind's sections. A section the author writes keeps its place, and one the block
+# gives goes where this order puts it. `*` stands for every section the order does not name.
+SECTIONS = {
+    "kind_contract": ["Identity", "Governance", "The declaration", "*", "References", "Changes", "Projection"],
+    "platform_constitution": ["What it holds", "*", "How each requirement is enforced", "Conditions it defines"],
+    "projection_contract": ["What it governs", "*"],
+    "authority": ["*"],
+    "kind_vocabulary": ["*"],
+    "admissibility_table": ["*"],
+    "record_field_classification": ["*"],
+}
+# The order of the rows of each table, by the section that holds it; "" is the opening.
+ROWS = {
+    "": ["Kind", "Lane", "Authority", "Accepted by", "Contract for", "Projection", "Restates", "Seeded from",
+         "Obligations", "Standard revision", "Applies to", "*"],
+    "What it governs": ["Use", "Source", "Carries", "Leaves out", "*"],
+}
 
 
 def fill(text: str) -> str:
     return textwrap.fill(text, 100, break_long_words=False, break_on_hyphens=False)
+
+
+def words(items) -> str:
+    """`a`, `b` and `c`, written as a list of words."""
+    return ", ".join(f"`{x}`" for x in items)
 
 
 def reference_fields(fields: dict, trace: list) -> list[str]:
@@ -123,19 +146,10 @@ def reference_fields(fields: dict, trace: list) -> list[str]:
     return out
 
 
-def contract_parts(block: dict) -> tuple[list[str], dict[str, str]]:
-    """The header rows and the sections a kind contract's block determines, in the words every
-    contract shares. A person writes only what differs."""
-    env, decl = block["envelope"], block["declaration"]
-    gov = env.get("governance") or {}
-    code, target = env["identity"].split("::")[1][:4], decl["identity_rules"]["pattern"][:4]
-    authority = str(gov.get("authority", "")).split("::")[-1].removeprefix("PPAU_").lower().replace("_", " ")
-    accepted = " and ".join(f"The {a.replace('_', ' ')}" for a in gov.get("accepted_by") or [])
+def kind_contract_parts(decl: dict, rows: list, parts: dict) -> None:
+    target = decl["identity_rules"]["pattern"][:4]
     note = f", lane {LANES[target[:2]]}" if target[:2] in ("DP", "DB") else ""
-    rows = [f"| **Kind** | `{env['kind']}`, code `{code}` |", f"| **Lane** | {LANES[code[:2]].capitalize()} |",
-            f"| **Authority** | The {authority} authority |", f"| **Accepted by** | {accepted} |",
-            f"| **Contract for** | `{decl['contract_for']}`, code `{target}`{note} |"]
-    parts = {}
+    rows.append(("", f"| **Contract for** | `{decl['contract_for']}`, code `{target}`{note} |"))
     ns = decl["identity_rules"]["namespace"]
     if ns == "domain":
         parts["Identity"] = (f"**Each artifact's identity takes the form `<domain>::{decl['identity_rules']['pattern']}`.** `<domain>` is "
@@ -163,30 +177,99 @@ def contract_parts(block: dict) -> tuple[list[str], dict[str, str]]:
                             "identity, and the change arrives in a new snapshot. Rewording the prose changes no meaning.")
     if decl.get("projection") == "none":
         parts["Projection"] = "This kind has no projection of its own. Each artifact appears in the snapshot's kind index and identity index."
+
+
+def constitution_parts(identity: str, decl: dict, rows: list, parts: dict) -> None:
+    rows.append(("", f"| **Standard revision** | `{decl['standard_revision']}` |"))
+    lanes = decl.get("applies_to") or []
+    if sorted(lanes) == sorted(LANES[c].replace(" ", "_") for c in LANES):
+        rows.append(("", "| **Applies to** | Artifacts in all four lanes |"))
+    elif lanes:
+        named = [x.replace("_", " ") for x in lanes]
+        rows.append(("", f"| **Applies to** | Artifacts in the {' and '.join([', '.join(named[:-1]), named[-1]] if len(named) > 1 else named)} lanes |"))
+    part, first = decl["restates"], (decl.get("enforcement") or [{}])[0].get("requirement")
+    if first:
+        parts["How each requirement is enforced"] = (
+            f"**The machine block's `enforcement` holds one row for each requirement of part `{part}`.** A row names where the "
+            "rule runs, and the condition the checker reports when it refuses. A row with no condition names its gap instead: "
+            "`pending` when a later activity or slice refuses it, `by_construction` when construction's own code makes it hold, "
+            "and `not_platform` when it binds the standard. A refusal names the row by its constitution and requirement: "
+            f"`{identity}#{first}`. Read each requirement in part `{part}` of the standard, at the revision this constitution names.")
+
+
+def seeded_from(decl: dict, rows: list) -> None:
+    items = (decl.get("provenance") or {}).get("items") or []
+    if len(items) == 1:
+        rows.append(("", f"| **Seeded from** | Checklist item {items[0]} |"))
+
+
+def standard_parts(block: dict) -> tuple[list[tuple[str, str]], dict[str, str]]:
+    """The table rows, each with the section that holds it, and the sections the block of a shared
+    policy artifact determines, in the words every artifact of its kind shares. A person writes
+    only what differs."""
+    env, decl = block["envelope"], block["declaration"]
+    gov = env.get("governance") or {}
+    code = env["identity"].split("::")[1][:4]
+    authority = str(gov.get("authority", "")).split("::")[-1].removeprefix("PPAU_").lower().replace("_", " ")
+    accepted = " and ".join(f"The {a.replace('_', ' ')}" for a in gov.get("accepted_by") or [])
+    rows = [("", f"| **Kind** | `{env['kind']}`, code `{code}` |"), ("", f"| **Lane** | {LANES[code[:2]].capitalize()} |"),
+            ("", f"| **Authority** | The {authority} authority |"), ("", f"| **Accepted by** | {accepted} |")]
+    parts: dict[str, str] = {}
+    kind = env["kind"]
+    if kind == "kind_contract":
+        kind_contract_parts(decl, rows, parts)
+    elif kind == "platform_constitution":
+        constitution_parts(env["identity"], decl, rows, parts)
+    elif kind == "projection_contract":
+        rows.append(("", f"| **Projection** | `{decl['projection']}` |"))
+        seeded_from(decl, rows)
+        rows += [("What it governs", f"| **Carries** | {words(decl.get('carries') or [])} |"),
+                 ("What it governs", f"| **Leaves out** | {words(decl.get('omits') or [])} |")]
+    elif kind == "kind_vocabulary":
+        seeded_from(decl, rows)
     return rows, {k: fill(v) for k, v in parts.items()}
 
 
 def split_page(text: str) -> tuple[str, list[tuple[str, str]], str]:
-    """A person's contract file as its opening, its sections by heading, and its machine block."""
+    """A person's file as its opening, its sections by heading, and its machine block."""
     head, sep, block = text.partition("\n## Machine block\n")
     pieces = re.split(r"^## (.+)\n", head, flags=re.M)
     return pieces[0].strip(), [(pieces[i], pieces[i + 1].strip()) for i in range(1, len(pieces), 2)], sep + block
 
 
-def contract_page(text: str, block: dict) -> str:
-    """The whole contract: the person's prose, with each row and section they left to the block."""
-    opening, sections, machine = split_page(text)
-    rows, parts = contract_parts(block)
-    have = set(ROW.findall(opening))
+def rank(order: list, name: str) -> int:
+    return order.index(name) if name in order else order.index("*")
+
+
+def with_rows(body: str, rows: list[str], order: list) -> str:
+    """The text with each row put into its table, in the table's order."""
+    lines = body.split("\n")
+    table = [i for i, ln in enumerate(lines) if ROW.match(ln)]
+    have = {ROW.match(lines[i]).group(1) for i in table}
     add = [r for r in rows if ROW.match(r).group(1) not in have]
-    if add and "|---|---|\n" in opening:
-        opening = opening.replace("|---|---|\n", "|---|---|\n" + "".join(r + "\n" for r in add), 1)
-    elif add:
-        opening += "\n\n| | |\n|---|---|\n" + "\n".join(add)
+    if not add:
+        return body
+    if not table:
+        return body + "\n\n| | |\n|---|---|\n" + "\n".join(add)
+    for r in add:
+        r_rank = rank(order, ROW.match(r).group(1))
+        table = [i for i, ln in enumerate(lines) if ROW.match(ln)]
+        at = next((i for i in table if rank(order, ROW.match(lines[i]).group(1)) > r_rank), table[-1] + 1)
+        lines.insert(at, r)
+    return "\n".join(lines)
+
+
+def standard_page(text: str, block: dict) -> str:
+    """The whole artifact: the person's prose, with each row and section they left to the block."""
+    opening, sections, machine = split_page(text)
+    rows, parts = standard_parts(block)
+    opening = with_rows(opening, [r for t, r in rows if t == ""], ROWS[""])
+    sections = [(n, with_rows(b, [r for t, r in rows if t == n], ROWS.get(n, ["*"]))) for n, b in sections]
+    order = SECTIONS[block["envelope"]["kind"]]
     named = [n for n, _ in sections]
     for name, body in parts.items():
         if name not in named:
-            at = next((i for i, (n, _) in enumerate(sections) if ORDER.get(n, 3) > ORDER[name]), len(sections))
+            at = next((i for i, n in enumerate(named) if rank(order, n) > rank(order, name)), len(named))
             sections.insert(at, (name, body))
             named.insert(at, name)
     return opening + "\n\n" + "".join(f"## {n}\n\n{b}\n\n" for n, b in sections) + machine.lstrip("\n")
@@ -195,9 +278,10 @@ def contract_page(text: str, block: dict) -> str:
 def restated(text: str, block: dict) -> list[str]:
     """The rows and sections a person wrote that say exactly what the block gives."""
     opening, sections, _ = split_page(text)
-    rows, parts = contract_parts(block)
+    rows, parts = standard_parts(block)
     flat = lambda s: " ".join(s.split())
-    out = [f"its {ROW.match(r).group(1)} row" for r in rows if r in opening.splitlines()]
+    bodies = {"": opening, **dict(sections)}
+    out = [f"its {ROW.match(r).group(1)} row" for t, r in rows if r in bodies.get(t, "").split("\n")]
     return out + [f"its {n} section" for n, b in sections if n in parts and flat(b) == flat(parts[n])]
 
 
@@ -227,12 +311,12 @@ def main(argv: list[str]) -> int:
         out = views / kind / f"{identity.split('::')[1]}.md"
         out.parent.mkdir(parents=True, exist_ok=True)
         text = f.read_text() if f.suffix == ".md" else ""
-        contract = bool(text) and block.get("envelope", {}).get("kind") == "kind_contract"
-        out.write_text(contract_page(text, block) if contract else view(block))
+        shared = bool(text) and block.get("envelope", {}).get("kind") in SECTIONS
+        out.write_text(standard_page(text, block) if shared else view(block))
         written += 1
         if not compare or not text:
             continue
-        for part in restated(text, block) if contract else []:
+        for part in restated(text, block) if shared else []:
             restating += 1
             print(f"{f.name}: {part} says only what the block gives")
         outside = re.sub(r"^```yaml\n.*?^```", "", text, flags=re.S | re.M)

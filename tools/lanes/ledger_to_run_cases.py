@@ -14,7 +14,7 @@ operation. Then it checks five things, and writes nothing when any fails:
 1. **Each case agrees with the rules.** A case that expects a refusal is refused, with the message
    the case shows. A case that expects any other outcome passes every rule.
 2. **Each rule holds in one case and refuses in another,** so a mistranslated rule shows up as a
-   failing case (`doc/DESIGN.md` §26).
+   failing case (`reference/DESIGN.md` §26).
 3. **The cases kill each rule's mutant.** With the rule removed, at least one case disagrees.
 4. **The cases kill the authorization's mutant** in the same way.
 5. **Each case with a `given` names an outcome a capability gives.** A domain that remembers

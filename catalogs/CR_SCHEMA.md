@@ -8,24 +8,24 @@
 | --- | --- |
 | `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `44e1427bb9326cf7` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `b14bc20e28729bd0` |
-| `doc/CONDITION_LANGUAGE.md` | `c9497610714b9118` |
-| `doc/DESIGN.md` | `715ce99854a87eb5` |
+| `reference/CONDITION_LANGUAGE.md` | `c9497610714b9118` |
+| `reference/DESIGN.md` | `c2fdd88ad25a8c21` |
 | `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `0d85a1e9ee08d23f` |
 | `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `b6628e09ff062388` |
 | `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `ce59e1b8579ca7f1` |
-| `tools/ledger/check_ledger.py` | `052dca6d855f2141` |
+| `tools/lib/ledger.py` | `00716af2ee8b7153` |
 | `tools/lib/model_view.py` | `9f89a77aa2b0279e` |
-| `tools/lanes/ledger_to_run_cases.py` | `2f87a0622e6bf0af` |
-| `tools/lanes/ledger_to_behavior.py` | `8359f2cffc5e8db7` |
+| `tools/lanes/ledger_to_run_cases.py` | `ab4f08f48a92ea51` |
+| `tools/lanes/ledger_to_behavior.py` | `10a1b49a3aade559` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `2183b8f5a18e0775` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `4870408f1f9d8192` |
-| `KIND_CONTRACT/PPKC_INTENT.md` | `9d5f8cf55a377e82` |
-| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `1f9daac763ef05fc` |
-| `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `a6171fc8ff6862a2` |
-| `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `54622a03f28c189b` |
-| `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `e5633e7bb1313330` |
-| `KIND_CONTRACT/PPKC_DOMAIN_EVENT.md` | `d9d0a45286ef6570` |
-| `KIND_CONTRACT/PPKC_TRANSPORT_EGRESS.md` | `0919ca14b4a8e4dc` |
+| `KIND_CONTRACT/PPKC_INTENT.md` | `94424fbbb87d10d8` |
+| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `cedc21ed7494e8fc` |
+| `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `b41001926334bdd8` |
+| `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `4e339c781d6083fd` |
+| `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `a6afc3b00708b62a` |
+| `KIND_CONTRACT/PPKC_DOMAIN_EVENT.md` | `8b3e164df4532e01` |
+| `KIND_CONTRACT/PPKC_TRANSPORT_EGRESS.md` | `4daa52108aa476e2` |
 
 ## 1. Each block kind, and the RI-2 answers it gives
 
@@ -144,7 +144,7 @@ Each list is drawn from the kind contract named. Use one of its values, spelled 
 | Answer | Values | Kind contract | Spelled |
 | --- | --- | --- | --- |
 | `same_when`, how two identities compare | `exactly`, `ignoring case and repeated spaces` | `PPKC_OBJECT_TYPE` | as listed |
-| A C-2 `reads_only`, what a computation reads | `its inputs`, `its inputs and the domain's secret` | `tools/ledger/check_ledger.py` | as listed. The second makes the computation a side effect through the platform's keyed-hash door, not a transform |
+| A C-2 `reads_only`, what a computation reads | `its inputs`, `its inputs and the domain's secret` | `tools/lib/ledger.py` | as listed. The second makes the computation a side effect through the platform's keyed-hash door, not a transform |
 | A C-1 field's `type` | `text`, `identifier`, `whole_number`, `yes_no` | `PPKC_OBJECT_TYPE` | as listed, with the underscore: `whole_number` |
 | A C-1 field's `role` | `identity`, `attribute`, `lifecycle` | `PPKC_OBJECT_TYPE` | as listed |
 | A C-1 field's `unique_within` | `service`, `owner` | `PPKC_OBJECT_TYPE` | `the service` for `service`; for `owner`, the name of the record's `object_owner` field |
@@ -308,18 +308,18 @@ Facts no closed list states. Each names the RI-2 file it comes from.
 
 | Topic | Fact | Source |
 | --- | --- | --- |
-| Names | Every operation input, P-3 entry, run-case request entry, C-2 `from` entry and C-3 written field is a term that T-1 defines. Every outcome a run case, B-6 or C-3 names is one O-1 declares. | `tools/ledger/check_ledger.py` |
+| Names | Every operation input, P-3 entry, run-case request entry, C-2 `from` entry and C-3 written field is a term that T-1 defines. Every outcome a run case, B-6 or C-3 names is one O-1 declares. | `tools/lib/ledger.py` |
 | Identity | A C-1 `identity` is a list of the record's field names, or words that say `the service assigns` it. | `tools/lib/model_view.py` |
-| What a rule reads | A rule reads only the inputs of the operation it `applies_to`, each by its name with every space written as `_`: `last name` is `last_name`. It reads no record, no O-3 table and no clock. A limit a rule checks is written into the rule; a VL block keeps the business's view of it. | `tools/ledger/check_ledger.py` |
+| What a rule reads | A rule reads only the inputs of the operation it `applies_to`, each by its name with every space written as `_`: `last name` is `last_name`. It reads no record, no O-3 table and no clock. A limit a rule checks is written into the rule; a VL block keeps the business's view of it. | `tools/lib/ledger.py` |
 | The order of the checks | The runtime checks a request in this order: the authorization, the caller's account, the records the request names, then the operation's rules in the order O-2 lists them, which is the order of the RU ids. It stops at the first check that fails. | `tools/lanes/ledger_to_run_cases.py` |
 | What a refusal is called | A request that the authorization or a rule stops ends in the outcome `refused`, and shows the rule's `refuses_with`. So every operation with a rule declares `refused`, and a run case a rule stops says `then: refused`. An outcome whose name starts with `refused` is a failure; every other outcome is a success. An outcome that `refuses` a value already in use starts `refused, `. | `tools/lanes/ledger_to_run_cases.py`, `tools/lanes/ledger_to_behavior.py` |
-| Computations | A C-2 `value` is a list of the values it gives, and `types` gives each one's type. `by` names the computation. An operation's `works_out` names a C-2 `by`; its `ends` names each C-2 outcome once, with at least one `goes on`; and every C-2 `from` entry is one of the operation's inputs. | `tools/ledger/check_ledger.py`, `tools/lib/model_view.py` |
-| Changes an operation makes | An O-1 `affects` entry for a record gives `change`, and `to`, with `from` once the record exists. An entry for a link gives `change` and `link`. | `tools/ledger/check_ledger.py` |
-| Time | No run reads a clock: each log entry carries its position in the log. A time enters only through a side effect that declares it `captures` the clock. | `doc/DESIGN.md` D23, `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` |
+| Computations | A C-2 `value` is a list of the values it gives, and `types` gives each one's type. `by` names the computation. An operation's `works_out` names a C-2 `by`; its `ends` names each C-2 outcome once, with at least one `goes on`; and every C-2 `from` entry is one of the operation's inputs. | `tools/lib/ledger.py`, `tools/lib/model_view.py` |
+| Changes an operation makes | An O-1 `affects` entry for a record gives `change`, and `to`, with `from` once the record exists. An entry for a link gives `change` and `link`. | `tools/lib/ledger.py` |
+| Time | No run reads a clock: each log entry carries its position in the log. A time enters only through a side effect that declares it `captures` the clock. | `reference/DESIGN.md` D23, `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` |
 | Who may call | Every authorization gives `when` and `refuses_with`, the message a caller it refuses sees. Its `when` reads only `actor.name`, the name the platform gives the caller. A `when` of `true` refuses no case, so the coverage law fails; `actor.name != ''` admits every caller the platform names. | `tools/lanes/ledger_to_behavior.py`, `tools/lanes/ledger_to_run_cases.py` |
 | Every check is shown | RI-2's coverage law: over the run cases that feed O-5, each rule and each authorization refuses some case and passes another, and removing it changes some case. `check_cr.py` applies it. | `tools/lanes/ledger_to_run_cases.py` |
 | Run cases that start from records | RI-2 runs each case from an empty store. A case that starts from records names, in `after`, the run cases whose requests make them, in order, and each ends in its operation's one success outcome. The actor block names, in `sample_name`, the person who calls in run cases. Both keys stay in the package: `package_to_ledger.py` restates the cases as the requests RI-2 runs. | `tools/lanes/ledger_to_run_cases.py` |
-| Matching forms | `same_when` cannot say "spaces at either end and letter case" alone. The nearest is `ignoring case and repeated spaces`; a package that uses it for that reason labels the block `platform constraint`. | `tools/ledger/check_ledger.py` |
+| Matching forms | `same_when` cannot say "spaces at either end and letter case" alone. The nearest is `ignoring case and repeated spaces`; a package that uses it for that reason labels the block `platform constraint`. | `tools/lib/ledger.py` |
 
 ## 4. The rule language
 

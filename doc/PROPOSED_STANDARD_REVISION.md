@@ -224,6 +224,7 @@ two meanings side by side, and whole-package re-admission favors moving everyone
 
 ## Changes still to draft
 
-**None today.** Changes 7 to 9 give the coherence laws S1, S3, S4 and G3 their requirement text. K2
-and N1 need none. More changes join as RI-2 finishes `web_mail`, each with the RI-2 evidence that
-occasioned it.
+Changes 7 to 9 give the coherence laws S1, S3, S4 and G3 their requirement text. K2 and N1 need
+none. Four editorial changes wait to be drafted, from writing the constitution rows: one
+requirement format in every part, a title on every requirement, a table of the decisions each part
+leaves to a profile, and the evidence for the parked provenance ruling.

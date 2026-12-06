@@ -45,7 +45,7 @@ baseline that already exists.**
 ## 3. The designer decides, the machine checks
 
 Every platform and every domain answers one ledger, through one process
-(`doc/DOSSIER_PROCESS.md`):
+(`reference/DOSSIER_PROCESS.md`):
 
 | Role | Does |
 |---|---|
@@ -55,7 +55,7 @@ Every platform and every domain answers one ledger, through one process
 
 A domain takes its answers one of two ways:
 
-- **From a signed CR** (`doc/CR_FORMAT.md`). The owner signs `CR_<n>_REQUEST_<DOMAIN>.md`: plain
+- **From a signed CR** (`reference/CR_FORMAT.md`). The owner signs `CR_<n>_REQUEST_<DOMAIN>.md`: plain
   prose, every line numbered, and YAML elements under the lines they rest on. A later CR holds only
   what it changes (D57). The tools compose `CR_0` to `CR_<n>` and project the ledger, the decision
   log and, from `CR_1` on, the ledger diff. Nobody edits what they project.
@@ -141,7 +141,7 @@ flowchart TB
     CCR{{"check_cr.py"}}:::gate
     REP["cr_n/carry/CHECK_REPORT"]:::leaf
     TTS[["template_to_schema.py"]]:::tool
-    SCH["doc/CR_SCHEMA.md"]:::leaf
+    SCH["catalogs/CR_SCHEMA.md"]:::leaf
     PTL[["package_to_ledger.py"]]:::tool
   end
   NL -- "numbers every line" --> CRF
@@ -266,9 +266,9 @@ flowchart TB
   place. Git ignores it, and the projection composes the CRs itself.
 - `diagrams/` are the CR's drawings for the owner. They are committed, and read only by people.
 - `carry/CHECK_REPORT_…` is the evidence the owner accepts a CR on. Git ignores it.
-- `doc/CR_SCHEMA.md` tells an analyst what each element may hold. People read it.
-- `views/` are reading views of the artifacts each proposal lists. A kind contract's view is the
-  whole contract, with the parts its block gives (D59). Git ignores them.
+- `catalogs/CR_SCHEMA.md` tells an analyst what each element may hold. People read it.
+- `views/` are reading views of the artifacts each proposal lists. The view of a shared policy
+  artifact is the whole artifact, with the parts its block gives (D59). Git ignores them.
 - The temporary store of a from-scratch build is deleted once it matches, unless `--scratch` keeps it.
 - A public copy and a signed tag publish a release. Nothing in the pipeline reads them back.
 
@@ -337,7 +337,7 @@ No tool holds a rule about a particular platform or domain.
   says how each field of each platform artifact comes from the seeds. `lanes/check_lane_map.py`
   proves that every artifact it can write fits its kind contract (D58).
 - **The constitutions and kind contracts hold the rules.** A rule that spans artifacts is a
-  condition in the condition language (`doc/CONDITION_LANGUAGE.md`). The checker evaluates it, and
+  condition in the condition language (`reference/CONDITION_LANGUAGE.md`). The checker evaluates it, and
   its code holds no rule.
 
 **Every generated artifact records where it came from:** the generator, the ledger identity and the
@@ -429,7 +429,7 @@ tools/
                            package_to_ledger.py    CR_0 to CR_n → ledger, decision log, case requests, diff
                            check_cr.py             a CR → its check report
                            draw_diagrams.py        CR_0 to CR_n → diagrams/
-                           template_to_schema.py   RI-2's template and laws → doc/CR_SCHEMA.md
+                           template_to_schema.py   RI-2's template and laws → catalogs/CR_SCHEMA.md
     ledger/                check_ledger.py         check · next · digest · view · rebase, for every template
                            diff_to_ledger.py       a ledger and its diff → the next full ledger
                            ledger_to_seeds.py      a platform ledger → one seed per lane
@@ -458,9 +458,11 @@ tools/
     tests/                 *_cases.py plant.py plant_module.py measures.py  the planted defects and the measures
 
 catalogs/                  the CR template, the ledger templates, the capability map, the platform lane
-                           map, the ledger laws and the coherence laws
-doc/                       the design, the process, the reference documents, the roadmap and the
-                           session handoff (doc/README.md lists them)
+                           map, the ledger laws, the coherence laws and the CR schema
+reference/                 the design, the dossier process, the CR format, the condition language and
+                           the release package (reference/README.md lists them)
+doc/                       the workspace: the session handoff, the roadmap and the proposed standard
+                           revision
 ```
 
 ## 11. Rules this repo enforces
@@ -493,4 +495,5 @@ what it should fails the run.
 
 ## 13. Where to read more
 
-`doc/README.md` lists every document in `doc/` and says when to read it.
+`reference/README.md` lists every reference document and says when to read it. `doc/` holds the
+work in progress: `SOTU.md`, `ROADMAP.md` and `PROPOSED_STANDARD_REVISION.md`.

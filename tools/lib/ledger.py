@@ -1,5 +1,5 @@
 """The ledger library: it reads a platform or domain ledger, its template and its decision log
-(`doc/DOSSIER_PROCESS.md`), checks them, and applies and rebases a change request. Two commands use
+(`reference/DOSSIER_PROCESS.md`), checks them, and applies and rebases a change request. Two commands use
 it: `ledger/check_ledger.py` (check, next, digest, view, rebase) and `ledger/diff_to_ledger.py`.
 
 `check` reads the three files and reports every finding, then the ledger's state:
@@ -549,7 +549,7 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for n in re.findall(r"(?<![.\w])([A-Za-z_]\w*)\.matches\(", str(i.get("holds", ""))):
             if n in types and types[n] != "text":
                 found.append(("types", "O-2", f"the rule calls matches() on {n!r}, whose type is {types[n]!r}, not text"))
-        # each pattern lies in the subset both readers evaluate (`doc/CONDITION_LANGUAGE.md`)
+        # each pattern lies in the subset both readers evaluate (`reference/CONDITION_LANGUAGE.md`)
         import condition_language
         for p in re.findall(r"\.matches\('((?:[^'\\]|\\.)*)'\)", str(i.get("holds", ""))):
             try:
