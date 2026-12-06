@@ -174,9 +174,10 @@ def cr_lines(text: str, here: Path) -> dict[str, str]:
 
 
 def check_trace(blocks: list[dict], lines: dict[str, str], sections: dict[str, str], answers: dict,
-                rep: Report) -> dict:
+                rep: Report, own: list[dict]) -> dict:
+    # `own` holds this CR's elements, which trace to its lines; `blocks` holds the full package (D57)
     reached: dict[str, list[str]] = {q: [] for q in sections}
-    for b in blocks:
+    for b in own:
         for ref in b["lines"]:
             if ref == "header":
                 continue
@@ -192,7 +193,7 @@ def check_trace(blocks: list[dict], lines: dict[str, str], sections: dict[str, s
     # each example of Q10 is one run case's line; D-36: one that runs later is package-only
     examples = {k: v for k, v in lines.items() if k.startswith("Q10.") and v.endswith("|")}
     for lid, row in examples.items():
-        cases = [b for b in blocks if b["prefix"] == "RN" and lid in b["lines"]]
+        cases = [b for b in own if b["prefix"] == "RN" and lid in b["lines"]]
         if len(cases) != 1:
             rep.problem("trace", f"the example {lid} has {len(cases)} run cases, not one")
             continue
@@ -473,24 +474,21 @@ def check_after(answers: dict, blocks: list[dict], rep: Report):
                 rep.problem("cases", f"{bid}: given names {', '.join(named)}, and after does not (D-47)")
 
 
-def check_extension(cr_file: Path, blocks: list[dict], cr: int, name: str, project, ledger, rep: Report) -> list[str]:
+def check_extension(cr_file: Path, own: list[dict], cr: int, project, ledger, rep: Report) -> list[str]:
+    """What this CR adds and replaces, against the full package before it (D57). A CR holds only
+    its change, so an element it leaves out stays as it was."""
     if cr == 0:
         return ["Genesis: no change comes before `CR_0`, so there is nothing to compare."]
-    before = cr_file.parent.parent / f"cr_{cr - 1}" / f"CR_{cr - 1}_REQUEST_{name}.md"
-    if not before.is_file():
-        rep.problem("extension", f"the CR before, CR_{cr - 1}, is not at {before}")
-        return []
-    old = {b["id"]: b for b in project.read_blocks(before, ledger)}
-    new = {b["id"]: b for b in blocks}
+    old = {b["id"]: b for b in project.compose(cr_file, ledger, cr - 1)}
     lines = []
-    for bid in sorted(set(old) - set(new)):
-        rep.problem("extension", f"{bid} is gone. A block is retired with a status, never removed")
-    for bid in sorted(set(new) - set(old)):
-        lines.append(f"- added: {bid}")
-    for bid in sorted(set(new) & set(old)):
-        if new[bid]["value"] != old[bid]["value"]:
-            lines.append(f"- changed: {bid}, from {new[bid]['from']}")
-    return lines or ["No block was added or changed."]
+    for b in own:
+        if b["id"] not in old:
+            lines.append(f"- added: {b['id']}, {b['title']}")
+        elif b["value"] == old[b["id"]]["value"] and b["feeds"] == old[b["id"]]["feeds"] and b["label"] == old[b["id"]]["label"]:
+            rep.notice("extension", f"{b['id']} restates CR_{old[b['id']]['since']}'s element unchanged: leave it out")
+        else:
+            lines.append(f"- replaced: {b['id']}, {b['title']}")
+    return lines or ["No element was added or replaced."]
 
 
 def check_projection(project_mod, cr_file: Path, ri2: Path, out: Path, rep: Report) -> list[str]:
@@ -518,11 +516,21 @@ def check_projection(project_mod, cr_file: Path, ri2: Path, out: Path, rep: Repo
     lines = [f"RI-2's ledger check, with {len(contracts)} kind contracts and the ledger laws, exits "
              f"{run.returncode}.", "", "```text", run.stdout.strip(), "```"]
     dossier, verification = project_mod.placed(cr_file)
+    # a CR with a later one beside it: the decision log has grown since, so its slice at this change
+    # must equal the projection; the case requests belong to the latest change (D57)
+    cr = project_mod.change_of(cr_file)
+    later = (cr_file.parent.parent / f"cr_{cr + 1}").is_dir()
+    ledger = project_mod.load_ledger_module(transformation)
     stale = []
     for made in sorted(out.glob("*.md")):
-        if made.name.startswith("CHECK_REPORT_"):
+        if made.name.startswith("CHECK_REPORT_") or (later and made.name.startswith("CASE_REQUESTS_")):
             continue
         kept = (verification if made.name.startswith("CASE_REQUESTS_") else dossier) / made.name
+        if made.name.startswith("DOMAIN_DECISIONS_") and kept.is_file():
+            if ledger.decisions_at(kept, cr) != made.read_text():
+                stale.append(made.name)
+                rep.problem("projection", f"the committed {made.name}, as it stood at CR_{cr}, differs from the projection: run package_to_ledger.py")
+            continue
         if not kept.is_file() or kept.read_bytes() != made.read_bytes():
             stale.append(made.name)
             rep.problem("projection", f"the committed {made.name} differs from the projection: run package_to_ledger.py")
@@ -584,12 +592,13 @@ def run(cr_file: Path, ri2: Path, out: Path) -> int:
     check_format(blocks, cr, rep)
     check_unfilled(blocks, rep)
     check_rules_of_form(blocks, rep)
-    reached = check_trace(blocks, lines, sections, answers, rep)
+    own = project.read_blocks(cr_file, ledger) if cr else blocks
+    reached = check_trace(blocks, lines, sections, answers, rep, own)
     matrix = check_states(answers, blocks, rep)
     check_cases(answers, blocks, rep)
     check_after(answers, blocks, rep)
     runs = check_run(answers, blocks, ri2, rep)
-    extension = check_extension(cr_file, blocks, cr, domain.upper(), project, ledger, rep)
+    extension = check_extension(cr_file, own, cr, project, ledger, rep)
     projection = check_projection(project, cr_file, ri2, out, rep)
     check_diagrams(cr_file, blocks, here, rep)
 

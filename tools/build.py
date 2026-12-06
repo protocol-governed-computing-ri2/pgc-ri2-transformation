@@ -61,6 +61,13 @@ the snapshot it builds on. An artifact of the domain that the ledger no longer g
 behavior proposal's `removes`. A lane with nothing to change or remove seals nothing. The package
 names the predecessor release.
 
+**Every change equals a build from scratch** (D57). Before it packages a change, the build seals
+the change's full ledger from scratch, in a temporary store of its own, and compares the two
+executable snapshots. Their roots may differ only in `name` and `provenance`, which hold the chain.
+Any other difference refuses the change, naming each leaf that differs. A domain specified by a
+signed CR has its `CR_<n>_FULL_…` projected from the CR, and the build refuses a diff that applies
+to anything else.
+
 A stage that refuses stops the build. The build names the stage and the cause:
 
 - the designer's ledger, when a ledger check or a generator refuses the answers;
@@ -82,6 +89,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import datetime
 
@@ -457,7 +465,9 @@ def leaf_file(seal: Path, leaf: dict) -> Path | None:
 
 
 def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str, package: Path | None = None,
-           change: Path | None = None, predecessor: Path | None = None) -> int:
+           change: Path | None = None, predecessor: Path | None = None, full: Path | None = None) -> str:
+    """Build a domain, and give its executable snapshot. `full` names the full ledger to build from
+    instead of `CR_0`'s; the from-scratch build of a change gives it (D57)."""
     global THROUGH
     through, THROUGH = THROUGH, None
     pname, genesis, platform_modules, sign, trust = platform(platform_folder, workspace, into)
@@ -465,7 +475,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     secret(folder, into, platform_modules)
     name = folder.name.upper()
     dossier, verification = folder / "dossier", folder / "verification"
-    led, dec = dossier / f"CR_0_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"DOMAIN_DECISIONS_{name}.md"
+    led, dec = full or dossier / f"CR_0_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"DOMAIN_DECISIONS_{name}.md"
     files(led, dec)
     start = genesis
     # the release this build seals (D42): its change request's number, 0 for the full ledger and n for
@@ -480,7 +490,15 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         before, led = dossier / f"CR_{n - 1}_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"CR_{n}_FULL_DOMAIN_LEDGER_{name}.md"
         files(before, change, predecessor / "release.json")
         print(f"\ndomain {folder.name}, change request {n}")
+        # a domain specified by a signed CR has its full ledger projected from the CR (D57)
+        signed = (dossier / "change_requests" / f"cr_{n}").is_dir()
+        if signed:
+            files(led)
+        projected = led.read_bytes() if signed else None
         stage(1, "the change request", [sys.executable, "-I", TOOLS / "ledger" / "diff_to_ledger.py", before, change, led], folder, "ledger")
+        if signed and led.read_bytes() != projected:
+            raise Refused(f"refused at stage 1: {change.name} applies to a full ledger that differs from {led.name}, "
+                          f"which the signed CR_{n} projects. Project CR_{n} again with package_to_ledger.py")
         prev = json.loads((predecessor / "release.json").read_text())
         number = n
         if int(prev["name"].split("@")[0].rsplit(".", 1)[1]) != n - 1:
@@ -648,6 +666,8 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
                                              "--checks", *checks, "--runs", run], folder, "ledger")
     verdict = [line for line in out.splitlines() if line.endswith(("is complete", "is not complete"))]
     print(verdict[-1] if verdict else "derivation gives no verdict")
+    if change is not None:
+        from_scratch(folder, platform_folder, workspace, into, fuel, led, where(snaps, b))
     done(7)
     if package:
         out = stage(8, "the release package", [sys.executable, "-I", TOOLS / "release" / "snapshot_to_package.py", folder, "--head", b,
@@ -658,7 +678,85 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
                     folder, "generator")
         print(next(line for line in out.splitlines() if line.startswith("release ")))
     print(f"\nexecutable snapshot {b}")
-    return 0
+    return b
+
+
+def from_scratch(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str, led: Path, head: Path) -> None:
+    """Build the change's full ledger from scratch, in a store of its own, and compare the two
+    executable snapshots (D57). Their roots may differ only in `name` and `provenance`, which hold the
+    chain. Any other difference refuses the change, naming each leaf that differs."""
+    global THROUGH
+    tmp = Path(tempfile.mkdtemp(prefix=f"{folder.name}_from_scratch_"))
+    copy = tmp / "domains" / folder.name
+    for part in ("dossier", "implementation", "verification"):
+        shutil.copytree(folder / part, copy / part, ignore=shutil.ignore_patterns("target"))
+    for part in ("registry", "construction_proposals"):
+        (copy / part).mkdir()
+    store = tmp / "store"
+    print(f"\n7. {folder.name} from scratch, from {led.name}, into {tmp}")
+    through, THROUGH = THROUGH, None
+    try:
+        reader(workspace, store)
+        theirs = where(store / "snapshots", domain(copy, platform_folder, workspace, store, fuel, full=copy / "dossier" / led.name))
+    finally:
+        THROUGH = through
+        reader(workspace, into)
+    found = chain_only(head, theirs)
+    if found:
+        raise Refused(f"refused at stage 7: the change's executable snapshot differs from the one its full ledger builds "
+                      f"from scratch: {'; '.join(found)}. The scratch build is in {tmp}")
+    shutil.rmtree(tmp)
+    print("7. from scratch: the same executable snapshot, apart from the chain")
+
+
+def chain_only(ours: Path, theirs: Path) -> list[str]:
+    """How two executable snapshots of one full ledger differ beyond their chain (D57). The roots may
+    differ in `name` and `provenance`. Each runtime binding (`DERB`) names the check record of its
+    component, and that record names the snapshot the check ran on, so a binding may differ in
+    `check.record` alone. Every other leaf must be byte for byte the same, and each projection the
+    same once each binding's digest is matched to its counterpart."""
+    roots = [json.loads((f / "root.json").read_bytes()) for f in (ours, theirs)]
+    found = [f"the root's `{k}`" for k in sorted(set(roots[0]) | set(roots[1]))
+             if k not in ("name", "provenance", "members", "projections") and roots[0].get(k) != roots[1].get(k)]
+    a, b = ({(l["type"], l["name"]): l for l in leaves_of(r)} for r in roots)
+    same = {}
+    for key in sorted(set(a) | set(b)):
+        if key not in a or key not in b:
+            found.append(f"{key[0]} {key[1]} is in only one")
+        elif a[key]["digest"] != b[key]["digest"] and key[0] == "artifact" and "::DERB_" in key[1]:
+            x, y = (json.loads(leaf_file(seal, l[key]).read_bytes()) for seal, l in ((ours, a), (theirs, b)))
+            for v in (x, y):
+                v["declaration"]["check"].pop("record", None)
+            if x != y:
+                found.append(f"{key[1]} differs beyond the check record it names")
+            same[b[key]["digest"]] = a[key]["digest"]
+        elif a[key]["digest"] != b[key]["digest"] and key[0] != "projection":
+            found.append(f"{key[0]} {key[1]}")
+
+    def matched(v):
+        if isinstance(v, str):
+            return same.get(v, v)
+        if isinstance(v, dict):
+            return {k: matched(w) for k, w in v.items()}
+        if isinstance(v, list):
+            return sorted((matched(w) for w in v), key=lambda w: json.dumps(w, sort_keys=True))
+        return v
+
+    # a projection may index another, so each one that matches lends its digest to the rest
+    left = [k for k in sorted(a) if k[0] == "projection" and k in b and a[k]["digest"] != b[k]["digest"]]
+    while left:
+        now = []
+        for key in left:
+            x, y = (json.loads(leaf_file(seal, l[key]).read_bytes()) for seal, l in ((ours, a), (theirs, b)))
+            if matched(x) == matched(y):
+                same[b[key]["digest"]] = a[key]["digest"]
+            else:
+                now.append(key)
+        if len(now) == len(left):
+            found += [f"projection {k[1]}" for k in now]
+            break
+        left = now
+    return found
 
 
 def main(argv: list[str]) -> int:
@@ -694,8 +792,9 @@ def main(argv: list[str]) -> int:
         package = Path(flags["--package"]).resolve() if "--package" in flags else None
         change = Path(flags["--change"]).resolve() if "--change" in flags else None
         predecessor = Path(flags["--predecessor"]).resolve() if "--predecessor" in flags else None
-        return domain(Path(a[1]).resolve(), Path(flags["--platform"]).resolve(), workspace, into, flags.get("--fuel", FUEL), package,
-                      change, predecessor)
+        domain(Path(a[1]).resolve(), Path(flags["--platform"]).resolve(), workspace, into, flags.get("--fuel", FUEL), package,
+               change, predecessor)
+        return 0
     except Stopped as s:
         print(f"\nstopped after stage {s.args[0]}")
         return 0

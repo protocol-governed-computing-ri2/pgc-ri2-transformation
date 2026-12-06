@@ -230,6 +230,8 @@ nobody edits them (runbook §9a).
   comparable systems do.
 - **The analyst applies a decision everywhere it reaches,** in the CR, the documents and the READMEs,
   and records it in `DESIGN.md`.
+- **A later CR holds only its change** (D57). The owner signs the change, and the tools compose the
+  full package, project the diff, and prove that the change equals a build from scratch.
 
 ## 7. What the machine checks
 

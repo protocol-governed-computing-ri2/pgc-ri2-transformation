@@ -76,6 +76,13 @@ RC-3:
 An element's id never changes, and a retired id is never reused. The prose around the blocks is the
 owner's; nothing normative sits outside a block.
 
+**A later CR holds only what it changes** (D57). `CR_<n>`, for `n` above 0, gives a new element a
+new id and `since: CR_<n>`. To change an element, it restates the element whole under its id, with
+its `since` unchanged. An element it leaves out stays as it was. Its `from` names lines of the CR
+that holds it, and the tools write each one with that CR, as in `CR_1:Q4.2`. The tools compose
+`CR_0` to `CR_<n>` in order, by id, into the full package. Nobody edits or signs the full package:
+the owner signs each CR, and reads the change beside the full package.
+
 ## 3. Kinds and ids
 
 | Id | Kind | Feeds |
@@ -175,9 +182,9 @@ CR that gives nothing for it.
 | Step | Tool |
 | --- | --- |
 | Number the CR's lines | `number_lines.py` |
-| Collect the elements into `package.yaml` | `cr_to_package.py` |
+| Collect the elements, composed with the CRs before, into `package.yaml` | `cr_to_package.py` |
 | Check the CR and package, project, and write the report | `check_cr.py` |
-| Project into RI-2's ledger, decision log and case requests | `package_to_ledger.py` |
+| Project into RI-2's ledger, decision log and case requests, and for a later CR its diff | `package_to_ledger.py` |
 | Draw the diagrams | `draw_diagrams.py` |
 | Draw `CR_SCHEMA.md` from RI-2 | `template_to_schema.py` |
 

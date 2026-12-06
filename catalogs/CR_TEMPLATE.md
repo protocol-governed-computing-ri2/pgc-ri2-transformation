@@ -15,7 +15,9 @@
   required.
 - **Use plain business words,** as you would to a new colleague.
 - **`CR_0` creates the domain and its first workflow.** Answer every question.
-- **`CR_1` onwards adds one workflow.** Skip the questions marked *[CR_0 only]*.
+- **`CR_1` onwards adds one workflow, and holds only what it changes** (D57). Skip the questions
+  marked *[CR_0 only]*. A new element takes a new id. To change an element, restate it whole under
+  its id, with its `since` unchanged. An element the CR leaves out stays as it was.
 - **Every question gets an answer.** "None" is a good answer. Put anything not decided yet in Q9,
   with who decides. A blank is not an answer.
 - **The analyst reviews the answers with you,** proposes what this form does not ask (such as

@@ -201,7 +201,7 @@ def run(cr: Path, transformation: Path) -> int:
     project = load("package_to_ledger", Path(__file__).resolve().parent / "package_to_ledger.py")
     ledger = project.load_ledger_module(transformation)
     try:
-        blocks = project.read_blocks(cr, ledger)
+        blocks = project.compose(cr, ledger)
     except project.FormatError as e:
         print(f"refused: {e}")
         return 1

@@ -4,7 +4,9 @@
 
 <CR> is a CR file, `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. A tool refuses
 a file whose name disagrees with its folder `cr_<n>` or with the domain its DN-1 declares. The tool collects every element of every
-YAML block in the CR and writes them, in id order, to `package.yaml` beside it. It
+YAML block in the CR and writes them, in id order, to `package.yaml` beside it. A later CR holds only
+what it changes, so for `CR_<n>` the tool composes `CR_0` to `CR_<n>` by id into the full package
+(D57). Nobody edits or signs the full package; the owner signs the CR. It
 writes with RI-2's own reader rules, reads the file back, and refuses it unless both readings agree.
 It makes no choice: the same CR always gives the same bytes. Git ignores `package.yaml`; the
 CR is the source. The package's identity is its digest, which `check_cr.py` also prints.
@@ -38,7 +40,7 @@ def generate(cr: Path, transformation: Path, project=None) -> tuple[Path, list[d
     """Write `package.yaml` beside the CR, and return its path and the elements."""
     project = project or load("package_to_ledger", Path(__file__).resolve().parent / "package_to_ledger.py")
     ledger = project.load_ledger_module(transformation)
-    blocks = project.read_blocks(cr, ledger)
+    blocks = project.compose(cr, ledger)
     value = project.package_value(blocks)
     text = project.yaml_text(value, ledger)
     if ledger.read_yaml(text) != value:

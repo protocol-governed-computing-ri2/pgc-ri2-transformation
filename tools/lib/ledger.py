@@ -870,6 +870,8 @@ def apply(ledger: Path, change: Path, out: Path) -> int:
         text = pat.sub(lambda m: m.group(1) + q["raw"] + m.group(2), text, count=1)
     title = re.sub(r"^CR_\d+_", f"CR_{d['cr']}_", ledger.stem)
     text = re.sub(r"\A# \S+", f"# {title}", text, count=1)
+    # the ledger before names what it merged; its own digest, in the new line, keeps that history
+    text = re.sub(r"^merges: `[0-9a-f]{64}` · `[0-9a-f]{64}`\n", "", text, count=1, flags=re.M)
     text = HEADER.sub(f"identity: `{d['identity']}` · template `{d['template']}` · cr {d['cr']}\n"
                       f"merges: `{d['predecessor']}` · `{hashlib.sha256(change.read_bytes()).hexdigest()}`", text, count=1)
     out.write_text(text)

@@ -1,6 +1,6 @@
 """Project a specification package into RI-2's domain ledger and decision log (D-17, D-58).
 
-    python3 -I package_to_ledger.py <CR> <RI-2 transformation> [<out>]
+    python3 -I package_to_ledger.py <CR> <RI-2 transformation> [<out>] [--baseline <identity>]
 
 <CR> is a CR file, `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. A tool refuses
 a file whose name disagrees with its folder `cr_<n>` or with the domain its DN-1 declares. The CR holds the package: every YAML block
@@ -10,6 +10,18 @@ reader, so the package's YAML is read exactly as RI-2 reads it. The tool writes
 `CR_<n>_FULL_DOMAIN_LEDGER_<DOMAIN>.md` and `DOMAIN_DECISIONS_<DOMAIN>.md` into the domain's
 `dossier/` and, for a domain that keeps records, `CASE_REQUESTS_<DOMAIN>.md`, the run cases restated
 as requests (D-47), into its `verification/`. Given <out>, it writes all three there instead.
+
+A later CR holds only what it changes (D57). The tool composes the full package from `CR_0` to
+`CR_<n>`, in order, by id. An element with a new id adds it, with `since: CR_<n>`. An element with
+an earlier id replaces that element's whole value and keeps its `since`. The tool qualifies each line
+a later CR's element rests on with its CR, such as `CR_1:Q4.2`. For `CR_<n>`, `n` above 0, it also:
+- checks that the committed `CR_<n-1>_FULL_…` answers what `CR_0` to `CR_<n-1>` compose to;
+- writes `CR_<n>_DIFF_<DOMAIN>.md`, each question whose answer changed, on that ledger and on the
+  snapshot `--baseline` names. Without `--baseline` it keeps the baseline of the committed diff;
+- applies the diff with RI-2's own `diff_to_ledger` rule, and refuses unless the result equals the
+  projection byte for byte;
+- keeps the decision log as it stood at `CR_<n-1>`, and adds one entry for each item of each
+  changed question, with `cr: <n>`.
 
 The projection is a pure function of the package and the template:
 - each block that `feeds` a question gives one item of its answer, in id order;
@@ -32,10 +44,14 @@ defect of its own.
 """
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import importlib.util
+import io
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ORIGIN = {
@@ -131,10 +147,38 @@ def read_blocks(cr: Path, ledger) -> list[dict]:
     if wrong:
         raise FormatError("a block's answer has the wrong shape (D-39): " + "; ".join(wrong))
     named = CR_FILE.fullmatch(cr.name).group(2)
-    declared = next((str(b["value"].get("name", "")) for b in blocks if b["id"] == "DN-1" and isinstance(b["value"], dict)), "")
-    if named != declared.upper():
-        raise FormatError(f"{cr.name} names the domain {named}, and its DN-1 declares {declared or 'none'}")
+    # CR_0 declares the domain; a later CR declares it again only when it changes DN-1 (D57)
+    if change_of(cr) == 0 or any(b["id"] == "DN-1" for b in blocks):
+        declared = next((str(b["value"].get("name", "")) for b in blocks if b["id"] == "DN-1" and isinstance(b["value"], dict)), "")
+        if named != declared.upper():
+            raise FormatError(f"{cr.name} names the domain {named}, and its DN-1 declares {declared or 'none'}")
     return blocks
+
+
+def compose(cr: Path, ledger, upto: int | None = None) -> list[dict]:
+    """The full package at `CR_<upto>`, `CR_<n>` unless given (D57): the elements of `CR_0` to that
+    change, in order, by id. A later CR's element with a new id adds it, with `since` naming that CR.
+    One with an earlier id replaces that element's whole value and keeps its `since`. Each line a
+    later CR's element rests on is qualified with its CR, so `CR_0`'s package stays as it was."""
+    n = change_of(cr)
+    upto = n if upto is None else upto
+    name = CR_FILE.fullmatch(cr.name).group(2)
+    held: dict[str, dict] = {}
+    for k in range(upto + 1):
+        f = cr.parent.parent / f"cr_{k}" / f"CR_{k}_REQUEST_{name}.md"
+        if not f.is_file():
+            raise FormatError(f"CR_{n} builds on CR_{k}, and there is none at {f}")
+        for b in read_blocks(f, ledger):
+            if k:
+                if b["id"] in held and b["since"] != held[b["id"]]["since"]:
+                    raise FormatError(f"{f.name}: {b['id']} replaces the element CR_{held[b['id']]['since']} added, "
+                                      f"so it keeps `since: CR_{held[b['id']]['since']}`")
+                if b["id"] not in held and b["since"] != k:
+                    raise FormatError(f"{f.name}: {b['id']} is new in CR_{k}, so it gives `since: CR_{k}`")
+                b["lines"] = [f"CR_{k}:{x}" for x in b["lines"]]
+                b["from"] = ", ".join(b["lines"])
+            held[b["id"]] = b
+    return sorted(held.values(), key=lambda b: (b["prefix"], b["num"]))
 
 
 def package_value(blocks: list[dict]) -> dict:
@@ -445,10 +489,11 @@ def ledger_text(domain: str, cr: int, template_path: Path, answers: dict, ledger
     return head + "".join(out)
 
 
-def decisions_text(domain: str, cr: int, answers: dict, sources: dict, template: dict, ledger) -> str:
+def decision_entries(cr: int, answers: dict, sources: dict, template: dict, ledger, only=None) -> list[dict]:
+    """One entry for each item RI-2 confirms, of every question, or of the questions in `only`."""
     entries = []
     for qid, spec in template.items():
-        if qid.startswith("X-") or answers[qid] is None:
+        if qid.startswith("X-") or answers[qid] is None or (only is not None and qid not in only):
             continue
         if spec["mark"] == "many" and spec.get("options") is None:
             pairs = list(zip(answers[qid], sources[qid]))
@@ -476,6 +521,10 @@ def decisions_text(domain: str, cr: int, answers: dict, sources: dict, template:
                 "confirmation": "explicit" if all(b["since"] == cr for b in blocks) else "carried",
                 "worker": "change_request/package_to_ledger.py",
             })
+    return entries
+
+
+def decisions_text(domain: str, entries: list[dict], ledger) -> str:
     name = domain.upper()
     return (f"# DOMAIN_DECISIONS_{name}\n\n"
             f"identity: `{domain}::DOMAIN_DECISIONS_{name}` · ledger `{domain}::DOMAIN_LEDGER_{name}`\n\n"
@@ -485,14 +534,86 @@ def decisions_text(domain: str, cr: int, answers: dict, sources: dict, template:
             "```yaml\n" + yaml_text(entries, ledger) + "```\n")
 
 
-def run(cr_file: Path, transformation: Path, out: Path | None = None) -> int:
+def answers_of(path: Path, ledger) -> dict:
+    """Each question's answer in a ledger file, `None` where it gives none."""
+    return {q: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for q, v in ledger.questions(path).items()}
+
+
+def changed(before: dict, after: dict) -> list[str]:
+    """The questions whose answer differs, in the order the template asks them."""
+    return [q for q in after if before.get(q) != after[q]]
+
+
+def log_entries(cr_file: Path, n: int, template: dict, ledger) -> list[dict]:
+    """The decision log at `CR_<n>`: every item of `CR_0`, then, for each later change, the items of
+    each question it changed, with that change's number. The log only grows."""
+    entries, before = [], None
+    for k in range(n + 1):
+        answers, sources = project(compose(cr_file, ledger, k), template)
+        entries += decision_entries(k, answers, sources, template, ledger, None if k == 0 else changed(before, answers))
+        before = answers
+    return entries
+
+
+def diff_text(domain: str, n: int, full: str, questions: list[str], before: Path, baseline: str) -> str:
+    """`CR_<n>_DIFF_<DOMAIN>.md`: each changed question as the full ledger asks and answers it."""
+    name = domain.upper()
+    parts = [re.search(rf"^#{{3,4}} {re.escape(q)} · .*?^```yaml\n.*?^```\n", full, re.S | re.M).group(0) for q in questions]
+    return (f"# CR_{n}_DIFF_{name}\n\n"
+            f"identity: `{domain}::DOMAIN_LEDGER_{name}` · template `platform::DOMAIN_LEDGER_TEMPLATE` · cr {n}\n"
+            f"predecessor: `{hashlib.sha256(before.read_bytes()).hexdigest()}` · baseline `{baseline}`\n\n"
+            + "\n".join(parts))
+
+
+def through_diff(cr_file: Path, n: int, domain: str, full: str, answers: dict, template: dict, ledger,
+                 dossier: Path, baseline: str | None) -> tuple[Path, str]:
+    """Write `CR_<n>_DIFF_<DOMAIN>.md` into `dossier`, and return it with the full ledger at `CR_<n>`.
+    The full ledger is the projection, and RI-2's `diff_to_ledger` rule, applied to the ledger before,
+    must write the same bytes (D57)."""
+    name = domain.upper()
+    home = placed(cr_file)[0]
+    before = home / f"CR_{n - 1}_FULL_DOMAIN_LEDGER_{name}.md"
+    if not before.is_file():
+        raise FormatError(f"CR_{n} changes the ledger CR_{n - 1} projects, and there is none at {before}")
+    drift = changed(answers_of(before, ledger), project(compose(cr_file, ledger, n - 1), template)[0])
+    if drift:
+        raise FormatError(f"{before.name} differs from what CR_0 to CR_{n - 1} compose to, in {', '.join(drift)}: "
+                          f"project CR_{n - 1} again")
+    if baseline is None:
+        kept = home / f"CR_{n}_DIFF_{name}.md"
+        if not kept.is_file():
+            raise FormatError(f"CR_{n} builds on a release: give --baseline, the head of the CR_{n - 1} release")
+        baseline = ledger.diff_of(kept)["baseline"]
+    questions = changed(answers_of(before, ledger), answers)
+    if not questions:
+        raise FormatError(f"CR_{n} changes no answer of {before.name}")
+    diff = dossier / f"CR_{n}_DIFF_{name}.md"
+    diff.write_text(diff_text(domain, n, full, questions, before, baseline))
+    full = ledger.HEADER.sub(lambda m: m.group(0) + f"\nmerges: `{hashlib.sha256(before.read_bytes()).hexdigest()}` · "
+                             f"`{hashlib.sha256(diff.read_bytes()).hexdigest()}`", full, count=1)
+    with tempfile.TemporaryDirectory() as t:
+        applied = Path(t) / f"CR_{n}_FULL_DOMAIN_LEDGER_{name}.md"
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            code = ledger.apply(before, diff, applied)
+        if code != 0:
+            raise FormatError(f"diff_to_ledger refuses {diff.name}: {said.getvalue().strip()}")
+        if applied.read_text() != full:
+            got, want = applied.read_text().splitlines(), full.splitlines()
+            at = next((i for i, (a, b) in enumerate(zip(got, want)) if a != b), min(len(got), len(want)))
+            raise FormatError(f"diff_to_ledger applies {diff.name} to a full ledger that differs from the projection "
+                              f"at line {at + 1}")
+    return diff, full
+
+
+def run(cr_file: Path, transformation: Path, out: Path | None = None, baseline: str | None = None) -> int:
     """Project the CR. Without `out`, write the ledger and the decision log into the domain's
-    `dossier/`, and the case requests into its `verification/`. With `out`, write all three there."""
+    `dossier/`, and the case requests into its `verification/`. With `out`, write all three there.
+    A later CR also gets its diff, beside the ledger (D57)."""
     ledger = load_ledger_module(transformation)
     template_path = transformation / "catalogs" / "DOMAIN_LEDGER_TEMPLATE.md"
     template = ledger.questions(template_path)
     cr = change_of(cr_file)
-    blocks = read_blocks(cr_file, ledger)
+    blocks = compose(cr_file, ledger)
     domain_blocks = [b for b in blocks if b["id"] == "DN-1"]
     if not domain_blocks:
         raise FormatError("the package has no DN-1, which names the domain")
@@ -503,8 +624,12 @@ def run(cr_file: Path, transformation: Path, out: Path | None = None) -> int:
     name = domain.upper()
     led = dossier / f"CR_{cr}_FULL_DOMAIN_LEDGER_{name}.md"
     dec = dossier / f"DOMAIN_DECISIONS_{name}.md"
-    led.write_text(ledger_text(domain, cr, template_path, answers, ledger))
-    dec.write_text(decisions_text(domain, cr, answers, sources, template, ledger))
+    full = ledger_text(domain, cr, template_path, answers, ledger)
+    diff = None
+    if cr:
+        diff, full = through_diff(cr_file, cr, domain, full, answers, template, ledger, dossier, baseline)
+    led.write_text(full)
+    dec.write_text(decisions_text(domain, log_entries(cr_file, cr, template, ledger), ledger))
     if answers.get("C-1"):
         verification.mkdir(parents=True, exist_ok=True)
         req = verification / f"CASE_REQUESTS_{name}.md"
@@ -515,16 +640,27 @@ def run(cr_file: Path, transformation: Path, out: Path | None = None) -> int:
     fed = sum(1 for b in blocks if b["feeds"])
     print(f"wrote {led.name}, {dec.name}: {len(blocks)} blocks, {fed} projected, "
           f"{len(blocks) - fed} package-only; {sum(1 for a in answers.values() if a)} questions answered")
+    if diff:
+        print(f"wrote {diff.name}: changes {', '.join(ledger.questions(diff))}; diff_to_ledger gives the projection byte for byte")
     return 0
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) not in (3, 4):
+    a = list(argv[1:])
+    baseline = None
+    if "--baseline" in a:
+        i = a.index("--baseline")
+        if i + 1 >= len(a) or not re.fullmatch(r"[0-9a-f]{64}", a[i + 1]):
+            print(__doc__.split("\n\n")[1])
+            return 2
+        baseline = a[i + 1]
+        del a[i:i + 2]
+    if len(a) not in (2, 3):
         print(__doc__.split("\n\n")[1])
         return 2
     try:
-        return run(Path(argv[1]).resolve(), Path(argv[2]).expanduser().resolve(),
-                   Path(argv[3]).resolve() if len(argv) == 4 else None)
+        return run(Path(a[0]).resolve(), Path(a[1]).expanduser().resolve(),
+                   Path(a[2]).resolve() if len(a) == 3 else None, baseline)
     except FormatError as e:
         print(f"refused: {e}")
         return 1
