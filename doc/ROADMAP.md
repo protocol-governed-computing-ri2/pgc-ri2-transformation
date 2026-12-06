@@ -58,7 +58,7 @@ and `.github/INSTANCES.md` what each instance holds.
 The owner decides each when the work reaches it.
 
 1. **Standard revision `v2`.** `PROPOSED_STANDARD_REVISION.md` gathers every change RI-2 asks of
-   the standard, and grows until `webmail` is finished. The owner then cuts `v2`, fully aligned
+   the standard, and grows until `web_mail` is finished. The owner then cuts `v2`, fully aligned
    with RI-2, and RI-2 cites it from the same step on.
 2. **Where the standard is silent.** Four laws have no requirement behind them: S1, S3, S4 with K2,
    and G3. They live in kind contracts today. Each is a change still to draft for `v2`.

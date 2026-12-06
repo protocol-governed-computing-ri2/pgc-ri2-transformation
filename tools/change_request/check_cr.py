@@ -6,8 +6,8 @@
 a file whose name disagrees with its folder `cr_<n>` or with the domain its DN-1 declares. The CR holds the package as YAML blocks
 under its lines (D-68). The check writes `package.yaml` beside the CR with `cr_to_package.py`.
 <RI-2 root> is the `protocol-governed-computing-ri2` folder. <out>, the change's `carry/`, receives
-`CHECK_REPORT_CR_<n>_<DOMAIN>.md` and a fresh projection, which the check compares with the
-committed ledger, decision log and case requests.
+`CHECK_REPORT_CR_<n>_<DOMAIN>.md`. The check projects the CR again into a temporary folder, and
+compares it with the committed ledger, decision log, case requests and diff.
 
 The report is the evidence the owner accepts a package on. It shows:
 - the trace both ways: every element names the CR's lines it rests on, every question
@@ -36,6 +36,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 PREFIXES = ("DN", "AC", "TM", "RC", "LK", "LC", "EV", "WF", "CP", "EF", "OS", "RQ", "RU", "VL", "RN", "BD")
@@ -491,7 +492,14 @@ def check_extension(cr_file: Path, own: list[dict], cr: int, project, ledger, re
     return lines or ["No element was added or replaced."]
 
 
-def check_projection(project_mod, cr_file: Path, ri2: Path, out: Path, rep: Report) -> list[str]:
+def check_projection(project_mod, cr_file: Path, ri2: Path, rep: Report) -> list[str]:
+    """Project the CR again into a temporary folder, and compare it with the committed projection.
+    The committed copy in the domain's `dossier/` is the only one kept."""
+    with tempfile.TemporaryDirectory() as t:
+        return projection_against(project_mod, cr_file, ri2, Path(t), rep)
+
+
+def projection_against(project_mod, cr_file: Path, ri2: Path, out: Path, rep: Report) -> list[str]:
     transformation = ri2 / "pgc-ri2-transformation"
     try:
         code = project_mod.run(cr_file, transformation, out)
@@ -599,7 +607,7 @@ def run(cr_file: Path, ri2: Path, out: Path) -> int:
     check_after(answers, blocks, rep)
     runs = check_run(answers, blocks, ri2, rep)
     extension = check_extension(cr_file, own, cr, project, ledger, rep)
-    projection = check_projection(project, cr_file, ri2, out, rep)
+    projection = check_projection(project, cr_file, ri2, rep)
     check_diagrams(cr_file, blocks, here, rep)
 
     labels: dict[str, list[str]] = {}

@@ -223,7 +223,7 @@ def main(argv: list[str]) -> int:
         results.append(("authority comes only from the authority field, never from another field or a category", ok, (ma.stdout + nb.stdout)[-400:]))
 
         # DP-5: no private way in. Construction takes a proposal and its declared flags, and refuses anything else
-        extra = run([construct, plain, "--domain", "webmail", "--evidence", t / "ev_extra"])
+        extra = run([construct, plain, "--domain", "web_mail", "--evidence", t / "ev_extra"])
         ok = extra.returncode == 2 and not (t / "ev_extra").exists() and "usage: construct" in extra.stdout + extra.stderr
         results.append(("construction takes no input but a proposal and its declared flags", ok, (extra.stdout + extra.stderr)[-200:]))
 

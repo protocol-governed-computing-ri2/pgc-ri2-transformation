@@ -3,56 +3,45 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-05 · D57 and `web_mail` `CR_1`: a later CR holds only its change
+## SOTU Handoff — 2026-12-05 · `web_mail` complete in four CRs; `webmail` retired
 
 ### Changes Made
-The pipeline alignment and the `web_mail` rebuild are committed. This session settled the two open
-decisions on later CRs as D57, built it into the tools, wrote and built `web_mail`'s `CR_1`, and
-moved `web_mail` into the regression.
+D57 and `web_mail`'s `CR_1` are committed. This session wrote and built `CR_2` and `CR_3`, retired
+`webmail`, and moved its regression coverage to `web_mail`.
 
-1. **D57, a later CR holds only what it changes.** The owner signs only the change. An element with
-   a new id adds it. One with an earlier id replaces that element's whole value and keeps its
-   `since`. An element the CR leaves out stays as it was. Retiring an element takes an explicit
-   mark, which the format adds when a change first needs one. `ROADMAP.md` drops the two open
-   decisions it settles.
-2. **The CR tools compose.** `package_to_ledger.compose()` merges `CR_0` to `CR_<n>` by id, and
-   writes each later CR's lines as `CR_1:Q4.2`. `cr_to_package.py`, `draw_diagrams.py` and
-   `check_cr.py` read the composed package. `check_cr.py` traces a later CR to its own lines,
-   reports what it adds and replaces, and checks an earlier CR against the decision log as it stood
-   at that CR. Every `CR_0` projects to the same bytes as before.
-3. **The projection writes the diff.** For `CR_<n>`, `package_to_ledger.py` first checks the
-   committed `CR_<n-1>` ledger against what the CRs before compose to. It then writes
-   `CR_<n>_DIFF_<DOMAIN>.md`, and refuses unless `diff_to_ledger` turns it into the projected full
-   ledger byte for byte. The decision log keeps `CR_0`'s entries and adds `cr: <n>` entries for each
-   changed question. `--baseline` names the predecessor release's head the first time.
-4. **Every change equals a build from scratch.** `build.py` builds a change's full ledger again in a
-   temporary store, and compares the two executable snapshots. They may differ only in the chain:
-   each root's `name` and `provenance`, and each runtime binding's `check.record`, which names a
-   check run on its own chain. The indexes must match once those digests are paired. A planted leaf
-   change is refused by name. For a signed CR, the build also refuses a diff that applies to
-   anything but the projected ledger. crypto_wallet's `CR_1` passes the same comparison.
-   `diff_to_ledger` now replaces the ledger's `merges:` line rather than adding a second, so a
-   signed `CR_2` can match its projection.
-5. **`web_mail` `CR_1`, open a message.** `cr_1/CR_1_REQUEST_WEB_MAIL.md` holds 13 elements: `WF-2`,
-   `RU-2`, `OS-2`, `BD-2`, `EV-2`, `TM-14` and `RN-10` to `RN-16`, and it replaces `DN-2`, `TM-10` and
-   `RQ-1`. It rehosts `webmail`'s open, with D-80's two differences: the service checks the message
-   id's form itself, and only the exact name `mailbox owner` may open. That form rule, `RU-2`, is the
-   analyst's proposal by analogy with the page, labelled `accepted default`. The developer-written
-   file is `implementation/open_message/INPUT_SETS.json`.
-6. **`web_mail` joins the regression.** It builds `CR_0`'s release from a copy, then `CR_1` on it,
-   checks both CRs, and regenerates every `web_mail` file unchanged under `--clean`. Runbook §7c and
-   §9a, `CR_FORMAT.md`, `CR_TEMPLATE.md`, `DOSSIER_PROCESS.md` §6a and both READMEs follow.
+1. **`web_mail` holds all four workflows,** each a signed CR that holds only its change (D57):
+   - `CR_0` lists the inbox, `CR_1` opens a message, `CR_2` marks it, and `CR_3` sends one.
+   - The full package has 83 elements, and 34 run cases pass on `web_mail.3`.
+   - Each change builds on the release before it, and equals its full ledger built from scratch.
+   - Each mail server answer to a change is one of four words. So "The mark was not set." and "The
+     message was not sent." cover no such message, a refused password and no connection.
+   - `RU-2` and `RU-3`, the message id's form, are the owner's accepted defaults.
+   - `CR_3` adds the terms `to`, `subject` and `text`, which RI-2's ledger law requires of every
+     input.
+2. **`webmail` is retired.** Its folder is gone from `pgc-ri2-domains`. Its coverage moves to
+   `web_mail`: the web page test, the seven behavior defects (`verification/defects/`), a rebuild
+   that reproduces the release identity, the reading views, the module and run case regeneration,
+   and its run cases in the four measures. Decision logs and records keep the old name.
+3. **`build.py --scratch <dir>`** keeps a change's from-scratch build. The behavior defects judge
+   against that build's policy seal, which holds no domain behavior yet.
+4. **`diff_to_ledger` replaces the ledger's `merges:` line** rather than adding a second, so a signed
+   `CR_2` or later matches its projection byte for byte.
+5. **`check_cr.py` projects into a temporary folder.** `carry/` keeps only the check report, so the
+   committed ledger in `dossier/` is the one copy on disk.
+6. **Documents:** runbook §7a is now `web_mail`, with the chain build, the offline page and the Gmail
+   smoke test; §7c is gone; §8's release example uses Collatz. The READMEs, `ARCHITECTURE.md`,
+   `RELEASE_PACKAGE.md`, `DESIGN.md`'s domain table, `ROADMAP.md` and
+   `PROPOSED_STANDARD_REVISION.md` follow.
 
 ### Build & Test Status
-- **`regression.sh --clean`: 626 passed, 0 failed,** on genesis `ab80f098…`, bindings `3cba3bc2…`.
-  It adds 12 `web_mail` checks and 24 regenerated `web_mail` files to the 590 before. The
-  regression's `field` and record lists now leave out a change's from-scratch lines.
-- **`web_mail` `CR_1`:** 50 composed elements, package `9e3a5f7b…`, 0 problems, 2 notices (EV-1 and
-  EV-2 have no listener). The diff changes P-2, P-3, B-5, B-6, O-1, O-2, O-4, O-5, C-5, C-6, M-1
-  and T-1. 16 of 16 run cases pass, and the from-scratch build matches.
-- **A scratch release chain,** built outside the regression: `CR_0` release `a8a11fa2…` (head
-  `dce1c839…`, the live `web_mail.0`), and `CR_1` release `a166f410…` (head `4161c2b2…`), which
-  verifies and passes 18 release cases.
+- **`regression.sh --clean`: 242 passed, 1 failed,** in 18 minutes, after an aborted run had cleared
+  the generated files. With no files to compare, it skipped the per-file checks and flagged 366
+  regenerated files as new. Every regenerated file equals its committed bytes, or for `web_mail`
+  the `CR_3` build's bytes. The next `--clean` run, after the commit, gives the full count.
+- **The `web_mail` chain:** `CR_0` 9 cases, `CR_1` 16, `CR_2` 26, `CR_3` 34; each change equals its
+  build from scratch. The last release verifies and passes 18 release cases.
+- **Six signed CRs check clean:** `web_wallet` `CR_0`, `collatz_conjecture` `CR_0`, and `web_mail`
+  `CR_0` to `CR_3`.
 
 ### Open Issues
 - **`signed_federated` cannot serve clients or checkers.** They are declared with
@@ -64,10 +53,11 @@ moved `web_mail` into the regression.
 - **A-24's question reads "How does the platform identify who reads it?"** Reword it at the next
   template revision.
 - **`web_wallet` builds outside the regression** (PGSpec-RI1 D-46). `--clean` moves the live set
-  aside; rebuild `web_wallet` with runbook §7b and `web_mail` with §7c.
+  aside; rebuild `web_wallet` with runbook §7b and `web_mail` with §7a.
 
 ### Architectural Concerns
-- **The owner has yet to confirm `RU-2`,** the message id's form, labelled `accepted default`.
+- **Open decision 1 is due.** `ROADMAP.md` says the owner cuts the standard's `v2` once `web_mail` is
+  finished. With `CR_3`, it holds every workflow the business intends.
 - **Idea P26, a rule per read operation,** stable numbering (P24) and whether the ledger enters the
   snapshot (open decision 3) are unchanged.
 - **A new idea, "functional atoms",** was discussed and not recorded: a workflow, with its intent,
@@ -75,5 +65,5 @@ moved `web_mail` into the regression.
   composed into domains. Its open point is who owns state: each atom alone, or the domain.
 
 ### Next Session Should Start With
-`web_mail`'s `CR_2`, mark a message, as a CR that holds only its change. Then `CR_3`, send a message,
-after which `web_mail` replaces `webmail` in the regression and `webmail` retires.
+A clean `regression.sh --clean` run after the commit. Then the owner's call on open decision 1,
+cutting `v2`.

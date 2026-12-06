@@ -2,7 +2,7 @@
 
     python3 -I tools/build.py platform <platform folder> --workspace <dir> [--into <dir>] [--through <stage>] [--log <file>]
     python3 -I tools/build.py domain <domain folder> --platform <platform folder> --workspace <dir> [--into <dir>] [--fuel <units>] [--package <dir>]
-        [--change <CR_n_DIFF file> --predecessor <release folder>] [--through <stage>] [--log <file>]
+        [--change <CR_n_DIFF file> --predecessor <release folder> [--scratch <dir>]] [--through <stage>] [--log <file>]
 
 The workspace is the RI-2 root. It holds the machine repositories and the module store `modules/`.
 The build seals snapshots into `<into>/snapshots` and writes records into `<into>/evidence`. `<into>`
@@ -64,7 +64,9 @@ names the predecessor release.
 **Every change equals a build from scratch** (D57). Before it packages a change, the build seals
 the change's full ledger from scratch, in a temporary store of its own, and compares the two
 executable snapshots. Their roots may differ only in `name` and `provenance`, which hold the chain.
-Any other difference refuses the change, naming each leaf that differs. A domain specified by a
+Any other difference refuses the change, naming each leaf that differs. `--scratch <dir>` builds
+into that new folder and keeps it, for checks that need a full build of the change's ledger, such
+as a domain's behavior defects. A domain specified by a
 signed CR has its `CR_<n>_FULL_…` projected from the CR, and the build refuses a diff that applies
 to anything else.
 
@@ -465,7 +467,8 @@ def leaf_file(seal: Path, leaf: dict) -> Path | None:
 
 
 def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str, package: Path | None = None,
-           change: Path | None = None, predecessor: Path | None = None, full: Path | None = None) -> str:
+           change: Path | None = None, predecessor: Path | None = None, full: Path | None = None,
+           scratch: Path | None = None) -> str:
     """Build a domain, and give its executable snapshot. `full` names the full ledger to build from
     instead of `CR_0`'s; the from-scratch build of a change gives it (D57)."""
     global THROUGH
@@ -667,7 +670,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     verdict = [line for line in out.splitlines() if line.endswith(("is complete", "is not complete"))]
     print(verdict[-1] if verdict else "derivation gives no verdict")
     if change is not None:
-        from_scratch(folder, platform_folder, workspace, into, fuel, led, where(snaps, b))
+        from_scratch(folder, platform_folder, workspace, into, fuel, led, where(snaps, b), scratch)
     done(7)
     if package:
         out = stage(8, "the release package", [sys.executable, "-I", TOOLS / "release" / "snapshot_to_package.py", folder, "--head", b,
@@ -681,12 +684,15 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     return b
 
 
-def from_scratch(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str, led: Path, head: Path) -> None:
+def from_scratch(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str, led: Path, head: Path,
+                 keep: Path | None = None) -> None:
     """Build the change's full ledger from scratch, in a store of its own, and compare the two
     executable snapshots (D57). Their roots may differ only in `name` and `provenance`, which hold the
     chain. Any other difference refuses the change, naming each leaf that differs."""
     global THROUGH
-    tmp = Path(tempfile.mkdtemp(prefix=f"{folder.name}_from_scratch_"))
+    if keep is not None and keep.exists():
+        raise Refused(f"refused at stage 7: {keep} exists, and the from-scratch build starts in a new folder")
+    tmp = keep or Path(tempfile.mkdtemp(prefix=f"{folder.name}_from_scratch_"))
     copy = tmp / "domains" / folder.name
     for part in ("dossier", "implementation", "verification"):
         shutil.copytree(folder / part, copy / part, ignore=shutil.ignore_patterns("target"))
@@ -705,7 +711,8 @@ def from_scratch(folder: Path, platform_folder: Path, workspace: Path, into: Pat
     if found:
         raise Refused(f"refused at stage 7: the change's executable snapshot differs from the one its full ledger builds "
                       f"from scratch: {'; '.join(found)}. The scratch build is in {tmp}")
-    shutil.rmtree(tmp)
+    if keep is None:
+        shutil.rmtree(tmp)
     print("7. from scratch: the same executable snapshot, apart from the chain")
 
 
@@ -762,7 +769,7 @@ def chain_only(ours: Path, theirs: Path) -> list[str]:
 def main(argv: list[str]) -> int:
     a = list(argv[1:])
     flags = {}
-    for flag in ("--workspace", "--into", "--platform", "--fuel", "--package", "--change", "--predecessor", "--through", "--log"):
+    for flag in ("--workspace", "--into", "--platform", "--fuel", "--package", "--change", "--predecessor", "--scratch", "--through", "--log"):
         if flag in a:
             i = a.index(flag)
             if i + 1 >= len(a):
@@ -771,7 +778,7 @@ def main(argv: list[str]) -> int:
             flags[flag] = a[i + 1]
             del a[i:i + 2]
     if (len(a) != 2 or a[0] not in ("platform", "domain") or "--workspace" not in flags or (a[0] == "domain") != ("--platform" in flags)
-            or ("--change" in flags) != ("--predecessor" in flags)):
+            or ("--change" in flags) != ("--predecessor" in flags) or ("--scratch" in flags and "--change" not in flags)):
         print(__doc__)
         return 2
     workspace = Path(flags["--workspace"]).resolve()
@@ -792,8 +799,9 @@ def main(argv: list[str]) -> int:
         package = Path(flags["--package"]).resolve() if "--package" in flags else None
         change = Path(flags["--change"]).resolve() if "--change" in flags else None
         predecessor = Path(flags["--predecessor"]).resolve() if "--predecessor" in flags else None
+        scratch = Path(flags["--scratch"]).resolve() if "--scratch" in flags else None
         domain(Path(a[1]).resolve(), Path(flags["--platform"]).resolve(), workspace, into, flags.get("--fuel", FUEL), package,
-               change, predecessor)
+               change, predecessor, scratch=scratch)
         return 0
     except Stopped as s:
         print(f"\nstopped after stage {s.args[0]}")

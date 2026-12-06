@@ -1,7 +1,7 @@
 # Proposed standard revision `v2`
 
 This proposal gathers every change RI-2 asks of the Open PGC Standard. It grows while RI-2 finishes
-`webmail`. When `webmail` shows that RI-2 is ready for release, the owner cuts one revision, `v2`,
+`web_mail`. When `web_mail` shows that RI-2 is ready for release, the owner cuts one revision, `v2`,
 which supersedes `v1` and is fully aligned with RI-2. RI-2 then cites `v2`.
 
 It is written in the form of the standard's `revisions.md`, so the owner can carry each change into
@@ -225,5 +225,5 @@ two meanings side by side, and whole-package re-admission favors moving everyone
 ## Changes still to draft
 
 **None today.** Changes 7 to 9 give the coherence laws S1, S3, S4 and G3 their requirement text. K2
-and N1 need none. More changes join as RI-2 finishes `webmail`, each with the RI-2 evidence that
+and N1 need none. More changes join as RI-2 finishes `web_mail`, each with the RI-2 evidence that
 occasioned it.

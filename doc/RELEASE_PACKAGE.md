@@ -22,7 +22,7 @@ holds, how its root names each member, how the build makes it, and what the veri
 - **`snapshots/`** holds the chain from the head back to the genesis. A domain seals three times,
   for policy, behavior and binding, on the platform's genesis, which also seals three times. The
   package holds all six, so the domain runs with nothing outside the folder. Each sits in the folder
-  its name gives (D42), such as `snapshots/local_unsigned.0/webmail.0/binding/`, and
+  its name gives (D42), such as `snapshots/local_unsigned.0/web_mail.0/binding/`, and
   `snapshots/names.json` binds each name to its identity. As in the store, each artifact and
   component sits once, in the release folder that stored it (D43). The head, the binding seal, is the snapshot that
   runs. The others prove how the head was reached.
@@ -59,8 +59,8 @@ the snapshot format fixes:
 | Field | Holds |
 |---|---|
 | `format` | `pgc-ri2-release-v0` |
-| `system` | the domain's namespace, such as `webmail` |
-| `name` | the release name, the head's name without its part, such as `webmail.0@local_unsigned.0` |
+| `system` | the domain's namespace, such as `web_mail` |
+| `name` | the release name, the head's name without its part, such as `web_mail.0@local_unsigned.0` |
 | `predecessor` | the previous release's identity, or `none` for the first |
 | `predecessor_head` | the predecessor's head, only in a later release. The release's own chain passes through it |
 | `head` | the identity of the snapshot that runs |
@@ -146,11 +146,12 @@ domain constitution included, which names one answer per rule of O-2.
 
 ## 5. What the tests show
 
-`tools/tests/release_cases.py` runs on the packages the regression builds for webmail and Collatz:
+`tools/tests/release_cases.py` runs on the packages the regression builds for Collatz, and for the
+last release of `crypto_wallet` and of `web_mail`:
 
 - **The package verifies and runs from an empty folder.** The test copies the package into a new
-  folder, verifies it, and reruns every run case against its head. All 19 webmail cases pass, and
-  all 24 Collatz cases, with the planted module from the package.
+  folder, verifies it, and reruns every run case against its head. Every case passes, Collatz's with
+  the planted module from the package.
 - **Verification refuses each altered member.** Each forged copy fails exactly one check:
 
   | Forged copy | Refused under |
@@ -164,7 +165,7 @@ domain constitution included, which names one answer per rule of O-2.
   | the root rewritten to leave an artifact out of `changed` | changed |
 
 - **Every domain artifact traces to a confirmed answer.** The test traces each artifact of the
-  domain in the head: all 33 of webmail's, and all 14 of Collatz's.
+  domain in the head.
 - **The package attests the runtime that reran it.** The attestation named by the `run-cases`
   binary's digest is in the package. A forged attestation that claims a result its record does not
   hold is refused under `attestations`.
@@ -173,8 +174,8 @@ domain constitution included, which names one answer per rule of O-2.
   still holds it, is refused under `withheld`.
 - **An evidence record's observational part may change.** A copy that changes a record's time still
   verifies.
-- **A rebuild reproduces the identity.** A second build of webmail into another folder gives the
-  same release identity.
+- **A rebuild reproduces the identity.** A second build of `web_mail`'s first release into another
+  folder gives the same release identity.
 
 ## 6. The published identity
 
