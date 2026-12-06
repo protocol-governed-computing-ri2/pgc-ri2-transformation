@@ -31,7 +31,7 @@ GitHub, with the plan and the `take-1` tag. `CR_RECORD.md` and `CR_TRAIL.jsonl` 
    The regression checks all three CRs: `web_wallet`, `collatz_conjecture` and `web_mail`.
 5. **`pgc-ri2-specifications` is retired.** Its record and trail are `doc/CR_RECORD.md` and
    `doc/CR_TRAIL.jsonl`, closed, and cited as "PGSpec-RI1 D-n". Its open questions join
-   `ROADMAP.md`'s open decisions, 4 to 9. `DOSSIER_PROCESS.md` §6a holds the rules for CR work. The
+   `ROADMAP.md`'s open decisions. D57 has since settled two of them. `DOSSIER_PROCESS.md` §6a holds the rules for CR work. The
    method log and the trail stop: decisions go to `DESIGN.md`, the state to this SOTU.
 
 6. **Every stage now reads as the pipeline.** `ledger_to_run_cases.py`, `registry_to_derivation.py`,
@@ -64,8 +64,8 @@ GitHub, with the plan and the `take-1` tag. `CR_RECORD.md` and `CR_TRAIL.jsonl` 
 - **The renamed modules' old import names** can be tidied in a later sweep.
 
 ### Architectural Concerns
-- **A signed CR and a ledger diff share change number `n`** (`ROADMAP.md`, open decision 5). Settle
-  how they relate before `web_mail`'s `CR_1`.
+- **A later CR holds only its change** (D57). `cr_to_package.py` composes the full package, and
+  `package_to_ledger.py` writes the diff. Both tools still need that change.
 - **Idea P26, a rule per read operation,** stable numbering (P24) and whether the ledger enters the
   snapshot (open decision 3) are unchanged.
 - **A new idea, "functional atoms",** was discussed and not recorded: a workflow, with its intent,
@@ -73,4 +73,5 @@ GitHub, with the plan and the `take-1` tag. `CR_RECORD.md` and `CR_TRAIL.jsonl` 
   composed into domains. Its open point is who owns state: each atom alone, or the domain.
 
 ### Next Session Should Start With
-`web_mail`'s `CR_1`, open a message, starting with open decisions 4 and 5 in `ROADMAP.md`.
+`web_mail`'s `CR_1`, open a message, under D57: release `CR_0` with `--package`, then build D57's
+composition and diff into the CR tools.
