@@ -110,7 +110,6 @@ workflows the business intends.*
 | Kind | Name |
 | --- | --- |
 | Workflow | `DBWF_<VERB>_<THING>` |
-| Intent | `DBIN_<VERB>_<THING>` |
 | Event | `DBEV_<THING>_<VERB-ED>` |
 | Actor | `DBAC_<WHO>` |
 | Public name | The name a caller uses, such as `collatz.sequence` |

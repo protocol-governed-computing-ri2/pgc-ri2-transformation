@@ -172,7 +172,7 @@ flowchart TB
     LTMOD[["ledger_to_modules.py"]]:::tool
     LTRC[["ledger_to_run_cases.py"]]:::tool
     RPOL["registry/domain-policy/<br/>profile, constitution, object and link types"]:::made
-    RBEH["registry/domain-behavior/<br/>actor, intent, workflow, contracts,<br/>side effects, event, ingress, egress"]:::made
+    RBEH["registry/domain-behavior/<br/>actor, workflow, contracts,<br/>side effects, event, ingress, egress"]:::made
     CRATE["implementation/CAPABILITY/<br/>store modules and mail side effects"]:::made
     DEVC["implementation/CAPABILITY/<br/>transforms, other side effects,<br/>every INPUT_SETS.json"]:::person
     RC["verification/RUN_CASES"]:::made
@@ -279,7 +279,7 @@ tool. The snapshot holds each block as canonical JSON.
 ## 5. The model view and the coherence laws
 
 **One neutral view of a domain's model serves both ends.** `lib/model_view.py` builds the object
-types, link types and intents from the ledger's answers. `lanes/check_models.py` builds the same
+types, link types and the intent of each workflow from the ledger's answers. `lanes/check_models.py` builds the same
 view from the generated artifacts. Both must be equal, byte for byte.
 
 **The laws judge that view.** Each law sits in exactly one home. Where the standard has a
@@ -295,16 +295,16 @@ question to fix. Construction applies the same conditions again.
 | S2 | Each field has a type from a closed list | `PPKC_OBJECT_TYPE` |
 | S3 | Each link joins two declared object types and states its cardinality | `PPKC_LINK_TYPE` |
 | S4 | Each state is reachable from an initial state, and each non-final state has a way out | `PPKC_OBJECT_TYPE` |
-| K1 | An operation takes only fields of what it changes, or the records it names | `PPKC_INTENT` |
-| K2 | Each state change is a declared transition, and each link change says whether it adds or ends the link | `PPKC_INTENT` |
+| K1 | An operation takes only fields of what it changes, or the records it names | `PPKC_WORKFLOW` |
+| K2 | Each state change is a declared transition, and each link change says whether it adds or ends the link | `PPKC_WORKFLOW` |
 | K3 | Every outcome has a result class, and the runtime stops on an outcome its step does not route | The ledger laws; the runtime (EX-5) |
-| K4 | An optional input states its value when empty, and the runtime fills it | `PPKC_INTENT`; the runtime |
+| K4 | An optional input states its value when empty, and the runtime fills it | `PPKC_WORKFLOW`; the runtime |
 | K5 | Every change has a capability bound behind it, and a run makes only the changes its operation declares | The ledger laws; the runtime grant |
 | K6 | An operation's changes commit as one whole | The runtime's record store (SM-7a) |
 | G1 | Each operation names who may call it, and each object type names its owner field | `PPKC_OBJECT_TYPE`; the ledger checker |
 | G2 | The domain owner holds a domain role, never a platform role | `PPKC_DOMAIN_PROFILE` |
 | G3 | An operation on a record checks that the caller owns that record | The ingress's `on_record`; the runtime |
-| N1 | A name mirrors the reference it rests on: an operation's workflow, ingress and egress carry its intent's name, a capability its contract's, a binding its capability's, and a check contract its workflow's | The workflow, transport, capability and binding kind contracts |
+| N1 | A name mirrors the reference it rests on: a workflow's ingress and egress carry its name, a capability its contract's, a binding its capability's, and a check contract its workflow's | The workflow, transport, capability and binding kind contracts |
 
 A law that judges answers outside the model view, such as result classes, bindings and messages,
 lives in `catalogs/DOMAIN_LEDGER_LAWS.md`, again as a condition. The ledger checker applies these
@@ -382,7 +382,7 @@ T=../../pgc-ri2-transformation
 K=../../pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
 python3 -I $T/tools/ledger/check_ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE.md \
   dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md dossier/DOMAIN_DECISIONS_ADDRESS_BOOK.md \
-  --laws $K/PPKC_OBJECT_TYPE.md $K/PPKC_LINK_TYPE.md $K/PPKC_INTENT.md $T/catalogs/DOMAIN_LEDGER_LAWS.md
+  --laws $K/PPKC_OBJECT_TYPE.md $K/PPKC_LINK_TYPE.md $K/PPKC_WORKFLOW.md $T/catalogs/DOMAIN_LEDGER_LAWS.md
 ```
 
 ```text

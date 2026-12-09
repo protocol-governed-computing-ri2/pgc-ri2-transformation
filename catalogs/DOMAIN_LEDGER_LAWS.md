@@ -1,7 +1,7 @@
 # DOMAIN_LEDGER_LAWS
 
 The laws a domain ledger's answers must meet across questions, where no kind contract can judge
-them. A kind contract judges the model view: object types, link types and intents. These laws judge
+them. A kind contract judges the model view: object types, link types and the intent of each workflow. These laws judge
 answers that never become a model: result classes, bindings and messages.
 
 The ledger checker applies each law to the ledger's answers (`check_ledger.py check --laws`), and reports

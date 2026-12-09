@@ -6,26 +6,25 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `44e1427bb9326cf7` |
-| `catalogs/DOMAIN_LEDGER_LAWS.md` | `b14bc20e28729bd0` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `e39c866270c52817` |
+| `catalogs/DOMAIN_LEDGER_LAWS.md` | `26680ed408406128` |
 | `reference/CONDITION_LANGUAGE.md` | `c9497610714b9118` |
-| `reference/DESIGN.md` | `c2fdd88ad25a8c21` |
-| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `0d85a1e9ee08d23f` |
-| `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `b6628e09ff062388` |
-| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `ce59e1b8579ca7f1` |
-| `tools/lib/ledger.py` | `00716af2ee8b7153` |
-| `tools/lib/model_view.py` | `9f89a77aa2b0279e` |
-| `tools/lanes/ledger_to_run_cases.py` | `ab4f08f48a92ea51` |
-| `tools/lanes/ledger_to_behavior.py` | `10a1b49a3aade559` |
+| `reference/DESIGN.md` | `a21fef5846c907bd` |
+| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `951f906e6d773cd4` |
+| `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `693e0dc50d7d4ac9` |
+| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `ee1664aaf3618c27` |
+| `tools/lib/ledger.py` | `315ea793e5cc50ff` |
+| `tools/lib/model_view.py` | `170f193f3091b0f6` |
+| `tools/lanes/ledger_to_run_cases.py` | `54395b9f4924e791` |
+| `tools/lanes/ledger_to_behavior.py` | `5f7fc9c3e993b543` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `2183b8f5a18e0775` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `4870408f1f9d8192` |
-| `KIND_CONTRACT/PPKC_INTENT.md` | `94424fbbb87d10d8` |
-| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `cedc21ed7494e8fc` |
+| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `6d9c39c1eaa538d9` |
 | `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `b41001926334bdd8` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `4e339c781d6083fd` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `a6afc3b00708b62a` |
 | `KIND_CONTRACT/PPKC_DOMAIN_EVENT.md` | `8b3e164df4532e01` |
-| `KIND_CONTRACT/PPKC_TRANSPORT_EGRESS.md` | `4daa52108aa476e2` |
+| `KIND_CONTRACT/PPKC_TRANSPORT_EGRESS.md` | `bd5d47c5643446b9` |
 
 ## 1. Each block kind, and the RI-2 answers it gives
 
@@ -150,7 +149,7 @@ Each list is drawn from the kind contract named. Use one of its values, spelled 
 | A C-1 field's `unique_within` | `service`, `owner` | `PPKC_OBJECT_TYPE` | `the service` for `service`; for `owner`, the name of the record's `object_owner` field |
 | A C-4 link's `cardinality` | `one_to_one`, `one_to_many`, `many_to_many` | `PPKC_LINK_TYPE` | with spaces: `one to many` |
 | A C-4 link's `when_from_goes` and `when_to_goes` | `ends_the_link`, `removes_the_other`, `refuses` | `PPKC_LINK_TYPE` | with spaces: `ends the link` |
-| An O-1 `affects` entry for a link: `link` | `adds`, `ends` | `PPKC_INTENT` | as listed, beside its `change` |
+| An O-1 `affects` entry for a link: `link` | `adds`, `ends` | `PPKC_WORKFLOW` | as listed, beside its `change` |
 | A B-6 `result_classes` value | `accepted`, `refused`, `invalid`, `unavailable` | `PPKC_TRANSPORT_EGRESS` | as listed |
 | A C-6 `reaches` | `local_place`, `mail_server` | `PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT` | only the ledger's words: `a mail server` |
 
@@ -385,8 +384,10 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - S4: state … is not final, and no transition leaves it
 - G1: object_owner … is not one of its fields
 
-**PPKC_INTENT**
+**PPKC_WORKFLOW**
 
+- N1: … names … , so that name ends in
+- N1: … checks its request with … , and a check contract carries its workflow name, CHECK_
 - K2: … is a link, so it has no state, and says whether the operation adds or ends it
 - K2: … is an object type, so it changes by a transition, not as a link
 - K2: … declares no transition from … from … to … to … by
@@ -394,11 +395,6 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - K1: input … is neither a field of what … affects nor one of those records
 - K1: the computation of … gives … , which is no field of what it affects
 - K4: optional input … states no when_empty value
-
-**PPKC_WORKFLOW**
-
-- N1: … names intent … , so its name ends in
-- N1: … checks its request with … , and a check contract carries its workflow name, CHECK_
 
 **PPKC_DOMAIN_CAPABILITY_TRANSFORM**
 
@@ -410,7 +406,3 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - reads the domain secret, so it imports exactly keyed_hash and is deterministic
 - imports keyed_hash, so its effect reads domain_secret
 - N1: … realizes contract … , so its name ends in
-
-**PPKC_TRANSPORT_EGRESS**
-
-- N1: … names intent … , so its name ends in

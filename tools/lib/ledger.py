@@ -401,8 +401,8 @@ def law_findings(answers: dict, rules: list[dict]) -> list[tuple[str, str, str]]
 
 def model_findings(answers: dict, ledger_id: str, laws: list[Path]) -> list[tuple[str, str, str]]:
     """Apply each kind contract's fields and conditions to the model view the answers give. Each
-    finding names the question to fix: C-1 for an object type, C-4 for a link type, O-1 for an
-    intent, and both C-1 and O-1 when a transition and an intent disagree."""
+    finding names the question to fix: C-1 for an object type, C-4 for a link type, O-1 for a
+    workflow's intent, and both C-1 and O-1 when a transition and an intent disagree."""
     import check_lanes as cl
     import model_view
     contracts = {}
@@ -412,7 +412,7 @@ def model_findings(answers: dict, ledger_id: str, laws: list[Path]) -> list[tupl
         contracts[d["contract_for"]] = d
     view = model_view.from_ledger(answers, ledger_id.split("::")[0])
     run = cl.Run(view, set(view), set(contracts))
-    where = {"object_type": "C-1", "link_type": "C-4", "intent": "O-1"}
+    where = {"object_type": "C-1", "link_type": "C-4", "workflow": "O-1"}
     out = []
     for ident, b in view.items():
         kind = b["envelope"]["kind"]
@@ -423,7 +423,7 @@ def model_findings(answers: dict, ledger_id: str, laws: list[Path]) -> list[tupl
         run.root = b["declaration"]
         raw: list = []
         traced = set(contract.get("trace_fields") or [])
-        fields = {k: v for k, v in contract["fields"].items() if k not in traced}
+        fields = model_view.model_part(kind, {k: v for k, v in contract["fields"].items() if k not in traced})
         cl.fits_mapping(b["declaration"], fields, "declaration", run, raw)
         for _, at, what in raw:
             out.append(("model", where[kind], f"{name}: {at}: {what}"))

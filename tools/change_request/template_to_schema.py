@@ -25,7 +25,7 @@ FEEDS = {  # package kind -> the RI-2 questions its blocks feed (CR_FORMAT.md §
     "WF": ["O-1", "B-5", "B-6", "P-3"], "CP": ["C-2"], "EF": ["C-3"], "OS": ["C-6"], "RQ": ["C-5"],
     "RU": ["O-2"], "VL": ["O-3"], "RN": ["O-5"], "BD": ["M-1"],
 }
-CONTRACTS = ("PPKC_OBJECT_TYPE", "PPKC_LINK_TYPE", "PPKC_INTENT", "PPKC_WORKFLOW", "PPKC_CAPABILITY_CONTRACT",
+CONTRACTS = ("PPKC_OBJECT_TYPE", "PPKC_LINK_TYPE", "PPKC_WORKFLOW", "PPKC_CAPABILITY_CONTRACT",
              "PPKC_DOMAIN_CAPABILITY_TRANSFORM", "PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT", "PPKC_DOMAIN_EVENT",
              "PPKC_TRANSPORT_EGRESS")
 # Each closed list a package answer must use: (where in the package, contract, key, how the package
@@ -37,7 +37,7 @@ CLOSED = [
     ("A C-4 link's `cardinality`", "PPKC_LINK_TYPE", "cardinality", "with spaces: `one to many`"),
     ("A C-4 link's `when_from_goes` and `when_to_goes`", "PPKC_LINK_TYPE", "when_from_goes",
      "with spaces: `ends the link`"),
-    ("An O-1 `affects` entry for a link: `link`", "PPKC_INTENT", "link", "as listed, beside its `change`"),
+    ("An O-1 `affects` entry for a link: `link`", "PPKC_WORKFLOW", "link", "as listed, beside its `change`"),
     ("A B-6 `result_classes` value", "PPKC_TRANSPORT_EGRESS", "result_class", "as listed"),
     ("A C-6 `reaches`", "PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT", "reaches", None),  # the ledger's own words
 ]

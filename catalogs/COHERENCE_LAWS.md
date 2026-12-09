@@ -27,5 +27,5 @@ laws:
   - {law: G1, rule: "Each operation names who may call it, and each object type names its owner field", stops_at: ledger}
   - {law: G2, rule: "The domain owner holds a domain role, never a platform role", stops_at: construction}
   - {law: G3, rule: "An operation on a record checks that the caller owns that record", stops_at: runtime}
-  - {law: N1, rule: "A name mirrors the reference it rests on: an operation's workflow, ingress and egress carry its intent's name, a capability its contract's, a binding its capability's, and a check contract its workflow's", stops_at: construction}
+  - {law: N1, rule: "A name mirrors the reference it rests on: a workflow's ingress and egress carry its name, a capability its contract's, a binding its capability's, and a check contract its workflow's", stops_at: construction}
 ```

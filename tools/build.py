@@ -34,7 +34,7 @@ door (C14). Then it builds in seven stages:
 
 1. declare: the ledger checks clean under the declared ledger laws and the kind contracts the
    genesis admits;
-2. derive: the semantic model, the intents, the policy, the store modules, the behavior without
+2. derive: the semantic model, the policy, the store modules, the behavior without
    bindings and the run cases;
 3. the policy proposal and its seal, on the genesis;
 4. the behavior proposal and its seal, on the policy;
@@ -539,7 +539,6 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     written = []
     if ledger.keeps_state(ledger.questions(led)):
         written += wrote(stage(2, "the semantic model", gen("ledger_to_models.py") + lt + ["registry"], folder, "ledger"), folder)
-        written += wrote(stage(2, "the intents", gen("ledger_to_behavior.py") + ["intents"] + lt + ["registry"], folder, "ledger"), folder)
     written += wrote(stage(2, "the policy", gen("ledger_to_policy.py") + lt + ["registry"] + base, folder, "ledger"), folder)
     if keeps_records or answers.get("C-6"):
         stage(2, "the side-effect modules", gen("ledger_to_modules.py") + lt + ["implementation"] + base, folder, "ledger")

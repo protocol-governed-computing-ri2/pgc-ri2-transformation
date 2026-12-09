@@ -228,7 +228,7 @@ def check_trace(blocks: list[dict], lines: dict[str, str], sections: dict[str, s
     ops = {snake_upper(b["value"]["operation"]) for b in wf}
     events = {snake_upper(str(e.get("event", ""))) for e in answers.get("O-4") or []}
     actors = {snake_upper(str(a.get("actor", ""))) for a in answers.get("B-4") or []}
-    for kind, prefix, have in (("Workflow", "DBWF_", ops), ("Intent", "DBIN_", ops),
+    for kind, prefix, have in (("Workflow", "DBWF_", ops),
                                ("Event", "DBEV_", events), ("Actor", "DBAC_", actors)):
         name = names.get(kind, "")
         if name.startswith(prefix) and name[len(prefix):] not in have:

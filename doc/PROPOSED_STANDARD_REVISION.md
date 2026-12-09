@@ -218,7 +218,7 @@ Changes 10 to 13 with them (D45).
 ## The cost
 
 **Two meanings of one artifact can no longer sit in one snapshot.** Under `v1`, a domain could keep
-using `PPKC_INTENT_V0` while another moved to `PPKC_INTENT_V1`. Under `v2`, the designer gives the
+using `PPKC_WORKFLOW_V0` while another moved to `PPKC_WORKFLOW_V1`. Under `v2`, the designer gives the
 second meaning a new name and supersedes the first, or moves every user at once. RI-2 has never kept
 two meanings side by side, and whole-package re-admission favors moving everyone at once.
 

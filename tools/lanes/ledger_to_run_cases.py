@@ -176,7 +176,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
         acts = [o for o in op["outcomes"] if o != "refused" and not o.startswith(("refused", "no change"))]
         behavior[name] = {
-            "ingress": dbti_block["envelope"]["identity"], "intent": dbti["intent"], "public": dbti["operation_identity"],
+            "ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": dbti["operation_identity"],
             "auth": dbti["authorization"], "inputs": [word(k) for k in op["inputs"]], "empty": empties(op),
             "rules": [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                       for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)],
@@ -259,7 +259,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         run_cases.append({
             "case": n,
             "answer": {"question": "O-5", "item": n, "digest": ledger.digest(case)},
-            "intent": b["intent"], "public_name": b["public"], "caller": str(r["caller"]),
+            "workflow": b["workflow"], "public_name": b["public"], "caller": str(r["caller"]),
             "given": given, "request": request, "runs_against": "the component",
             "stops_at": at if at != "passes" else None,
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
@@ -363,7 +363,7 @@ def main(argv: list[str]) -> int:
         dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
         rules = [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                  for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)]
-        behavior[name] = {"ingress": dbti_block["envelope"]["identity"], "intent": dbti["intent"], "public": dbti["operation_identity"], "auth": dbti["authorization"],
+        behavior[name] = {"ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": dbti["operation_identity"], "auth": dbti["authorization"],
                           "rules": rules, "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
                           "inputs": [word(k) for k in op["inputs"]], "raw_inputs": list(op["inputs"]), "empty": empties(op)}
 
@@ -417,7 +417,7 @@ def main(argv: list[str]) -> int:
         run_cases.append({
             "case": n,
             "answer": {"question": "O-5", "item": n, "digest": ledger.digest(case)},
-            "intent": b["intent"], "public_name": b["public"], "caller": str(case["caller"]),
+            "workflow": b["workflow"], "public_name": b["public"], "caller": str(case["caller"]),
             "request": request, "given": None if mailbox else case.get("given"), "runs_against": against,
             **({"mailbox": mailbox} if mailbox else {}),
             "stops_at": (f"{b['ingress']}#{AUTHORIZATION}" if at == AUTHORIZATION else at) if at != "passes" else None,

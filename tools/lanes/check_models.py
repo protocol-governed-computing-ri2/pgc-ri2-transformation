@@ -1,4 +1,4 @@
-"""Check a domain's object types, link types and intents against their kind contracts.
+"""Check a domain's object types, link types and workflow intents against their kind contracts.
 
     python3 -I tools/lanes/check_models.py <kind contract>... -- <artifact>...
     python3 -I tools/lanes/check_models.py --view -- <artifact>...
@@ -11,7 +11,8 @@ For each artifact it checks:
 
 - the kind: a contract given here is for the artifact's `envelope.kind`;
 - the identity: it fits the contract's pattern;
-- the declaration: it fits the contract's fields, and names no other field;
+- the declaration: it fits the contract's fields, and names no other field. A workflow is judged on
+  its `intent` section only, the part of it the model holds (`model_view.MODEL_PART`);
 - the contract's `conditions`, each in the condition language. A condition reads the artifact as
   `x`, and every artifact given here as `admitted`. The laws live in the conditions, and this code
   holds none of them.
@@ -64,9 +65,11 @@ def main(contract_paths: list[Path], artifact_paths: list[Path]) -> int:
             m = re.fullmatch(r"([a-z_]+)::" + code + r"_([A-Z0-9_]+)", str(env_.get("identity")))
             if not m:
                 found.append(("candidate_declares_no_identity", f"{env_.get('identity')!r} does not fit {rules['pattern']}"))
-            run.root = b.get("declaration", {})
+            kind = env_.get("kind")
+            decl = model_view.model_part(kind, b.get("declaration", {}))
+            run.root = decl
             raw: list = []
-            cl.fits_mapping(b.get("declaration", {}), contract["fields"], "declaration", run, raw)
+            cl.fits_mapping(decl, model_view.model_part(kind, contract["fields"]), "declaration", run, raw)
             found += [(cl.condition(kind, where), f"{where}: {what}") for kind, where, what in raw]
             if not raw:
                 for _, (condition, at, says) in cl.LANGUAGE.apply(contract.get("conditions") or [], [b], env):

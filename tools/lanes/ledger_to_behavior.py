@@ -1,7 +1,6 @@
 """Generate a domain's behavior lane from its ledger.
 
     python3 -I tools/lanes/ledger_to_behavior.py <template> <ledger> <decisions> <registry> <inspect> <baseline> [--checks <record.json>... | --before-checks]
-    python3 -I tools/lanes/ledger_to_behavior.py intents <template> <ledger> <decisions> <registry>
 
 A ledger that answers template V1 gets the lane for many operations (`lane`): one ingress, egress,
 workflow and side effect per operation of O-1, before the component checks.
@@ -12,10 +11,9 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 | Kind | From |
 |---|---|
 | `DBAC` actor | B-4, and how the baseline's interaction binding identifies a caller |
-| `DBIN` intent | O-1, and under template V1 its `affects`, which names C-1 states and C-4 links |
 | `DBTI` ingress | B-5, B-6, P-3, O-1 |
 | `DBTE` egress | B-6, P-3, O-1 |
-| `DBWF` workflow | O-1, its `ends`, and C-3's `when_it_fails`. Each step's inputs come from the step that routes into it, where that step's contract gives a value of the same name, and otherwise from the request (D24) |
+| `DBWF` workflow | O-1, its `ends`, and C-3's `when_it_fails`. Its `intent` holds the operation's inputs and, under template V1, its `affects`, which names C-1 states and C-4 links, and the C-2 computation it works out first. Each step's inputs come from the step that routes into it, where that step's contract gives a value of the same name, and otherwise from the request (D24) |
 | `DBCC` capability contracts | O-1 (one `check` step for its rules), C-2, C-3 |
 | `DBCT` transform | C-2, unless its `reads_only` names the domain's secret: then a `DBCS` that imports `keyed_hash` (D48) |
 | `DBCS` side effect | C-3 |
@@ -73,17 +71,18 @@ def refuse(why: str) -> int:
     return 1
 
 
-def intent_declaration(op: dict, a: dict, led_id: str, ns: str) -> str:
-    """The declaration of one operation's intent: its inputs and, under template V1, the complete
-    set of states and links it affects, and the computation it works out first. Its provenance is the
-    operation's own O-1 item, and the C-2 item of that computation."""
+def intent_section(op: dict, a: dict, ns: str) -> tuple[str, list[tuple[str, object]]]:
+    """The `intent` section of one operation's workflow: its inputs and, under template V1, the
+    complete set of states and links it affects, and the computation it works out first. It gives
+    the section and the answers it comes from: the operation's own O-1 item, and the C-2 item of
+    that computation."""
     inputs = {word(k): v for k, v in op["inputs"].items()}
-    lines = ["declaration:", f"  operation: {word(op['operation'])}", "  inputs:"]
-    lines += [f"    {k}: {{required: {'true' if v.get('required') else 'false'}, holds: {v['type']}"
+    lines = ["  intent:", f"    operation: {word(op['operation'])}", "    inputs:"]
+    lines += [f"      {k}: {{required: {'true' if v.get('required') else 'false'}, holds: {v['type']}"
               + (f", when_empty: {q(str(v['when_empty']))}" if v.get("when_empty") is not None else "") + "}" for k, v in inputs.items()]
     if op.get("affects"):
         links = {lk["link"] for lk in (a.get("C-4") or [])}
-        lines.append("  affects:")
+        lines.append("    affects:")
         for name, change in op["affects"].items():
             code = "DPLT" if name in links else "DPOT"
             parts = [f"target: {ns}::{code}_{word(name).upper()}", f"change: {q(change['change'])}"]
@@ -92,15 +91,11 @@ def intent_declaration(op: dict, a: dict, led_id: str, ns: str) -> str:
                 if change.get("link") not in ("adds", "ends"):
                     raise SystemExit(f"refused: O-1 {op['operation']}: a change to the link {name!r} must say `link: adds` or `link: ends`")
                 parts.append(f"link: {change['link']}")
-            lines.append("    - {" + ", ".join(parts) + "}")
+            lines.append("      - {" + ", ".join(parts) + "}")
     comp = next((c for c in a.get("C-2") or [] if c["by"] == op.get("works_out")), None)
     if comp is not None:
-        lines.append(f"  works_out: {{from: [{', '.join(word(i) for i in comp['from'])}], gives: [{', '.join(word(v) for v in comp['value'])}]}}")
-    lines += ["  provenance:", f"    ledger: {led_id}", "    answers:",
-              f"      - {{question: O-1, digest: {ledger.digest(op)}}}"]
-    if comp is not None:
-        lines.append(f"      - {{question: C-2, digest: {ledger.digest(comp)}}}")
-    return "\n".join(lines)
+        lines.append(f"    works_out: {{from: [{', '.join(word(i) for i in comp['from'])}], gives: [{', '.join(word(v) for v in comp['value'])}]}}")
+    return "\n".join(lines), [("O-1", op)] + ([("C-2", comp)] if comp is not None else [])
 
 
 def write_files(files: list, registry: Path, led_id: str, authority: str, profile: str, owner: str) -> None:
@@ -123,29 +118,6 @@ envelope:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
         print(f"wrote {path}")
-
-def intents(argv: list[str]) -> int:
-    """Write only the intents, one per operation of O-1, for a domain whose other behavior the
-    generator cannot write yet."""
-    if len(argv) != 6:
-        print(__doc__)
-        return 1
-    template, led, dec, registry = Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[5])
-    out = io.StringIO()
-    with redirect_stdout(out):
-        clean = ledger.check(template, led, dec) == 0
-    if not clean:
-        print(out.getvalue())
-        return refuse("the ledger does not check clean, so nothing is generated")
-    qs = ledger.questions(led)
-    a = {qid: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for qid, v in qs.items()}
-    led_id = re.search(r"identity: `([^`]+)`", led.read_text()).group(1)
-    ns = a["P-1"]["name"]
-    files = [("INTENT", f"{ns}::DBIN_{word(op['operation']).upper()}", "intent", f"Intent: {op['operation']}",
-              intent_declaration(op, a, led_id, ns)) for op in a["O-1"]]
-    write_files(files, registry, led_id, a["B-2"]["concern"]["of"], f"{ns}::DPNP_{ns.upper()}", word(a["B-1"]["owner"]))
-    return 0
-
 
 BLOCKS = {"create": "write", "change": "change", "read": "read", "query": "query"}
 
@@ -212,13 +184,13 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
 
     for op in a["O-1"]:
         name, opw = op["operation"], word(op["operation"])
-        din, dbcc, dbcs = ident("DBIN", name), ident("DBCC", name), ident("DBCS", name)
+        dwf, dbcc, dbcs = ident("DBWF", name), ident("DBCC", name), ident("DBCS", name)
         auth = next(x for x in a["B-5"] if x["operation"] == name)
         if auth.get("refuses_with") is None:
             return refuse(f"B-5 {name}: the authorization gives no refuses_with, the message a caller it refuses sees")
         pub = next(x for x in a["B-6"] if x["operation"] == name)
         inputs = {word(k): f"{{required: {'true' if v.get('required') else 'false'}, holds: {v['type']}}}" for k, v in op["inputs"].items()}
-        files.append(("INTENT", din, "intent", f"Intent: {name}", intent_declaration(op, a, led_id, ns)))
+        intent, intent_from = intent_section(op, a, ns)
 
         # ingress: the authorization, the caller's account, and the records that account must own.
         # The account is the one state that owns others. The caller's name finds it, through its one
@@ -245,7 +217,6 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         norm = "\n".join(f"    - {{input: {word(k)}, from: {q(v.get('means', k))}}}" for k, v in op["inputs"].items())
         files.append(("TRANSPORT_INGRESS", ident("DBTI", name), "transport_ingress", f"Ingress: {pub['public_name']}", f"""declaration:
   operation_identity: {pub['public_name']}
-  intent: {din}
   authorization:
     when: {q(auth['when'])}
     refuses_with: {q(auth['refuses_with'])}
@@ -440,19 +411,20 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
       inputs:{(chr(10) + fed) if fed else ' []'}
       on:
 {ends}""")
-        files.append(("WORKFLOW", ident("DBWF", name), "workflow", f"Workflow: {name}", f"""declaration:
-  intent: {din}
+        files.append(("WORKFLOW", dwf, "workflow", f"Workflow: {name}", f"""declaration:
+{intent}
+  ingress: {ident("DBTI", name)}
+  egress: {ident("DBTE", name)}
   outcomes: [{", ".join(word(o) for o in op['outcomes'])}]
   steps:
 {chr(10).join(steps)}
-{announces(name)}{trace(("O-1", op))}"""))
+{announces(name)}{trace(*intent_from)}"""))
 
         # egress: each outcome's class, and what each output becomes
         classes = "\n".join(f"    - {{outcome: {word(k)}, result_class: {v}{says_of(pub, k)}}}" for k, v in pub["result_classes"].items())
         shown = "\n".join(f"    - {{output: {k}, to: {q('the ' + k.replace('_', ' '))}}}" for k in outputs)
         files.append(("TRANSPORT_EGRESS", ident("DBTE", name), "transport_egress", f"Egress: {pub['public_name']}", f"""declaration:
   operation_identity: {pub['public_name']}
-  intent: {din}
   result_classes:
 {classes}
   normalization:{(chr(10) + shown) if shown else ' []'}
@@ -508,8 +480,6 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
 
 
 def main(argv: list[str], baseline: Baseline | None = None) -> int:
-    if len(argv) > 1 and argv[1] == "intents":
-        return intents(argv)
     if len(argv) > 7 and ledger.has_lane(ledger.questions(Path(argv[2]))):
         return lane(argv, baseline)
     before_checks = argv[7:] == ["--before-checks"]
@@ -577,9 +547,9 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
   declared_as: {q(act['actor'])}
 {trace("B-4")}""")
 
-    # intent
-    din = ident("DBIN", op["operation"])
-    add("INTENT", din, "intent", f"Intent: {op['operation']}", intent_declaration(op, a, led_id, ns))
+    # the workflow, which carries the operation's intent
+    dwf = ident("DBWF", op["operation"])
+    intent, intent_from = intent_section(op, a, ns)
 
     # ingress and egress
     auth = next(x for x in a["B-5"] if x["operation"] == op["operation"])
@@ -590,7 +560,6 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     norm_in = "\n".join(f"    - {{input: {word(k)}, from: {q(f'the {k} entry, as the person typed it: {enters[k]}')}}}" for k in op["inputs"])
     add("TRANSPORT_INGRESS", ident("DBTI", op["operation"]), "transport_ingress", f"Ingress: {pub['public_name']}", f"""declaration:
   operation_identity: {pub['public_name']}
-  intent: {din}
   authorization:
     when: {q(auth['when'])}
     refuses_with: {q(auth['refuses_with'])}
@@ -603,7 +572,6 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     norm_out = "\n".join(f"    - {{output: {word(k)}, to: {q(v)}}}" for k, v in sees.items())
     add("TRANSPORT_EGRESS", ident("DBTE", op["operation"]), "transport_egress", f"Egress: {pub['public_name']}", f"""declaration:
   operation_identity: {pub['public_name']}
-  intent: {din}
   result_classes:
 {classes}
   normalization:
@@ -744,8 +712,10 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if word(effect["after"]) != after:
         return refuse("C-3's after does not match the outcome O-1 reaches through it")
     failed = word(effect["when_it_fails"]["outcome"])
-    add("WORKFLOW", ident("DBWF", op["operation"]), "workflow", f"Workflow: {op['operation']}", f"""declaration:
-  intent: {din}
+    add("WORKFLOW", dwf, "workflow", f"Workflow: {op['operation']}", f"""declaration:
+{intent}
+  ingress: {ident("DBTI", op["operation"])}
+  egress: {ident("DBTE", op["operation"])}
   outcomes: [{", ".join(word(o) for o in op['outcomes'])}]
   steps:
     - contract: {check}
@@ -765,7 +735,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
       on:
         - {{outcome: appended, next: {{end: {after}}}}}
         - {{outcome: not_appended, next: {{end: {failed}}}}}
-{announces}{trace("O-1", "C-3")}""")
+{announces}{trace(*(["O-1"] + (["C-2"] if len(intent_from) > 1 else []) + ["C-3"]))}""")
 
     # runtime bindings: one per M-1 answer, from the capability's passing check record
     passing: dict[str, list[tuple[str, str]]] = {}

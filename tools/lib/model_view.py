@@ -1,5 +1,7 @@
-"""The neutral model view of a domain: its object types, link types and intents, as a mapping from
-identity to `{envelope: {identity, kind, governance: {governed_by}}, declaration}`.
+"""The neutral model view of a domain: its object types, link types and the intent of each workflow,
+as a mapping from identity to `{envelope: {identity, kind, governance: {governed_by}}, declaration}`.
+A workflow enters the view with its `intent` section only, the part of it the model holds
+(`MODEL_PART`).
 
 The view has the shape of the generated artifacts' machine blocks, without their governance and
 provenance. So one set of conditions, the laws in the kind contracts, judges both the ledger and the
@@ -17,6 +19,9 @@ from __future__ import annotations
 
 import json
 import re
+
+# the fields of a kind the model holds, where the model holds only part of it: a workflow's intent
+MODEL_PART = {"workflow": ("intent",)}
 
 GOES = {"ends the link": "ends_the_link", "removes the other": "removes_the_other", "refuses": "refuses"}
 
@@ -91,6 +96,12 @@ def _link(lk: dict, ns: str) -> dict:
             "when_to_goes": GOES.get(lk.get("when_to_goes"), lk.get("when_to_goes"))}
 
 
+def model_part(kind, mapping: dict) -> dict:
+    """The part of a declaration, or of a kind contract's fields, that the model holds."""
+    keep = MODEL_PART.get(kind)
+    return mapping if keep is None else {k: v for k, v in mapping.items() if k in keep}
+
+
 def link_change(text) -> str | None:
     """What an O-1 `affects` entry does to a link: `adds` when its change adds the link, `ends` when
     it ends one or more, and None when it says neither. The intent declares it, so the runtime
@@ -145,7 +156,7 @@ def from_ledger(answers: dict, ns: str) -> dict:
             put("DPLT", lk.get("link"), "link_type", _link(lk, ns))
     for op in answers.get("O-1") or []:
         if isinstance(op, dict):
-            put("DBIN", op.get("operation"), "intent", _intent(op, ns, links, comps))
+            put("DBWF", op.get("operation"), "workflow", {"intent": _intent(op, ns, links, comps)})
     return view
 
 
@@ -154,7 +165,7 @@ def from_blocks(blocks: list) -> dict:
     view = {}
     for b in blocks:
         env = b.get("envelope", {})
-        decl = {k: v for k, v in (b.get("declaration") or {}).items() if k != "provenance"}
+        decl = model_part(env.get("kind"), {k: v for k, v in (b.get("declaration") or {}).items() if k != "provenance"})
         governed = (env.get("governance") or {}).get("governed_by")
         view[env.get("identity")] = {"envelope": {"identity": env.get("identity"), "kind": env.get("kind"),
                                                   "governance": {"governed_by": governed}}, "declaration": decl}
