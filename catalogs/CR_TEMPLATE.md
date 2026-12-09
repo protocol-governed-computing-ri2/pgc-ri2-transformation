@@ -87,7 +87,9 @@ an identifier, in an announcement to others, or in the record of requests? Who m
 does a record end: is it ever removed, and what happens when a person asks to be forgotten? How
 long are personal details kept after a record closes? Every request, admitted or refused, adds an
 entry to the activity trail: say what an entry holds, with no personal details. Add any word a
-reader could take two ways to the terms table.*
+reader could take two ways to the terms table. If the domain splits into parts that each keep their own
+records, such as identity and wallet, name each part and what it covers, and say which part keeps
+each record and runs each workflow.*
 
 | Term | Meaning | Not to be confused with |
 | --- | --- | --- |

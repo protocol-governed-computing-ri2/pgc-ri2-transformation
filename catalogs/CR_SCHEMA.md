@@ -6,20 +6,20 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `e39c866270c52817` |
-| `catalogs/DOMAIN_LEDGER_LAWS.md` | `26680ed408406128` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `de2a113bba550711` |
+| `catalogs/DOMAIN_LEDGER_LAWS.md` | `bf5d1776eb2402f2` |
 | `reference/CONDITION_LANGUAGE.md` | `c9497610714b9118` |
-| `reference/DESIGN.md` | `a21fef5846c907bd` |
-| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `951f906e6d773cd4` |
-| `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `693e0dc50d7d4ac9` |
-| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `ee1664aaf3618c27` |
-| `tools/lib/ledger.py` | `315ea793e5cc50ff` |
-| `tools/lib/model_view.py` | `170f193f3091b0f6` |
+| `reference/DESIGN.md` | `8a1ddc056763f2e1` |
+| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `f22e4145193b9155` |
+| `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `4c23cc7a3e061509` |
+| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `e77365387d732dfc` |
+| `tools/lib/ledger.py` | `5cc1175234c99292` |
+| `tools/lib/model_view.py` | `578e0f3e6d66170d` |
 | `tools/lanes/ledger_to_run_cases.py` | `54395b9f4924e791` |
-| `tools/lanes/ledger_to_behavior.py` | `5f7fc9c3e993b543` |
-| `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `2183b8f5a18e0775` |
-| `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `4870408f1f9d8192` |
-| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `6d9c39c1eaa538d9` |
+| `tools/lanes/ledger_to_behavior.py` | `7676d3effcc01e05` |
+| `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `fb064921a686c39e` |
+| `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `7e178db6971ac1fb` |
+| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `3e482e8f6fc58c8f` |
 | `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `b41001926334bdd8` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `4e339c781d6083fd` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `a6afc3b00708b62a` |
@@ -59,20 +59,25 @@ listed answers.
 - **T-1 · terms** · `many`: What does each term the domain uses mean?
   - fields: `term`, `means`. The worker adds a term when the designer first uses it, and the designer confirms its meaning.
 
+### SD
+
+- **B-7 · subdomain** · `many`: Which parts of the domain own their own records?
+  - fields: `subdomain`; `purpose`, one sentence: the part of the business it covers. When the answer names subdomains, each C-1 state, C-4 link and O-1 operation names its one subdomain. An empty answer means the domain is one subdomain, named after the domain
+
 ### RC
 
 - **C-1 · state** · `many`: What does the domain remember?
-  - fields: `state`; `identity`, a field, several fields, or an identifier the service assigns, from a counter or as a keyed address; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within`, `refuses_with` and `numbered_within`, the other fields within whose values the store numbers it; `same_when`, how two identities compare, either exactly or ignoring case and repeated spaces; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
+  - fields: `state`; `identity`, a field, several fields, or an identifier the service assigns, from a counter or as a keyed address; `subdomain`, the B-7 subdomain that owns it; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within`, `refuses_with` and `numbered_within`, the other fields within whose values the store numbers it; `same_when`, how two identities compare, either exactly or ignoring case and repeated spaces; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
 
 ### LC
 
 - **C-1 · state** · `many`: What does the domain remember?
-  - fields: `state`; `identity`, a field, several fields, or an identifier the service assigns, from a counter or as a keyed address; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within`, `refuses_with` and `numbered_within`, the other fields within whose values the store numbers it; `same_when`, how two identities compare, either exactly or ignoring case and repeated spaces; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
+  - fields: `state`; `identity`, a field, several fields, or an identifier the service assigns, from a counter or as a keyed address; `subdomain`, the B-7 subdomain that owns it; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within`, `refuses_with` and `numbered_within`, the other fields within whose values the store numbers it; `same_when`, how two identities compare, either exactly or ignoring case and repeated spaces; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
 
 ### LK
 
 - **C-4 · link** · `many`: How does one thing the domain remembers link to another?
-  - fields: `link`; `from` and `to`, each a state C-1 declares; `cardinality`, one of one to one, one to many or many to many; `when_from_goes` and `when_to_goes`, each one of ends the link, removes the other or refuses
+  - fields: `link`; `from` and `to`, each a state C-1 declares; `cardinality`, one of one to one, one to many or many to many; `when_from_goes` and `when_to_goes`, each one of ends the link, removes the other or refuses; `subdomain`, the B-7 subdomain that owns it
 
 ### EV
 
@@ -82,7 +87,7 @@ listed answers.
 ### WF
 
 - **O-1 · operation** · `many`: What does the domain do when asked?
-  - fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on, which in a domain that remembers state is one C-1 state, one C-4 link or the C-5 record; `creates`; `may_change`; `keeps`; `inputs` as name and type, and for an optional input `when_empty`, the value it takes when left empty; `outcomes`; `refuses`, each outcome that reports a value already used, and what it names: a C-1 field of `thing`; a C-1 state the operation affects, whose identity the value already holds; or a one to one C-4 link the operation adds, which the found record already has; `finds`, each input that names a record by its identifier, with `missing`, the outcome when no record has it, and `out_of_state`, the outcome when the record is not in the `from` state of `affects`, or, for a record the operation does not change, in none of the states `in` lists; `works_out`, the C-2 computation the operation runs before it changes anything; `filters`, for a query: `match`, each input and the field it matches; `same_when`; `states`, the lifecycle states it lists; and `when_none_given`, either lists nothing or lists every record; `shows`, for a read, each C-4 link whose records it shows beside the record; `ends`, each capability outcome and the operation outcome it ends with, or `goes on` for an outcome of `works_out` after which the operation continues; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change`, and for a state the `from` and `to` lifecycle states, and `sets`, the fixed values a created record takes, and for a link `link`: adds or ends. The whole set commits as one atomic change
+  - fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on, which in a domain that remembers state is one C-1 state, one C-4 link or the C-5 record; `subdomain`, the B-7 subdomain it belongs to; `creates`; `may_change`; `keeps`; `inputs` as name and type, and for an optional input `when_empty`, the value it takes when left empty; `outcomes`; `refuses`, each outcome that reports a value already used, and what it names: a C-1 field of `thing`; a C-1 state the operation affects, whose identity the value already holds; or a one to one C-4 link the operation adds, which the found record already has; `finds`, each input that names a record by its identifier, with `missing`, the outcome when no record has it, and `out_of_state`, the outcome when the record is not in the `from` state of `affects`, or, for a record the operation does not change, in none of the states `in` lists; `works_out`, the C-2 computation the operation runs before it changes anything; `filters`, for a query: `match`, each input and the field it matches; `same_when`; `states`, the lifecycle states it lists; and `when_none_given`, either lists nothing or lists every record; `shows`, for a read, each C-4 link whose records it shows beside the record; `ends`, each capability outcome and the operation outcome it ends with, or `goes on` for an outcome of `works_out` after which the operation continues; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change`, and for a state the `from` and `to` lifecycle states, and `sets`, the fixed values a created record takes, and for a link `link`: adds or ends. The whole set commits as one atomic change
 - **B-5 · authorization** · `many`: Which actors may call each operation, and when?
   - fields: `operation`, `actors`, `when` in CEL; `on_record`, the inputs that name a record the caller's account must own; `refuses_with`, `keeps`, `checked`, `reason`
 - **B-6 · public_operation** · `many`: Which operations are offered from outside?
@@ -144,7 +149,7 @@ Each list is drawn from the kind contract named. Use one of its values, spelled 
 | --- | --- | --- | --- |
 | `same_when`, how two identities compare | `exactly`, `ignoring case and repeated spaces` | `PPKC_OBJECT_TYPE` | as listed |
 | A C-2 `reads_only`, what a computation reads | `its inputs`, `its inputs and the domain's secret` | `tools/lib/ledger.py` | as listed. The second makes the computation a side effect through the platform's keyed-hash door, not a transform |
-| A C-1 field's `type` | `text`, `identifier`, `whole_number`, `yes_no` | `PPKC_OBJECT_TYPE` | as listed, with the underscore: `whole_number` |
+| A C-1 field's `type` | `text`, `identifier`, `whole_number`, `yes_no`, `reference` | `PPKC_OBJECT_TYPE` | as listed, with the underscore: `whole_number` |
 | A C-1 field's `role` | `identity`, `attribute`, `lifecycle` | `PPKC_OBJECT_TYPE` | as listed |
 | A C-1 field's `unique_within` | `service`, `owner` | `PPKC_OBJECT_TYPE` | `the service` for `service`; for `owner`, the name of the record's `object_owner` field |
 | A C-4 link's `cardinality` | `one_to_one`, `one_to_many`, `many_to_many` | `PPKC_LINK_TYPE` | with spaces: `one to many` |
@@ -365,6 +370,7 @@ themselves, with no regular expression library, so they cannot drift apart.
 |---|---|
 | K3 | Every outcome an operation declares has a result class in B-6 |
 | K5 | Once the machine asks M-1, every operation that changes state, and every C-3 effect, has a capability bound in M-1 |
+| K8 | An operation never refuses on a record whose identity holds the identity of another record it creates and refuses on, compared at least as loosely. The smaller identity always answers first, so the larger refusal is never reached |
 | K7 | Each M-1 binding of an operation that keeps its state in the domain's records places it in `domain_records` |
 | B-6 | Every sentence B-6 `says` belongs to one of its operation's result classes |
 | P-3 | Every message a person sees has a source: a B-5 or O-2 `refuses_with`, or a B-6 `says`. A message may add words after its source |
@@ -375,6 +381,8 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 
 **PPKC_OBJECT_TYPE**
 
+- M1: … names the subdomain … , which is not of its own domain
+- S8: field … reference … is a reference, and names no object type in of … names an object type in of, and only a reference does
 - S1: identified_by names … , which is not a field with the role identity
 - S7: … is numbered within … , … ; a numbered field is a whole number, within other fields of its type
 - S4: … is not a declared state
@@ -384,8 +392,18 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - S4: state … is not final, and no transition leaves it
 - G1: object_owner … is not one of its fields
 
+**PPKC_LINK_TYPE**
+
+- M1: … names the subdomain … , which is not of its own domain
+- M3: … joins … , which sits in another subdomain; a relation across subdomains is a reference field
+
 **PPKC_WORKFLOW**
 
+- M1: … names the subdomain … , which is not of its own domain
+- M2: … changes … , which belongs to another subdomain
+- M4: … gives a transition to … , and … sits in another subdomain
+- M5: … reads … , which is not of its own domain; across domains a subdomain reads only its own projections
+- A1: a workflow owns its members: … serves … and another workflow
 - N1: … names … , so that name ends in
 - N1: … checks its request with … , and a check contract carries its workflow name, CHECK_
 - K2: … is a link, so it has no state, and says whether the operation adds or ends it

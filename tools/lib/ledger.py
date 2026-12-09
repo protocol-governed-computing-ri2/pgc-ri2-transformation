@@ -677,6 +677,20 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for c in i.get("carries") or []:
             if c not in affected:
                 found.append(("references", "O-4", f"{i.get('event')!r} carries {c!r}, which is no C-1 state {i.get('operation')!r} affects"))
+    # subdomains (B-7): when the ledger names subdomains, each state, link and operation names one of
+    # them; when it names none, nothing names one
+    subdomains = [s.get("subdomain") for s in answer("B-7") if isinstance(s, dict)]
+    if len(set(subdomains)) != len(subdomains):
+        found.append(("references", "B-7", "a subdomain is named twice"))
+    for qid, key in (("C-1", "state"), ("C-4", "link"), ("O-1", "operation")):
+        for i in answer(qid):
+            if not isinstance(i, dict):
+                continue
+            named = i.get("subdomain")
+            if subdomains and named not in subdomains:
+                found.append(("references", qid, f"{i.get(key)!r} names the subdomain {named!r}, and B-7 names {subdomains}"))
+            if not subdomains and named is not None:
+                found.append(("references", qid, f"{i.get(key)!r} names the subdomain {named!r}, and B-7 names none"))
     for st in answer("C-1"):
         if isinstance(st, dict) and st.get("same_when", "exactly") not in SAME_WHEN:
             found.append(("references", "C-1", f"{st.get('state')!r}: same_when is one of {', '.join(SAME_WHEN)}"))

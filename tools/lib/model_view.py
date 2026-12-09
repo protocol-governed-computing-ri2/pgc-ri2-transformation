@@ -30,15 +30,24 @@ def word(s) -> str:
     return re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the ", "", str(s).lower())).strip("_")
 
 
-def subdomain_of(ns: str) -> str:
-    """The identity of a domain's one subdomain. A domain whose ledger names no subdomains has one,
-    named after the domain (paper 03, section 2.3)."""
-    return f"{ns}::DPSD_{word(ns).upper()}"
+def subdomain_of(ns: str, name: str | None = None) -> str:
+    """The identity of a subdomain. A domain whose ledger names no subdomains (B-7) has one, named
+    after the domain (paper 03, section 2.3)."""
+    return f"{ns}::DPSD_{word(name or ns).upper()}"
 
 
-def subdomain(answers: dict, ns: str) -> dict:
-    """The declaration of a domain's one subdomain: its name, and its purpose from P-2."""
-    return {"subdomain": word(ns), "purpose": str((answers.get("P-2") or {}).get("statement", ""))}
+def subdomains(answers: dict, ns: str) -> list[tuple[str, dict, dict | None]]:
+    """Each subdomain: its identity, its declaration, and the B-7 item it comes from. With B-7
+    empty, the one subdomain named after the domain, with the purpose P-2 states."""
+    named = [s for s in answers.get("B-7") or [] if isinstance(s, dict)]
+    if not named:
+        return [(subdomain_of(ns), {"subdomain": word(ns), "purpose": str((answers.get("P-2") or {}).get("statement", ""))}, None)]
+    return [(subdomain_of(ns, s.get("subdomain")), {"subdomain": word(s.get("subdomain")), "purpose": str(s.get("purpose", ""))}, s) for s in named]
+
+
+def subdomain_for(answers: dict, ns: str, item: dict) -> str:
+    """The subdomain a state, link or operation belongs to: the one it names, or the domain's one."""
+    return subdomain_of(ns, item.get("subdomain") if answers.get("B-7") else None)
 
 
 def reads(op: dict, states: dict, links: dict, ns: str) -> list[str]:
@@ -90,7 +99,7 @@ def identity_form(ident):
     return None
 
 
-def _object(st: dict, ns: str) -> dict:
+def _object(st: dict, ns: str, sub: str | None = None) -> dict:
     ident = st.get("identity")
     identity = identity_form(ident) or ident
     owner = st.get("object_owner")
@@ -112,7 +121,7 @@ def _object(st: dict, ns: str) -> dict:
     for t in life.get("transitions") or []:
         m = {"from": word(t["from"])} if t.get("from") is not None else {}
         moves.append({**m, "to": word(t.get("to")), "by": word(t.get("by"))})
-    decl = {"object": word(st.get("state")), "subdomain": subdomain_of(ns), "identified_by": identity}
+    decl = {"object": word(st.get("state")), "subdomain": sub or subdomain_of(ns), "identified_by": identity}
     if st.get("same_when", "exactly") != "exactly":
         decl["same_when"] = word(st["same_when"])
     decl["fields"] = fields
@@ -125,9 +134,9 @@ def _object(st: dict, ns: str) -> dict:
     return decl
 
 
-def _link(lk: dict, ns: str) -> dict:
+def _link(lk: dict, ns: str, sub: str | None = None) -> dict:
     return {"link": word(lk.get("link")),
-            "subdomain": subdomain_of(ns),
+            "subdomain": sub or subdomain_of(ns),
             "from": f"{ns}::DPOT_{word(lk.get('from')).upper()}",
             "to": f"{ns}::DPOT_{word(lk.get('to')).upper()}",
             "cardinality": word(lk.get("cardinality")),
@@ -193,16 +202,17 @@ def from_ledger(answers: dict, ns: str) -> dict:
     states = {st.get("state"): st for st in answers.get("C-1") or [] if isinstance(st, dict)}
     link_map = {lk.get("link"): lk for lk in answers.get("C-4") or [] if isinstance(lk, dict)}
     if states or link_map or answers.get("O-1"):
-        put("DPSD", ns, "subdomain", subdomain(answers, ns))
+        for ident, decl, _ in subdomains(answers, ns):
+            put("DPSD", ident.split("::DPSD_")[1], "subdomain", decl)
     for st in answers.get("C-1") or []:
         if isinstance(st, dict):
-            put("DPOT", st.get("state"), "object_type", _object(st, ns))
+            put("DPOT", st.get("state"), "object_type", _object(st, ns, subdomain_for(answers, ns, st)))
     for lk in answers.get("C-4") or []:
         if isinstance(lk, dict):
-            put("DPLT", lk.get("link"), "link_type", _link(lk, ns))
+            put("DPLT", lk.get("link"), "link_type", _link(lk, ns, subdomain_for(answers, ns, lk)))
     for op in answers.get("O-1") or []:
         if isinstance(op, dict):
-            put("DBWF", op.get("operation"), "workflow", {"subdomain": subdomain_of(ns), "intent": _intent(op, ns, links, comps, states, link_map)})
+            put("DBWF", op.get("operation"), "workflow", {"subdomain": subdomain_for(answers, ns, op), "intent": _intent(op, ns, links, comps, states, link_map)})
     return view
 
 

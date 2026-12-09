@@ -78,7 +78,7 @@ def intent_section(op: dict, a: dict, ns: str) -> tuple[str, list[tuple[str, obj
     the section and the answers it comes from: the operation's own O-1 item, and the C-2 item of
     that computation."""
     inputs = {word(k): v for k, v in op["inputs"].items()}
-    lines = [f"  subdomain: {model_view.subdomain_of(ns)}", "  intent:", f"    operation: {word(op['operation'])}", "    inputs:"]
+    lines = [f"  subdomain: {model_view.subdomain_for(a, ns, op)}", "  intent:", f"    operation: {word(op['operation'])}", "    inputs:"]
     lines += [f"      {k}: {{required: {'true' if v.get('required') else 'false'}, holds: {v['type']}"
               + (f", when_empty: {q(str(v['when_empty']))}" if v.get("when_empty") is not None else "") + "}" for k, v in inputs.items()]
     if op.get("affects"):
@@ -101,7 +101,7 @@ def intent_section(op: dict, a: dict, ns: str) -> tuple[str, list[tuple[str, obj
     comp = next((c for c in a.get("C-2") or [] if c["by"] == op.get("works_out")), None)
     if comp is not None:
         lines.append(f"    works_out: {{from: [{', '.join(word(i) for i in comp['from'])}], gives: [{', '.join(word(v) for v in comp['value'])}]}}")
-    return "\n".join(lines), [("O-1", op)] + ([("C-2", comp)] if comp is not None else [])
+    return "\n".join(lines), [("O-1", op)] + ([("C-2", comp)] if comp is not None else []) + ([("B-7", next(s for s in a["B-7"] if s.get("subdomain") == op.get("subdomain")))] if a.get("B-7") else [])
 
 
 def write_files(files: list, registry: Path, led_id: str, authority: str, profile: str, owner: str) -> None:
@@ -741,7 +741,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
       on:
         - {{outcome: appended, next: {{end: {after}}}}}
         - {{outcome: not_appended, next: {{end: {failed}}}}}
-{announces}{trace(*(["O-1"] + (["C-2"] if len(intent_from) > 1 else []) + ["C-3"]))}""")
+{announces}{trace(*(["O-1"] + (["C-2"] if any(q == "C-2" for q, _ in intent_from) else []) + ["C-3"] + (["B-7"] if any(q == "B-7" for q, _ in intent_from) else [])))}""")
 
     # runtime bindings: one per M-1 answer, from the capability's passing check record
     passing: dict[str, list[tuple[str, str]]] = {}

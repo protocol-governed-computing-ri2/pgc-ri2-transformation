@@ -329,7 +329,21 @@ def quoted(v) -> str:
 
 
 def flow(d: dict) -> str:
-    return "{" + ", ".join(f"{k}: {quoted(v)}" for k, v in d.items()) + "}"
+    return "{" + ", ".join(f"{k}: {quoted(ref(v))}" for k, v in d.items()) + "}"
+
+
+REF = re.compile(r"@(RN-\d+)")
+
+
+def ref(v) -> str:
+    """A request value as the case generator reads it: `@RN-1`, the identifier run case RN-1's
+    request created, becomes `@rn_1`, the name its restated request keeps it under."""
+    return REF.sub(lambda m: "@" + word(m.group(1)), str(v))
+
+
+def refs(request: dict) -> set[str]:
+    """The run cases whose created identifier a request names."""
+    return {m for v in (request or {}).values() for m in REF.findall(str(v))}
 
 
 def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
@@ -358,6 +372,15 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
         for thing, a in sorted((op.get("affects") or {}).items(), key=lambda kv: word(kv[0])):
             if a.get("link") == "adds":
                 out.append(f"{{type: {word(thing)}, change: created}}")
+            elif "link" not in a and a.get("from") is not None and a.get("to") is not None:
+                # a transition of a record the operation finds: its lifecycle field takes the new state,
+                # and each input that is a field of the record takes the value the request gives
+                st = states.get(thing, {})
+                life = [f for f, d in (st.get("fields") or {}).items() if isinstance(d, dict) and d.get("role") == "lifecycle"]
+                held = [f"{word(life[0])}: {word(a['to'])}"] if life else []
+                held += [f"{word(k)}: {quoted(val)}" for k, val in (b["value"].get("request") or {}).items()
+                         if k in (st.get("fields") or {}) and k not in (op.get("finds") or {})]
+                out.append(f"{{type: {word(thing)}, change: updated, record: {{{', '.join(held)}}}}}")
             elif "link" not in a and a.get("from") is None and a.get("to") is not None:
                 life = [f for f, d in (states.get(thing, {}).get("fields") or {}).items()
                         if isinstance(d, dict) and d.get("role") == "lifecycle"]
@@ -379,11 +402,20 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
         if op is None:
             raise FormatError(f"{b['id']}: when {v.get('when')}, which is no operation")
         given = []
+        # a request that names `@RN-n` reads the identifier RN-n's request created, so that request
+        # keeps it `as` rn_n
+        named = refs(v.get("request"))
+        for e in v.get("after") or []:
+            named |= refs(by_id[e]["value"].get("request")) if e in by_id else set()
         for e in v.get("after") or []:
             if e not in by_id:
                 raise FormatError(f"{b['id']}: after names {e}, which is no run case that RI-2 runs")
             ev = by_id[e]["value"]
-            given.append(f"{{caller: {quoted(caller(ev))}, operation: {ev['when']}, inputs: {flow(ev.get('request') or {})}}}")
+            keep_as = f", as: {word(e)}" if e in named else ""
+            given.append(f"{{caller: {quoted(caller(ev))}, operation: {ev['when']}, inputs: {flow(ev.get('request') or {})}{keep_as}}}")
+        for r in named:
+            if r not in (v.get("after") or []):
+                raise FormatError(f"{b['id']}: its requests name @{r}, which `after` does not list")
         made = changes(b, op) if str(v.get("then")) == done(op) else []
         restated.append({"case": n, "id": b["id"], "cr": b["since"], "caller": caller(v), "given": given,
                          "request": flow(v.get("request") or {}), "changes": made})

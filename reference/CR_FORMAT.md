@@ -90,6 +90,7 @@ the owner signs each CR, and reads the change beside the full package.
 | `DN-n` | domain profile answer | P-1, P-2, P-4, P-5, B-1, B-2, B-3, or `[]` |
 | `AC-n` | actor | B-4 |
 | `TM-n` | term | T-1 |
+| `SD-n` | subdomain: a part of the domain that owns its own records | B-7. Each `RC`, `LK` and `WF` then names its `subdomain` |
 | `RC-n` | record | C-1, merged with its lifecycle |
 | `LK-n` | link | C-4 |
 | `LC-n` | lifecycle of one record | C-1, merged with its record |
@@ -136,6 +137,7 @@ the owner signs each CR, and reads the change beside the full package.
 | P-1, P-2, P-4, P-5, B-1, B-2, B-3 | `DN` elements |
 | P-3 interface, B-5 authorization, B-6 public operation, O-1 operation | Each `WF` card |
 | B-4 actor | `AC` elements |
+| B-7 subdomain | `SD` elements, or `[]` for a domain that is one subdomain |
 | O-2 rule | `RU` elements that apply to an operation |
 | O-3 table | `VL` elements that a rule looks up |
 | O-4 announces | `EV` elements |

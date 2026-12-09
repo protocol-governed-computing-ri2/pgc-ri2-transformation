@@ -228,6 +228,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         if sorted(request) != sorted(ledger_request):
             findings.append(f"case {n}: the restated request names {sorted(request)}, and the case names {sorted(ledger_request)}")
         for k, v in ledger_request.items():
+            v = re.sub(r"@RN-(\d+)", lambda m: "@" + word("RN-" + m.group(1)), v)
             if "identifier" not in v and request.get(k) != v:
                 findings.append(f"case {n}: the restated request gives {k} {request.get(k)!r}, and the case gives {v!r}")
         signed, owner, given = set(), {}, []
