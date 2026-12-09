@@ -1,0 +1,267 @@
+# Subdomain and State Atom Specification
+
+This paper specifies the state level of the PGC architecture: the subdomain, which owns state,
+and the State Atom, the unit of persistent data. It builds on RI-2's object types and link types,
+and lists each change RI-2 needs.
+
+## Contents
+
+1. Terms
+2. The subdomain
+3. Subdomain laws
+4. The State Atom
+5. Reads and projections
+6. Transports and State Atoms
+7. Storage
+8. Promotion to a domain
+9. Worked example: crypto_wallet
+10. RI-2 changes
+11. Open questions
+12. Invariants
+
+---
+
+## 1. Terms
+
+| Term | Meaning |
+|---|---|
+| Subdomain | A bounded context inside a domain. It owns record types |
+| Record type | An object type (`DPOT`) or a link type (`DPLT`) |
+| State Atom | One record of a record type |
+| Transition | One lifecycle change of a record type, taken by one operation (`by`) |
+| Owning atom | The atom whose workflow takes a transition |
+| Declared read | A record type an atom reads, listed in its intent |
+| Projection | A record type that copies another subdomain's or domain's facts. It is never authoritative |
+
+**A PGC subdomain is both halves of the domain-driven design pair.** It covers one part of the
+business problem, as a DDD subdomain does. It also owns the model and records for that part, as a
+DDD bounded context does. PGC keeps one name for the pair.
+
+## 2. The subdomain
+
+### 2.1 Declaration
+
+A new kind declares each subdomain: `subdomain`, code `DPSD`, in the domain policy lane. Its category is
+definitional, so object types, link types and workflows may reference it (rule GO-5).
+
+| Field | Required | Holds |
+|---|---|---|
+| `subdomain` | Yes | Its name, as a word |
+| `purpose` | Yes | One sentence: the business it covers |
+| `terms` | No | Its vocabulary: each term and what it means |
+| `provenance` | Yes | The ledger answers it came from |
+
+### 2.2 Membership
+
+Each member names its one subdomain in a `subdomain` field:
+
+- each object type;
+- each link type;
+- each workflow.
+
+A child names its parent, so GO-5 holds and a subdomain never lists its members. The inspector lists
+each subdomain's members.
+
+### 2.3 Default
+
+A domain with no subdomain question answered has one subdomain, named after the domain. Every RI-2 domain
+today is that case. Its artifacts gain one field, and nothing else changes.
+
+## 3. Subdomain laws
+
+| Law | Rule | Checked by |
+|---|---|---|
+| M1 | Each object type, link type and workflow names exactly one subdomain of its own domain | The kind contracts |
+| M2 | A workflow's `affects` names only record types of its own subdomain | The workflow contract |
+| M3 | A link type's two ends are object types of the link's own subdomain | The link type contract |
+| M4 | Each transition's `by` names an operation whose workflow is in the record type's subdomain | The object type contract |
+| M5 | A workflow's `reads` names every record type its run reads | The workflow contract, then the runtime |
+| M6 | A term has one meaning in its subdomain | The subdomain contract |
+
+**M2 makes the subdomain a transaction boundary.** A run writes only its own subdomain's types, so each
+commit stays inside one subdomain.
+
+**M3 removes cross-subdomain cascades.** A link may remove or refuse on its ends. If its ends sat in two
+subdomains, one subdomain's run would change the other. A relation across subdomains is a reference field
+instead (section 4.3).
+
+**M4 ties write authority to ownership.** One atom owns each transition, and that atom belongs to the
+record type's subdomain.
+
+## 4. The State Atom
+
+### 4.1 Definition
+
+A State Atom is one record of a declared record type. The record type gives it:
+
+- its fields and their types;
+- its identity rule: assigned, a keyed address, or a list of fields;
+- its uniqueness rules;
+- its lifecycle: states, initial states, final states and transitions.
+
+The laws S1 to S4 and S7 keep judging the record type unchanged.
+
+### 4.2 Identity
+
+A State Atom's identity is its record type's identity plus its own identifying value:
+
+```
+<namespace>::<CODE>_<NAME>/<record id>
+nhc.identity::DPOT_PERSON/8f21c0…
+```
+
+- The identity is independent of storage, region and provider.
+- It is stable across revisions.
+- An address grants no access.
+
+### 4.3 References
+
+A field may hold a reference to a State Atom of a named record type:
+
+```
+participant: {type: reference, of: identity::DPOT_PARTICIPANT}
+```
+
+- A reference may point into another subdomain or another domain.
+- A reference never cascades. When its target goes, the reference stays and names a gone record.
+- Integrity across subdomains is eventual. The owning atom learns of the change through an event.
+
+### 4.4 Revision and history
+
+- Each committed change gives the State Atom a new revision number.
+- The run record already holds each change, with its authority. History is the current record plus
+  the run records.
+- A record type declares whether its store keeps only the current revision or every revision.
+  `append_only_log` keeps every revision. `mutable_record` keeps the current one.
+
+### 4.5 Runtime envelope
+
+Each stored State Atom carries:
+
+| Field | Holds |
+|---|---|
+| `identity` | Its State Atom identity |
+| `type` | Its record type identity |
+| `revision` | Its revision number |
+| `state` | Its lifecycle state |
+| `written_by` | The workflow and run that wrote this revision |
+| `snapshot` | The snapshot that run executed under |
+
+Payload references for large objects, retention classes and resolvers wait for a domain that needs
+them.
+
+## 5. Reads and projections
+
+| Reader and source | Mechanism |
+|---|---|
+| Same subdomain | A declared read |
+| Another subdomain, same domain | A declared read. The inspector lists it as a dependency |
+| Another domain | A projection only |
+
+**Every read is declared.** The intent's `reads` lists each record type the run reads. The runtime
+grants those reads and refuses any other.
+
+**A projection is a record type of the reading subdomain.** It declares:
+
+- `projects`: the events that feed it;
+- `freshness`: the bound within which it may lag its source.
+
+An event-driven atom of the reading subdomain keeps it. A projection is never authoritative, and no
+atom outside its subdomain writes it. A consent projection follows the stale-consent policy in the
+architecture paper.
+
+**Watch the declared reads.** When most atoms read most record types of other subdomains, the subdomains
+are cut wrong. Merge or recut them.
+
+## 6. Transports and State Atoms
+
+- An input or output is a typed value.
+- A value may be a reference to a State Atom (section 4.3).
+- TI_ never persists. TE_ never persists.
+- An atom persists only through a transition its intent declares in `affects`.
+
+## 7. Storage
+
+- A subdomain owns logical record types, not stores.
+- The platform maps each subdomain to a store class: `mutable_record`, `append_only_log` or `registry`.
+- Several subdomains may share one physical store. A run still commits in one subdomain, by M2.
+- Replicas, indexes and projections never transfer ownership.
+
+## 8. Promotion to a domain
+
+A subdomain becomes a domain when it needs its own owner, release cycle, regulator or placement.
+
+1. The subdomain's artifacts move into a new domain's ledger.
+2. The new domain's genesis maps each old identity to its new one.
+3. Declared reads into the promoted subdomain become projections.
+4. Events between the subdomains become federation events under a manifest.
+
+The state model is unchanged. M2 and M3 already kept the subdomain's commits and links to itself.
+
+## 9. Worked example: crypto_wallet
+
+**Today:** one subdomain. The `holds` link joins a participant to a wallet, one to one, and refuses on
+either end.
+
+**Cut into two subdomains:**
+
+| Subdomain | Record types | Atoms |
+|---|---|---|
+| identity | participant | register, accept, reject, list participants |
+| wallet | wallet | create wallet |
+
+**What changes:**
+
+- `holds` breaks M3: its ends sit in two subdomains.
+- The wallet gains a field `participant: {type: reference, of: identity::DPOT_PARTICIPANT}`.
+- `participant` becomes unique within the service. That keeps "a participant holds at most one
+  wallet".
+- Create wallet declares `reads: [identity::DPOT_PARTICIPANT]`, to check that the participant is
+  accepted.
+- The `refuses` cascade goes. Participants and wallets are never removed in this domain, so nothing
+  is lost.
+
+**What this example proves:**
+
+- M3 forces a cross-subdomain relation into a reference.
+- Uniqueness replaces the link's cardinality.
+- One declared read is the only dependency between the subdomains.
+
+## 10. RI-2 changes
+
+| Change | Where |
+|---|---|
+| New kind `subdomain` (`DPSD`), definitional | `PPKV`, new kind contract `PPKC_SUBDOMAIN` |
+| `subdomain` field on object types, link types and workflows | Their kind contracts |
+| Laws M1 to M6 | The kind contracts' conditions |
+| `reads` in the intent | `PPKC_WORKFLOW`; runtime read grant |
+| Reference field type | The field language |
+| Projection fields `projects` and `freshness` | `PPKC_OBJECT_TYPE` |
+| A ledger question for subdomains, with a one-subdomain default | Domain ledger template |
+| Generator writes subdomains and `subdomain` fields | `ledger_to_models.py`, `ledger_to_behavior.py` |
+| Inspector lists subdomains, members and cross-subdomain reads | The atom view |
+| Runtime envelope fields | The record store and the run record |
+| Planted defects for M1 to M6 | Each domain's defects files |
+
+The first proving case is crypto_wallet, cut into two subdomains (section 9). The other domains stay
+one subdomain each.
+
+## 11. Open questions
+
+1. Is a reference to another domain's State Atom checked at all, or only carried?
+2. Does a projection's freshness bound live on the projection or on each reading atom?
+3. Should `registry` become the class for records that keep every revision, apart from logs?
+4. Does a subdomain's `terms` replace the domain's T-1 terms, or add to them?
+
+## 12. Invariants
+
+1. Each object type, link type and workflow belongs to exactly one subdomain.
+2. A run writes only its own subdomain's record types.
+3. A link's ends sit in its own subdomain.
+4. One atom owns each transition, and it belongs to the record type's subdomain.
+5. Every read is declared.
+6. Across domains, a subdomain reads only its own projections.
+7. A reference never cascades.
+8. A State Atom's identity is independent of its storage.
+9. Egress never persists.
+10. Storage choices never move ownership.

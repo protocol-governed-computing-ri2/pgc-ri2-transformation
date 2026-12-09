@@ -9,12 +9,12 @@
 | `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `de2a113bba550711` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `bf5d1776eb2402f2` |
 | `reference/CONDITION_LANGUAGE.md` | `c9497610714b9118` |
-| `reference/DESIGN.md` | `2c4c5d9ad16be58c` |
+| `reference/DESIGN.md` | `a282b92aee62d6e6` |
 | `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `f22e4145193b9155` |
 | `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `4c23cc7a3e061509` |
 | `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `e77365387d732dfc` |
-| `tools/lib/ledger.py` | `5cc1175234c99292` |
-| `tools/lib/model_view.py` | `578e0f3e6d66170d` |
+| `tools/lib/ledger.py` | `914c04ccf293312a` |
+| `tools/lib/model_view.py` | `dee7f6ee0bf378c8` |
 | `tools/lanes/ledger_to_run_cases.py` | `9f7e9b8c1dc029f4` |
 | `tools/lanes/ledger_to_behavior.py` | `7676d3effcc01e05` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `fb064921a686c39e` |

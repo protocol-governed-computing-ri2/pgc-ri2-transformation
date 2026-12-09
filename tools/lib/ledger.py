@@ -607,7 +607,10 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             # a field of the thing comes first, as the template lists it: a field may share its name
             # with the C-1 state it refers to
             if field in (states_of.get(thing, {}).get("fields") or {}):
-                pass
+                # a value already used in a field is a refusal only when the field is unique
+                f = (states_of[thing]["fields"] or {}).get(field)
+                if not isinstance(f, dict) or f.get("unique_within") is None:
+                    found.append(("references", "O-1", f"{name!r} reports {field!r} already used, and {field!r} is unique within nothing: give it unique_within"))
             elif field in states_of:
                 if field not in affects:
                     found.append(("references", "O-1", f"{name!r} reports the identity of {field!r}, which it does not affect"))
