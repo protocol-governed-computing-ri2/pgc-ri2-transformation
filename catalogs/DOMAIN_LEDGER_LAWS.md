@@ -13,6 +13,7 @@ question to its answer, so `get(x, "answers.O-1")` reads O-1.
 |---|---|
 | K3 | Every outcome an operation declares has a result class in B-6 |
 | K5 | Once the machine asks M-1, every operation that changes state, and every C-3 effect, has a capability bound in M-1 |
+| K8 | An operation never refuses on a record whose identity holds the identity of another record it creates and refuses on, compared at least as loosely. The smaller identity always answers first, so the larger refusal is never reached |
 | K7 | Each M-1 binding of an operation that keeps its state in the domain's records places it in `domain_records` |
 | B-6 | Every sentence B-6 `says` belongs to one of its operation's result classes |
 | P-3 | Every message a person sees has a source: a B-5 or O-2 `refuses_with`, or a B-6 `says`. A message may add words after its source |
@@ -36,6 +37,18 @@ ledger_laws:
     check: 'as_list(get(x, "answers.M-1")).exists(m, get(m, "capability") == it)'
     at: answers.M-1
     says: '"K5: " + string(it) + " changes what the domain keeps, and M-1 binds no capability for it"'
+  - condition: ledger_law_breached
+    over: block
+    question: O-1, C-1
+    let:
+      - name: states
+        value: 'as_list(get(x, "answers.C-1"))'
+      - name: refused
+        value: 'flatten(as_list(get(x, "answers.O-1")).map(op, (get(op, "refuses") == null ? [] : keys(op.refuses)).filter(o, op.refuses[o] in states.map(s, get(s, "state")) && get(op, "affects." + op.refuses[o]) != null && get(op, "affects." + op.refuses[o] + ".from") == null && as_list(lookup(states, "state", op.refuses[o], "identity")) == lookup(states, "state", op.refuses[o], "identity")).map(o, {"operation": op.operation, "outcome": o, "ids": lookup(states, "state", op.refuses[o], "identity"), "loose": lookup(states, "state", op.refuses[o], "same_when") == "ignoring case and repeated spaces"})))'
+    each: 'refused'
+    check: '!refused.exists(e, e.operation == it.operation && e.outcome != it.outcome && e.ids.all(f, f in it.ids) && (e.loose || !it.loose))'
+    at: answers.O-1
+    says: '"K8: " + it.operation + ": " + it.outcome + " is never reached, because the identity it refuses on holds the identity of another refusal, which answers first"'
   - condition: ledger_law_breached
     over: block
     question: M-1

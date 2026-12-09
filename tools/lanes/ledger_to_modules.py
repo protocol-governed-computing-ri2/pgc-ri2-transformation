@@ -239,8 +239,10 @@ fn text(b: &[u8], i: &mut usize) -> String {
     *i += 1;
     let mut out = String::new();
     loop {
-        let rest = std::str::from_utf8(&b[*i..]).expect("UTF-8");
-        let c = rest.chars().next().expect("text that does not close");
+        // decode only the next character, so reading text stays linear in its length
+        let lead = *b.get(*i).expect("text that does not close");
+        let width = if lead < 0x80 { 1 } else if lead >= 0xf0 { 4 } else if lead >= 0xe0 { 3 } else { 2 };
+        let c = std::str::from_utf8(&b[*i..*i + width]).expect("UTF-8").chars().next().expect("a character");
         *i += c.len_utf8();
         match c {
             '"' => return out,

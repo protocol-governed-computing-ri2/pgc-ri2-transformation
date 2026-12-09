@@ -290,13 +290,13 @@ def machines(workspace: Path) -> None:
 def operator(folder: Path, into: Path, construct: Path) -> tuple[list, list]:
     """The operator key of a platform whose profile asks for signed snapshots (A-7, A-15): give the
     arguments that sign each seal and those that verify each snapshot a node opens. The key lives in
-    the store's `state/keys/`, outside every repository, snapshot and record. The build makes it the
+    the store's `data/keys/`, outside every repository, snapshot and record. The build makes it the
     first time, and a platform whose profile asks for no signature gets no key."""
     name = folder.name.upper()
     profile = folder / "registry" / "platform-policy" / "PLATFORM_PROFILE" / f"PPNP_{name}.yaml"
     if "signed_manifest_verified_by_every_node" not in profile.read_text():
         return [], []
-    base = into / "state" / "keys" / folder.name
+    base = into / "data" / "keys" / folder.name
     if not base.with_suffix(".key").exists():
         out = stage(5, "the operator key", [construct, "--keygen", base], folder, "construction")
         print(out.strip().splitlines()[-1])
@@ -305,13 +305,13 @@ def operator(folder: Path, into: Path, construct: Path) -> tuple[list, list]:
 
 def secret(folder: Path, into: Path, platform_modules: dict) -> None:
     """The domain's secret, on a platform that offers the keyed-hash door (C14-1, C14-2). It lives in
-    the store's `state/platform/secrets/<domain>.secret`, outside every repository, snapshot, ledger, request,
+    the store's `data/platform/secrets/<domain>.secret`, outside every repository, snapshot, ledger, request,
     record and evidence, and only its owner can read it. The build makes it the first time, as it
     makes the operator token: 32 random bytes as 64 lowercase hex characters. The runtime hands it to
     the host, never to a module."""
     if "KEYED_HASH" not in platform_modules:
         return
-    path = into / "state" / "platform" / "secrets" / f"{folder.name}.secret"
+    path = into / "data" / "platform" / "secrets" / f"{folder.name}.secret"
     if path.exists():
         return
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -323,10 +323,10 @@ def secret(folder: Path, into: Path, platform_modules: dict) -> None:
 
 def reader(workspace: Path, into: Path) -> None:
     """Name the operator token and the evidence folder for every read through the inspector (SM-13,
-    AI-18). The token lives in the store's `state/platform/operator.token`, outside every repository,
+    AI-18). The token lives in the store's `data/platform/operator.token`, outside every repository,
     snapshot and record, and only its owner can read it. The build writes it the first time, as it
     writes the operator key. `tools/lib/baseline.py` passes both to each read."""
-    token = into / "state" / "platform" / "operator.token"
+    token = into / "data" / "platform" / "operator.token"
     if not token.exists():
         token.parent.mkdir(parents=True, exist_ok=True)
         r = call(0, "the operator token", [workspace / "pgc-ri2-snapshot" / "target" / "release" / "inspect", "--new-token", token], token.parent)

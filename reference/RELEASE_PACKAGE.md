@@ -48,7 +48,7 @@ as it stood at `n`. The log only grows, so it then ended with its last entry of 
 or before. So a release keeps its identity when later change requests arrive.
 
 **The package leaves out operational records, provider copies and credentials (RP9).** The builder
-copies nothing from `state/` and no secrets file. It also skips any file whose name starts with a
+copies nothing from `data/` and no secrets file. It also skips any file whose name starts with a
 dot, such as a Finder file. Acceptance and the verifier ignore those too.
 
 ## 2. The package root

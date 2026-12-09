@@ -25,7 +25,7 @@ its last entry of change request `n` or before.
 **The builder reads only what it is given.** It walks the chain through each root's `baseline`.
 Each `--records` entry names a record file in `--evidence` by its digest, as construction and the
 checks print it. Every other file follows from the domain's name, as in `tools/build.py`. It
-copies nothing from `state/`, no secrets file (RP9), and no file whose name starts with a dot, such
+copies nothing from `data/`, no secrets file (RP9), and no file whose name starts with a dot, such
 as a Finder file. Acceptance and the verifier ignore those too.
 
 **A run case that plants a defective module needs that module.** Each `--planted` pair, as the
