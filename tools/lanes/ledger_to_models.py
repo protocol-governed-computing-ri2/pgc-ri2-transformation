@@ -1,4 +1,4 @@
-"""Generate a domain's semantic model from its ledger: one object type per state, one link type per link.
+"""Generate a domain's semantic model from its ledger: its subdomain, one object type per state, one link type per link.
 
     python3 -I tools/lanes/ledger_to_models.py <template> <ledger> <decisions> <registry>
 
@@ -6,6 +6,8 @@ It checks the ledger first (tools/ledger/check_ledger.py) and writes nothing unl
 The ledger must answer template V1 or later, which asks C-4. Then it writes, under
 <registry>/domain-policy/:
 
+- SUBDOMAIN/DPSD_<DOMAIN>.yaml, the domain's one subdomain, named after the domain, under
+  `PPKC_SUBDOMAIN`. Every object type, link type and workflow names it (paper 03, section 2.3);
 - OBJECT_TYPE/DPOT_<STATE>.yaml, one per state of C-1, under `PPKC_OBJECT_TYPE`;
 - LINK_TYPE/DPLT_<LINK>.yaml, one per link of C-4, under `PPKC_LINK_TYPE`.
 
@@ -13,7 +15,7 @@ An object type whose identity compares ignoring case and repeated spaces says so
 the runtime checks it before every commit, as it checks a link's cardinality.
 
 Each artifact names the C-1 or C-4 item it comes from by digest, so a change elsewhere in the ledger
-leaves it as it is. A domain with no states and no links gets no file. The same ledger always gives
+leaves it as it is. A domain with no states and no links gets its subdomain alone. The same ledger always gives
 the same bytes. Nobody edits what it writes. Uses only the Python standard library.
 """
 
@@ -27,7 +29,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import ledger  # noqa: E402
-from model_view import identity_form, unique_scope  # noqa: E402
+from model_view import identity_form, subdomain_of, unique_scope  # noqa: E402
 
 GOES = {"ends the link": "ends_the_link", "removes the other": "removes_the_other", "refuses": "refuses"}
 
@@ -78,7 +80,7 @@ def object_type(st: dict, ns: str, head: str, prov: str) -> str:
     if form is None:
         refuse(f"C-1 {st.get('state')!r}: identity names neither fields nor an identifier the service assigns")
     identity = words(st["identity"]) if isinstance(form, list) else form
-    lines = [head, "declaration:", f"  object: {word(st['state'])}", f"  identified_by: {identity}"]
+    lines = [head, "declaration:", f"  object: {word(st['state'])}", f"  subdomain: {subdomain_of(ns)}", f"  identified_by: {identity}"]
     # how two identities compare, written only when it is not `exactly`, so the runtime can check it
     if st.get("same_when", "exactly") != "exactly":
         lines.append(f"  same_when: {word(st['same_when'])}")
@@ -117,7 +119,7 @@ def link_type(lk: dict, ns: str, head: str, prov: str) -> str:
         if lk.get(side) not in GOES:
             refuse(f"C-4 {lk.get('link')!r}: {side} {lk.get(side)!r} is not one of {', '.join(GOES)}")
     return "\n".join([
-        head, "declaration:", f"  link: {word(lk['link'])}",
+        head, "declaration:", f"  link: {word(lk['link'])}", f"  subdomain: {subdomain_of(ns)}",
         f"  from: {ns}::DPOT_{word(lk['from']).upper()}",
         f"  to: {ns}::DPOT_{word(lk['to']).upper()}",
         f"  cardinality: {word(lk.get('cardinality'))}",
@@ -144,6 +146,15 @@ def main(template: Path, ledger_path: Path, decisions: Path, registry: Path) -> 
     profile = f"{ns}::DPNP_{word(ns).upper()}"
     owner = (ans["B-1"] or {}).get("owner", "")
     written = []
+    sub = subdomain_of(ns)
+    head = envelope(sub, "subdomain", authority, profile, owner)
+    body = "\n".join([head, "declaration:", f"  subdomain: {word(ns)}", f"  purpose: {q(ans['P-2']['statement'])}",
+                      f"""  provenance:
+    ledger: {ledger_id}
+    answers:
+      - {{question: P-1, digest: {ledger.digest(ans['P-1'])}}}
+      - {{question: P-2, digest: {ledger.digest(ans['P-2'])}}}"""])
+    written.append((registry / "domain-policy" / "SUBDOMAIN" / f"{sub.split('::')[1]}.yaml", page(sub, body)))
     for st in ans["C-1"] or []:
         ident = f"{ns}::DPOT_{word(st['state']).upper()}"
         head = envelope(ident, "object_type", authority, profile, owner)

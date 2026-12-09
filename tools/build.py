@@ -537,8 +537,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
 
     # 2. derive
     written = []
-    if ledger.keeps_state(ledger.questions(led)):
-        written += wrote(stage(2, "the semantic model", gen("ledger_to_models.py") + lt + ["registry"], folder, "ledger"), folder)
+    written += wrote(stage(2, "the semantic model", gen("ledger_to_models.py") + lt + ["registry"], folder, "ledger"), folder)
     written += wrote(stage(2, "the policy", gen("ledger_to_policy.py") + lt + ["registry"] + base, folder, "ledger"), folder)
     if keeps_records or answers.get("C-6"):
         stage(2, "the side-effect modules", gen("ledger_to_modules.py") + lt + ["implementation"] + base, folder, "ledger")

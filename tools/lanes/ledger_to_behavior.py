@@ -44,6 +44,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import ledger  # noqa: E402
+import model_view  # noqa: E402
 from model_view import identity_form  # noqa: E402
 from baseline import Baseline  # noqa: E402
 
@@ -72,12 +73,12 @@ def refuse(why: str) -> int:
 
 
 def intent_section(op: dict, a: dict, ns: str) -> tuple[str, list[tuple[str, object]]]:
-    """The `intent` section of one operation's workflow: its inputs and, under template V1, the
+    """The `subdomain` line and `intent` section of one operation's workflow: its inputs and, under template V1, the
     complete set of states and links it affects, and the computation it works out first. It gives
     the section and the answers it comes from: the operation's own O-1 item, and the C-2 item of
     that computation."""
     inputs = {word(k): v for k, v in op["inputs"].items()}
-    lines = ["  intent:", f"    operation: {word(op['operation'])}", "    inputs:"]
+    lines = [f"  subdomain: {model_view.subdomain_of(ns)}", "  intent:", f"    operation: {word(op['operation'])}", "    inputs:"]
     lines += [f"      {k}: {{required: {'true' if v.get('required') else 'false'}, holds: {v['type']}"
               + (f", when_empty: {q(str(v['when_empty']))}" if v.get("when_empty") is not None else "") + "}" for k, v in inputs.items()]
     if op.get("affects"):
@@ -92,6 +93,11 @@ def intent_section(op: dict, a: dict, ns: str) -> tuple[str, list[tuple[str, obj
                     raise SystemExit(f"refused: O-1 {op['operation']}: a change to the link {name!r} must say `link: adds` or `link: ends`")
                 parts.append(f"link: {change['link']}")
             lines.append("      - {" + ", ".join(parts) + "}")
+    states = {st["state"]: st for st in a.get("C-1") or []}
+    links = {lk["link"]: lk for lk in a.get("C-4") or []}
+    read = model_view.reads(op, states, links, ns)
+    if read:
+        lines.append(f"    reads: [{', '.join(read)}]")
     comp = next((c for c in a.get("C-2") or [] if c["by"] == op.get("works_out")), None)
     if comp is not None:
         lines.append(f"    works_out: {{from: [{', '.join(word(i) for i in comp['from'])}], gives: [{', '.join(word(v) for v in comp['value'])}]}}")

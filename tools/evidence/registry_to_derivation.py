@@ -4,8 +4,8 @@
 
 The tool regenerates both of the domain's lanes from its ledger into a scratch folder, with
 `tools/lanes/ledger_to_policy.py` and `tools/lanes/ledger_to_behavior.py`, and compares each element with the
-registry byte for byte. For a domain whose ledger declares links (template V1), it also regenerates the
-semantic model with `tools/lanes/ledger_to_models.py`. A domain that keeps records names its
+registry byte for byte. It also regenerates the semantic model, the module and every record type,
+with `tools/lanes/ledger_to_models.py`. A domain that keeps records names its
 restated case requests with `--requests`, which the tool hands to `ledger_to_run_cases.py`. It regenerates the run cases with `tools/lanes/ledger_to_run_cases.py` and compares
 them with the file `--cases` names the same way. It refuses, and writes no record, when the
 ledger does not check clean, when an element or the run cases differ from their regeneration, or
@@ -238,16 +238,14 @@ def main(argv: list[str]) -> int:
     led_id = re.search(r"identity: `([^`]+)`", led.read_text()).group(1)
 
     # derivation: regenerate into a scratch registry, and compare
-    models = ledger.keeps_state(qs)
-    used = (["tools/lanes/ledger_to_models.py"] if models else []) + list(GENERATORS)
+    used = ["tools/lanes/ledger_to_models.py"] + list(GENERATORS)
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp)
-        if models:
-            code, said = quiet(ledger_to_models.main, template, led, dec, scratch)
-            if code != 0:
-                print(said)
-                print("refused: tools/lanes/ledger_to_models.py refused the ledger")
-                return 1
+        code, said = quiet(ledger_to_models.main, template, led, dec, scratch)
+        if code != 0:
+            print(said)
+            print("refused: tools/lanes/ledger_to_models.py refused the ledger")
+            return 1
         for tool in ("tools/lanes/ledger_to_policy.py", "tools/lanes/ledger_to_behavior.py"):
             extra = ["--checks", *checks] if tool == "tools/lanes/ledger_to_behavior.py" and checks else []
             code, said = quiet(GENERATORS[tool].main, [tool, str(template), str(led), str(dec), str(scratch),

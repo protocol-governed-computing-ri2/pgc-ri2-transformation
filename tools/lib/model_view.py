@@ -1,4 +1,4 @@
-"""The neutral model view of a domain: its object types, link types and the intent of each workflow,
+"""The neutral model view of a domain: its subdomain, object types, link types and the intent of each workflow,
 as a mapping from identity to `{envelope: {identity, kind, governance: {governed_by}}, declaration}`.
 A workflow enters the view with its `intent` section only, the part of it the model holds
 (`MODEL_PART`).
@@ -7,7 +7,7 @@ The view has the shape of the generated artifacts' machine blocks, without their
 provenance. So one set of conditions, the laws in the kind contracts, judges both the ledger and the
 artifacts. Two builders give the view:
 
-- `from_ledger` works it out from a V1 ledger's answers (C-1, C-4 and O-1), without reading any
+- `from_ledger` works it out from a V1 ledger's answers (P-1, P-2, C-1, C-4 and O-1), without reading any
   generated file. The ledger check applies the laws to it before anything is generated;
 - `from_blocks` reads it from machine blocks. `check_models.py --view` prints it.
 
@@ -21,13 +21,51 @@ import json
 import re
 
 # the fields of a kind the model holds, where the model holds only part of it: a workflow's intent
-MODEL_PART = {"workflow": ("intent",)}
+MODEL_PART = {"workflow": ("subdomain", "intent")}
 
 GOES = {"ends the link": "ends_the_link", "removes the other": "removes_the_other", "refuses": "refuses"}
 
 
 def word(s) -> str:
     return re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the ", "", str(s).lower())).strip("_")
+
+
+def subdomain_of(ns: str) -> str:
+    """The identity of a domain's one subdomain. A domain whose ledger names no subdomains has one,
+    named after the domain (paper 03, section 2.3)."""
+    return f"{ns}::DPSD_{word(ns).upper()}"
+
+
+def subdomain(answers: dict, ns: str) -> dict:
+    """The declaration of a domain's one subdomain: its name, and its purpose from P-2."""
+    return {"subdomain": word(ns), "purpose": str((answers.get("P-2") or {}).get("statement", ""))}
+
+
+def reads(op: dict, states: dict, links: dict, ns: str) -> list[str]:
+    """The record types a run of `op` reads without changing them, as identities, sorted (M5). They
+    are its thing, the records it finds, the records its refusals look up, and the links it shows
+    with their other ends. A query with no filters shows its thing's links and their other ends. The
+    runtime grants reads of these and of what the operation affects. An operation that reads the
+    request log reads no record type."""
+    names = set()
+    thing = op.get("thing")
+    names.add(thing)
+    names |= set((op.get("finds") or {}).keys())
+    names |= set((op.get("refuses") or {}).values())
+    shown = list(op.get("shows") or [])
+    if op.get("does") == "query" and not op.get("filters"):
+        shown += [n for n, lk in links.items() if thing in (lk.get("from"), lk.get("to"))]
+    for n in shown:
+        lk = links.get(n) or {}
+        names |= {n, lk.get("from"), lk.get("to")}
+    names -= set((op.get("affects") or {}).keys())
+    out = []
+    for n in names:
+        if n in links:
+            out.append(f"{ns}::DPLT_{word(n).upper()}")
+        elif n in states:
+            out.append(f"{ns}::DPOT_{word(n).upper()}")
+    return sorted(out)
 
 
 def unique_scope(u, owner) -> str | None:
@@ -74,7 +112,7 @@ def _object(st: dict, ns: str) -> dict:
     for t in life.get("transitions") or []:
         m = {"from": word(t["from"])} if t.get("from") is not None else {}
         moves.append({**m, "to": word(t.get("to")), "by": word(t.get("by"))})
-    decl = {"object": word(st.get("state")), "identified_by": identity}
+    decl = {"object": word(st.get("state")), "subdomain": subdomain_of(ns), "identified_by": identity}
     if st.get("same_when", "exactly") != "exactly":
         decl["same_when"] = word(st["same_when"])
     decl["fields"] = fields
@@ -89,6 +127,7 @@ def _object(st: dict, ns: str) -> dict:
 
 def _link(lk: dict, ns: str) -> dict:
     return {"link": word(lk.get("link")),
+            "subdomain": subdomain_of(ns),
             "from": f"{ns}::DPOT_{word(lk.get('from')).upper()}",
             "to": f"{ns}::DPOT_{word(lk.get('to')).upper()}",
             "cardinality": word(lk.get("cardinality")),
@@ -109,7 +148,7 @@ def link_change(text) -> str | None:
     return next((verb for verb in ("adds", "ends") if str(text or "").startswith(verb)), None)
 
 
-def _intent(op: dict, ns: str, links: set, comps: dict) -> dict:
+def _intent(op: dict, ns: str, links: set, comps: dict, states: dict | None = None, link_map: dict | None = None) -> dict:
     def given(v: dict) -> dict:
         out = {"required": bool(v.get("required")), "holds": v.get("type")}
         if v.get("when_empty") is not None:
@@ -129,6 +168,9 @@ def _intent(op: dict, ns: str, links: set, comps: dict) -> dict:
                 a["link"] = change["link"]
             affects.append(a)
         decl["affects"] = affects
+    read = reads(op, states or {}, link_map or {}, ns)
+    if read:
+        decl["reads"] = read
     comp = comps.get(op.get("works_out"))
     if comp is not None:
         decl["works_out"] = {"from": [word(i) for i in comp.get("from") or []], "gives": [word(v) for v in comp.get("value") or []]}
@@ -148,6 +190,10 @@ def from_ledger(answers: dict, ns: str) -> dict:
 
     links = {lk.get("link") for lk in answers.get("C-4") or [] if isinstance(lk, dict)}
     comps = {c.get("by"): c for c in answers.get("C-2") or [] if isinstance(c, dict)}
+    states = {st.get("state"): st for st in answers.get("C-1") or [] if isinstance(st, dict)}
+    link_map = {lk.get("link"): lk for lk in answers.get("C-4") or [] if isinstance(lk, dict)}
+    if states or link_map or answers.get("O-1"):
+        put("DPSD", ns, "subdomain", subdomain(answers, ns))
     for st in answers.get("C-1") or []:
         if isinstance(st, dict):
             put("DPOT", st.get("state"), "object_type", _object(st, ns))
@@ -156,7 +202,7 @@ def from_ledger(answers: dict, ns: str) -> dict:
             put("DPLT", lk.get("link"), "link_type", _link(lk, ns))
     for op in answers.get("O-1") or []:
         if isinstance(op, dict):
-            put("DBWF", op.get("operation"), "workflow", {"intent": _intent(op, ns, links, comps)})
+            put("DBWF", op.get("operation"), "workflow", {"subdomain": subdomain_of(ns), "intent": _intent(op, ns, links, comps, states, link_map)})
     return view
 
 

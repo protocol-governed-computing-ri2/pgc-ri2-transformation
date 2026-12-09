@@ -412,7 +412,7 @@ def model_findings(answers: dict, ledger_id: str, laws: list[Path]) -> list[tupl
         contracts[d["contract_for"]] = d
     view = model_view.from_ledger(answers, ledger_id.split("::")[0])
     run = cl.Run(view, set(view), set(contracts))
-    where = {"object_type": "C-1", "link_type": "C-4", "workflow": "O-1"}
+    where = {"subdomain": "P-2", "object_type": "C-1", "link_type": "C-4", "workflow": "O-1"}
     out = []
     for ident, b in view.items():
         kind = b["envelope"]["kind"]
@@ -429,7 +429,7 @@ def model_findings(answers: dict, ledger_id: str, laws: list[Path]) -> list[tupl
             out.append(("model", where[kind], f"{name}: {at}: {what}"))
         if raw:
             continue
-        for _, (_, at, says) in cl.LANGUAGE.apply(contract.get("conditions") or [], [b], {"admitted": view}):
+        for _, (_, at, says) in cl.LANGUAGE.apply(contract.get("conditions") or [], [b], {"admitted": view, "proposed": list(view.values())}):
             qid = "C-1, O-1" if str(says).startswith("K2") else where[kind]
             out.append(("model", qid, f"{name}: {says}"))
     return out
