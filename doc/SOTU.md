@@ -3,75 +3,58 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-06 · the lane map proven against the kind contracts; shared policy written once
+## SOTU Handoff — 2026-12-08 · intent merged into the workflow; the atom model settled in four levels
 
 ### Changes Made
-The aim is fewer authored lines on the platform side, with nothing that can drift. Platforms keep
-no CR: their policy follows the standard.
 
-1. **`check_lane_map.py` proves the lane map against the kind contracts (D58).** It starts from a
-   platform's seeds, changes one closed answer at a time as far as the template's rules allow, and
-   judges every artifact the generator writes with the checker's field check. Its first run found
-   five gaps that no platform had met:
-   - the debug log had no rule for C12-1 "no", and recovery none for C4-1 "yes";
-   - the interaction binding could write `not_applicable` (C7-2, C7-3);
-   - a request log could name a store class the platform did not offer (C13-2).
-   The lane map gained the two rules and writes `PBBD` only with an interaction boundary (A-1). The
-   template and both platform ledgers gained rules for C4-2, C7-2, C7-3 and C13-2. No generated
-   artifact changed.
-2. **The author of a shared policy artifact writes only what its block cannot say (D59).**
-   `draw_reading_views.py` writes each one's view as the whole artifact. The 74 shared files drop
-   1,261 prose lines: 819 from the kind contracts and 442 from the constitutions, projection
-   contracts and the rest. `--compare` reports any shared part written out again.
-3. **`reference/` holds RI-2's permanent documents, and `doc/` is the workspace.**
-   - `reference/`: `DESIGN.md`, `DOSSIER_PROCESS.md`, `CR_FORMAT.md`, `CONDITION_LANGUAGE.md`,
-     `RELEASE_PACKAGE.md` and an index. `CR_SCHEMA.md` moves to `catalogs/`, beside the template it
-     serves.
-   - `doc/`: `SOTU.md`, `ROADMAP.md` and `PROPOSED_STANDARD_REVISION.md`, which leaves when `v2` is cut.
-   - The domain modeling rules are `CR_FORMAT.md` §9. The constitution row is `DESIGN.md` §19a. The
-     PGSpec-RI1 decisions the tools cite are `DESIGN.md` §2a, one row each.
-   - Gone, kept in history: `CR_RECORD.md`, `CR_TRAIL.jsonl`, `CONSTITUTION_ROWS.md`'s account of
-     what it proved, and `doc/README.md`. Their open items moved to `ROADMAP.md` and to the proposed
-     revision's changes still to draft.
-4. **Two parked items closed.**
-   - `regression.sh` builds `web_mail`'s whole chain in a copy, then writes its generated folders
-     back, so the default mode builds the chain too and leaves the tree as committed.
-   - A-24 reads "How does the platform identify a reader?" in the template and both ledgers.
-5. **The genesis identities stay.** `local_unsigned` is still `ab80f098…`, and `signed_federated`
-   builds to `768da7a5…` before and after.
+1. **IN_ merged into WF_ (design D60).** All seven repositories, committed on `dev/4`.
+   - The workflow holds a required `intent` section: `operation`, `inputs`, `affects`, `works_out`.
+     The intent kind, `PPKC_INTENT` and the code `DBIN` are gone. 47 intent files went.
+   - The workflow names its `ingress` and `egress`. Rule GO-5 forbids a contractual ingress or egress
+     from referring to an operational workflow, so the reference runs from the workflow.
+   - `PPKC_WORKFLOW` holds rules K1, K2, K4 and law N1. The execution plan drops its `intent` entry.
+   - Runtime, inspector, construction, generators, model view, run cases (`workflow` field) and
+     planted defects follow.
+   - The platform ledgers drop `DBIN intent` from A-2, with new decision entries. Seeds regenerate.
+   - The `web_mail` and `crypto_wallet` CR diffs were reprojected and rebased onto rebuilt releases.
+   - The genesis is resealed: `local_unsigned.0:binding` is `667a755a8720…`. `CLAUDE.md` follows.
+2. **The atom model is settled on paper** (`.github/doc/`, committed except the plan):
+   - `00` origins; `01` federation architecture (four levels, NHC-OS test case, expert patches);
+     `02` Domain Atom; `03` module and State Atom spec (laws M1 to M6); `04` EV_; `05` TI_/TE_
+     (command and event paths); `06` the three implementation slices.
+   - Four levels: an atom owns behavior, a module owns state, a domain owns governance, a federation
+     composes. One module per record type, one atom per transition, every read declared.
+   - D-77 stays: one event per atom, one instance per successful run, reads included.
+3. **`PLAN_SLICE_1.md`** (uncommitted): slice 1 in 10 steps, with owner decisions D1 to D5 agreed.
+4. **`CLAUDE.md`** (workspace root, unversioned): read-first item 4 and the four-level bullet.
 
 ### Build & Test Status
-- **The last `regression.sh --clean`: 605 passed, 8 failed,** on genesis `ab80f098…`, bindings
-  `3cba3bc2…`. All eight trace to one prose edit made while it ran: the genesis proposal pinned the
-  file's earlier digest. On the committed files the construction cases pass 12 of 12, and the
-  reference checker admits all 27 candidates. Both platform builds give the same genesis identities.
-- Both platforms: 0 lane map findings over about 190 answer sets each; a planted map is refused.
-- Every shared file's view equals the file before the change, apart from wrapping and the eight
-  kind contract rewordings.
+
+**PASSING.**
+- `regression.sh --clean` after the merge commits: 581 passed, 0 failed. Law coverage 15 of 15,
+  defect detection 405 of 405, mutation detection 46 of 46, 0 unplanned escapes.
+- Since then only documents changed. Re-run now: genesis `check_lanes` 27 candidates, 0 refused;
+  `check_census` every requirement in one place; Rust tests 61 passed, 0 failed.
 
 ### Open Issues
-- **Moving contract-only facts into the lane map (option B) is deferred.** It would generate 14 kind
-  contracts. Revisit it when the template gains many kinds or a third platform profile arrives.
-- **The domain ledger template and laws still cite `doc/` paths** in their opening lines. Every
-  domain's derivation record pins the template's digest, so fix both at the next template revision.
-- **A constitution's `Conditions it defines` table** stays written: the block's conditions hold no
-  human description of what each refuses.
-- **`signed_federated` cannot serve clients or checkers.** They are declared with
-  `verified_credential`, and this inspector verifies no credential.
-- **`--show` prints any leaf.** It needs standing and leaves a record, but it is no declared read
-  operation. Row IN-13 stays `pending`.
-- **The standard's `v2` is drafted, not declared.** Rows for ID-16, SU-13, EX-19 to EX-21 and IB-16
-  still carry `added_in_v2`.
-- **`web_wallet` builds outside the regression** (PGSpec-RI1 D-46). `--clean` moves the live set
-  aside; rebuild `web_wallet` with runbook §7b and `web_mail` with §7a.
+
+- `PLAN_SLICE_1.md` is uncommitted.
+- `crypto_wallet` is to be deleted, only after its ~35 regression checks move to `web_wallet`
+  (plan §4).
+- `address_book` announces no events, and one `book_library` atom announces three. Both break
+  D-77. Slice 1 step 8 fixes them before the D-77 law lands (step 9).
+- `01`, `03`, `04`, `05` and `06` hold open questions in their last sections.
 
 ### Architectural Concerns
-- **The owner holds the standard's `v2`** (open decision 1). `web_mail` is finished, and more work,
-  beyond `ROADMAP.md`, comes first.
-- **Idea P26, a rule per read operation,** stable numbering (P24) and whether the ledger enters the
-  snapshot (open decision 3) are unchanged.
-- **"Functional atoms"** is recorded as idea P27 in `ROADMAP.md`.
+
+- The module (`DPMD`, definitional) is new. The child names its parent, to keep GO-5.
+- Law M3 forbids links across modules. A relation across modules is a reference field and never
+  cascades.
+- `web_wallet`'s Ethereum alignment: identity (`user`) and wallet (`wallet`, `eth_account`). The user
+  supplies a public key (D1). Business custody needs a platform key door later.
+- The store layout (one folder per domain) waits for federation, in slice 3.
 
 ### Next Session Should Start With
-`regression.sh`, once in the default mode and once with `--clean`, to confirm the `web_mail` chain
-in both. Then the owner's next task. `v2` waits.
+
+Read `.github/doc/PLAN_SLICE_1.md`, then start step 1: the module kind `DPMD`, the `module` field, and
+laws M1 to M6 in the platform policy, in one genesis-reseal batch.
