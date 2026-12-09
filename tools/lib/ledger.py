@@ -604,7 +604,11 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for outcome, field in (op.get("refuses") or {}).items():
             if outcome not in mine:
                 found.append(("references", "O-1", f"{name!r} refuses with {outcome!r}, which is not one of its outcomes"))
-            if field in states_of:
+            # a field of the thing comes first, as the template lists it: a field may share its name
+            # with the C-1 state it refers to
+            if field in (states_of.get(thing, {}).get("fields") or {}):
+                pass
+            elif field in states_of:
                 if field not in affects:
                     found.append(("references", "O-1", f"{name!r} reports the identity of {field!r}, which it does not affect"))
                 elif not isinstance(states_of[field].get("identity"), list):
@@ -613,7 +617,7 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                 card = next((x.get("cardinality") for x in answer("C-4") if isinstance(x, dict) and x.get("link") == field), None)
                 if (affects.get(field) or {}).get("link") != "adds" or card != "one to one":
                     found.append(("references", "O-1", f"{name!r} reports {field!r} already held; it must be a one to one link the operation adds"))
-            elif field not in (states_of.get(thing, {}).get("fields") or {}):
+            else:
                 found.append(("references", "O-1", f"{name!r} reports {field!r}, which is no field of {thing!r}, no state it affects and no link it adds"))
         for given, f in (op.get("finds") or {}).items():
             if given not in (op.get("inputs") or {}) or given not in states_of:

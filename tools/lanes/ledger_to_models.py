@@ -30,7 +30,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import ledger  # noqa: E402
-from model_view import identity_form, subdomain_for, subdomains, unique_scope  # noqa: E402
+from model_view import identity_form, reference_to, subdomain_for, subdomains, unique_scope  # noqa: E402
 
 GOES = {"ends the link": "ends_the_link", "removes the other": "removes_the_other", "refuses": "refuses"}
 
@@ -91,6 +91,9 @@ def object_type(st: dict, ns: str, head: str, prov: str, sub: str) -> str:
             refuse(f"C-1 {st['state']!r}: field {name!r} gives no type and role")
         parts = [f"name: {word(name)}", f"type: {f.get('type')}", f"role: {f.get('role')}",
                  f"required: {'true' if f.get('required') else 'false'}"]
+        if f.get("of") is not None:
+            # a reference field names the record type it refers to, in the domain's namespace (S8)
+            parts.append(f"of: {reference_to(ns, f['of'])}")
         if f.get("unique_within") is not None:
             scope = unique_scope(f["unique_within"], st.get("object_owner"))
             if scope is None:

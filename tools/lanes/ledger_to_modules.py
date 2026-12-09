@@ -445,11 +445,11 @@ def body(op: dict, states: dict, links: dict, account: str | None, logs: set, co
     def unique_checks(t: str, except_id: str) -> str:
         out = []
         for f, d in states[t]["fields"].items():
-            if d.get("unique_within") != "account" or word(f) not in inputs:
+            if d.get("unique_within") not in ("account", "the service") or word(f) not in inputs:
                 continue
             refusal = [word(o) for o, field in (op.get("refuses") or {}).items() if field == f]
             if len(refusal) != 1:
-                refuse(f"O-1 {name}: {f} is unique within the account, and `refuses` names no one outcome that reports it")
+                refuse(f"O-1 {name}: {f} is unique within {d['unique_within']}, and `refuses` names no one outcome that reports it")
             out.append(f"    if taken({rs(word(t))}, {rs(word(f))}, req.get({rs(word(f))}), {except_id}) {{\n"
                        f"        return ({rs(refusal[0])}, m(&[]));\n    }}")
         return "\n".join(out)
@@ -635,7 +635,8 @@ def rich_body(op, states, links, done, inputs, affects, state_named, unique_chec
                 out.append(f"    if !list({rs(word(target))}, m(&[({rs(word(held_by[0]))}, req.get({rs(word(held_by[0]))}).clone())])).is_empty() {{\n"
                            f"        return ({rs(word(outcome_))}, m(&[]));\n    }}")
                 continue
-            if target not in states:
+            # a field of the thing is reported by unique_checks, even when it shares its name with a state
+            if target not in states or target in (states[t]["fields"] if t in states else {}):
                 continue
             keys = ", ".join(rs(word(k)) for k in states[target]["identity"])
             loose = "false" if states[target].get("same_when", "exactly") == "exactly" else "true"

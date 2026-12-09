@@ -99,6 +99,11 @@ def identity_form(ident):
     return None
 
 
+def reference_to(ns: str, state: str) -> str:
+    """The object type a reference field's `of` names: a C-1 state of the same domain, any subdomain."""
+    return f"{ns}::DPOT_{word(state).upper()}"
+
+
 def _object(st: dict, ns: str, sub: str | None = None) -> dict:
     ident = st.get("identity")
     identity = identity_form(ident) or ident
@@ -107,6 +112,8 @@ def _object(st: dict, ns: str, sub: str | None = None) -> dict:
     for name, f in (st.get("fields") or {}).items():
         f = f if isinstance(f, dict) else {}
         out = {"name": word(name), "type": f.get("type"), "role": f.get("role"), "required": bool(f.get("required"))}
+        if f.get("of") is not None:
+            out["of"] = reference_to(ns, f["of"])
         u = f.get("unique_within")
         if u is not None:
             # a word neither reader accepts stays visibly the ledger's, so the kind contract refuses it
