@@ -60,6 +60,9 @@ def leaves_of(root: dict) -> list:
     return [leaf for m in root.get("members", []) for p in m["parts"] for leaf in p["leaves"]] + root.get("projections", [])
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+import store as snapshot_store  # noqa: E402
+
 
 def beside(package: Path, into: Path) -> None:
     """Copy each release before `package` into `into`, where the verifier looks for them (P5)."""
@@ -107,13 +110,12 @@ def false_attestation(pkg: Path, root: dict) -> None:
 
 
 def where(store: Path, identity: str) -> Path:
-    """The folder of the snapshot an identity names, through the store's names index (D42)."""
-    entry = next((e for e in json.loads((store / "names.json").read_bytes()) if e["identity"] == identity), None)
-    if entry is None:
+    """The folder of the snapshot an identity names, through the store's names index (D42), or the
+    identity under the store when the index lists none."""
+    try:
+        return snapshot_store.where(store, identity)
+    except FileNotFoundError:
         return store / identity
-    release, part = entry["name"].rsplit(":", 1)
-    own, _, platform = release.partition("@")
-    return store / platform / own / part if platform else store / own / "genesis" / part
 
 
 def break_chain(pkg: Path, root: dict) -> None:

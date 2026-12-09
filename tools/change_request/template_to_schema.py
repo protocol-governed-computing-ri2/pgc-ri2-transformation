@@ -146,7 +146,10 @@ SHAPES = [
 
 def shape_examples(ledger, project, domains: Path) -> tuple[list[str], list[Path]]:
     """One worked example of each answer shape, from the domain ledgers RI-2 builds."""
-    ledgers = sorted(domains.glob("*/dossier/CR_*_FULL_DOMAIN_LEDGER_*.md"))
+    # each domain's full ledgers, in the order its dossier's manifest lists them (D62)
+    manifest = load("ri2_manifest", Path(__file__).resolve().parent.parent / "lib" / "manifest.py")
+    ledgers = [d / "dossier" / c["ledger"] for d in sorted(p.parent.parent for p in domains.glob("*/dossier/MANIFEST_*.yaml"))
+               for c in manifest.read(d / "dossier")["changes"]]
     read = {p: ledger.questions(p) for p in ledgers}
     lines, used = [], []
     for qid, key, what, test in SHAPES:

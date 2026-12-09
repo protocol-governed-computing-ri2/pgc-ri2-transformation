@@ -57,6 +57,7 @@ import ledger_to_run_cases  # noqa: E402
 import ledger_to_models  # noqa: E402
 import ledger_to_policy  # noqa: E402
 import ledger  # noqa: E402
+import store  # noqa: E402
 from baseline import Baseline  # noqa: E402
 
 GENERATORS = {"tools/lanes/ledger_to_policy.py": ledger_to_policy, "tools/lanes/ledger_to_behavior.py": ledger_to_behavior,
@@ -66,16 +67,13 @@ NEEDS_COMPONENT = ("domain_capability_transform", "domain_capability_side_effect
 
 
 def where(beside: Path, identity: str) -> Path:
-    """The folder of the snapshot an identity names, in the store that holds `beside` (D42). Every name
-    gives a folder three deep, so the store sits three folders above `beside`, and its names index
-    finds the identity."""
-    store = beside.resolve().parents[2]
-    for e in json.loads((store / "names.json").read_bytes()):
-        if e["identity"] == identity:
-            rel, prt = e["name"].rsplit(":", 1)
-            own, _, platform = rel.partition("@")
-            return store / (Path(platform, own, prt) if platform else Path(own, "genesis", prt))
-    return store / identity
+    """The folder of the snapshot an identity names, in the store that holds `beside` (D42), or the
+    identity under the store when its names index lists none."""
+    at = store.store_of(beside)
+    try:
+        return store.where(at, identity)
+    except FileNotFoundError:
+        return at / identity
 
 
 def sha(path: Path) -> str:

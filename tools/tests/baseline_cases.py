@@ -30,6 +30,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import plant  # noqa: E402
+import store as snapshot_store  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
 
@@ -87,13 +88,12 @@ def release_of(proposal: str) -> str:
 
 
 def where(store: Path, identity: str) -> Path:
-    """The folder of the snapshot an identity names, through the store's names index (D42)."""
-    for e in json.loads((store / "names.json").read_bytes()):
-        if e["identity"] == identity:
-            release, part = e["name"].rsplit(":", 1)
-            own, _, platform = release.partition("@")
-            return store / (Path(platform, own, part) if platform else Path(own, "genesis", part))
-    return store / identity
+    """The folder of the snapshot an identity names, through the store's names index (D42), or the
+    identity under the store when the index lists none."""
+    try:
+        return snapshot_store.where(store, identity)
+    except FileNotFoundError:
+        return store / identity
 
 
 def main(binary: str, source: Path, genesis: Path, cases_file: Path, modules: Path) -> int:
@@ -125,7 +125,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path, modules: Pa
             run([sys.executable, "-I", str(draft), "registry", "CHANGE", profile, proposer, prop, "--name", "change.0",
                  "--baseline", "0" * 64 if spoil == "baseline" else base] + [str(f) for f in files], t)
             if spoil == "tamper":
-                leaf = sorted((where(t / "snapshots", base).parent / "artifacts").glob("*/*/*.json"))[0]
+                leaf = sorted((where(t / "snapshots", base).parents[2] / "artifacts").glob("*/*/*/*.json"))[0]
                 leaf.write_bytes(leaf.read_bytes() + b" ")
             if spoil == "policy":
                 edit(t / prop, "  policy:\n", f"  policy:\n    - {{identity: {profile}, file: {profile_file}, sha256: {'0' * 64}}}\n")

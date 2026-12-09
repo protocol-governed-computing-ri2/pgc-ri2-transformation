@@ -79,6 +79,15 @@ def load_ledger_module(transformation: Path):
     return module
 
 
+def manifest_module():
+    """The dossier manifest's reader and writer, beside this tool in `tools/lib/` (D62)."""
+    path = Path(__file__).resolve().parent.parent / "lib" / "manifest.py"
+    spec = importlib.util.spec_from_file_location("ri2_manifest", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 # ---------- reading the package ----------
 
 CR_FILE = re.compile(r"CR_(\d+)_REQUEST_([A-Z0-9_]+)\.md")
@@ -155,6 +164,18 @@ def read_blocks(cr: Path, ledger) -> list[dict]:
     return blocks
 
 
+def request_of(home: Path, k: int, n: int) -> str:
+    """The request of CR_<k>, as the dossier's manifest lists it."""
+    m = manifest_module()
+    try:
+        r = m.change(home, k).get("request")
+    except m.ManifestError as e:
+        raise FormatError(f"CR_{n} builds on CR_{k}: {e}") from None
+    if not r:
+        raise FormatError(f"CR_{n} builds on CR_{k}, and the manifest lists no request for it")
+    return r
+
+
 def compose(cr: Path, ledger, upto: int | None = None) -> list[dict]:
     """The full package at `CR_<upto>`, `CR_<n>` unless given (D57): the elements of `CR_0` to that
     change, in order, by id. A later CR's element with a new id adds it, with `since` naming that CR.
@@ -164,8 +185,10 @@ def compose(cr: Path, ledger, upto: int | None = None) -> list[dict]:
     upto = n if upto is None else upto
     name = CR_FILE.fullmatch(cr.name).group(2)
     held: dict[str, dict] = {}
+    home = placed(cr)[0]
     for k in range(upto + 1):
-        f = cr.parent.parent / f"cr_{k}" / f"CR_{k}_REQUEST_{name}.md"
+        # each earlier CR is the request the dossier's manifest lists for it (D62)
+        f = cr if k == n else home / request_of(home, k, n)
         if not f.is_file():
             raise FormatError(f"CR_{n} builds on CR_{k}, and there is none at {f}")
         for b in read_blocks(f, ledger):
@@ -604,7 +627,11 @@ def through_diff(cr_file: Path, n: int, domain: str, full: str, answers: dict, t
     must write the same bytes (D57)."""
     name = domain.upper()
     home = placed(cr_file)[0]
-    before = home / f"CR_{n - 1}_FULL_DOMAIN_LEDGER_{name}.md"
+    m = manifest_module()
+    try:
+        before = m.ledger_of(home, n - 1)
+    except m.ManifestError as e:
+        raise FormatError(f"CR_{n} changes the ledger CR_{n - 1} projects: {e}") from None
     if not before.is_file():
         raise FormatError(f"CR_{n} changes the ledger CR_{n - 1} projects, and there is none at {before}")
     drift = changed(answers_of(before, ledger), project(compose(cr_file, ledger, n - 1), template)[0])
@@ -612,7 +639,8 @@ def through_diff(cr_file: Path, n: int, domain: str, full: str, answers: dict, t
         raise FormatError(f"{before.name} differs from what CR_0 to CR_{n - 1} compose to, in {', '.join(drift)}: "
                           f"project CR_{n - 1} again")
     if baseline is None:
-        kept = home / f"CR_{n}_DIFF_{name}.md"
+        listed = m.read(home)["changes"]
+        kept = home / listed[n]["diff"] if n < len(listed) else home / f"CR_{n}_DIFF_{name}.md"
         if not kept.is_file():
             raise FormatError(f"CR_{n} builds on a release: give --baseline, the head of the CR_{n - 1} release")
         baseline = ledger.diff_of(kept)["baseline"]
@@ -674,6 +702,12 @@ def run(cr_file: Path, transformation: Path, out: Path | None = None, baseline: 
           f"{len(blocks) - fed} package-only; {sum(1 for a in answers.values() if a)} questions answered")
     if diff:
         print(f"wrote {diff.name}: changes {', '.join(ledger.questions(diff))}; diff_to_ledger gives the projection byte for byte")
+    if not out:
+        # the dossier's manifest lists this CR's files, so no tool finds them by name (D62)
+        entry = {"cr": cr, "request": cr_file.resolve().relative_to(dossier.resolve()).as_posix(),
+                 "diff": diff.name if diff else None, "ledger": led.name}
+        written = manifest_module().record(dossier, domain, dec.name, entry)
+        print(f"wrote {written.name}: change request {cr}")
     return 0
 
 

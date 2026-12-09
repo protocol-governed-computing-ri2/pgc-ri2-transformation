@@ -116,6 +116,8 @@ CAUSES = {
 sys.path[:0] = [str(TOOLS / "ledger"), str(TOOLS / "lanes"), str(TOOLS / "lib")]
 import check_lanes  # noqa: E402
 import ledger  # noqa: E402
+import store as snapshot_store  # noqa: E402
+import manifest  # noqa: E402
 
 
 class Refused(Exception):
@@ -238,6 +240,14 @@ def template_of(path: Path) -> Path:
     return found
 
 
+def listed(dossier: Path, read):
+    """What the dossier's manifest gives (D62). Refuse a dossier whose manifest is missing or wrong."""
+    try:
+        return read(dossier)
+    except manifest.ManifestError as e:
+        raise Refused(f"refused: {e}") from None
+
+
 def files(*paths: Path) -> None:
     for f in paths:
         if not f.is_file():
@@ -341,7 +351,7 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
     and the arguments that sign and verify its snapshots."""
     name = folder.name.upper()
     dossier = folder / "dossier"
-    led, dec = dossier / f"CR_0_FULL_PLATFORM_LEDGER_{name}.md", dossier / f"PLATFORM_DECISIONS_{name}.md"
+    led, dec = listed(dossier, lambda d: manifest.ledger_of(d, 0)), listed(dossier, manifest.decisions_of)
     files(led, dec)
     seeds = dossier / "seeds"
     construct = workspace / "pgc-ri2-construction" / "target" / "release" / "construct"
@@ -391,19 +401,12 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
     return name, genesis, modules, sign, trust
 
 
-def folder_of(name: str) -> Path:
-    """The folder a seal's name gives, relative to its store (D42)."""
-    release, part = name.rsplit(":", 1)
-    own, _, platform = release.partition("@")
-    return Path(platform, own, part) if platform else Path(own, "genesis", part)
-
-
-def where(store: Path, identity: str) -> Path:
+def where(store_dir: Path, identity: str) -> Path:
     """The folder of the snapshot an identity names, through the store's names index (D42)."""
-    for e in json.loads((store / "names.json").read_bytes()):
-        if e["identity"] == identity:
-            return store / folder_of(e["name"])
-    raise Refused(f"refused: {store / 'names.json'} names no snapshot {identity}")
+    try:
+        return snapshot_store.where(store_dir, identity)
+    except FileNotFoundError as e:
+        raise Refused(f"refused: {e}") from None
 
 
 def block(path: Path) -> dict:
@@ -413,7 +416,7 @@ def block(path: Path) -> dict:
 
 def changed_from(snapshot: Path, folder: Path, listed: list[str]) -> list[str]:
     """The files whose block differs from the leaf of the same identity in `snapshot`, or that it
-    lacks. The leaf sits in the nearest release folder down the snapshot's chain that holds it."""
+    lacks. The leaf sits with the nearest release down the snapshot's chain that keeps it."""
     by_name = {leaf["name"]: leaf for leaf in leaves_of(json.loads((snapshot / "root.json").read_bytes())) if leaf["type"] == "artifact"}
     out = []
     for f in listed:
@@ -425,45 +428,7 @@ def changed_from(snapshot: Path, folder: Path, listed: list[str]) -> list[str]:
     return out
 
 
-def leaf_rel(leaf: dict) -> Path:
-    """Where a leaf sits: a projection in its seal's folder, an artifact or a component in a release
-    folder (D43)."""
-    if leaf["type"] == "projection":
-        return Path("projections", f"{leaf['name']}.json")
-    ns, nm = leaf["name"].split("::")
-    if leaf["type"] == "component":
-        return Path("components", ns, f"{nm}.wasm")
-    return Path("artifacts", ns, leaf["kind"].upper(), f"{nm}.json")
-
-
-def holders(seal: Path) -> list[Path]:
-    """The release folders that may hold a seal's artifacts and components, nearest first: its own,
-    then each one down its baseline chain (D43)."""
-    out, at, store = [], seal, seal.parents[2]
-    while True:
-        if at.parent not in out:
-            out.append(at.parent)
-        base = json.loads((at / "root.json").read_bytes())["provenance"]["baseline"]
-        if base == "none":
-            return out
-        try:
-            at = where(store, base)
-        except Exception:
-            return out
-        if not (at / "root.json").is_file():
-            return out
-
-
-def leaf_file(seal: Path, leaf: dict) -> Path | None:
-    """The file that holds a listed leaf's bytes, found as acceptance finds it (D43)."""
-    rel = leaf_rel(leaf)
-    if leaf["type"] == "projection":
-        return seal / rel
-    for h in holders(seal):
-        f = h / rel
-        if f.is_file() and hashlib.sha256(f.read_bytes()).hexdigest() == leaf["digest"]:
-            return f
-    return None
+leaf_file = snapshot_store.leaf_file
 
 
 def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str, package: Path | None = None,
@@ -478,23 +443,25 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     secret(folder, into, platform_modules)
     name = folder.name.upper()
     dossier, verification = folder / "dossier", folder / "verification"
-    led, dec = full or dossier / f"CR_0_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"DOMAIN_DECISIONS_{name}.md"
+    led, dec = full or listed(dossier, lambda d: manifest.ledger_of(d, 0)), listed(dossier, manifest.decisions_of)
     files(led, dec)
     start = genesis
     # the release this build seals (D42): its change request's number, 0 for the full ledger and n for
     # CR_n, whether or not it packages. The platform stays at release 0 until a platform has releases.
     number = 0
     if change is not None:
-        # the change request applies to the full ledger before it, and builds on the predecessor's head
-        m = re.fullmatch(r"CR_(\d+)_DIFF_[A-Z0-9_]+\.md", change.name)
-        if not m or change.parent.resolve() != dossier.resolve() or m.group(1) == "0":
-            raise Refused(f"refused: {change} is no change request CR_<n>_DIFF_<NAME>.md of {dossier}")
-        n = int(m.group(1))
-        before, led = dossier / f"CR_{n - 1}_FULL_DOMAIN_LEDGER_{name}.md", dossier / f"CR_{n}_FULL_DOMAIN_LEDGER_{name}.md"
+        # the change request applies to the full ledger before it, and builds on the predecessor's head;
+        # the dossier's manifest says which change request the diff is, and which ledgers it joins (D62)
+        entries = listed(dossier, manifest.read)["changes"]
+        entry = next((c for c in entries if c.get("diff") and (dossier / c["diff"]).resolve() == change.resolve()), None)
+        if entry is None:
+            raise Refused(f"refused: {change} is no change request the manifest of {dossier} lists")
+        n = entry["cr"]
+        before, led = dossier / entries[n - 1]["ledger"], dossier / entry["ledger"]
         files(before, change, predecessor / "release.json")
         print(f"\ndomain {folder.name}, change request {n}")
         # a domain specified by a signed CR has its full ledger projected from the CR (D57)
-        signed = (dossier / "change_requests" / f"cr_{n}").is_dir()
+        signed = bool(entry.get("request"))
         if signed:
             files(led)
         projected = led.read_bytes() if signed else None

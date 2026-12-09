@@ -22,13 +22,13 @@ holds, how its root names each member, how the build makes it, and what the veri
 - **`snapshots/`** holds the chain from the head back to the genesis. A domain seals three times,
   for policy, behavior and binding, on the platform's genesis, which also seals three times. The
   package holds all six, so the domain runs with nothing outside the folder. Each sits in the folder
-  its name gives (D42), such as `snapshots/local_unsigned.0/web_mail.0/binding/`, and
+  its name gives (D42), such as `snapshots/local_unsigned.0/web_mail/releases/0/binding/`, and
   `snapshots/names.json` binds each name to its identity. As in the store, each artifact and
-  component sits once, in the release folder that stored it (D43). The head, the binding seal, is the snapshot that
+  component sits once, in its system's folder, under the release that first sealed it (D43, D61). The head, the binding seal, is the snapshot that
   runs. The others prove how the head was reached.
-- **`requirements/`** holds the files of the domain's `dossier/` folder byte for byte: its ledger,
-  decision log, problem statement and change requests. Beside them sits the ledger template the
-  ledger answers.
+- **`requirements/`** holds the files the domain's dossier manifest lists, byte for byte: its
+  ledgers, decision log, problem statement and change requests (D62). Beside them sit the manifest,
+  cut at the release's change request, and the ledger template the ledger answers.
 - **`verification/`** holds the domain's run cases and its derivation record, so anyone can rerun
   every case against the head. A run case that plants a defective module needs that module, so
   `verification/planted/` holds each one the build used, beside its case file.
@@ -43,8 +43,8 @@ holds, how its root names each member, how the build makes it, and what the veri
   snapshot runs on many runtimes.
 
 **The requirements stand at the release's change request.** A release of change request `n` holds
-each `CR_<k>_` file with `k` up to `n`, every other dossier file byte for byte, and the decision log
-as it stood at `n`. The log only grows, so it then ended with its last entry of change request `n`
+the files the manifest lists for each change request up to `n`, its other files byte for byte, and
+the decision log as it stood at `n`. The log only grows, so it then ended with its last entry of change request `n`
 or before. So a release keeps its identity when later change requests arrive.
 
 **The package leaves out operational records, provider copies and credentials (RP9).** The builder

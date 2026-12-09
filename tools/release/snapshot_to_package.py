@@ -56,7 +56,6 @@ from __future__ import annotations
 import hashlib
 import io
 import json
-import re
 import shutil
 import sys
 import tempfile
@@ -70,6 +69,8 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "lib")]
 import ledger  # noqa: E402
+import manifest  # noqa: E402
+import store  # noqa: E402
 import draw_reading_views  # noqa: E402
 
 FORMAT = "pgc-ri2-release-v0"
@@ -85,61 +86,8 @@ def refuse(why: str) -> int:
     return 1
 
 
-def folder(name: str) -> Path:
-    """The folder a seal's name gives, relative to its store (D42): `<platform>.<n>/genesis/<part>`, or
-    `<platform>.<n>/<domain>.<m>/<part>`."""
-    release, part = name.rsplit(":", 1)
-    own, _, platform = release.partition("@")
-    return Path(platform, own, part) if platform else Path(own, "genesis", part)
+folder, where, leaf_file = store.folder, store.where, store.leaf_file
 
-
-def where(store: Path, identity: str) -> Path:
-    """The folder of the snapshot an identity names, through the store's names index."""
-    for e in json.loads((store / "names.json").read_bytes()):
-        if e["identity"] == identity:
-            return store / folder(e["name"])
-    raise FileNotFoundError(f"{store / 'names.json'} names no snapshot {identity}")
-
-
-def leaf_rel(leaf: dict) -> Path:
-    """Where a leaf sits: a projection in its seal's folder, an artifact or a component in a release
-    folder (D43)."""
-    if leaf["type"] == "projection":
-        return Path("projections", f"{leaf['name']}.json")
-    ns, nm = leaf["name"].split("::")
-    if leaf["type"] == "component":
-        return Path("components", ns, f"{nm}.wasm")
-    return Path("artifacts", ns, leaf["kind"].upper(), f"{nm}.json")
-
-
-def holders(seal: Path) -> list[Path]:
-    """The release folders that may hold a seal's artifacts and components, nearest first: its own,
-    then each one down its baseline chain (D43)."""
-    out, at, store = [], seal, seal.parents[2]
-    while True:
-        if at.parent not in out:
-            out.append(at.parent)
-        base = json.loads((at / "root.json").read_bytes())["provenance"]["baseline"]
-        if base == "none":
-            return out
-        try:
-            at = where(store, base)
-        except Exception:
-            return out
-        if not (at / "root.json").is_file():
-            return out
-
-
-def leaf_file(seal: Path, leaf: dict) -> Path | None:
-    """The file that holds a listed leaf's bytes, found as acceptance finds it (D43)."""
-    rel = leaf_rel(leaf)
-    if leaf["type"] == "projection":
-        return seal / rel
-    for h in holders(seal):
-        f = h / rel
-        if f.is_file() and hashlib.sha256(f.read_bytes()).hexdigest() == leaf["digest"]:
-            return f
-    return None
 
 def root_of(snapshot: Path) -> dict:
     return json.loads((snapshot / "root.json").read_bytes())
@@ -209,30 +157,39 @@ def main(argv: list[str]) -> int:
             seal_name = root["name"]
             shutil.copytree(seal, pkg / "snapshots" / folder(seal_name), ignore=shutil.ignore_patterns(".*"))
             index.append({"identity": s, "name": seal_name})
-            # each artifact and component once, in the release folder that stores it (D43)
+            # each artifact and component once, kept by the release that first sealed it (D43)
             for leaf in leaves_of(root):
                 if leaf["type"] == "projection":
                     continue
                 held = leaf_file(seal, leaf)
                 if held is None:
-                    return refuse(f"{seal_name} lists {leaf['name']}, and no release folder down its chain holds it")
+                    return refuse(f"{seal_name} lists {leaf['name']}, and no release down its chain keeps it")
                 copy_to = pkg / "snapshots" / held.relative_to(snapshots)
                 if not copy_to.exists():
                     copy_to.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(held, copy_to)
         (pkg / "snapshots" / "names.json").write_bytes(canonical(sorted(index, key=lambda e: e["name"])))
-        # the requirements as they stood at the release's change request: each change request up to
-        # it, and the decision log as it stood then
-        n = int(re.match(r"CR_(\d+)_", json.loads(derivation.read_text())["ledger"]["file"]).group(1))
-        for f in sorted((domain / "dossier").rglob("*")):
-            later = re.match(r"CR_(\d+)_", f.name)
-            if not f.is_file() or f.name.startswith(".") or (later and int(later.group(1)) > n):
-                continue
-            (pkg / "requirements" / f.relative_to(domain / "dossier")).parent.mkdir(parents=True, exist_ok=True)
-            if f.name == f"DOMAIN_DECISIONS_{name}.md":
-                (pkg / "requirements" / f.name).write_text(ledger.decisions_at(f, n))
+        # the requirements as they stood at the release's change request: the files the dossier's
+        # manifest lists up to it, with the decision log as it stood then, and the manifest cut at it (D62)
+        dossier = domain / "dossier"
+        try:
+            n = manifest.number_of(dossier, dossier / json.loads(derivation.read_text())["ledger"]["file"])
+            listed, decisions = manifest.through(dossier, n), manifest.decisions_of(dossier)
+            cut = manifest.read(dossier)
+        except manifest.ManifestError as e:
+            return refuse(str(e))
+        cut["changes"] = cut["changes"][: n + 1]
+        (pkg / "requirements").mkdir(parents=True)
+        (pkg / "requirements" / manifest.path_of(dossier).name).write_text(manifest.render(cut))
+        for f in listed:
+            if not f.is_file():
+                return refuse(f"the manifest lists {f.relative_to(dossier)}, and the dossier does not hold it")
+            at = pkg / "requirements" / f.relative_to(dossier)
+            at.parent.mkdir(parents=True, exist_ok=True)
+            if f == decisions:
+                at.write_text(ledger.decisions_at(f, n))
             else:
-                shutil.copyfile(f, pkg / "requirements" / f.relative_to(domain / "dossier"))
+                shutil.copyfile(f, at)
         shutil.copyfile(a["--template"], pkg / "requirements" / Path(a["--template"]).name)
         (pkg / "verification").mkdir()
         for f in (f"RUN_CASES_{name}.json", f"DERIVATION_{name}.json"):

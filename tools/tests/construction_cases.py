@@ -38,18 +38,21 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+import store as snapshot_store  # noqa: E402
+
 ENTRY = re.compile(r"^(\s*- \{identity: \S+, file: )(\S+)(, sha256: \w+\})$", re.M)
 
 
 
 def where(store: Path, identity: str) -> Path:
-    """The folder of the snapshot an identity names, through the store's names index (D42)."""
-    entry = next((e for e in json.loads((store / "names.json").read_bytes()) if e["identity"] == identity), None)
-    if entry is None:
+    """The folder of the snapshot an identity names, through the store's names index (D42), or the
+    identity under the store when the index lists none."""
+    try:
+        return snapshot_store.where(store, identity)
+    except FileNotFoundError:
         return store / identity
-    release, part = entry["name"].rsplit(":", 1)
-    own, _, platform = release.partition("@")
-    return store / platform / own / part if platform else store / own / "genesis" / part
+
 
 def run(cmd: list) -> subprocess.CompletedProcess:
     return subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
@@ -162,7 +165,7 @@ def main(argv: list[str]) -> int:
         r1, s1 = seal(plain, "one")
         r2, s2 = seal(plain, "two")
         id1, id2 = sealed(r1.stdout), sealed(r2.stdout)
-        ok = bool(id1) and id1 == id2 and same_tree(where(s1, id1).parent, where(s2, id2).parent) \
+        ok = bool(id1) and id1 == id2 and same_tree(where(s1, id1).parents[2], where(s2, id2).parents[2]) \
             and determined(t / "ev_one", r1.stdout) == determined(t / "ev_two", r2.stdout)
         results.append(("the same proposal twice builds the same snapshot, byte for byte", ok, f"{id1} and {id2}"))
 
@@ -252,7 +255,7 @@ def main(argv: list[str]) -> int:
         # EV-15: four identities stay apart
         root = json.loads((where(s1, id1) / "root.json").read_text()) if id1 else {}
         names = [l.get("name", "") for m in root.get("members", []) for pt in m["parts"] for l in pt["leaves"] if l.get("type") == "artifact"]
-        leaves = "".join(f.read_text() for f in where(s1, id1).parent.rglob("*.json")) if id1 else ""
+        leaves = "".join(f.read_text() for f in where(s1, id1).parents[2].rglob("*.json")) if id1 else ""
         actors = {a for x in re.findall(r'"accepted_by":\[([^\]]*)\]', leaves) for a in re.findall(r'"([^"]+)"', x)}
         hexed = re.compile(r"^[0-9a-f]{64}$")
         rid = recorded(r1.stdout) or ""

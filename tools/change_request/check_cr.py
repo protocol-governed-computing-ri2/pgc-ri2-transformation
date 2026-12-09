@@ -509,8 +509,9 @@ def projection_against(project_mod, cr_file: Path, ri2: Path, out: Path, rep: Re
     if code != 0:
         rep.problem("projection", "package_to_ledger.py did not write the ledger")
         return []
-    led = sorted(out.glob("CR_*_FULL_DOMAIN_LEDGER_*.md"))[-1]
-    dec = sorted(out.glob("DOMAIN_DECISIONS_*.md"))[-1]
+    cr = project_mod.change_of(cr_file)
+    name = project_mod.CR_FILE.fullmatch(cr_file.name).group(2)
+    led, dec = out / f"CR_{cr}_FULL_DOMAIN_LEDGER_{name}.md", out / f"DOMAIN_DECISIONS_{name}.md"
     contracts = sorted((ri2 / "pgc-ri2-platforms" / "registry" / "platform-policy" / "KIND_CONTRACT").glob("PPKC_*.md"))
     cmd = [sys.executable, "-I", str(transformation / "tools" / "ledger" / "check_ledger.py"), "check",
            str(transformation / "catalogs" / "DOMAIN_LEDGER_TEMPLATE.md"), str(led), str(dec),
@@ -526,8 +527,20 @@ def projection_against(project_mod, cr_file: Path, ri2: Path, out: Path, rep: Re
     dossier, verification = project_mod.placed(cr_file)
     # a CR with a later one beside it: the decision log has grown since, so its slice at this change
     # must equal the projection; the case requests belong to the latest change (D57)
-    cr = project_mod.change_of(cr_file)
-    later = (cr_file.parent.parent / f"cr_{cr + 1}").is_dir()
+    # the committed manifest lists this CR's files as the projection names them (D62)
+    m = project_mod.manifest_module()
+    try:
+        listed = m.read(dossier)["changes"]
+        entry = listed[cr] if cr < len(listed) else None
+    except m.ManifestError as e:
+        listed, entry = [], None
+        rep.problem("projection", f"the dossier's manifest: {e}")
+    want = {"cr": cr, "request": cr_file.resolve().relative_to(dossier.resolve()).as_posix(), "ledger": led.name}
+    if cr:
+        want["diff"] = f"CR_{cr}_DIFF_{name}.md"
+    if listed and entry != want:
+        rep.problem("projection", f"the manifest lists CR_{cr} as {entry}, and the projection gives {want}: run package_to_ledger.py")
+    later = cr + 1 < len(listed)
     ledger = project_mod.load_ledger_module(transformation)
     stale = []
     for made in sorted(out.glob("*.md")):
