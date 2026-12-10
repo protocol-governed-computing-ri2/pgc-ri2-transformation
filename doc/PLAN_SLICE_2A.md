@@ -40,12 +40,12 @@ the log's entries their envelope.
 
 | # | Step | Repositories |
 |---|---|---|
-| 1 | Platform contracts, in one genesis reseal: `PPKC_DOMAIN_EVENT` gains `meaning`, `version`, `subject` and typed `carries`; `PPKC_TRANSPORT_INGRESS` holds `paths`; `PPKC_WORKFLOW` gains `intent.key`; `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` gains `budget`; the platform declares the envelope (section 4); a read operation `PBRO_PROFILE`. Each new law lands as a condition with a planted defect (section 5) | platforms, transformation |
-| 2 | **The shared writer first.** One writer renders every generated artifact from its kind contract: the fields in the contract's order, its header line, and nothing the contract does not declare. `ledger_to_behavior.py`, `ledger_to_models.py`, `ledger_to_policy.py` and `seeds_to_platform_lanes.py` keep only a map from ledger answers to fields (section 6a). **Then the new questions.** O-4 asks `meaning`, and `subject` when an event carries more than one record; M-1 asks each component's `budget`. The ledger laws check them. The kind contracts' new fields reach every artifact through the writer. `version` and the carried types come from the ledger with no question (section 6) | transformation |
+| 1 | Platform contracts, in one genesis reseal: `PPKC_DOMAIN_EVENT` gains `meaning`, `version`, `subject` and typed `carries`; `PPKC_TRANSPORT_INGRESS` holds `paths`; `PPKC_WORKFLOW` gains `intent.key`; `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` gains `budget`; the platform's `BUDGET` declares a fuel margin (C10-1); the platform declares the envelope (section 4); a read operation `PBRO_PROFILE`. Each new law lands as a condition with a planted defect (section 5) | platforms, transformation |
+| 2 | **The shared writer first.** One writer renders every generated artifact from its kind contract: the fields in the contract's order, its header line, and nothing the contract does not declare. `ledger_to_behavior.py`, `ledger_to_models.py`, `ledger_to_policy.py` and `seeds_to_platform_lanes.py` keep only a map from ledger answers to fields (section 6a). **Then the new questions.** O-4 asks `meaning`, and `subject` when an event carries more than one record. The ledger laws check them. The kind contracts' new fields reach every artifact through the writer. `version` and the carried types come from the ledger with no question (section 6) | transformation |
 | 3 | Readers follow the ingress move: construction, the Python checker, the runtime, the inspector and the reading views read `paths[].command` | construction, transformation, execution, snapshot |
 | 4 | The runtime fills the envelope on each announced event in the log, reads each component's budget from its binding, and names the path it took (`command`) in the run record. `check_envelopes.py` checks the log's envelopes | execution, transformation |
-| 5 | The component check runs every run case within the declared budget, and reports each component's headroom. A planted component overruns its budget | execution, transformation, domains |
-| 6 | Domains answer the new questions (section 7) and regenerate | domains |
+| 5 | The component check measures the most fuel each component uses across its run cases. The binding generator sets the budget to that measure times the margin the platform's `BUDGET` declares. A planted component overruns its budget | execution, transformation, domains |
+| 6 | Domains answer the new questions and regenerate, Collatz first (section 7) | domains |
 | 7 | The inspector's Profile page: per workflow and step, fuel used against budget, as median, 95th percentile and maximum, from the run records. The build measures the platform's fuel per millisecond and records it in the evidence | snapshot, execution, transformation |
 | 8 | Close: DESIGN decisions, papers 03, 04 and 05 updated to state what holds now, the regression's new sections, the SOTU | transformation, .github |
 
@@ -79,7 +79,7 @@ The envelope never holds content: it names the carried records by identity, as t
 | V2 | Each carried value references a record type the workflow affects | A carried value of an unaffected type |
 | T1 | Each path fills every required input of the intent, and names no input the intent lacks | A command path that leaves a required input unmapped |
 | K10 | A workflow that changes an existing record declares `intent.key`, and the key names an input that references an affected record type | A key that names an input of another type |
-| B1 | Each run case of a component fits its binding's budget | A planted component that loops past its budget |
+| B1 | A binding's budget is the measured fuel times the platform's margin, and every run case fits it | A planted component that loops past its budget |
 
 ## 6. What the machine works out, and what people answer
 
@@ -90,7 +90,7 @@ The envelope never holds content: it names the carried records by identity, as t
 | `version` | The machine: `1` for a new event. A CR that changes an event's `carries` raises it by one |
 | `meaning` | The designer, in O-4: one sentence for the fact the event reports |
 | `intent.key` | The machine, from the input that identifies the affected record. A ledger law refuses an ambiguous case |
-| `budget` | The developer, in M-1, from measured runs. The component check proves every case fits |
+| `budget` | The machine: the most fuel the component used across its run cases, times the margin in the platform's `BUDGET` (ledger question C10-1). Nobody edits it |
 
 ## 6a. The shared writer
 
@@ -114,23 +114,29 @@ and what it holds. The writer reads that declaration, so the shape lives in one 
 
 ## 7. The domains
 
+Collatz goes first, end to end: its ledger and signed CR answer the new questions, it regenerates,
+seals and passes its run cases. Code changes as Collatz needs. The other domains follow once Collatz
+passes, and the way their signed CRs answer is decided then.
+
 | Domain | How it answers |
 |---|---|
-| `address_book`, `book_library` | Their ledgers answer `meaning` and `budget` directly |
-| `collatz_conjecture`, `web_mail`, `web_wallet` | Each takes a new signed CR that adds `meaning` and `budget`. This is the first CR in the suite that answers a template change, and it proves the chain carries one |
+| `collatz_conjecture` | First. A new signed CR adds `meaning`. It keeps no record store, so it opens a store that holds only its log |
+| `address_book`, `book_library` | Their ledgers answer `meaning` directly |
+| `web_mail`, `web_wallet` | Decided after Collatz (section 8, decision 1) |
 
-Collatz keeps no record store. Its log, and so its trail, needs a home: a store that holds only the
-log is the proposed default.
+The budget needs no answer: the machine sets it in every domain.
 
 ## 8. Owner decisions
 
-1. **How signed-CR domains answer new questions.** A new signed CR each (proposed), or re-signing
-   their earlier CRs.
-2. **Where the envelope is declared.** `PLATFORM_EVIDENCE` (proposed), or a new platform kind.
-3. **Who sets a budget.** The developer in M-1, proved by the component check (proposed), or the
-   machine, from measured fuel and a platform margin.
-4. **Collatz's trail.** A store that holds only the log (proposed), or no trail for a domain that
-   keeps no records.
+1. **How signed-CR domains answer new questions.** Collatz goes first with a new signed CR, and the
+   code changes as it needs. The other signed-CR domains follow the way Collatz proves.
+2. **Where the envelope is declared.** In `PLATFORM_EVIDENCE`, the platform's evidence lane, where
+   producers and a federation both read it.
+3. **Who sets a budget.** The machine: the most fuel measured across the run cases, times the margin
+   the platform's `BUDGET` declares. A budget is only as good as the run cases, so the margin and the
+   declared `budget_exhausted` outcome cover an input larger than any case.
+4. **Collatz's trail.** A store that holds only the log. Every domain then has a trail, and 2b's
+   listener reads each one the same way.
 
 ## 9. Risks
 
