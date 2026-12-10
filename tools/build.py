@@ -48,7 +48,7 @@ door (C14). Then it builds in seven stages:
    proposal and seal, on the behavior;
 7. run: the run cases against the executable snapshot, then the derivation record;
 8. with `--package <dir>`, the release package (`tools/release/snapshot_to_package.py`): the chain of seals,
-   the dossier, the run cases, the derivation record, the reading views, and the record of each
+   the dossier, the run cases, the derivation record, and the record of each
    seal, check and run, into `<dir>/<release identity>/`.
 
 **A change request builds on the release before it** (P5, `reference/DOSSIER_PROCESS.md` §6). With

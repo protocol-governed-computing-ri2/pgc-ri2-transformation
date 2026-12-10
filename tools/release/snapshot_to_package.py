@@ -13,7 +13,6 @@ The package holds one release of one domain. It writes `<out>/<release identity>
 | `snapshots/` | The chain of seals from `--head` back to the genesis, each in the folder its name gives, and `names.json`, which binds each name to its identity |
 | `requirements/` | The domain's `dossier/` files as they stood at the release's change request, and the ledger template they answer |
 | `verification/` | The domain's run cases, its derivation record, and in `planted/` each planted module the run cases need |
-| `views/` | A reading view of each artifact the domain's three proposals list |
 | `evidence/` | Each record `--records` names, under the digest of its determinative part |
 | `attestations/` | One attestation per runtime the run cases ran on, named by the runtime's digest |
 
@@ -54,24 +53,21 @@ standard library.
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 import shutil
 import sys
 import tempfile
+from pathlib import Path
+
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lib")]
+import ledger  # noqa: E402
+import manifest  # noqa: E402
+import store  # noqa: E402
 
 
 def leaves_of(root: dict) -> list:
     """Every leaf entry a snapshot root lists: each member's parts, then the projections (D41)."""
     return [leaf for m in root.get("members", []) for p in m["parts"] for leaf in p["leaves"]] + root.get("projections", [])
-from contextlib import redirect_stdout
-from pathlib import Path
-
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "lib")]
-import ledger  # noqa: E402
-import manifest  # noqa: E402
-import store  # noqa: E402
-import draw_reading_views  # noqa: E402
 
 FORMAT = "pgc-ri2-release-v0"
 FLAGS = ("--head", "--snapshots", "--evidence", "--records", "--template", "--predecessor", "--runtime", "--out")
@@ -198,10 +194,6 @@ def main(argv: list[str]) -> int:
             (pkg / "verification" / "planted").mkdir(exist_ok=True)
             shutil.copyfile(case, pkg / "verification" / "planted" / case.name)
             shutil.copyfile(module, pkg / "verification" / "planted" / f"{case.stem}.wasm")
-        proposals = [domain / "construction_proposals" / f"{name}_{k}.yaml" for k in ("POLICY", "BEHAVIOR", "BINDING")]
-        with redirect_stdout(io.StringIO()):
-            if draw_reading_views.main(["draw_reading_views.py", str(pkg / "views"), *map(str, proposals)]) != 0:
-                return refuse("the reading views could not be written")
         (pkg / "evidence").mkdir()
         runs = []
         for r in a["--records"]:

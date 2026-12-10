@@ -6,7 +6,8 @@ holds, how its root names each member, how the build makes it, and what the veri
 
 ## 1. What the package holds
 
-**The snapshot holds what executes, and the package holds what explains it.**
+**The snapshot holds what runs, the package adds what proves it, and the inspector renders what
+people read** (D63).
 
 ```text
 <release identity>/
@@ -14,7 +15,6 @@ holds, how its root names each member, how the build makes it, and what the veri
 ├── snapshots/          the chain of seals, each in the folder its name gives, and names.json
 ├── requirements/       the domain's dossier, and the ledger template it answers
 ├── verification/       the run cases, the derivation record and any planted module
-├── views/              a reading view of each artifact, written from its machine block
 ├── evidence/           the record of each seal, component check and run
 └── attestations/       each runtime the run cases ran on, with what it found
 ```
@@ -32,8 +32,6 @@ holds, how its root names each member, how the build makes it, and what the veri
 - **`verification/`** holds the domain's run cases and its derivation record, so anyone can rerun
   every case against the head. A run case that plants a defective module needs that module, so
   `verification/planted/` holds each one the build used, beside its case file.
-- **`views/`** holds what `tools/lanes/draw_reading_views.py` writes from the domain's three
-  proposals.
 - **`evidence/`** holds the construction record of each of the domain's three seals, the record of
   each component check, and the record of the run cases.
 
@@ -46,6 +44,10 @@ holds, how its root names each member, how the build makes it, and what the veri
 the files the manifest lists for each change request up to `n`, its other files byte for byte, and
 the decision log as it stood at `n`. The log only grows, so it then ended with its last entry of change request `n`
 or before. So a release keeps its identity when later change requests arrive.
+
+**The package holds no reading views.** `inspect --release <package> --view <identity>...` prints
+the view of each artifact of the head, written from its leaf, as `tools/lanes/draw_reading_views.py`
+writes it from the same block.
 
 **The package leaves out operational records, provider copies and credentials (RP9).** The builder
 copies nothing from `data/` and no secrets file. It also skips any file whose name starts with a
