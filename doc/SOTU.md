@@ -73,5 +73,7 @@ All on `dev/5`. Committed unless marked.
 
 ### Next Session Should Start With
 
-Continue step 0 of `doc/PLAN_SLICE_2A.md`: finish `doc/TRACER_WEB_WALLET.md`, list every field the
-later slices need and 2a lacks, and add them to step 1. Then step 2's shared writer.
+Step 0 of `doc/PLAN_SLICE_2A.md` is closed: the web_wallet tracer found five fields 2a lacked
+(carried fields, event-path inputs from them, typed reference inputs, the envelope's `trigger` and
+`causation_id`, and an event path's version), and step 1 now holds them. Start step 2: the shared
+writer, against today's kind contracts, proving every sealed identity unchanged.

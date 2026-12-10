@@ -8,8 +8,11 @@ Slice 2a gives every contract the shape that event activation (2b), waiting (2c)
 scaling (slice 4) need. It adds no new machinery: every run behaves as before.
 
 - Each event declares its meaning, version and subject, and names the type of each record it carries.
-- The platform declares one envelope. Each trail entry carries it.
-- Each ingress holds its activation paths. Today's ingress becomes the `command` path.
+  A carried record may carry named fields of its own, copied at commit.
+- The platform declares one envelope. Each trail entry carries it, with what started the run.
+- Each ingress holds its activation paths. Today's ingress becomes the `command` path. The grammar
+  for an event path is fixed now, and 2b first uses it.
+- Each intent input that names a record holds a typed reference.
 - Each workflow that changes an existing record declares its key.
 - Each binding declares its component's fuel budget, and the inspector reports a fuel profile.
 
@@ -25,10 +28,11 @@ scaling (slice 4) need. It adds no new machinery: every run behaves as before.
 
 | Piece | Today | 2a |
 |---|---|---|
-| Event contract (`DBEV`) | `event` and `carries`, each carried value `{holds: text}` | Adds `meaning`, `version` and `subject`. Each carried value is `{holds: reference, of: <DPOT>}` (S8) |
+| Event contract (`DBEV`) | `event` and `carries`, each carried value `{holds: text}` | Adds `meaning`, `version` and `subject`. Each carried value is `{holds: reference, of: <DPOT>, fields: [...]}` (S8) |
 | Trail | The store's `log`: one entry per run, with its `announced` events, written in the same file write as the records | Each announced event in the log carries the platform envelope |
 | Envelope | Spread over the run record and the log | Declared once by the platform. The runtime fills it |
-| Ingress (`DBTI`) | `operation_identity`, `authorization`, `normalization` | `paths`, with one `command` path that holds those three fields |
+| Ingress (`DBTI`) | `operation_identity`, `authorization`, `normalization` | `paths`, with one `command` path that holds those three fields. An event path names `<event>@<version>` and maps each input from a carried value or field |
+| Intent inputs | Every input holds `text`, including one that names a record | An input that names a record holds `{holds: reference, of: <DPOT>}` |
 | Workflow key | None. Uniqueness already lives on fields, as `unique_within` | `intent.key`: the input that names the record the run changes |
 | Fuel | One global `--fuel` for every component | `budget` on each domain binding. The runtime reads it |
 | Profile | Each step's record keeps the fuel it used | The inspector reports used against budget, per workflow and step |
@@ -40,11 +44,11 @@ the log's entries their envelope.
 
 | # | Step | Repositories |
 |---|---|---|
-| 0 | The web_wallet tracer, on paper: web_wallet's contracts written by hand through 2b, 2c and slice 3, with slice 4's routing key, against 2a's fields. Any field a later slice needs joins step 1 before the reseal (section 3a) | transformation |
-| 1 | Platform contracts, in one genesis reseal: `PPKC_DOMAIN_EVENT` gains `meaning`, `version`, `subject` and typed `carries`; `PPKC_TRANSPORT_INGRESS` holds `paths`; `PPKC_WORKFLOW` gains `intent.key`; `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` gains `budget`; the platform's `BUDGET` declares a fuel margin (C10-1); the platform declares the envelope (section 4); a read operation `PBRO_PROFILE`. Each new law lands as a condition with a planted defect (section 5) | platforms, transformation |
-| 2 | **The shared writer first.** One writer renders every generated artifact from its kind contract: the fields in the contract's order, its header line, and nothing the contract does not declare. `ledger_to_behavior.py`, `ledger_to_models.py`, `ledger_to_policy.py` and `seeds_to_platform_lanes.py` keep only a map from ledger answers to fields (section 6a). **Then the new questions.** O-4 asks `meaning`, and `subject` when an event carries more than one record. The ledger laws check them. The kind contracts' new fields reach every artifact through the writer. `version` and the carried types come from the ledger with no question (section 6) | transformation |
-| 3 | Readers follow the ingress move: construction, the Python checker, the runtime, the inspector and the reading views read `paths[].command` | construction, transformation, execution, snapshot |
-| 4 | The runtime fills the envelope on each announced event in the log, reads each component's budget from its binding, and names the path it took (`command`) in the run record. `check_envelopes.py` checks the log's envelopes | execution, transformation |
+| 0 | The web_wallet tracer, on paper: web_wallet's contracts written by hand through 2b, 2c and slice 3, with slice 4's routing key, against 2a's fields. It found five fields 2a lacked, and step 1 now holds them (section 3a) | transformation |
+| 1 | Platform contracts, in one genesis reseal: `PPKC_DOMAIN_EVENT` gains `meaning`, `version`, `subject` and typed `carries`, each carried record with its `fields`; `PPKC_TRANSPORT_INGRESS` holds `paths`, with the event path's grammar (`<event>@<version>`, inputs from a carried value or field); `PPKC_WORKFLOW` types each input that names a record as a reference, and gains `intent.key`; `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` gains `budget`; the platform's `BUDGET` declares a fuel margin (C10-1); the platform declares the envelope (section 4); a read operation `PBRO_PROFILE`. Each new law lands as a condition with a planted defect (section 5) | platforms, transformation |
+| 2 | **The shared writer first.** One writer renders every generated artifact from its kind contract: the fields in the contract's order, its header line, and nothing the contract does not declare. `ledger_to_behavior.py`, `ledger_to_models.py`, `ledger_to_policy.py` and `seeds_to_platform_lanes.py` keep only a map from ledger answers to fields (section 6a). **Then the new questions.** O-4 asks `meaning`, the fields each carried record carries, and `subject` when an event carries more than one record. The ledger laws check them, and refuse a carried field that holds personal data. The generator types each input that names a record from O-1, with no new question. The kind contracts' new fields reach every artifact through the writer. `version` and the carried types come from the ledger with no question (section 6) | transformation |
+| 3 | Readers follow the ingress move: construction, the Python checker, the runtime, the inspector and the reading views read `paths[].command`. The runtime reads a reference input as the record's identity, as it reads the text today | construction, transformation, execution, snapshot |
+| 4 | The runtime fills the envelope on each announced event in the log, with `trigger: command` and the request as `causation_id`, and copies each carried field's value at commit. It reads each component's budget from its binding, and names the path it took in the run record. `check_envelopes.py` checks the log's envelopes | execution, transformation |
 | 5 | The component check measures the most fuel each component uses across its run cases. The binding generator sets the budget to that measure times the margin the platform's `BUDGET` declares. A planted component overruns its budget | execution, transformation, domains |
 | 6 | Domains answer the new questions and regenerate, Collatz first (section 7) | domains |
 | 7 | The inspector's Profile page: per workflow and step, fuel used against budget, as median, 95th percentile and maximum, from the run records. The build measures the platform's fuel per millisecond and records it in the evidence | snapshot, execution, transformation |
@@ -57,24 +61,30 @@ breaks every reader of the old ingress.
 
 ## 3a. Step 0: the web_wallet tracer
 
-2a fixes the contract shape that every later slice builds on. The tracer checks that shape against
-later slices before anything reseals. It is written by hand, in `doc/TRACER_WEB_WALLET.md`, and
-nothing generates, seals or runs it.
+`doc/TRACER_WEB_WALLET.md` writes web_wallet's contracts by hand for four cases, and checks each
+against 2a's fields. Nothing in it is generated, sealed or run.
 
-web_wallet carries every later slice, as Collatz cannot: it has two subdomains, records, several
-atoms and a subdomain ready to become a domain.
+| Slice | Case |
+|---|---|
+| 2b | `accept_user`'s event starts `create_wallet`, so an accepted user gets a wallet with no second request |
+| 2c | A user left `awaiting_review` for 30 days lapses at a deadline |
+| 3 | The identity subdomain becomes its own domain, and the accepted user crosses as a federation event |
+| 4 | Two registrations with one email address arrive at once, and route by one key |
 
-| Slice | Case | Contracts it writes |
+The tracer found five fields 2a lacked. Step 1 holds each one:
+
+| Gap | Field | Why a later slice needs it |
 |---|---|---|
-| 2b | `accept_user`'s event starts `create_wallet`, so an accepted user gets a wallet with no second request | `DBEV_USER_ACCEPTED` with `subject`; `DBTI_CREATE_WALLET` with a `command` and an `event` path; the standing policy |
-| 2c | A user left `awaiting review` for 30 days lapses | A deadline path on a new `lapse_user` atom; the lifecycle transition it takes |
-| 3 | The identity subdomain becomes its own domain (paper 03, section 8). The accepted user crosses to the wallet domain as a federation event | Both domains' events and ingress paths; the projection of the user in the wallet domain |
-| 4 | Two registrations with one email address arrive at once | The key each run routes by: the `unique_within` email field |
+| G1 | `fields` on a carried record, copied at commit | `create_wallet` needs the user's public key. Across domains, a listener can read it from nothing but the event |
+| G2 | An event path maps an input from a carried field | The listener fills its inputs from the event alone |
+| G3 | An intent input that names a record holds a typed reference | `intent.key` names a typed input |
+| G4 | `trigger` and `causation_id` in the envelope | A deadline run has no actor and no causing event |
+| G6 | An event path names the event's version | An event that crosses domains is a published contract |
 
-**Done when:**
-- each case is written in full with 2a's fields;
-- each field the cases need, and 2a lacks, is named and added to step 1;
-- each case's trail entries fit the envelope of section 4.
+The other three findings need no field in 2a:
+- across domains, a reference is carried and never dereferenced;
+- a create routes by one key, and the commit check guards its other unique values;
+- a numbered record is a contention hot spot for slice 4's conflict report.
 
 ## 4. The envelope
 
@@ -87,12 +97,14 @@ carries:
 | Identity | `event`, `version` | The event contract |
 | Time | `occurred_at` | The run's commit time |
 | Producer | `workflow`, `run`, `snapshot` | The run |
-| Causality | `initiating_actor_id` | The caller of a command path. 2b adds `causation_event_id` for an event path |
+| Causality | `trigger` | What started the run: `command`, `event` or `deadline`. In 2a, always `command` |
+| Causality | `causation_id` | The request's digest for a command. 2b gives the causing event's `event_id`, and 2c the time event's identity |
+| Causality | `initiating_actor_id` | The caller of a command path. A run that no person started has none |
 | Causality | `correlation_id` | The run's identity, for a command. 2b carries it along a chain |
-| Integrity | `content_digest` | The digest of the carried values |
+| Integrity | `content_digest` | The digest of the carried values and fields |
 
-The envelope never holds content: it names the carried records by identity, as the log does today
-(C-5).
+The envelope names each carried record by identity, as the log does today. The carried fields are
+the only values a trail entry holds, and a ledger law keeps personal data out of them (C-5).
 
 ## 5. New laws
 
@@ -100,8 +112,11 @@ The envelope never holds content: it names the carried records by identity, as t
 |---|---|---|
 | V1 | An event's `subject` names one of its carried values | A subject that names no carried value |
 | V2 | Each carried value references a record type the workflow affects | A carried value of an unaffected type |
+| V3 | Each carried field is a field of its carried record type, and holds no personal data | A carried field that names `email_address` |
+| I1 | An intent input that holds a reference names a record type construction has admitted. Slice 3 then admits another domain's type without a change to the law | A reference input to a record type no snapshot holds |
 | T1 | Each path fills every required input of the intent, and names no input the intent lacks | A command path that leaves a required input unmapped |
-| K10 | A workflow that changes an existing record declares `intent.key`, and the key names an input that references an affected record type | A key that names an input of another type |
+| T2 | An event path maps an input only from a value or field its event carries, at the version it names. It lands with T1, and its planted defect waits for 2b's first event path | An input from a field the event does not carry |
+| K10 | A workflow that changes an existing record declares `intent.key`, and the key names an input that holds a reference to an affected record type | A key that names an input of another type |
 | B1 | A binding's budget is the measured fuel times the platform's margin, and every run case fits it | A planted component that loops past its budget |
 
 ## 6. What the machine works out, and what people answer
@@ -112,6 +127,8 @@ The envelope never holds content: it names the carried records by identity, as t
 | `subject` | The machine when an event carries one record. The designer in O-4 when it carries several |
 | `version` | The machine: `1` for a new event. A CR that changes an event's `carries` raises it by one |
 | `meaning` | The designer, in O-4: one sentence for the fact the event reports |
+| Carried `fields` | The designer, in O-4: the fields each carried record carries. A ledger law refuses a personal one |
+| Input types | The machine: an input that O-1 says names a record holds a reference to that record type |
 | `intent.key` | The machine, from the input that identifies the affected record. A ledger law refuses an ambiguous case |
 | `budget` | The machine: the most fuel the component used across its run cases, times the margin in the platform's `BUDGET` (ledger question C10-1). Nobody edits it |
 
