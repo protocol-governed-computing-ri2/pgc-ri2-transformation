@@ -1,12 +1,13 @@
 # Proposed standard revision `v2`
 
 This proposal gathers every change RI-2 asks of the Open PGC Standard. It grows while RI-2 finishes
-`webmail`. When `webmail` shows that RI-2 is ready for release, the owner cuts one revision, `v2`,
+`web_mail`. When `web_mail` shows that RI-2 is ready for release, the owner cuts one revision, `v2`,
 which supersedes `v1` and is fully aligned with RI-2. RI-2 then cites `v2`.
 
 It is written in the form of the standard's `revisions.md`, so the owner can carry each change into
-that record and into `spec/` as written. Changes 1 to 5 are drafted. §"Changes still to draft"
-lists what RI-2 has found and not yet written up.
+that record and into `spec/` as written. Changes 1 to 9 are drafted, and the standard's branch
+`v2-draft` carries them, together with a restatement of Parts I to VII in plain, active wording that
+changes no obligation. §"Changes still to draft" lists what RI-2 has found and not yet written up.
 
 ## Why
 
@@ -33,8 +34,9 @@ own `VERSION` is for the family.
 
 **Predecessor:** `v1`.
 
-**In sum.** Two obligations are added: ID-16 and SU-13. Five obligations change: ID-5, KV-8, SU-11,
-NP-9 and the envelope rule of `2c` §6. The envelope loses one element, `version`. A claim discharged
+**In sum.** Six obligations are added: ID-16, SU-13, EX-19, EX-20, EX-21 and IB-16. Five
+obligations change: ID-5, KV-8, SU-11, NP-9 and the envelope rule of `2c` §6. Two definitions in
+`1a` are corrected. The envelope loses one element, `version`. A claim discharged
 against `v1` keeps standing against `v1` (SU-10, `0z` §5.1).
 
 ### Change 1 — an artifact keeps its identity when its meaning changes
@@ -144,10 +146,57 @@ relation between them must be declared, never inferred.
 **What it invalidates.** A realization that seals a later snapshot with no named predecessor does
 not conform to `v2`.
 
+### Change 6 — two definitions in `1a` agree with the rules
+
+*PGC* reads "explicit, machine-consumable declarations, sealed into versioned snapshots", after
+Change 1. *Construction* "admits" rather than "discovers", as GC-4 requires.
+
+### Change 7 — a store declares its entities and their relations (laws S1 and S3)
+
+**Documents:** `3a` §6.3 (new), **EX-19** and **EX-20** added; `6c` §5; `0z` §2.
+
+- **EX-19:** "A governed store MUST declare each kind of entity it holds, with a closed set of typed
+  fields and the fields that identify an entity. Every transition MUST leave those identifying
+  fields unchanged."
+- **EX-20:** "Each relation between stored entities MUST name the two declared kinds of entity it
+  joins and state its cardinality."
+
+### Change 8 — a declared lifecycle is coherent (law S4)
+
+**EX-21:** "Where a store declares a lifecycle, every declared state MUST be reachable from an
+initial state, and every state that is not final MUST have a declared transition out of it."
+
+### Change 9 — authority reaches the record (law G3)
+
+**Documents:** `5a` §6, **IB-16** added; `0z` §2.
+
+**IB-16:** "Where an interaction names a record of governed state, its context requirements MUST
+cover authority over that record, and execution MUST refuse a caller who lacks it."
+
+### Changes 10 to 13 — a proposal names its principal, and admission rests on standing
+
+**Documents:** `1a` §3.2 and §5 (*principal*, *standing*), `1b` (**SM-13**), `1c` (**AI-18**), `2e`
+§3.6 (**CA-13**, CA-1 revised), `3e` §3.1 and §9 (EV-1 and EV-15 revised), `5a` §6, `5b` §11, `6a`
+§7, `7b` §9 (**CD-18**).
+
+**Occasioned by** RI-2's genesis. Its inspector answered any local process through `127.0.0.1`,
+though the profile reads `operator_only`. `v1` held that reachability is not permission, and named
+no principal and no rule for an established closure that supplies no rule.
+
+**SM-13:** "Every proposal MUST name its principal. A realization MUST admit a proposal only where
+its closure gives that principal standing. Otherwise the determination MUST be `refuse`."
+
+### Considered, and left unchanged
+
+- **K2** is already EX-8: every change to governed state is a transition the declarations determined.
+- **N1** is a naming convention that kinds define and enforce, which `2c` §6.1 permits. It stays a
+  property of RI-2's kind contracts.
+
 ## What RI-2 already does ahead of `v2`
 
-RI-2 runs ahead of the standard. It implements Changes 1 to 3 before the cut, and Change 4 held
-already.
+RI-2 runs ahead of the standard. It implements Changes 1 to 3 before the cut. Changes 4 and 5
+held already, and so did Changes 7 to 9, which state laws RI-2 enforced first. RI-2 implements
+Changes 10 to 13 with them (D45).
 
 | Area | Change |
 |---|---|
@@ -155,36 +204,27 @@ already.
 | Envelope | No envelope carries `version`. `PPCN_MACHINE_BLOCK` defines the envelope without it, and each kind contract states which changes change an artifact's meaning |
 | Construction | A candidate that keeps a baseline identity with another canonical form is an amendment, and replaces that artifact. Construction then judges the whole resulting package again, and refuses the proposal when any artifact no longer holds |
 | Refusals | `version_raised_without_semantic_change` and `identity_kept_while_canonical_form_changed` retired. `reference_to_superseded_identity` stays, because SU-5 still governs supersession between two identities |
-| Constitutions | Rows ID-5, KV-8, SU-11 and NP-9 carry the gap `revised_in_v2`. Each row's reason names its change and states the rule RI-2 keeps |
-| Evidence | No change. Every record already names its snapshot |
+| Constitutions | Rows ID-5, KV-8, SU-11 and NP-9 carry the gap `revised_in_v2`. Rows ID-16, SU-13, EX-19, EX-20, EX-21 and IB-16 carry the gap `added_in_v2`. Each row's reason names its change and states the rule RI-2 keeps |
+| Standing | The profile declares `proposers` and `read_surface.readers` (A-24 to A-26). Construction refuses a proposer the profile leaves out (SM-13). The inspector refuses a reader without standing, and writes a `read` record of every read and refusal. Rows SM-13, AI-18 and CA-13 hold now, with no gap. CD-18 needs no row, since `7b` is not restated |
+| Evidence | Every record already names its snapshot. A read record also names its reader's class and the field that gave it standing |
 
 ## What RI-2 changes when `v2` is cut
 
 | Area | Change |
 |---|---|
-| Constitutions | Rows ID-5, KV-8, SU-11 and NP-9 restate the new text, and rows ID-16 and SU-13 join. The census reads the new ranges |
+| Constitutions | Rows ID-5, KV-8, SU-11 and NP-9 restate the new text, and rows ID-16, SU-13, EX-19, EX-20, EX-21 and IB-16 drop their gap. The census reads the new ranges |
 | Release | Each release lists the artifacts whose canonical forms differ from its predecessor's, and the verifier works out the same list (P3) |
 
 ## The cost
 
 **Two meanings of one artifact can no longer sit in one snapshot.** Under `v1`, a domain could keep
-using `PPKC_INTENT_V0` while another moved to `PPKC_INTENT_V1`. Under `v2`, the designer gives the
+using `PPKC_WORKFLOW_V0` while another moved to `PPKC_WORKFLOW_V1`. Under `v2`, the designer gives the
 second meaning a new name and supersedes the first, or moves every user at once. RI-2 has never kept
 two meanings side by side, and whole-package re-admission favors moving everyone at once.
 
 ## Changes still to draft
 
-**The standard is silent where four coherence laws apply.** RI-2 enforces each law in the kind
-contract of the kind it judges, because no requirement of the standard backs it. `webmail` supplies
-the evidence. Each becomes a change of `v2`, stated as a property and never as a form: it names
-neither a ledger nor an RI-2 kind.
-
-| Law | What the standard leaves open | Where the change would go |
-|---|---|---|
-| S1 | What a stored entity's declaration holds, including its identity | `3a` §6, `6c` §5 |
-| S3 | Relations between stored entities, and their cardinality | `3a` §6, `6c` §5 |
-| S4, K2 | Whether declared transitions form a coherent lifecycle: every state reachable, every non-final state left | `3a` §6.1, `4a` |
-| G3 | Authorization on a record: the caller may act on the record it names | `2e`, `5a` |
-
-**More changes join as RI-2 finishes `webmail`.** Each arrives with the RI-2 evidence that
-occasioned it.
+Changes 7 to 9 give the coherence laws S1, S3, S4 and G3 their requirement text. K2 and N1 need
+none. Four editorial changes wait to be drafted, from writing the constitution rows: one
+requirement format in every part, a title on every requirement, a table of the decisions each part
+leaves to a profile, and the evidence for the parked provenance ruling.

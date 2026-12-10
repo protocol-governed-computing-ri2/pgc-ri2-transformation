@@ -1,5 +1,5 @@
 """Plant one defect at a time in a copy of a domain's registry and dossier, and check that
-`tools/generator/derivation.py` refuses each one for the right reason. The clean copy must pass.
+`tools/evidence/registry_to_derivation.py` refuses each one for the right reason. The clean copy must pass.
 
     python3 -I tools/tests/derivation_cases.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <cases.json> --cases <run cases.json> [--checks <check.json>...] [--runs <run_cases.json>]
 
@@ -20,13 +20,13 @@ import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
-import derivation  # noqa: E402
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
+import registry_to_derivation  # noqa: E402
 import plant  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
-    lists = derivation.options(argv[8:])
+    lists = registry_to_derivation.options(argv[8:])
     if lists is None:
         print(__doc__)
         return 1
@@ -60,7 +60,7 @@ def main(argv: list[str]) -> int:
                 plant.apply(step, lambda f: copies.get(f, root / f))
             out = io.StringIO()
             with redirect_stdout(out):
-                code = derivation.main(["derivation", template, str(root / "dossier" / led.name), str(root / "dossier" / dec.name),
+                code = registry_to_derivation.main(["derivation", template, str(root / "dossier" / led.name), str(root / "dossier" / dec.name),
                                         str(root / "registry"), inspect, base, str(root / "record.json"),
                                         "--cases", str(root / "verification" / run_cases.name)]
                                        + (["--checks", *map(str, copies.values())] if copies else [])

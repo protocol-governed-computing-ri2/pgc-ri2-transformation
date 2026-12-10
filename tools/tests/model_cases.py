@@ -6,7 +6,7 @@ check_models refuses it.
 Each case names one artifact by file name, one text to replace in it and the replacement, and a text
 the refusal must show. A case may name in `refused` the artifact whose refusal shows it, when the
 defect breaks a law on another artifact. The tool copies the artifacts to a scratch folder, plants
-the defect, runs `tools/checker/check_models.py`, and passes the case only when a refusal line for
+the defect, runs `tools/lanes/check_models.py`, and passes the case only when a refusal line for
 that artifact shows the expected text. Uses only the Python standard library.
 """
 
@@ -20,7 +20,7 @@ import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "checker"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lanes"))
 import check_models  # noqa: E402
 
 

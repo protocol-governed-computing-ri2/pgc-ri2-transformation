@@ -20,8 +20,9 @@ import re
 import sys
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger",)]
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("lib", "lanes")]
 import ledger  # noqa: E402
+import manifest  # noqa: E402
 
 
 def confirm(log: Path, qid: str, answer, cr: int) -> None:
@@ -65,6 +66,11 @@ def main(argv: list[str]) -> int:
                        f"predecessor: `{hashlib.sha256(led.read_bytes()).hexdigest()}` · baseline `{baseline}`\n\n"
                        f"{q['heading']}\n{q['fact']}\n{q['spec']}\n```yaml\n{raw}\n```\n")
         confirm(log, qid, ledger.read_yaml(raw), n)
+        # the dossier's manifest lists the new change request: its diff, and the full ledger the build
+        # applies it to (D62)
+        m = manifest.read(led.parent)
+        manifest.record(led.parent, m["system"], m["decisions"],
+                        {"cr": n, "diff": out.name, "ledger": f"CR_{n}_FULL_DOMAIN_LEDGER_{str(m['system']).upper()}.md"})
         print(f"wrote {out}")
         return 0
     print(__doc__)

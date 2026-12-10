@@ -1,6 +1,6 @@
 """Prove the construction rows that hold by construction's own code, on a real genesis proposal.
 
-    python3 -I tools/tests/construction_cases.py <construct> <genesis proposal> --modules <dir>
+    python3 -I tools/tests/construction_cases.py <construct> <genesis proposal> --components <dir>
 
 Each case runs construction in a scratch folder, and compares what it seals and what it decides. A record's
 observational part holds the run's duration, so the cases compare the determinative part:
@@ -38,7 +38,20 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+import store as snapshot_store  # noqa: E402
+
 ENTRY = re.compile(r"^(\s*- \{identity: \S+, file: )(\S+)(, sha256: \w+\})$", re.M)
+
+
+
+def where(store: Path, identity: str) -> Path:
+    """The folder of the snapshot an identity names, through the store's names index (D42), or the
+    identity under the store when the index lists none."""
+    try:
+        return snapshot_store.where(store, identity)
+    except FileNotFoundError:
+        return store / identity
 
 
 def run(cmd: list) -> subprocess.CompletedProcess:
@@ -57,7 +70,7 @@ def recorded(out: str) -> str | None:
 
 def report(out: str) -> str:
     """What construction decided, without the lines that name where it wrote."""
-    return "\n".join(l for l in out.splitlines() if not l.startswith(("recorded ", "sealed snapshot ", "proposal ")))
+    return "\n".join(l for l in out.splitlines() if not l.startswith(("recorded ", "sealed snapshot ", "sealed the ", "named ", "proposal ")))
 
 
 def same_tree(a: Path, b: Path) -> bool:
@@ -135,10 +148,10 @@ def consequence(evidence: Path, out: str) -> str | None:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 5 or argv[3] != "--modules":
+    if len(argv) != 5 or argv[3] != "--components":
         print(__doc__)
         return 2
-    construct, proposal, modules = Path(argv[1]).resolve(), Path(argv[2]).resolve(), Path(argv[4]).resolve()
+    construct, proposal, cache = Path(argv[1]).resolve(), Path(argv[2]).resolve(), Path(argv[4]).resolve()
     results: list[tuple[str, bool, str]] = []
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
@@ -147,12 +160,12 @@ def main(argv: list[str]) -> int:
         def seal(p: Path, name: str, evidence: str | None = None) -> tuple[subprocess.CompletedProcess, Path]:
             snaps = t / f"snaps_{name}"
             ev = t / (evidence or f"ev_{name}")
-            return run([construct, p, "--evidence", ev, "--seal", snaps, "--modules", modules]), snaps
+            return run([construct, p, "--evidence", ev, "--seal", snaps, "--components", cache]), snaps
 
         r1, s1 = seal(plain, "one")
         r2, s2 = seal(plain, "two")
         id1, id2 = sealed(r1.stdout), sealed(r2.stdout)
-        ok = bool(id1) and id1 == id2 and same_tree(s1 / id1, s2 / id2) \
+        ok = bool(id1) and id1 == id2 and same_tree(where(s1, id1).parents[2], where(s2, id2).parents[2]) \
             and determined(t / "ev_one", r1.stdout) == determined(t / "ev_two", r2.stdout)
         results.append(("the same proposal twice builds the same snapshot, byte for byte", ok, f"{id1} and {id2}"))
 
@@ -176,7 +189,7 @@ def main(argv: list[str]) -> int:
         r5, _ = seal(rewrite(proposal, t / "moved.yaml", place=place), "moved")
         results.append(("moved files give the same snapshot", sealed(r5.stdout) == id1, sealed(r5.stdout) or r5.stdout[-300:]))
 
-        acc = run([construct, "--accept", s1 / id1]) if id1 else None
+        acc = run([construct, "--accept", where(s1, id1)]) if id1 else None
         results.append(("acceptance passes the snapshot right after sealing", bool(acc) and acc.returncode == 0,
                          (acc.stdout + acc.stderr)[-200:] if acc else "nothing sealed"))
 
@@ -195,7 +208,7 @@ def main(argv: list[str]) -> int:
         # AI-3: construction, sealing and acceptance are separate commands, and none runs another
         judged = run([construct, plain, "--evidence", t / "ev_judge"])
         before = sorted(str(f.relative_to(s1)) for f in s1.rglob("*"))
-        acc2 = run([construct, "--accept", s1 / id1]) if id1 else None
+        acc2 = run([construct, "--accept", where(s1, id1)]) if id1 else None
         after = sorted(str(f.relative_to(s1)) for f in s1.rglob("*"))
         ok = judged.returncode == 0 and not sealed(judged.stdout) and not any(t.glob("snaps_judge*")) \
             and bool(acc2) and acc2.returncode == 0 and before == after and "recorded " not in acc2.stdout
@@ -213,14 +226,15 @@ def main(argv: list[str]) -> int:
         results.append(("authority comes only from the authority field, never from another field or a category", ok, (ma.stdout + nb.stdout)[-400:]))
 
         # DP-5: no private way in. Construction takes a proposal and its declared flags, and refuses anything else
-        extra = run([construct, plain, "--domain", "webmail", "--evidence", t / "ev_extra"])
+        extra = run([construct, plain, "--domain", "web_mail", "--evidence", t / "ev_extra"])
         ok = extra.returncode == 2 and not (t / "ev_extra").exists() and "usage: construct" in extra.stdout + extra.stderr
         results.append(("construction takes no input but a proposal and its declared flags", ok, (extra.stdout + extra.stderr)[-200:]))
 
         # EV-7: only the determinative part decides, from the reading side
         ok, detail = False, "nothing sealed"
         if id1 and inspect.exists():
-            ask = lambda ev: run([inspect, s1 / id1, "--evidence", ev, "platform::PBRO_DETERMINATIONS_ABOUT", f"identity={plain_profile(proposal)}"]).stdout
+            run([inspect, "--new-token", t / "operator.token"])
+            ask = lambda ev: run([inspect, where(s1, id1), "--evidence", ev, "--token", t / "operator.token", "platform::PBRO_DETERMINATIONS_ABOUT", f"identity={plain_profile(proposal)}"]).stdout
             first = ask(t / "ev_one")
             record = t / "ev_one" / f"{recorded(r1.stdout)}.json"
             d = json.loads(record.read_bytes())
@@ -239,9 +253,9 @@ def main(argv: list[str]) -> int:
         results.append(("a record's observational part changes no answer, and its determinative part does", ok, detail))
 
         # EV-15: four identities stay apart
-        root = json.loads((s1 / id1 / "root.json").read_text()) if id1 else {}
-        names = [l.get("name", "") for l in root.get("leaves", []) if l.get("type") == "artifact"]
-        leaves = "".join(f.read_text() for f in (s1 / id1).rglob("*.json")) if id1 else ""
+        root = json.loads((where(s1, id1) / "root.json").read_text()) if id1 else {}
+        names = [l.get("name", "") for m in root.get("members", []) for pt in m["parts"] for l in pt["leaves"] if l.get("type") == "artifact"]
+        leaves = "".join(f.read_text() for f in where(s1, id1).parents[2].rglob("*.json")) if id1 else ""
         actors = {a for x in re.findall(r'"accepted_by":\[([^\]]*)\]', leaves) for a in re.findall(r'"([^"]+)"', x)}
         hexed = re.compile(r"^[0-9a-f]{64}$")
         rid = recorded(r1.stdout) or ""

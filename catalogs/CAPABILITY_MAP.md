@@ -31,6 +31,7 @@ operation reads the projections its needs name.
 | A-1 · inspection read surface | `platform::PBRO_SNAPSHOT_SELF` | A-5 · store index; A-5 · identity index |
 | A-1 · inspection read surface | `platform::PBRO_WRITERS_OF` | A-5 · identity index; A-5 · kind index; A-5 · canonical form |
 | A-1 · inspection read surface | `platform::PBRO_TRANSITIONS_OF` | A-5 · identity index; A-5 · kind index; A-5 · canonical form |
+| A-1 · inspection read surface | `platform::PBRO_OPERATIONS` | A-5 · kind index; A-5 · canonical form |
 
 ## Capabilities
 
@@ -38,7 +39,7 @@ A platform capability serves a platform workflow. A domain declares its own capa
 those that write the stores it uses (Architecture §15). A platform capability may also be a door: the
 one way a domain's own side effect reaches something the platform keeps. The mutable record class
 implies the door to a domain's records, as mutating external effects imply the door to the outside
-world. Every other store class implies no platform capability.
+world. Keyed hashing implies the door to the domain's secret. Every other store class implies no platform capability.
 
 | When | Implies | Needs |
 |---|---|---|
@@ -49,9 +50,10 @@ world. Every other store class implies no platform capability.
 | C6-1 · observing | `platform::PBCS_OBSERVE_EXTERNAL` | — |
 | C6-1 · mutating | `platform::PBCS_MUTATE_EXTERNAL` | C6-2 · intent, receipt and reconcile |
 | C10-1 · yes, with a routable BUDGET_EXHAUSTED outcome | `platform::PBCT_BUDGET_REMAINING` | — |
+| C14-1 · yes | `platform::PBCS_KEYED_HASH` | C14-2 · a local secrets file for each domain |
 
 ## Checking a platform against the map
 
-`tools/ledger/implied_set.py` applies this map to one platform ledger. It compares the result with the read
+`tools/ledger/check_capabilities.py` applies this map to one platform ledger. It compares the result with the read
 operations and capabilities a proposal lists, and reports each one missing and each one the
 answers do not imply.

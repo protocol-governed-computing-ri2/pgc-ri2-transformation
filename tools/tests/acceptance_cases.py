@@ -1,6 +1,6 @@
 """Test acceptance against the claimed profile on forged snapshots.
 
-Run: python3 -I tools/tests/acceptance_cases.py <construct> <genesis-proposal> <cases.json> --modules <dir>
+Run: python3 -I tools/tests/acceptance_cases.py <construct> <genesis-proposal> <cases.json> --components <dir>
 
 The tool seals the genesis into a temporary folder. It then forges snapshots from it, one per case
 in the platform's case file: it changes or removes a leaf and recomputes every digest, the store
@@ -28,6 +28,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+import store as store_mod  # noqa: E402
 
 
 def canonical(value) -> bytes:
@@ -41,19 +43,23 @@ def digest(b: bytes) -> str:
 
 
 def leaf_file(snap: Path, leaf: dict) -> Path:
+    """Where a leaf of the forged genesis sits. A genesis keeps every one of its own artifacts and
+    components in its system's folder, under its own release number (D43)."""
     if leaf["type"] == "projection":
-        return snap / "projections" / f"{leaf['name']}.json"
-    ns, name = leaf["name"].split("::")
-    if leaf["type"] == "component":
-        return snap / "components" / ns / f"{name}.wasm"
-    return snap / "artifacts" / ns / leaf["kind"].upper() / f"{name}.json"
+        return snap / store_mod.leaf_rel(leaf, 0)
+    return snap.parents[2] / store_mod.leaf_rel(leaf, int(snap.parent.name))
+
+
+def leaves_of(root: dict) -> list:
+    """Every leaf entry a snapshot root lists: each member's parts, then the projections (D41)."""
+    return [leaf for m in root.get("members", []) for p in m["parts"] for leaf in p["leaves"]] + root.get("projections", [])
 
 
 def reseal(snap: Path) -> Path:
     """Recompute every leaf digest, the store index and the root, and rename the folder to match."""
     root = json.loads((snap / "root.json").read_bytes())
     entries = []
-    for leaf in root["leaves"]:
+    for leaf in leaves_of(root):
         if leaf["type"] == "projection" and leaf["name"] == "store_index":
             continue
         b = leaf_file(snap, leaf).read_bytes()
@@ -61,14 +67,18 @@ def reseal(snap: Path) -> Path:
         entries.append({"digest": leaf["digest"], "leaf_type": leaf["type"], "size": len(b)})
     store = canonical(sorted(entries, key=lambda e: e["digest"]))
     (snap / "projections/store_index.json").write_bytes(store)
-    for leaf in root["leaves"]:
-        if leaf["type"] == "projection" and leaf["name"] == "store_index":
+    for leaf in root["projections"]:
+        if leaf["name"] == "store_index":
             leaf["digest"] = digest(store)
+    for m in root["members"]:
+        for part in m["parts"]:
+            part["digest"] = digest(canonical(part["leaves"]))
     root_bytes = canonical(root)
     (snap / "root.json").write_bytes(root_bytes)
-    moved = snap.with_name(digest(root_bytes))
-    snap.rename(moved)
-    return moved
+    # the forged store's names index binds the snapshot's name to its new identity (D42)
+    store = store_mod.store_of(snap)
+    (store / "names.json").write_bytes(canonical([{"identity": digest(root_bytes), "name": root["name"]}]))
+    return snap
 
 
 def change(path: Path, edit) -> None:
@@ -79,7 +89,7 @@ def change(path: Path, edit) -> None:
 
 def drop_projection(snap: Path, name: str) -> None:
     root = json.loads((snap / "root.json").read_bytes())
-    root["leaves"] = [l for l in root["leaves"] if not (l["type"] == "projection" and l["name"] == name)]
+    root["projections"] = [l for l in root["projections"] if l["name"] != name]
     (snap / "root.json").write_bytes(canonical(root))
     (snap / "projections" / f"{name}.json").unlink()
 
@@ -94,7 +104,8 @@ def forge(snap: Path, step: dict) -> None:
     if step["do"] == "drop_projection":
         drop_projection(snap, step["name"])
         return
-    f = snap / step["leaf"]
+    # an artifact or a component sits in its system's folder, a projection in the seal folder (D43)
+    f = (snap.parents[2] if step["leaf"].startswith(("artifacts/", "components/")) else snap) / step["leaf"]
     value = json.loads(f.read_bytes())
     target = walk(value, step["at"])
     if step["do"] == "insert":
@@ -108,25 +119,29 @@ def forge(snap: Path, step: dict) -> None:
     f.write_bytes(canonical(value))
 
 
-def main(binary: str, genesis: Path, cases_file: Path, modules: Path) -> int:
+def main(binary: str, genesis: Path, cases_file: Path, cache: Path) -> int:
     binary = str(Path(binary).resolve())
     cases = json.loads(cases_file.read_text())
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
         store = Path(tmp)
-        sealed = subprocess.run([binary, str(genesis.resolve()), "--seal", str(store / "sealed"), "--evidence", str(store / "evidence"), "--modules", str(modules)],
+        sealed = subprocess.run([binary, str(genesis.resolve()), "--seal", str(store / "sealed"), "--evidence", str(store / "evidence"), "--components", str(cache)],
                                 capture_output=True, text=True)
-        base = store / "sealed" / re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
-        for f in sorted(base.rglob("*.json")):
+        identity = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
+        named = next(e["name"] for e in json.loads((store / "sealed" / "names.json").read_bytes()) if e["identity"] == identity)
+        within = store_mod.folder(named)
+        base = store / "sealed" / within
+        system = store_mod.system_folder(named)
+        for f in sorted((store / "sealed" / system).rglob("*.json")):
             if canonical(json.loads(f.read_bytes())) != f.read_bytes():
-                print(f"this forger's canonical form differs from construction's on {f.relative_to(base)}")
+                print(f"this forger's canonical form differs from construction's on {f.relative_to(store / 'sealed' / system)}")
                 return 1
         for i, case in enumerate(cases):
             name, step, expected = case["name"], case["forge"], case["expect"]
             snap = base
             if step:
-                snap = store / f"forged{i}" / "x"
-                shutil.copytree(base, snap)
+                snap = store / f"forged{i}" / within
+                shutil.copytree(store / "sealed" / system, store / f"forged{i}" / system)
                 forge(snap, step)
                 snap = reseal(snap)
             out = subprocess.run([binary, "--accept", str(snap)], capture_output=True, text=True)
@@ -141,7 +156,7 @@ def main(binary: str, genesis: Path, cases_file: Path, modules: Path) -> int:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 6 or sys.argv[4] != "--modules":
+    if len(sys.argv) != 6 or sys.argv[4] != "--components":
         print(__doc__)
         sys.exit(2)
     sys.exit(main(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[5]).resolve()))

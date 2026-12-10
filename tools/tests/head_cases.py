@@ -1,10 +1,10 @@
 """Show that each system has one head (RP7, P5): construction seals one successor of a snapshot in a
 system's chain, and refuses a second.
 
-    python3 -I tools/tests/head_cases.py <construct> <domain folder> <snapshots> <modules> <proposal> <file> <find> <replace>
+    python3 -I tools/tests/head_cases.py <construct> <domain folder> <snapshots> <components> <proposal> <file> <find> <replace>
 
 `<proposal>` names a change proposal in the domain's `construction_proposals/`, already sealed into
-`<snapshots>` against a snapshot of the same domain, with its modules in `<modules>`. The tool
+`<snapshots>` against a snapshot of the same domain, with its components in `<components>`. The tool
 copies the domain's registry and proposals into a scratch folder and runs two cases, each sealing
 into `<snapshots>` with records in the scratch folder:
 
@@ -31,7 +31,7 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     construct, domain, snapshots = str(Path(argv[1]).resolve()), Path(argv[2]).resolve(), str(Path(argv[3]).resolve())
-    modules, proposal, changed, find, replace = str(Path(argv[4]).resolve()), argv[5], argv[6], argv[7], argv[8]
+    cache, proposal, changed, find, replace = str(Path(argv[4]).resolve()), argv[5], argv[6], argv[7], argv[8]
     failed = 0
     for name, edit, want in [("the same proposal again", None, "sealed snapshot "),
                              (f"the proposal with {Path(changed).name} changed", (changed, find, replace), "a second head")]:
@@ -51,7 +51,7 @@ def main(argv: list[str]) -> int:
                 listing = root / "construction_proposals" / f"{proposal}.yaml"
                 listing.write_text(listing.read_text().replace(before, hashlib.sha256(f.read_bytes()).hexdigest()))
             done = subprocess.run([construct, f"{proposal}.yaml", "--snapshots", snapshots, "--seal", snapshots,
-                                   "--evidence", str(Path(tmp) / "evidence"), "--modules", modules], capture_output=True, text=True, cwd=root / "construction_proposals")
+                                   "--evidence", str(Path(tmp) / "evidence"), "--components", cache], capture_output=True, text=True, cwd=root / "construction_proposals")
             said = [line.strip() for line in done.stdout.splitlines() if want in line or line.startswith(("sealing refused", "refused"))]
             ok = any(want in line for line in said) and (done.returncode == 0) == (edit is None)
             failed += not ok

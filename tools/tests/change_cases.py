@@ -22,7 +22,7 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).parent
-sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "generator", "checker", "tests")]
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import plant  # noqa: E402
 
 
@@ -42,8 +42,8 @@ def main(argv: list[str]) -> int:
             files = sorted(str(f.relative_to(root)) for f in (root / "registry" / spec["lists"]).glob("*/*.*")
                            if f.parent.name not in spec.get("leaves_out", []))
             proposal = root / "proposal.yaml"
-            drafted = subprocess.run([sys.executable, "-I", str(HERE.parent / "generator" / "draft_proposal.py"), "registry", spec["proposal"], spec["profile"],
-                                      spec["proposed_by"], str(proposal), "--baseline", baseline, *files],
+            drafted = subprocess.run([sys.executable, "-I", str(HERE.parent / "proposal" / "registry_to_proposal.py"), "registry", spec["proposal"], spec["profile"],
+                                      spec["proposed_by"], str(proposal), "--name", "change.0", "--baseline", baseline, *files],
                                      cwd=root, capture_output=True, text=True)
             if drafted.returncode != 0:
                 said, code = drafted.stdout + drafted.stderr, 1

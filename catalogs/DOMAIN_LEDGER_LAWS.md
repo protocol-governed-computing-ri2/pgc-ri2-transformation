@@ -1,10 +1,10 @@
 # DOMAIN_LEDGER_LAWS
 
 The laws a domain ledger's answers must meet across questions, where no kind contract can judge
-them. A kind contract judges the model view: object types, link types and intents. These laws judge
+them. A kind contract judges the model view: object types, link types and the intent of each workflow. These laws judge
 answers that never become a model: result classes, bindings and messages.
 
-The ledger checker applies each law to the ledger's answers (`ledger.py check --laws`), and reports
+The ledger checker applies each law to the ledger's answers (`check_ledger.py check --laws`), and reports
 a breach under `laws`, naming the questions to fix. Each law is a condition in the condition
 language (`doc/CONDITION_LANGUAGE.md`). Its subject `x` holds `answers`, a mapping from each
 question to its answer, so `get(x, "answers.O-1")` reads O-1.
@@ -13,8 +13,11 @@ question to its answer, so `get(x, "answers.O-1")` reads O-1.
 |---|---|
 | K3 | Every outcome an operation declares has a result class in B-6 |
 | K5 | Once the machine asks M-1, every operation that changes state, and every C-3 effect, has a capability bound in M-1 |
+| K8 | An operation never refuses on a record whose identity holds the identity of another record it creates and refuses on, compared at least as loosely. The smaller identity always answers first, so the larger refusal is never reached |
+| K7 | Each M-1 binding of an operation that keeps its state in the domain's records places it in `domain_records` |
 | B-6 | Every sentence B-6 `says` belongs to one of its operation's result classes |
 | P-3 | Every message a person sees has a source: a B-5 or O-2 `refuses_with`, or a B-6 `says`. A message may add words after its source |
+| E1 | Each operation announces exactly one event in O-4 (D-77). An event that carries nothing takes the name of one of its operation's outcomes, the only outcome it announces on (D53) |
 
 ## Machine block
 
@@ -37,6 +40,25 @@ ledger_laws:
     says: '"K5: " + string(it) + " changes what the domain keeps, and M-1 binds no capability for it"'
   - condition: ledger_law_breached
     over: block
+    question: O-1, C-1
+    let:
+      - name: states
+        value: 'as_list(get(x, "answers.C-1"))'
+      - name: refused
+        value: 'flatten(as_list(get(x, "answers.O-1")).map(op, (get(op, "refuses") == null ? [] : keys(op.refuses)).filter(o, op.refuses[o] in states.map(s, get(s, "state")) && get(op, "affects." + op.refuses[o]) != null && get(op, "affects." + op.refuses[o] + ".from") == null && as_list(lookup(states, "state", op.refuses[o], "identity")) == lookup(states, "state", op.refuses[o], "identity")).map(o, {"operation": op.operation, "outcome": o, "ids": lookup(states, "state", op.refuses[o], "identity"), "loose": lookup(states, "state", op.refuses[o], "same_when") == "ignoring case and repeated spaces"})))'
+    each: 'refused'
+    check: '!refused.exists(e, e.operation == it.operation && e.outcome != it.outcome && e.ids.all(f, f in it.ids) && (e.loose || !it.loose))'
+    at: answers.O-1
+    says: '"K8: " + it.operation + ": " + it.outcome + " is never reached, because the identity it refuses on holds the identity of another refusal, which answers first"'
+  - condition: ledger_law_breached
+    over: block
+    question: M-1
+    each: 'as_list(get(x, "answers.M-1")).filter(m, as_list(get(x, "answers.O-1")).exists(op, op.operation == get(m, "capability")) && !as_list(get(x, "answers.C-6")).exists(c, get(c, "operation") == get(m, "capability")))'
+    check: 'get(it, "place") == "domain_records"'
+    at: answers.M-1
+    says: '"K7: " + string(get(it, "capability")) + " keeps its state in the domain records, and M-1 places it in " + string(get(it, "place"))'
+  - condition: ledger_law_breached
+    over: block
     question: B-6
     each: 'flatten(as_list(get(x, "answers.B-6")).map(b, keys(get(b, "says")).map(o, {"operation": b.operation, "outcome": o, "classes": keys(get(b, "result_classes"))})))'
     check: 'it.outcome in it.classes'
@@ -52,4 +74,18 @@ ledger_laws:
     check: 'sources.exists(s, it == s || starts_with(it, s + " "))'
     at: answers.P-3
     says: '"P-3: message " + it + " has no source: no B-5 or O-2 refuses_with and no B-6 says gives it"'
+  - condition: ledger_law_breached
+    over: block
+    question: O-1, O-4
+    each: 'as_list(get(x, "answers.O-1")).map(op, {"operation": op.operation, "events": size(as_list(get(x, "answers.O-4")).filter(e, get(e, "operation") == op.operation))})'
+    check: 'it.events == 1'
+    at: answers.O-4
+    says: '"E1: " + it.operation + " announces " + string(it.events) + " events, and an operation announces exactly one"'
+  - condition: ledger_law_breached
+    over: block
+    question: O-1, O-4
+    each: 'as_list(get(x, "answers.O-4")).filter(e, size(as_list(get(e, "carries"))) == 0)'
+    check: 'as_list(get(x, "answers.O-1")).exists(op, op.operation == it.operation && as_list(get(op, "outcomes")).exists(o, o == it.event))'
+    at: answers.O-4
+    says: '"E1: " + it.operation + " announces " + it.event + ", which carries nothing and takes the name of none of its outcomes, so it never announces"'
 ```

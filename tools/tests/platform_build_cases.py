@@ -4,7 +4,7 @@
 
 The case file belongs to the platform. Each case lists answers to replace in a copy of the ledger,
 as `{question, old, new}`. The tool records each changed answer as confirmed in the copy's decision
-log, with its digest, then builds the copy into a scratch folder with `tools/build/build.py`. The
+log, with its digest, then builds the copy into a scratch folder with `tools/build.py`. The
 copy keeps the platform's place beside the shared registry. A case names what the build must leave
 out of the genesis (`left_out`) and expects a sealed genesis. It prints one line per case and
 `<n> cases, <failed> failed`. Uses only the Python standard library.
@@ -46,13 +46,13 @@ def main(argv: list[str]) -> int:
             log = dec.read_text().rstrip()
             log = log[:-3] if log.endswith("```") else log
             for a in case["answers"]:
-                d = subprocess.run([sys.executable, "-I", str(TOOLS / "ledger" / "ledger.py"), "digest", str(led), a["question"]],
+                d = subprocess.run([sys.executable, "-I", str(TOOLS / "ledger" / "check_ledger.py"), "digest", str(led), a["question"]],
                                    capture_output=True, text=True).stdout.strip()
                 log += (f"- question: {a['question']}\n  cr: 0\n  answer_digest: {d}\n  origin: designer_confirmed_translation\n"
                         f"  confirmed_by: the platform designer\n  confirmation: explicit\n  worker: a planted case\n")
             dec.write_text(log + "```\n")
             (t / "into").mkdir()
-            out = subprocess.run([sys.executable, "-I", str(TOOLS / "build" / "build.py"), "platform", str(copy), "--workspace", str(workspace),
+            out = subprocess.run([sys.executable, "-I", str(TOOLS / "build.py"), "platform", str(copy), "--workspace", str(workspace),
                                   "--into", str(t / "into")], capture_output=True, text=True).stdout
             sealed = re.search(r"^genesis [0-9a-f]{64}$", out, re.M)
             left = re.search(r"^3\. left out, as no answer implies them: (.*)$", out, re.M)

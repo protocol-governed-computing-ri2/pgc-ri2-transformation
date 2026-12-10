@@ -2,11 +2,12 @@
 
 The rules that turn a platform's seeds into the platform's own lane artifacts. Every platform answers
 the same template questions with the same options, so one map serves every platform.
-`tools/generator/platform_lanes.py` applies it. The tool holds no content. Every value it writes
+`tools/lanes/seeds_to_platform_lanes.py` applies it. The tool holds no content. Every value it writes
 comes from a seed answer or from this map.
 
-The map covers the 19 artifacts that belong to one platform: 12 named after it, and the seven read
-operations, which each name the platform's profile. The capability map decides which read operations
+The map covers the artifacts that belong to one platform: 12 named after it, the read operations,
+which each name the platform's profile, and one platform actor for each reader class the platform
+chose (A-26). The capability map decides which read operations
 a platform's genesis lists. The artifacts every platform shares sit in `pgc-ri2-platforms/registry/`.
 A platform's answers select them, and nothing generates them.
 
@@ -24,6 +25,9 @@ A field's rule is one of these. A field that holds a mapping of rules is worked 
 | `each:` a list of `{when: [<item>, <option>], item: <value>}` | Each value whose option the platform chose |
 | `when: [<item>, <option>]` with `then:` and `otherwise:` | The `then` rule when the item chose that option, else the `otherwise` rule |
 
+An artifact with `only_when: [<item>, <option>]` exists only when the item chose that option. The
+tool writes it then, and removes its file otherwise.
+
 `values` lists `[option, value]` pairs, for an option whose words are not its value. `at` reads
 a part of an answer that holds several parts. A `null` value leaves the field out. `keep: true` keeps an option's text as written. A word
 is the option's text in lower case, with a leading "the" dropped and every run of other characters
@@ -31,6 +35,11 @@ written as `_`.
 
 **The tool refuses** a rule that reads an item the platform has not decided, a `one` that finds no
 choice or several, and an option that `values` does not list. It names the item.
+
+**`tools/lanes/check_lane_map.py` proves the map against the kind contracts** (D58). It changes
+a platform's answers one at a time, as far as the template's rules allow, and runs these rules on
+each answer set. It refuses the map when a rule refuses an answer the template allows, or when a
+kind contract refuses an artifact the map writes.
 
 ## Machine block
 
@@ -46,7 +55,7 @@ artifacts:
     accepted_by: [platform_architect, domain_side_party]
     externality: pending_second_acceptor
     seed: policy
-    items: [A-1, A-3, A-4, A-5, A-6, A-7, A-8, A-9, A-10, A-11, A-12, A-13, A-14, A-15, A-16, A-17, A-18, A-21]
+    items: [A-1, A-3, A-4, A-5, A-6, A-7, A-8, A-9, A-10, A-11, A-12, A-13, A-14, A-15, A-16, A-17, A-18, A-21, A-25, A-26]
     fields:
       derives_from: {key: A-17, at: profile}
       facilities: {chosen: A-1}
@@ -69,6 +78,8 @@ artifacts:
         openness: {one: A-9}
         reads_attributed: {has: [A-10, "yes"]}
         reach: {one: A-11, values: [["not applicable", not_applicable], ["declared local port", declared_local_port], ["declared inspection binding", declared_inspection_binding], ["a local read tool on the same host", local_read_tool_on_same_host]]}
+        readers: {chosen: A-26}
+      proposers: {one: A-25, values: [["the platform architect for the platform, a domain designer for domains", {platform: [platform_architect], domain: [domain_designer]}], ["the platform architect or the owner for the platform, a domain designer for domains", {platform: [platform_architect, owner], domain: [domain_designer]}]]}
       claims: {chosen: A-16, keep: true}
       genesis_discharge:
         discharged_by: {chosen: A-15, values: [["every node verifies a signed manifest", signed_manifest_verified_by_every_node], ["independent rebuild reproduces the identity", independent_rebuild_reproduces_identity], ["checker re-derives the closure", checker_rederives_closure], ["acceptance recomputes integrity from every artifact's bytes", integrity_recomputed_from_constituent_bytes], ["composition conformance rules pass", composition_conformance_rules_pass]]}
@@ -154,7 +165,7 @@ artifacts:
     seed: behavior
     items: [C4-1, C4-2]
     fields:
-      attempts: {one: C4-1, values: [["no", not_recorded]]}
+      attempts: {when: [C4-1, "yes"], then: {on_restart: {one: C4-2, values: [[resume, resume], [discard, discard]]}}, otherwise: {value: not_recorded}}
   - name: PBEF_{P}
     kind: external_effects
     lane: platform-behavior
@@ -178,6 +189,7 @@ artifacts:
     governed_by: [platform::PPNP_{P}]
     seed: behavior
     items: [C7-1, C7-2, C7-3]
+    only_when: [A-1, "interaction boundary"]
     fields:
       protocols: {chosen: C7-1}
       actor_identity: {one: C7-2, values: [["declared by caller", declared_by_caller], ["verified credential at the adapter", verified_credential_at_adapter]]}
@@ -216,12 +228,55 @@ artifacts:
     items: [C12-1, C12-2, C12-3, C12-4]
     fields:
       kept:
-        lines_at: {one: C12-1, values: [["yes, a line when each run starts and one when it ends", [run_start, run_end]]]}
-        line_holds: {value: [time, public_operation, outcome, result_class, error]}
-        keeps_lines: {key: C12-2, at: lines}
-        time: {one: C12-3, values: [["UTC, ISO 8601, to the millisecond", utc_iso8601_milliseconds]]}
-        readers: {one: C12-4, values: [["the operator only", operator_only], ["the callers the platform admits as readers (A-9)", platform_readers]]}
-        evidence: {value: never}
+        when: [C12-1, "no"]
+        then: {value: not_kept}
+        otherwise:
+          lines_at: {one: C12-1, values: [["yes, a line when each run starts and one when it ends", [run_start, run_end]]]}
+          line_holds: {value: [time, public_operation, outcome, result_class, error]}
+          keeps_lines: {key: C12-2, at: lines}
+          time: {one: C12-3, values: [["UTC, ISO 8601, to the millisecond", utc_iso8601_milliseconds]]}
+          readers: {one: C12-4, values: [["the operator only", operator_only], ["the callers the platform admits as readers (A-9)", platform_readers]]}
+          evidence: {value: never}
+  - name: PBAC_OPERATOR
+    kind: platform_actor
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [A-24, A-26]
+    only_when: [A-26, "operator"]
+    fields:
+      actor: {value: operator}
+      identified_by: {one: A-24, values: [["a token only the operator can read", operator_token], ["the name the caller gives", declared_name]]}
+  - name: PBAC_CLIENT
+    kind: platform_actor
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [A-24, A-26]
+    only_when: [A-26, "client"]
+    fields:
+      actor: {value: client}
+      identified_by: {when: [A-24, "the name the caller gives"], then: {value: declared_name}, otherwise: {value: verified_credential}}
+  - name: PBAC_CHECKER
+    kind: platform_actor
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [A-24, A-26]
+    only_when: [A-26, "checker"]
+    fields:
+      actor: {value: checker}
+      identified_by: {when: [A-24, "the name the caller gives"], then: {value: declared_name}, otherwise: {value: verified_credential}}
+  - name: PBAC_EVERY_CALLER
+    kind: platform_actor
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [A-24, A-26]
+    only_when: [A-26, "every caller"]
+    fields:
+      actor: {value: every_caller}
+      identified_by: {value: not_identified}
   - name: PBRO_ARTIFACTS_BY_KIND
     kind: read_operation
     lane: platform-behavior
@@ -274,6 +329,19 @@ artifacts:
       evidence: {value: false}
       inputs: {value: {identity: {required: true, holds: identity}}}
       answer: {value: {governed_by: {required: true, holds: list, of: identity}}}
+  - name: PBRO_OPERATIONS
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C8-2]
+    fields:
+      answers: {value: what_governs_what}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_KIND_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      evidence: {value: false}
+      inputs: {value: {system: {required: true, holds: word}}}
+      answer: {value: {operations: {required: true, holds: list, of: mapping}, unreached: {required: true, holds: list, of: identity}, decided_by: {required: true, holds: mapping}}}
   - name: PBRO_SNAPSHOT_SELF
     kind: read_operation
     lane: platform-behavior
