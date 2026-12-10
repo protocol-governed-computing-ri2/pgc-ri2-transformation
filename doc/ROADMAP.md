@@ -227,6 +227,23 @@ passing. Step 2a shapes the contracts every later step needs. Steps 2b and 2c ad
 - cancels once on its deadline, across a replay;
 - leaves a run record for every step of the wait.
 
+#### Profiling — fuel budgets
+
+Profiling depends on no slice, so it can land at any point before slice 4. Slice 4's leases and
+scheduler estimates read its budgets.
+
+| Work | Detail |
+|---|---|
+| Fuel budget | Each domain binding declares the most fuel one run of its component may use. The runtime reads it in place of today's global `--fuel` (`../reference/03_spec_subdomain_and_state_atom.md`, section 7.7) |
+| Budget from the ledger | The developer proposes a budget from measured runs, and the component check proves every run case fits it |
+| Profile | The inspector reports, per workflow and step, the fuel used against the budget: median, 95th percentile and maximum, from the run records |
+| Platform rate | The platform measures its fuel per millisecond and records it in the evidence |
+
+**Done when:**
+- every domain's bindings declare a budget, and every run case fits it;
+- a planted component that overruns its budget ends `budget_exhausted`;
+- the inspector's profile gives the same numbers on two machines.
+
 #### Slice 3 — federation
 
 | Work | Detail |
@@ -263,7 +280,10 @@ commit. It has no concurrency control.
 | Work | Detail |
 |---|---|
 | Subdomain stores | One store per subdomain, behind the platform's store class. A commit writes only what changed |
-| Concurrent runs | Runs whose declared read and write sets do not overlap run in parallel. Overlapping runs queue |
+| Revision check | The store refuses a commit when a revision its run read has moved on, and the platform runs the atom again, within a bound (paper 03, section 7.3) |
+| Routing by key | Each run goes to a partition by the State Atom it changes, or by a unique value it creates. One writer per key, parallel across keys (paper 03, section 7.4) |
+| Leases | A run across partitions waits behind a lease sized from its fuel budget. A hint only (paper 03, section 7.5) |
+| Idempotent creates | A create returns the State Atom its request key already made (paper 03, section 7.6) |
 | Conflict check | Construction reports pairs of atoms that write the same record type, so the designer sees the hot spots |
 | Workers | A pool of workers runs atoms from sealed snapshots, placed by the placement binding |
 | Listener at scale | More than one partition, placed across workers. No domain artifact changes (paper 04, section 7.5) |
@@ -272,7 +292,7 @@ commit. It has no concurrency control.
 | Proving case | The NHC-OS newborn trace under load, with the same records and evidence as one worker gives |
 
 **Done when** the proving case:
-- runs many concurrent requests with no lost or doubled commit;
+- runs many concurrent requests with no lost or doubled commit, including requests on one record;
 - gives the same records and run records as a serial run of the same requests;
 - shows that adding workers raises throughput until one subdomain's store is the limit.
 

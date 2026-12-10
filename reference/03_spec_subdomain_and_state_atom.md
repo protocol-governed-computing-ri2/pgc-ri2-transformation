@@ -12,7 +12,7 @@ and lists each change RI-2 needs.
 4. The State Atom
 5. Reads and projections
 6. Transports and State Atoms
-7. Storage
+7. Storage and concurrency
 8. Promotion to a domain
 9. Worked example: web_wallet
 10. RI-2 changes
@@ -180,12 +180,76 @@ are cut wrong. Merge or recut them.
 - TI_ never persists. TE_ never persists.
 - An atom persists only through a transition its intent declares in `affects`.
 
-## 7. Storage
+## 7. Storage and concurrency
+
+### 7.1 Storage
 
 - A subdomain owns logical record types, not stores.
 - The platform maps each subdomain to a store class: `mutable_record`, `append_only_log` or `registry`.
 - Several subdomains may share one physical store. A run still commits in one subdomain, by M2.
 - Replicas, indexes and projections never transfer ownership.
+
+### 7.2 The problem
+
+Many runs execute at once. Two runs may read the same State Atom, decide, and write it. Without a
+rule, the second write loses the first: a lost update. The platform keeps every State Atom coherent
+while it runs atoms in parallel, through three layers. The first layer alone guarantees
+correctness. The other two make it cheap.
+
+### 7.3 Layer 1: the revision check at commit
+
+- A run records the revision of every State Atom it reads.
+- At commit, the store checks that each of those revisions is still current, and writes the new
+  revisions in the same transaction.
+- When any revision has moved on, the store refuses the commit. The platform runs the atom again,
+  from its inputs, on the current records.
+- A retry is safe for the run's own records, because a run changes no record before it commits.
+- A step that changes the outside world acts during the run. The platform's intents-and-receipts
+  log reconciles it after a crash. A retry of such a run must not repeat the change, and section 11
+  asks how the platform ensures that.
+- A retry is bounded. A run that loses every retry ends `unavailable`, and its run record says why.
+
+M2 keeps the check local: a run commits in one subdomain, so one store checks every revision in one
+transaction.
+
+### 7.4 Layer 2: one writer per key
+
+- The platform routes each run to a partition by a key, before the run starts. Paper 04, section 7
+  uses the same partitions for events.
+- For a run that changes an existing State Atom, the key is that atom's identity, read from the
+  input that names it.
+- Within one partition, runs execute in arrival order. Across partitions, they execute in parallel.
+- Runs on one State Atom therefore never contend, and layer 1 rarely refuses.
+- The intent's `affects` and `reads` tell the platform each run's write and read sets before it
+  starts (section 5). No run discovers its keys while it runs.
+
+### 7.5 Layer 3: a lease, as a hint
+
+- A run that changes several State Atoms across partitions may take a lease on each: a mark that
+  other runs wait behind, for a bounded time.
+- The lease's length comes from the atom's fuel budget and the platform's measured rate, in fuel
+  per millisecond (section 7.7).
+- When the lease lapses, the next run may start. Layer 1 still decides which commit holds.
+- A lease only saves wasted work under contention. Correctness never rests on it, since a run can
+  outlast its lease.
+
+### 7.6 Creating and deleting a State Atom
+
+- A create is idempotent by its request's key. A repeated request finds the State Atom it already
+  made, and returns it.
+- A rule that a value is unique across State Atoms, such as one account per email address, makes
+  that value a key. The platform routes every create with that value to one partition, so two
+  creates of the same value meet in order.
+- A delete is idempotent by the State Atom's identity. A second delete finds nothing to change.
+
+### 7.7 Fuel budgets
+
+- Each atom's binding declares its fuel budget: the most fuel one run of each component may use.
+- Fuel counts executed instructions, not time. A budget therefore means the same on every machine.
+- A platform measures its rate, in fuel per millisecond. Budget and rate give a run's expected
+  time, which sets a lease and a scheduler's estimates.
+- Each run record keeps the fuel each step used. The inspector reports, per workflow and step, the
+  fuel used against the budget, so a profile reproduces on any machine.
 
 ## 8. Promotion to a domain
 
@@ -236,6 +300,10 @@ wallet subdomain on it.
 | Generator writes subdomains and `subdomain` fields | `ledger_to_models.py`, `ledger_to_behavior.py` |
 | Inspector lists subdomains, members and cross-subdomain reads | The atom view: `PBRO_OPERATIONS` and the inspector's Atoms page |
 | Runtime envelope fields | The record store's `envelopes`, beside each record's fields |
+| Revision check at commit | The record store and the runtime |
+| Partition routing by key | The runtime's scheduler, from `affects` and `reads` |
+| Fuel budget per component | `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` |
+| Fuel profile per workflow and step | The inspector, from run records |
 | Planted defects for M1 to M6 | Each domain's defects files |
 
 The proving case is web_wallet, built as two subdomains (section 9). The other domains stay one
@@ -247,6 +315,10 @@ subdomain each.
 2. Does a projection's freshness bound live on the projection or on each reading atom?
 3. Should `registry` become the class for records that keep every revision, apart from logs?
 4. Does a subdomain's `terms` replace the domain's T-1 terms, or add to them?
+5. How does a run that changed the outside world retry after a refused commit? Two candidates: the
+   platform holds the change until the commit, which works only when no later step routes on the
+   change's outcome; or the change carries the run's intent key, and the outside place drops a
+   repeat.
 
 ## 12. Invariants
 
@@ -260,3 +332,6 @@ subdomain each.
 8. A State Atom's identity is independent of its storage.
 9. Egress never persists.
 10. Storage choices never move ownership.
+11. A commit holds only when every revision its run read is still current.
+12. Runs on one key execute in order. Runs on different keys may execute in parallel.
+13. Correctness never rests on a lease.
