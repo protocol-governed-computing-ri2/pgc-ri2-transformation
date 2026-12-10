@@ -32,6 +32,7 @@ RI-2's `DBEV` today. The contract holds only what is specific to the event.
 | `meaning` | One sentence: the fact it reports. New |
 | `carries` | Each carried value, typed in the field language. A value may reference a State Atom |
 | `version` | The contract version. New |
+| `subject` | The carried record the fact is about. Its identity is the partition key (section 7.1). New |
 
 The platform declares the envelope once, for every event. EV_ never restates it.
 
@@ -72,7 +73,7 @@ The platform gives these guarantees. Domain artifacts declare none of them.
 | E1 | Outbox | The trail entry commits in the same transaction as the run's records. An event exists exactly when its run committed |
 | E2 | At least once | The platform delivers each event at least once. A receiver drops a repeat by event identity, so each event takes effect once |
 | E3 | Order per record | Events about one record arrive in commit order within its subdomain. No order holds across records, subdomains or domains |
-| E4 | Bounded failure | The platform retries a failing delivery a bounded number of times, then parks it for the operator. A parked event never blocks the events behind it |
+| E4 | Bounded failure | The platform retries a failing delivery a bounded number of times, then parks it for the operator. A parked event holds only the later events about its own record (section 7.4) |
 | E5 | Retention | The trail keeps an event until every cursor has passed it. Then the record type's retention class applies |
 
 **E1 keeps events and state in step.** A crash between commit and publish loses nothing, and a
@@ -95,7 +96,52 @@ retention.
 - Across domains, events travel under the federation manifest, with the same five guarantees.
 - At scale, each subdomain store keeps its own trail, so E1 stays one local commit (slice 4).
 
-## 7. Where each concern lives
+## 7. Parallel listening
+
+The platform runs a domain's events in parallel and keeps the order E3 promises. Partitions do
+both.
+
+### 7.1 The partition key
+
+- Each EV_ contract names its `subject`: the carried record the fact is about.
+- The platform takes the subject's identity as the instance's partition key.
+- An event that carries no record takes its own `event_id` as its key, since no order applies.
+- The platform hashes the key into one of a fixed number of partitions. Its behavior lane declares
+  the number, and a snapshot fixes it.
+
+### 7.2 One cursor per atom and partition
+
+- The listener keeps one cursor for each listening atom and each partition.
+- Within one partition, the listener delivers in commit order. Across partitions, it delivers in
+  parallel.
+- Two atoms that listen to the same event keep separate cursors. One slow atom delays only itself.
+
+### 7.3 One commit per delivery
+
+A run started by an event commits four things in one transaction:
+
+1. its records;
+2. its own trail entry (E1);
+3. its delivery record;
+4. the advance of its cursor.
+
+A crash before the commit leaves the cursor where it was, so the platform delivers again. The
+delivery record's key, the atom and the `event_id`, drops the repeat (E2). Each event takes effect
+once, with no separate store of handled events.
+
+### 7.4 A parked event holds its own record
+
+E3 and E4 meet here. When the platform parks an event, it also holds every later event with the
+same key on that cursor. Events with other keys flow on. The operator's release of the parked event
+releases the ones behind it, in order.
+
+### 7.5 One partition is a valid platform
+
+A platform with one partition runs every event in commit order, on one worker. Raising the number
+changes no domain artifact and no event's identity. So a domain built on a single node runs on many
+nodes unchanged, and slice 4 only raises the number and places the partitions.
+
+## 8. Where each concern lives
 
 | Concern | Lives in |
 |---|---|
@@ -104,11 +150,13 @@ retention.
 | The occurrence | Event instance |
 | Who may receive | Snapshot or federation manifest |
 | Delivery attempts | Delivery records |
+| Partition key | EV_ `subject` |
+| Partition count, cursors | Platform behavior lane, listener |
 | Retry bound, parking, retention | Platform behavior lane |
 | Authority to act | Receiver's standing policy |
 | Queues, brokers, threads | Runtime |
 
-## 8. RI-2 today and the change
+## 9. RI-2 today and the change
 
 | Part | Today | Change |
 |---|---|---|
@@ -118,8 +166,9 @@ retention.
 | Envelope | Partly in the run record and activity trail | Platform declares it; trail entries carry it |
 | Receiving | None | TI_ event paths (paper 05) |
 | Delivery records | None | Listener cursor and delivery records |
+| Parallel listening | None | A cursor per atom and partition, keyed by `subject` |
 
-## 9. Invariants
+## 10. Invariants
 
 1. One EV_ per DA. One instance per successful run.
 2. Instances are immutable and globally identified.
@@ -129,4 +178,7 @@ retention.
 6. Retries and replays keep the event's identity.
 7. No global order is assumed. Events about one record arrive in commit order.
 8. An event exists exactly when its run committed.
-9. A parked event never blocks the events behind it.
+9. A parked event holds only the later events about its own record. Events about other records
+   flow on.
+10. A run started by an event commits its records, its trail entry, its delivery record and its
+    cursor together.

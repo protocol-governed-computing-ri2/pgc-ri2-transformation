@@ -180,20 +180,52 @@ slices RI-2 can build.
 
 #### Slice 2 — event activation inside a domain
 
+Slice 2 lands in three steps. Each step builds on the one before and ends with the regression
+passing. Step 2a shapes the contracts every later step needs. Steps 2b and 2c add the machinery.
+
+##### 2a — the event's shape
+
 | Work | Detail |
 |---|---|
-| TI_ paths | `paths` with `command` and `event` (`../reference/05_design_domain_artifact_TI_TE.md`) |
-| Standing policy | An event path names the domain rule that authorizes the action |
-| Listener | A cursor per listening atom over the activity trail, run by the platform scheduler |
-| Envelope | The platform declares it. Trail entries and run records carry it (`../reference/04_design_domain_artifact_EV.md`) |
-| Delivery records | One per attempt. Processing is idempotent by event identity |
-| EV_ fields | `meaning` and `version`, and `carries` typed: a carried record names its record type (S8) |
+| Envelope | The platform declares it once. Trail entries and run records carry it (`../reference/04_design_domain_artifact_EV.md`, section 4) |
+| EV_ fields | `meaning`, `version` and `subject`. `carries` is typed: a carried record names its record type (S8) |
+| TI_ paths | `paths`, with today's ingress moved under it as `command`. Every run behaves as before (`../reference/05_design_domain_artifact_TI_TE.md`) |
+| Outbox | The trail entry commits with the run's records (E1) |
+
+**Done when:**
+- every domain carries the new fields and seals;
+- every run case passes unchanged;
+- each run record and trail entry carries the envelope.
+
+##### 2b — the listener
+
+| Work | Detail |
+|---|---|
+| Event path | `event`, `authorized_by` and an explicit input map. Construction refuses a gap |
+| Standing policy | The rule in the receiving domain's constitution that authorizes the action |
+| Listener | One cursor per listening atom and partition, with one partition, run by the platform scheduler (paper 04, section 7) |
+| Delivery records | One per attempt. A run commits its records, trail entry, delivery record and cursor together |
+| Parking | A bounded retry, then the operator. A parked event holds only the later events about its own record |
 | Proving case | One atom's event starts another atom in the same domain |
 
 **Done when** the proving case:
 - runs end to end;
 - survives a replay and a duplicate delivery;
 - names each authority in its run records.
+
+##### 2c — waiting
+
+| Work | Detail |
+|---|---|
+| Correlation | An event path's `correlate` finds the waiting record it advances (paper 05, section 3) |
+| Join | `when` on an event path. The waiting record's lifecycle is the join |
+| Deadline path | The platform scheduler raises a time event. Components never read a clock |
+| Proving case | A process waits for two events, and cancels itself when its deadline passes |
+
+**Done when** the proving case:
+- completes whichever event arrives first;
+- cancels once on its deadline, across a replay;
+- leaves a run record for every step of the wait.
 
 #### Slice 3 — federation
 
@@ -234,7 +266,8 @@ commit. It has no concurrency control.
 | Concurrent runs | Runs whose declared read and write sets do not overlap run in parallel. Overlapping runs queue |
 | Conflict check | Construction reports pairs of atoms that write the same record type, so the designer sees the hot spots |
 | Workers | A pool of workers runs atoms from sealed snapshots, placed by the placement binding |
-| Listener at scale | Event cursors per listening atom, partitioned by subdomain |
+| Listener at scale | More than one partition, placed across workers. No domain artifact changes (paper 04, section 7.5) |
+| Accelerated capabilities | A platform capability backed by a GPU. It declares its determinism as bit-exact or within a stated tolerance |
 | Measures | Throughput, commit latency and queue depth for each subdomain, in the evidence |
 | Proving case | The NHC-OS newborn trace under load, with the same records and evidence as one worker gives |
 
