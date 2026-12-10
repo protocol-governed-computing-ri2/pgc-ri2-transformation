@@ -4,7 +4,7 @@ any altered member (P3).
     python3 -I tools/tests/release_cases.py <inspect> <run-cases> <package> --fuel <units>
 
 The tool copies the package into a new, empty folder, verifies it with `inspect --release`, and
-reruns every run case against its head, with nothing outside the copy. A planted module the run
+reruns every run case against its head, with nothing outside the copy. A planted component the run
 cases need comes from the copy's `verification/planted/`. Then it forges copies, one
 alteration each, and expects the verifier to refuse each one under the check it names:
 

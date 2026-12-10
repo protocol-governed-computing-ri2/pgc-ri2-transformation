@@ -4,7 +4,7 @@
 
 The tool regenerates both of the domain's lanes from its ledger into a scratch folder, with
 `tools/lanes/ledger_to_policy.py` and `tools/lanes/ledger_to_behavior.py`, and compares each element with the
-registry byte for byte. It also regenerates the semantic model, the module and every record type,
+registry byte for byte. It also regenerates the semantic model, the component and every record type,
 with `tools/lanes/ledger_to_models.py`. A domain that keeps records names its
 restated case requests with `--requests`, which the tool hands to `ledger_to_run_cases.py`. It regenerates the run cases with `tools/lanes/ledger_to_run_cases.py` and compares
 them with the file `--cases` names the same way. It refuses, and writes no record, when the
@@ -33,7 +33,7 @@ record's own snapshot, equals the registry's. `--runs` names the `run_cases` rec
 `run-cases` wrote. It counts when it ran the very cases file `--cases` names, and verification
 counts each case that held through its run. This record names each of those records by the digest
 of its determinative part, so a rerun of the same checks gives the same bytes (D30). Verification counts the cases a counted record ran at
-the component, and each execution runtime binding whose module and record match a counted record. A case passes its run only when the runtime runs it end to end.
+the component, and each execution runtime binding whose component and record match a counted record. A case passes its run only when the runtime runs it end to end.
 
 A domain is complete only when all three are full. Uses only the Python standard library.
 """

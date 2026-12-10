@@ -1,17 +1,17 @@
 """Generate a domain's side effects as Rust crates, one per operation of O-1.
 
-    python3 -I tools/lanes/ledger_to_modules.py <template> <ledger> <decisions> <implementation> <inspect> <baseline>
+    python3 -I tools/lanes/ledger_to_components.py <template> <ledger> <decisions> <implementation> <inspect> <baseline>
 
 It checks the ledger first (tools/ledger/check_ledger.py) and writes nothing unless the ledger checks clean.
 The ledger must answer template V1 or later, with states (C-1). For each operation it writes
 <implementation>/<operation>/: `Cargo.toml`, `rust-toolchain.toml` and `src/lib.rs`. Each crate builds
 one core WebAssembly module for the operation's side effect, `<ns>::DBCS_<OPERATION>`.
 
-The module reaches the domain's records only through the one function it imports,
+The component reaches the domain's records only through the one function it imports,
 `pgc.store_records`, the platform's door (Architecture §15). The platform writes each record's owner
-and the account's identity field, so no module names the caller. The module does what O-1 says:
+and the account's identity field, so no component names the caller. The component does what O-1 says:
 
-| O-1 `does` | The module |
+| O-1 `does` | The component |
 |---|---|
 | `create`, of the account | creates the account. A later call reaches the same account |
 | `create`, of an owned state | refuses a value another record of the account already holds in a field unique within the account, then creates the record |
@@ -22,14 +22,14 @@ and the account's identity field, so no module names the caller. The module does
 | `change`, within a state | refuses a value another record already holds in a unique field, then updates the fields the inputs name |
 | `change`, of a link | adds the link, or ends it, as the `affects` entry says |
 
-**An operation that works out a value first** (O-1 `works_out`, C-2) hands its module that value
-beside the operation's inputs, and the module writes it like any input. A developer writes the
-computation's own module, and the ledger declares it. **A create that finds a record** checks that
+**An operation that works out a value first** (O-1 `works_out`, C-2) hands its component that value
+beside the operation's inputs, and the component writes it like any input. A developer writes the
+computation's own component, and the ledger declares it. **A create that finds a record** checks that
 the record is in a state `in` lists, and refuses a one to one link the record already has.
 
-**An operation that reaches an outside system (C-6)** gets a module that reaches it only through
+**An operation that reaches an outside system (C-6)** gets a component that reaches it only through
 the platform's door. The door is the one platform side effect of <baseline> whose `asks` declares
-what the operation asks, and the module imports what that door `serves`. It hands the door `{"asks": ..., "request": <its request>}` and ends
+what the operation asks, and the component imports what that door `serves`. It hands the door `{"asks": ..., "request": <its request>}` and ends
 in the operation outcome C-6 names for the door's answer. A question's answer carries its outputs
 through unchanged.
 
@@ -318,8 +318,8 @@ pub extern "C" fn run(ptr: u32, len: u32) -> u64 {
 '''
 
 
-# What a module adds when its operation finds records, compares identities or filters a query.
-# Only such modules hold it, so a module that does none of these keeps its bytes.
+# What a component adds when its operation finds records, compares identities or filters a query.
+# Only such components hold it, so a component that does none of these keeps its bytes.
 LOOKUP = r'''
 /// The value as compared ignoring case and repeated spaces: trimmed, each run of spaces one space,
 /// in lower case.
@@ -415,7 +415,7 @@ def lifecycle_field(st: dict) -> str | None:
 def rich(op: dict, states: dict) -> bool:
     """True when the operation finds records, reports an identity already held, filters, shows
     links, creates several records, or acts on a state that keeps its lifecycle in a field. Only
-    such an operation takes the new paths below, so every other module keeps its bytes."""
+    such an operation takes the new paths below, so every other component keeps its bytes."""
     affects = op.get("affects") or {}
     created = [x for x, a in affects.items() if x in states and (a or {}).get("from") is None]
     thing = states.get(op.get("thing"))
@@ -426,7 +426,7 @@ def rich(op: dict, states: dict) -> bool:
 
 def body(op: dict, states: dict, links: dict, account: str | None, logs: set, computed: list[str] = ()) -> str:
     """The Rust function `act` for one operation. `computed` names the values the operation's
-    computation (O-1 `works_out`) hands the module beside the operation's inputs."""
+    computation (O-1 `works_out`) hands the component beside the operation's inputs."""
     does, name = op["does"], op["operation"]
     acts = [o for o in op["outcomes"] if o != "refused"]
     ok = [word(o) for o in acts if not o.startswith(("refused", "no change"))]
@@ -827,12 +827,12 @@ def main(template: Path, led: Path, dec: Path, implementation: Path, inspect: Pa
             o6 = outside[op["operation"]]
             door = Baseline(inspect, snapshot).door(o6["asks"])[0]["serves"]
             lib = (f"//! `{component}`: the side effect of `{op['operation']}` (ledger O-1, C-6), generated by\n"
-                   f"//! tools/lanes/ledger_to_modules.py. Nobody edits it.\n//!\n"
+                   f"//! tools/lanes/ledger_to_components.py. Nobody edits it.\n//!\n"
                    f"//! It reaches {o6['reaches']} only through `pgc.{door}`, the platform's door.\n"
                    + mail_module(o6, door))
         else:
             lib = (f"//! `{component}`: the side effect of `{op['operation']}` (ledger O-1), generated by\n"
-                   f"//! tools/lanes/ledger_to_modules.py. Nobody edits it.\n//!\n"
+                   f"//! tools/lanes/ledger_to_components.py. Nobody edits it.\n//!\n"
                    f"//! It reaches the domain's records only through `pgc.store_records`, the platform's door.\n"
                    + COMMON + (LOOKUP if rich(op, states) else "") + "\n"
                    + body(op, states, links, account, logs, [word(v) for v in comps[op["works_out"]]["value"]] if op.get("works_out") else []) + "\n")
@@ -843,7 +843,7 @@ def main(template: Path, led: Path, dec: Path, implementation: Path, inspect: Pa
             path.write_text(text)
         written += 1
         print(f"wrote {crate}")
-    print(f"{written} modules")
+    print(f"{written} components")
     return 0
 
 
@@ -851,4 +851,4 @@ if __name__ == "__main__":
     if len(sys.argv) != 7:
         print(__doc__)
         sys.exit(2)
-    sys.exit(ledger.guarded("tools/lanes/ledger_to_modules.py", main, *map(Path, sys.argv[1:])))
+    sys.exit(ledger.guarded("tools/lanes/ledger_to_components.py", main, *map(Path, sys.argv[1:])))

@@ -24,7 +24,7 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 (`tools/lib/baseline.py`). The generator reads the platform only from there: the one interaction binding
 the baseline holds. It writes one `DBEV` for each O-4 answer, and none while O-4 is empty, in either kind of domain. It writes one `DERB` for each M-1
 answer, from the one passing component-check record `--checks` gives for that capability: the
-binding names the record's module digest and, as provenance, the digest of the record's
+binding names the record's component digest and, as provenance, the digest of the record's
 determinative part (D20, D30), so a rerun of the same check gives the same binding. Construction
 never reads the record (AI-15). `--before-checks` writes every element except the execution runtime bindings,
 for the behavior change that the component checks run against. The bindings then arrive as a

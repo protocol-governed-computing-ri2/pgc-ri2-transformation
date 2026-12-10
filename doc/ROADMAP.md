@@ -243,30 +243,26 @@ commit. It has no concurrency control.
 - gives the same records and run records as a serial run of the same requests;
 - shows that adding workers raises throughput until one subdomain's store is the limit.
 
-**Execution units and languages.** Today each capability is one core WebAssembly module (D22). The
-runtime runs it in `wasmi`, with fuel, and the module reaches the world only through `pgc.*`. Slice 4
-may add larger units and more languages on the same rules.
+**Execution units and languages.** Today each capability is one component: one core WebAssembly
+module (D22). The runtime runs it in `wasmi`, with fuel, and the component reaches the world only
+through `pgc.*`. Slice 4 may add a larger unit, the *atom package*, and more languages on the same
+rules. RI-2 keeps the word "component" for its own unit, so an atom package built with the
+WebAssembly Component Model is called an atom package, never a component.
 
 | Idea | What it gives | What it needs |
 |---|---|---|
-| One component per atom | The atom becomes one deployable unit, which the placement binding places | The WebAssembly Component Model and a runtime that runs it, such as `wasmtime`. Each capability module keeps its own digest inside the component |
-| A subdomain as a deployment unit | A subdomain's atoms and store move together, so a subdomain can be sharded | The host keeps enforcing M2, M3 and M5. A component never enforces a subdomain's boundary on its own |
-| Other languages | A developer writes a capability in Python, Java, Go or C, as well as Rust | A deterministic WASI subset: no clock and no randomness, or both supplied through `pgc.*`. WasmGC for Java and Kotlin. Larger modules and slower starts for interpreted languages |
+| One atom package per atom | The atom becomes one deployable unit, which the placement binding places | The WebAssembly Component Model and a runtime that runs it, such as `wasmtime`. Each component keeps its own digest inside the package |
+| A subdomain as a deployment unit | A subdomain's atoms and store move together, so a subdomain can be sharded | The host keeps enforcing M2, M3 and M5. A package never enforces a subdomain's boundary on its own |
+| Other languages | A developer writes a capability in Python, Java, Go or C, as well as Rust | A deterministic WASI subset: no clock and no randomness, or both supplied through `pgc.*`. WasmGC for Java and Kotlin. Larger components and slower starts for interpreted languages |
 
 **Rules for every unit, in every language:**
-- The capability module stays the unit that is checked: its digest, its input sets and its planted
-  defects. A larger unit is built from checked modules.
-- A module imports only what the host provides. The host refuses any other import.
+- The component stays the unit that is checked: its digest, its input sets and its planted
+  defects. An atom package is built from checked components.
+- A component imports only what the host provides. The host refuses any other import.
 - A run is deterministic and fuel-bounded. The same request on the same snapshot gives the same bytes.
-- The store path follows the unit chosen. With one component per atom, a component sits at
-  `components/<namespace>/<SUBDOMAIN>/<ATOM>.<m>.wasm`, so its folders name the subdomain and the
-  atom it serves. Until then the path stays `components/<namespace>/<NAME>/<m>.wasm` (D61).
-
-**A naming choice before step 10 of slice 1.** That step renames the WebAssembly unit from module to
-component. The Component Model already uses "component" for a unit built from modules. If RI-2
-adopts the Component Model, one word would name two things. Either RI-2 calls its unit a
-*capability module*, and keeps "component" for the Component Model, or it keeps "component" and
-names the larger unit differently.
+- The store path follows the unit chosen. With one atom package per atom, a package sits at
+  `packages/<namespace>/<SUBDOMAIN>/<ATOM>.<m>.wasm`, so its folders name the subdomain and the atom
+  it serves. Components stay at `components/<namespace>/<NAME>/<m>.wasm` (D61).
 
 ### 5.4 What waits
 

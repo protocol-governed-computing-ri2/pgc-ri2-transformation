@@ -122,7 +122,7 @@ the owner signs each CR, and reads the change beside the full package.
   another, as RI-2's coverage law asks. An authorization admits by `actor.name != ''` and gives
   `refuses_with`.
 - **In a domain that remembers nothing, a case with a `given` runs against a planted defect,** as
-  RI-2 does: the computation's planted module gives the outcome, and the rules do not stop it.
+  RI-2 does: the computation's planted component gives the outcome, and the rules do not stop it.
 - **A run case that starts from records names them in `after`:** the run cases whose requests make
   them, in order. Each actor names a `sample_name`, the caller in run cases.
 - **A block that rests on the owner's own answer carries `decision`** (D-57). The worker's own words

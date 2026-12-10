@@ -169,7 +169,7 @@ flowchart TB
     LTM[["ledger_to_models.py"]]:::tool
     LTP[["ledger_to_policy.py"]]:::tool
     LTB[["ledger_to_behavior.py"]]:::tool
-    LTMOD[["ledger_to_modules.py"]]:::tool
+    LTMOD[["ledger_to_components.py"]]:::tool
     LTRC[["ledger_to_run_cases.py"]]:::tool
     RPOL["registry/domain-policy/<br/>profile, constitution, object and link types"]:::made
     RBEH["registry/domain-behavior/<br/>actor, workflow, contracts,<br/>side effects, event, ingress, egress"]:::made
@@ -206,7 +206,7 @@ flowchart TB
 
   subgraph BIND["5 · Realize and bind · pgc-ri2-execution"]
     CARGO(["cargo build"]):::machine
-    WASM["module_cache/DIGEST.wasm"]:::made
+    WASM["component_cache/DIGEST.wasm"]:::made
     CHK(["check-component"]):::machine
     CREC["check records"]:::made
     LTB2[["lanes/ledger_to_behavior.py --checks"]]:::tool
@@ -254,9 +254,9 @@ flowchart TB
 | 0 · Platform genesis | `ledger_to_seeds.py` turns the platform ledger into one seed per lane. `seeds_to_platform_lanes.py` applies `catalogs/PLATFORM_LANE_MAP.md` and writes the platform's own lane artifacts. The genesis proposal adds the shared registry's kind contracts and constitutions, and must match the capability map. Construction seals it | A ledger answer not decided yet; a proposal that differs from the capability map |
 | 1 · Change request | `number_lines.py` numbers every line. `package_to_ledger.py` composes `CR_0` to `CR_<n>` and projects the ledger. `cr_to_package.py`, `draw_diagrams.py` and `check_cr.py` write views and a report for people | A CR that breaks the format; a committed projection that differs from a fresh one |
 | 2 · Ledger | From `CR_1` on, `diff_to_ledger.py` applies the diff to the ledger before it, and must give the projection byte for byte. `check_ledger.py check` applies the kind contracts and the ledger laws | Any finding |
-| 3 · Derive | Five generators read the ledger, and the platform through the inspector. They write the domain policy, the domain behavior, the generated Rust modules and the run cases | A generator that refuses an answer |
+| 3 · Derive | Five generators read the ledger, and the platform through the inspector. They write the domain policy, the domain behavior, the generated Rust components and the run cases | A generator that refuses an answer |
 | 4 · Seal | `registry_to_proposal.py` drafts the policy proposal, then the behavior proposal. Construction seals each on the snapshot before it. A change lists only the artifacts that differ, and removes what the ledger no longer gives | Construction's refusal, naming its rule |
-| 5 · Realize and bind | Cargo builds each component into `module_cache/`. `check-component` checks it against the sealed behavior, the run cases and its `INPUT_SETS.json`. Each passing check record lets `ledger_to_behavior.py --checks` write a runtime binding, and the binding proposal seals the executable snapshot | A failing component check |
+| 5 · Realize and bind | Cargo builds each component into `component_cache/`. `check-component` checks it against the sealed behavior, the run cases and its `INPUT_SETS.json`. Each passing check record lets `ledger_to_behavior.py --checks` write a runtime binding, and the binding proposal seals the executable snapshot | A failing component check |
 | 6 · Run and prove | `run-cases` runs every case end to end. `registry_to_derivation.py` regenerates every artifact, compares it with the registry, and writes the derivation record with its three measures. A change also builds its full ledger from scratch in a store of its own: the two executable snapshots may differ only in their chain (D57) | A failing run case; drift between a change and its build from scratch |
 | 7 · Release | `snapshot_to_package.py` packages the chain of seals, the dossier and signed CRs, the run cases, the derivation record and the records. The next change names this package as its predecessor. A public copy and a signed tag branch off it | — |
 
@@ -352,7 +352,7 @@ answers it read, each by question and digest.
 - **the ledger tools:** checking a ledger, reporting what comes next, digesting an answer, applying
   a diff, rebasing a change, writing a platform's seeds, and comparing a proposal with the
   capability map;
-- **the generators:** the platform lanes, and the domain's model, policy, behavior, Rust modules,
+- **the generators:** the platform lanes, and the domain's model, policy, behavior, Rust components,
   run cases and proposals;
 - **the evidence tools:** derivation, the record shape and chain checks, and the parity check;
 - **the release tools:** the package, the public copy and the signed tag;
@@ -439,7 +439,7 @@ tools/
                            ledger_to_models.py     a domain ledger → its object and link types
                            ledger_to_policy.py     a domain ledger → the domain policy lane
                            ledger_to_behavior.py   a domain ledger → the domain behavior lane and bindings
-                           ledger_to_modules.py    a domain ledger → its generated Rust modules
+                           ledger_to_components.py    a domain ledger → its generated components
                            ledger_to_run_cases.py  a domain ledger → its run cases
                            check_lanes.py          the reference checker
                            check_models.py         a domain's model against its kind contracts
@@ -455,7 +455,7 @@ tools/
                            package_to_public_copy.py  a package → a copy with the decision logs withheld
                            package_to_tag.py       a package → a signed tag
     lib/                   ledger.py baseline.py condition_language.py model_view.py  what the tools import
-    tests/                 *_cases.py plant.py plant_module.py measures.py  the planted defects and the measures
+    tests/                 *_cases.py plant.py plant_component.py measures.py  the planted defects and the measures
 
 catalogs/                  the CR template, the ledger templates, the capability map, the platform lane
                            map, the ledger laws, the coherence laws and the CR schema
@@ -490,7 +490,7 @@ bash .github/process/regression.sh --clean
 The clean regression deletes every seed, generated artifact, run case file and proposal,
 regenerates them from the ledgers and CRs, and compares each with its old bytes. Along the way it
 checks every signed CR, builds each release chain, and runs every planted defect: ledger, model,
-case, behavior, policy, derivation, parity, baseline and planted modules. A tool that stops refusing
+case, behavior, policy, derivation, parity, baseline and planted components. A tool that stops refusing
 what it should fails the run.
 
 ## 13. Where to read more

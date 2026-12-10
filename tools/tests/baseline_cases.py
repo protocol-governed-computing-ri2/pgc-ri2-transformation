@@ -1,6 +1,6 @@
 """Run the cases that need a baseline through the Rust construction.
 
-Usage: python3 -I tools/tests/baseline_cases.py <construct> <registry> <genesis-proposal> <cases.json> --modules <dir>
+Usage: python3 -I tools/tests/baseline_cases.py <construct> <registry> <genesis-proposal> <cases.json> --components <dir>
 
 The tool copies the registry to a scratch folder, keeps what the genesis proposal lists, seals the
 genesis there, and then judges each change in the platform's case file against that snapshot. A
@@ -96,7 +96,7 @@ def where(store: Path, identity: str) -> Path:
         return store / identity
 
 
-def main(binary: str, source: Path, genesis: Path, cases_file: Path, modules: Path) -> int:
+def main(binary: str, source: Path, genesis: Path, cases_file: Path, cache: Path) -> int:
     binary = str(Path(binary).resolve())
     cases = json.loads(cases_file.read_text())
     name, profile = plant.proposal_and_profile(genesis)
@@ -114,7 +114,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path, modules: Pa
             plant.genesis_only(reg, genesis, source)
             gen = f"construction_proposals/{name}.yaml"
             run([sys.executable, "-I", str(draft), "registry", name, profile, "platform_architect", gen, "--name", release_of(name)], t)
-            sealed = run([binary, gen, "--seal", "snapshots", "--evidence", "evidence", "--modules", str(modules)], t)
+            sealed = run([binary, gen, "--seal", "snapshots", "--evidence", "evidence", "--components", str(cache)], t)
             base = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
             files = candidates(reg, cases_file.parent, case["candidates"])
             prop = "construction_proposals/CHANGE.yaml"
@@ -131,7 +131,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path, modules: Pa
                 edit(t / prop, "  policy:\n", f"  policy:\n    - {{identity: {profile}, file: {profile_file}, sha256: {'0' * 64}}}\n")
             if spoil == "profile":
                 edit(t / prop, f"claimed_profile: {profile}", "claimed_profile: platform::PPNP_OTHER")
-            args = [binary, prop, "--evidence", "evidence"] + ([] if spoil == "no_snapshots" else ["--snapshots", "snapshots", "--seal", "snapshots", "--modules", str(modules)])
+            args = [binary, prop, "--evidence", "evidence"] + ([] if spoil == "no_snapshots" else ["--snapshots", "snapshots", "--seal", "snapshots", "--components", str(cache)])
             out = run(args, t)
             ok = out.returncode == 0 if expected == "admitted" else (out.returncode == 1 and expected in out.stdout)
             note = ""
@@ -158,7 +158,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path, modules: Pa
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 7 or sys.argv[5] != "--modules":
+    if len(sys.argv) != 7 or sys.argv[5] != "--components":
         print(__doc__)
         sys.exit(2)
     sys.exit(main(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[6]).resolve()))

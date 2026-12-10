@@ -8,8 +8,8 @@ folder. It applies its steps there (`tools/tests/plant.py`), and runs the copied
 real platform. A step's `file` starts with `domain/` or `tools/`. Each case names the refusal line
 the build must print, `refused at stage <n>, <step>: the cause is <cause>`, or `null` for a copy the
 build must finish. A case may also give `names`, a line the build's output must hold, such as the
-ledger questions behind a candidate construction refuses. Snapshots and records go to the scratch folder, and modules to the workspace's
-module store, under their digests. Uses only the Python standard library.
+ledger questions behind a candidate construction refuses. Snapshots and records go to the scratch folder, and components to the workspace's
+component store, under their digests. Uses only the Python standard library.
 """
 
 from __future__ import annotations

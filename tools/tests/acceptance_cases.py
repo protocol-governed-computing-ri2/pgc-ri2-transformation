@@ -1,6 +1,6 @@
 """Test acceptance against the claimed profile on forged snapshots.
 
-Run: python3 -I tools/tests/acceptance_cases.py <construct> <genesis-proposal> <cases.json> --modules <dir>
+Run: python3 -I tools/tests/acceptance_cases.py <construct> <genesis-proposal> <cases.json> --components <dir>
 
 The tool seals the genesis into a temporary folder. It then forges snapshots from it, one per case
 in the platform's case file: it changes or removes a leaf and recomputes every digest, the store
@@ -119,13 +119,13 @@ def forge(snap: Path, step: dict) -> None:
     f.write_bytes(canonical(value))
 
 
-def main(binary: str, genesis: Path, cases_file: Path, modules: Path) -> int:
+def main(binary: str, genesis: Path, cases_file: Path, cache: Path) -> int:
     binary = str(Path(binary).resolve())
     cases = json.loads(cases_file.read_text())
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
         store = Path(tmp)
-        sealed = subprocess.run([binary, str(genesis.resolve()), "--seal", str(store / "sealed"), "--evidence", str(store / "evidence"), "--modules", str(modules)],
+        sealed = subprocess.run([binary, str(genesis.resolve()), "--seal", str(store / "sealed"), "--evidence", str(store / "evidence"), "--components", str(cache)],
                                 capture_output=True, text=True)
         identity = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
         named = next(e["name"] for e in json.loads((store / "sealed" / "names.json").read_bytes()) if e["identity"] == identity)
@@ -156,7 +156,7 @@ def main(binary: str, genesis: Path, cases_file: Path, modules: Path) -> int:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 6 or sys.argv[4] != "--modules":
+    if len(sys.argv) != 6 or sys.argv[4] != "--components":
         print(__doc__)
         sys.exit(2)
     sys.exit(main(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[5]).resolve()))

@@ -4,7 +4,7 @@
     python3 -I tools/build.py domain <domain folder> --platform <platform folder> --workspace <dir> [--into <dir>] [--fuel <units>] [--package <dir>]
         [--change <CR_n_DIFF file> --predecessor <release folder> [--scratch <dir>]] [--through <stage>] [--log <file>]
 
-The workspace is the RI-2 root. It holds the machine repositories and the module store `modules/`.
+The workspace is the RI-2 root. It holds the machine repositories and the component cache `component_cache/`.
 The build seals snapshots into `<into>/snapshots` and writes records into `<into>/evidence`. `<into>`
 is the workspace unless given. `--fuel` bounds each component run in the checks and the run cases,
 and is 100000000 unless given. `--through <stage>` stops the build once that stage completes: a platform
@@ -25,8 +25,8 @@ A platform builds in five stages:
 3. the genesis proposal, over the platform's registry and the shared one. The build leaves out
    each read operation and capability that the capability map says no answer implies, and the
    rest must match the map;
-4. the platform's modules: each `PBCS` the proposal lists names its crate, `implementation/<name>/`,
-   and its `PERB` must bind the module the crate builds;
+4. the platform's components: each `PBCS` the proposal lists names its crate, `implementation/<name>/`,
+   and its `PERB` must bind the component the crate builds;
 5. the genesis seal.
 
 A domain builds its platform first, and gets its secret when the platform offers the keyed-hash
@@ -34,15 +34,15 @@ door (C14). Then it builds in seven stages:
 
 1. declare: the ledger checks clean under the declared ledger laws and the kind contracts the
    genesis admits;
-2. derive: the semantic model, the policy, the store modules, the behavior without
+2. derive: the semantic model, the policy, the store components, the behavior without
    bindings and the run cases;
 3. the policy proposal and its seal, on the genesis;
 4. the behavior proposal and its seal, on the policy;
 5. realize: each M-1 capability names its crate, `implementation/<capability>/`. The build compiles
-   it, puts the module in `modules/` under its digest, and checks it against the sealed behavior. A
+   it, puts the component in `component_cache/` under its digest, and checks it against the sealed behavior. A
    transform is checked against the run cases. A planted defect of the run cases that names the
-   transform's outcome needs its planted module, `PLANTED_<OUTCOME>.json`, built with its feature.
-   A side effect is checked against its `INPUT_SETS.json`, with the platform module each of its
+   transform's outcome needs its planted component, `PLANTED_<OUTCOME>.json`, built with its feature.
+   A side effect is checked against its `INPUT_SETS.json`, with the platform component each of its
    `imports` names;
 6. bind: the execution runtime bindings (`DERB`) from the passing check records, then their
    proposal and seal, on the behavior;
@@ -260,7 +260,7 @@ def word(s: str) -> str:
 
 def wasm_env(crate: Path) -> dict:
     """Map the standard library's local paths back to /rustc/<commit>, as rustc does without rust-src,
-    so every machine builds the same module digest."""
+    so every machine builds the same component digest."""
     env = environment()
     sysroot = call(0, "rustc sysroot", ["rustc", "--print", "sysroot"], crate, env).stdout.strip()
     version = call(0, "rustc version", ["rustc", "-vV"], crate, env).stdout
@@ -271,9 +271,9 @@ def wasm_env(crate: Path) -> dict:
     return env
 
 
-def build_module(n: int, crate: Path, modules: Path | None, feature: str | None = None) -> tuple[Path, str]:
-    """Compile one component crate. Put its module in the module store under its digest, unless it is
-    a planted module. Give the module's path and digest."""
+def build_component(n: int, crate: Path, cache: Path | None, feature: str | None = None) -> tuple[Path, str]:
+    """Compile one component crate. Put its component in the component store under its digest, unless it is
+    a planted component. Give the component's path and digest."""
     files(crate / "Cargo.toml")
     m = re.search(r'^name = "([^"]+)"', (crate / "Cargo.toml").read_text(), re.M)
     if not m:
@@ -286,9 +286,9 @@ def build_module(n: int, crate: Path, modules: Path | None, feature: str | None 
     stage(n, f"build {crate.name}" + (f", planted {feature}" if feature else ""), cmd, crate, "construction", wasm_env(crate))
     wasm = target / "wasm32-unknown-unknown" / "release" / f"{m.group(1).replace('-', '_')}.wasm"
     digest = hashlib.sha256(wasm.read_bytes()).hexdigest()
-    if modules is not None:
-        modules.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(wasm, modules / f"{digest}.wasm")
+    if cache is not None:
+        cache.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(wasm, cache / f"{digest}.wasm")
     return wasm, digest
 
 
@@ -318,7 +318,7 @@ def secret(folder: Path, into: Path, platform_modules: dict) -> None:
     the store's `data/platform/secrets/<domain>.secret`, outside every repository, snapshot, ledger, request,
     record and evidence, and only its owner can read it. The build makes it the first time, as it
     makes the operator token: 32 random bytes as 64 lowercase hex characters. The runtime hands it to
-    the host, never to a module."""
+    the host, never to a component."""
     if "KEYED_HASH" not in platform_modules:
         return
     path = into / "data" / "platform" / "secrets" / f"{folder.name}.secret"
@@ -347,7 +347,7 @@ def reader(workspace: Path, into: Path) -> None:
 
 
 def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict, list, list]:
-    """Build a platform. Give its name, its genesis identity, each platform module by capability,
+    """Build a platform. Give its name, its genesis identity, each platform component by capability,
     and the arguments that sign and verify its snapshots."""
     name = folder.name.upper()
     dossier = folder / "dossier"
@@ -383,22 +383,22 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
     stage(3, "the capability map", implied, folder, "ledger")
     done(3)
     capabilities = re.findall(r"\{identity: \w+::PBCS_(\w+),", (folder / proposal).read_text())
-    modules = {c: build_module(4, folder / "implementation" / c.lower(), workspace / "module_cache") for c in capabilities}
-    for c, (_, d) in modules.items():
+    cache = {c: build_component(4, folder / "implementation" / c.lower(), workspace / "component_cache") for c in capabilities}
+    for c, (_, d) in cache.items():
         artifact = folder / "registry" / "platform-binding" / "PLATFORM_EXECUTION_RUNTIME_BINDING" / f"PERB_{c}.md"
         bound = re.search(r"^    digest: ([0-9a-f]{64})$", artifact.read_text(), re.M) if artifact.is_file() else None
         if not bound or bound.group(1) != d:
-            raise Refused(f"refused at stage 4: platform::PERB_{c} binds {bound.group(1) if bound else 'no module'}, and its crate builds {d}")
+            raise Refused(f"refused at stage 4: platform::PERB_{c} binds {bound.group(1) if bound else 'no component'}, and its crate builds {d}")
     done(4)
     sign, trust = operator(folder, into, construct)
-    out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence", "--modules", workspace / "module_cache", *sign],
+    out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence", "--components", workspace / "component_cache", *sign],
                 folder, "construction")
     genesis = sealed(out, 5, "genesis seal")
     print(f"genesis {genesis}")
-    for c, (_, d) in modules.items():
-        print(f"module {d} platform::PBCS_{c}")
+    for c, (_, d) in cache.items():
+        print(f"component {d} platform::PBCS_{c}")
     done(5)
-    return name, genesis, modules, sign, trust
+    return name, genesis, cache, sign, trust
 
 
 def where(store_dir: Path, identity: str) -> Path:
@@ -484,7 +484,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     run_cases = verification / f"RUN_CASES_{name}.json"
     requests = verification / f"CASE_REQUESTS_{name}.md"
     profile = f"platform::PPNP_{pname}"
-    snaps, evidence, modules = into / "snapshots", into / "evidence", workspace / "module_cache"
+    snaps, evidence, cache = into / "snapshots", into / "evidence", workspace / "component_cache"
     inspect = workspace / "pgc-ri2-snapshot" / "target" / "release" / "inspect"
     construct = workspace / "pgc-ri2-construction" / "target" / "release" / "construct"
     x = workspace / "pgc-ri2-execution" / "target" / "release"
@@ -507,7 +507,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     written += wrote(stage(2, "the semantic model", gen("ledger_to_models.py") + lt + ["registry"], folder, "ledger"), folder)
     written += wrote(stage(2, "the policy", gen("ledger_to_policy.py") + lt + ["registry"] + base, folder, "ledger"), folder)
     if keeps_records or answers.get("C-6"):
-        stage(2, "the side-effect modules", gen("ledger_to_modules.py") + lt + ["implementation"] + base, folder, "ledger")
+        stage(2, "the side-effect components", gen("ledger_to_components.py") + lt + ["implementation"] + base, folder, "ledger")
     written += wrote(stage(2, "the behavior, without bindings", gen("ledger_to_behavior.py") + lt + ["registry"] + base
                            + ["--before-checks"], folder, "ledger"), folder)
     stage(2, "the run cases", gen("ledger_to_run_cases.py") + lt + ["registry", run_cases.relative_to(folder)]
@@ -530,7 +530,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         stage(n, f"the {kind} proposal", [sys.executable, "-I", TOOLS / "proposal" / "registry_to_proposal.py"] + ["registry", f"{name}_{kind.upper()}", profile,
               "domain_designer", proposal, "--name", release, "--baseline", baseline, *listed, *(["--removes", *removes] if removes else [])],
               folder, "generator")
-        out = stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--modules", modules, *sign],
+        out = stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--components", cache, *sign],
                     folder, "construction", proposal=folder / proposal)
         identity = sealed(out, n, f"the {kind} seal")
         recorded = re.findall(r"^recorded (\w+)", out, re.M)
@@ -582,7 +582,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         if len(workflows) != 1:
             raise Refused(f"refused at stage 5: {len(workflows)} workflows run {realizes}, and the check needs one")
         workflow = block(folder / workflows[0])["envelope"]["identity"]
-        wasm, _ = build_module(5, crate, modules)
+        wasm, _ = build_component(5, crate, cache)
         extra = []
         if is_transform:
             planted = [d for d in cases.get("planted_defects", []) if d.get("kind") == "capability_outcome" and d.get("in") == component]
@@ -591,7 +591,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
             for d in planted:
                 pfile = crate / f"PLANTED_{d['outcome'].upper()}.json"
                 files(pfile)
-                pwasm, _ = build_module(5, crate, None, json.loads(pfile.read_text())["feature"])
+                pwasm, _ = build_component(5, crate, None, json.loads(pfile.read_text())["feature"])
                 extra = ["--planted", pfile, pwasm]
         else:
             imports = decl["declaration"].get("imports") or []

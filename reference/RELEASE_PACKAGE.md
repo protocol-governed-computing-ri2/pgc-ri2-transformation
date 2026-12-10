@@ -30,7 +30,7 @@ people read** (D63).
   ledgers, decision log, problem statement and change requests (D62). Beside them sit the manifest,
   cut at the release's change request, and the ledger template the ledger answers.
 - **`verification/`** holds the domain's run cases and its derivation record, so anyone can rerun
-  every case against the head. A run case that plants a defective module needs that module, so
+  every case against the head. A run case that plants a defective component needs that component, so
   `verification/planted/` holds each one the build used, beside its case file.
 - **`evidence/`** holds the construction record of each of the domain's three seals, the record of
   each component check, and the record of the run cases.
@@ -153,7 +153,7 @@ last release of `web_wallet` and of `web_mail`:
 
 - **The package verifies and runs from an empty folder.** The test copies the package into a new
   folder, verifies it, and reruns every run case against its head. Every case passes, Collatz's with
-  the planted module from the package.
+  the planted component from the package.
 - **Verification refuses each altered member.** Each forged copy fails exactly one check:
 
   | Forged copy | Refused under |

@@ -1,6 +1,6 @@
 """Prove the construction rows that hold by construction's own code, on a real genesis proposal.
 
-    python3 -I tools/tests/construction_cases.py <construct> <genesis proposal> --modules <dir>
+    python3 -I tools/tests/construction_cases.py <construct> <genesis proposal> --components <dir>
 
 Each case runs construction in a scratch folder, and compares what it seals and what it decides. A record's
 observational part holds the run's duration, so the cases compare the determinative part:
@@ -148,10 +148,10 @@ def consequence(evidence: Path, out: str) -> str | None:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 5 or argv[3] != "--modules":
+    if len(argv) != 5 or argv[3] != "--components":
         print(__doc__)
         return 2
-    construct, proposal, modules = Path(argv[1]).resolve(), Path(argv[2]).resolve(), Path(argv[4]).resolve()
+    construct, proposal, cache = Path(argv[1]).resolve(), Path(argv[2]).resolve(), Path(argv[4]).resolve()
     results: list[tuple[str, bool, str]] = []
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
@@ -160,7 +160,7 @@ def main(argv: list[str]) -> int:
         def seal(p: Path, name: str, evidence: str | None = None) -> tuple[subprocess.CompletedProcess, Path]:
             snaps = t / f"snaps_{name}"
             ev = t / (evidence or f"ev_{name}")
-            return run([construct, p, "--evidence", ev, "--seal", snaps, "--modules", modules]), snaps
+            return run([construct, p, "--evidence", ev, "--seal", snaps, "--components", cache]), snaps
 
         r1, s1 = seal(plain, "one")
         r2, s2 = seal(plain, "two")

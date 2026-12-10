@@ -12,7 +12,7 @@ The package holds one release of one domain. It writes `<out>/<release identity>
 | `release.json` | The package root: every member by path and digest |
 | `snapshots/` | The chain of seals from `--head` back to the genesis, each in the folder its name gives, and `names.json`, which binds each name to its identity |
 | `requirements/` | The domain's `dossier/` files as they stood at the release's change request, and the ledger template they answer |
-| `verification/` | The domain's run cases, its derivation record, and in `planted/` each planted module the run cases need |
+| `verification/` | The domain's run cases, its derivation record, and in `planted/` each planted component the run cases need |
 | `evidence/` | Each record `--records` names, under the digest of its determinative part |
 | `attestations/` | One attestation per runtime the run cases ran on, named by the runtime's digest |
 
@@ -27,8 +27,8 @@ checks print it. Every other file follows from the domain's name, as in `tools/b
 copies nothing from `data/`, no secrets file (RP9), and no file whose name starts with a dot, such
 as a Finder file. Acceptance and the verifier ignore those too.
 
-**A run case that plants a defective module needs that module.** Each `--planted` pair, as the
-build hands it to `run-cases`, lands in `verification/planted/`: the case file and the module, named
+**A run case that plants a defective component needs that component.** Each `--planted` pair, as the
+build hands it to `run-cases`, lands in `verification/planted/`: the case file and the component, named
 after it with `.wasm`. So every run case reruns from the package alone.
 
 **An evidence member's digest covers only the record's determinative part (RP6).** The member's file
@@ -190,10 +190,10 @@ def main(argv: list[str]) -> int:
         (pkg / "verification").mkdir()
         for f in (f"RUN_CASES_{name}.json", f"DERIVATION_{name}.json"):
             shutil.copyfile(domain / "verification" / f, pkg / "verification" / f)
-        for case, module in a["--planted"]:
+        for case, wasm in a["--planted"]:
             (pkg / "verification" / "planted").mkdir(exist_ok=True)
             shutil.copyfile(case, pkg / "verification" / "planted" / case.name)
-            shutil.copyfile(module, pkg / "verification" / "planted" / f"{case.stem}.wasm")
+            shutil.copyfile(wasm, pkg / "verification" / "planted" / f"{case.stem}.wasm")
         (pkg / "evidence").mkdir()
         runs = []
         for r in a["--records"]:
