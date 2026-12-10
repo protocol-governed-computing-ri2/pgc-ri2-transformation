@@ -234,8 +234,8 @@ wallet subdomain on it.
 | Projection fields `projects` and `freshness` | `PPKC_OBJECT_TYPE` |
 | A ledger question for subdomains, with a one-subdomain default | Domain ledger template |
 | Generator writes subdomains and `subdomain` fields | `ledger_to_models.py`, `ledger_to_behavior.py` |
-| Inspector lists subdomains, members and cross-subdomain reads | The atom view |
-| Runtime envelope fields | The record store and the run record |
+| Inspector lists subdomains, members and cross-subdomain reads | The atom view: `PBRO_OPERATIONS` and the inspector's Atoms page |
+| Runtime envelope fields | The record store's `envelopes`, beside each record's fields |
 | Planted defects for M1 to M6 | Each domain's defects files |
 
 The proving case is web_wallet, built as two subdomains (section 9). The other domains stay one
