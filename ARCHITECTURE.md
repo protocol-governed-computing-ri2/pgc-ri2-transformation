@@ -60,7 +60,7 @@ A domain takes its answers one of two ways:
   what it changes (D57). The tools compose `CR_0` to `CR_<n>` and project the ledger, the decision
   log and, from `CR_1` on, the ledger diff. Nobody edits what they project.
 - **From a ledger answered directly.** A designer answers a copy of the template, and a worker logs
-  each confirmed answer. `address_book`, `book_library` and `crypto_wallet` work this way.
+  each confirmed answer. `address_book` and `book_library` work this way.
 
 A ledger question has a heading, one line of facts, its fields or options, and one answer:
 
@@ -152,7 +152,7 @@ flowchart TB
   CRF --> PTL
 
   subgraph LED["2 · Ledger · dossier/"]
-    HAND["a ledger answered directly<br/>address_book, book_library, crypto_wallet"]:::person
+    HAND["a ledger answered directly<br/>address_book, book_library"]:::person
     FULL["CR_n_FULL_DOMAIN_LEDGER"]:::made
     DEC["DOMAIN_DECISIONS"]:::made
     CASEQ["CASE_REQUESTS<br/>a domain that keeps records"]:::made

@@ -147,7 +147,7 @@ domain constitution included, which names one answer per rule of O-2.
 ## 5. What the tests show
 
 `tools/tests/release_cases.py` runs on the packages the regression builds for Collatz, and for the
-last release of `crypto_wallet` and of `web_mail`:
+last release of `web_wallet` and of `web_mail`:
 
 - **The package verifies and runs from an empty folder.** The test copies the package into a new
   folder, verifies it, and reruns every run case against its head. Every case passes, Collatz's with

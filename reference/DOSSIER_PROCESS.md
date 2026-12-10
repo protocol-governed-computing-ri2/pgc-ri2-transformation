@@ -169,9 +169,9 @@ digest and its baseline snapshot by identity. It lists the answers it adds, chan
 each with its log entry. Numbers run from 1 with no gaps.
 
 ````text
-# CR_1_DIFF_WALLET
+# CR_1_DIFF_WEB_WALLET
 
-identity: `crypto_wallet::DOMAIN_LEDGER_CRYPTO_WALLET` · template `platform::DOMAIN_LEDGER_TEMPLATE` · cr 1
+identity: `web_wallet::DOMAIN_LEDGER_WEB_WALLET` · template `platform::DOMAIN_LEDGER_TEMPLATE` · cr 1
 predecessor: `<SHA-256 of CR_0_FULL_…>` · baseline `<the predecessor release's head>`
 
 ### O-1 · operation · What does the domain do when asked?

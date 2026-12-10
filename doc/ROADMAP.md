@@ -59,11 +59,8 @@ and `.github/INSTANCES.md` what each instance holds.
    move a file, shuffle the candidates, and run without the evidence folder. 10 rows give a reason
    that starts with "Check", a fact still to confirm, and 80 titles are shared by more than one
    row.
-10. **`web_wallet`'s rehost, its `CR_1`.** It is deferred, and `web_wallet` builds outside the
-   regression until then (PGSpec-RI1 D-46). When it resumes, `CR_1` takes over the checks only
-   `crypto_wallet` holds today: the `signed_federated` promotion and its signature checks, the
-   release edge cases (removal, rebase, a second head, a signed tag), and its ledger and runtime
-   defect suites. `crypto_wallet` then retires.
+10. **`web_wallet`'s rehost, its `CR_1`.** Done in slice 1. `web_wallet` took over the checks
+   `crypto_wallet` held, and `crypto_wallet` retired.
 11. **Generating the 14 lane map kind contracts** (D58, option B). The contracts stay written by
    people, and `check_lane_map.py` holds them to the map. Generating them would move about 20
    contract-only facts into the lane map. Revisit it when the template gains many kinds or a third
@@ -174,12 +171,12 @@ slices RI-2 can build.
 | One event per atom | A law enforces D-77. Redesign `address_book` and the three-event `book_library` atom |
 | Owned members | A rule refuses a contract that two workflows step through |
 | Atom view | The inspector shows atoms by subdomain, with cross-subdomain reads |
-| Proving case | `crypto_wallet` cut into identity and wallet subdomains |
+| Proving case | `web_wallet`, built as identity and wallet subdomains |
 
 **Done when:**
 - the regression passes;
 - each new law has a planted defect that is refused;
-- `crypto_wallet` runs every case as two subdomains.
+- `web_wallet` runs every case as two subdomains.
 
 #### Slice 2 — event activation inside a domain
 

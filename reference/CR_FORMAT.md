@@ -283,4 +283,4 @@ the reason.
 - **MR-16 settles the rest:** open only reads, the user can undo a mark, and a sent message is
   permanent.
 - **Each is type-1** (D-77), with its own event.
-- **Order:** `CR_0` list inbox, `CR_1` open message, `CR_2` mark message, `CR_3` send message.
+- **Order:** `CR_0` lists the inbox. `CR_1` opens, marks and sends a message.

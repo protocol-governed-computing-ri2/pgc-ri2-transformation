@@ -275,7 +275,7 @@ The model should be tested before changing the PGC-RI2 implementation or normati
 
 A practical sequence is:
 
-1. **`crypto_wallet`** — cut into an identity subdomain and a wallet subdomain, to test subdomain ownership, declared reads and references.
+1. **`web_wallet`** — built as an identity subdomain and a wallet subdomain. It tests subdomain ownership, declared reads and references.
 2. **`web_mail` or `book_library`** — test event activation: one DA's event starts another DA.
 3. **Cross-domain reuse** — reuse a DA in more than one composition and verify that policy, authorization, state access, event subscriptions, and runtime bindings remain composition-specific.
 4. **NHCOS newborn slice** — test whether the model handles real multi-domain dependencies, actor authorization, policy-authorized automation, event-driven activation, and auditable consequences.
@@ -327,69 +327,61 @@ The `intent` section holds exactly the fields the IN_ declared today:
 The WF_ also names its `ingress` and `egress`. The behavior fields stay as they are: `outcomes`,
 `steps` and `announces`. One `provenance`
 block lists every ledger answer behind the intent and the behavior. In the example below, the
-IN_ cited O-1 and C-2 and the WF_ cited only O-1, so the merged block cites both.
+IN_ cited O-1 and C-2 and the WF_ cited only O-1, so the merged block cites both. B-7, the
+subdomain answer, adds a third.
 
-Example, the merged WF_ of a crypto wallet's create-wallet atom:
+Example, the merged WF_ of web_wallet's create-wallet atom:
 
 ```yaml
 envelope:
-  identity: crypto_wallet::DBWF_CREATE_WALLET
+  identity: web_wallet::DBWF_CREATE_WALLET
   kind: workflow
   governance:
     authority: platform::PPAU_DOMAINS
     governed_by:
-      - crypto_wallet::DPNP_CRYPTO_WALLET
+      - web_wallet::DPNP_WEB_WALLET
     proposed_by: domain_designer
-    accepted_by: [crypto_wallet_domain_owner]
+    accepted_by: [web_wallet_domain_owner]
 declaration:
+  subdomain: web_wallet::DPSD_WALLET
   intent:
     operation: create_wallet
     inputs:
-      participant: {required: true, holds: text}
+      user: {required: true, holds: text}
       public_key: {required: true, holds: text}
-      classification: {required: false, holds: text, when_empty: "DEFAULT"}
     affects:
-      - {target: crypto_wallet::DPOT_WALLET, change: "created", to: active}
-      - {target: crypto_wallet::DPLT_HOLDS, change: "gives the wallet to its participant", link: adds}
-    works_out: {from: [public_key], gives: [address]}
-  ingress: crypto_wallet::DBTI_CREATE_WALLET
-  egress: crypto_wallet::DBTE_CREATE_WALLET
-  outcomes: [wallet_created, refused_participant_not_recorded, refused_participant_not_accepted,
-             refused_not_a_public_key, refused_address_already_used,
-             refused_already_holds_a_wallet, refused]
+      - {target: web_wallet::DPOT_ETH_ACCOUNT, change: "created", to: active}
+    reads: [web_wallet::DPOT_USER]
+    works_out: {from: [public_key], gives: [address, key]}
+  ingress: web_wallet::DBTI_CREATE_WALLET
+  egress: web_wallet::DBTE_CREATE_WALLET
+  outcomes: [wallet_created, refused_user_not_recorded, refused_user_not_accepted, refused_not_a_public_key, refused_address_already_used, refused_already_holds_an_account, refused]
   steps:
-    - contract: crypto_wallet::DBCC_CHECK_CREATE_WALLET
+    - contract: web_wallet::DBCC_DERIVE_THE_ADDRESS
       inputs:
-        - {input: participant, from: request, field: participant}
         - {input: public_key, from: request, field: public_key}
-        - {input: classification, from: request, field: classification}
       on:
-        - {outcome: passed, next: crypto_wallet::DBCC_DERIVE_THE_ADDRESS}
-        - {outcome: refused, next: {end: refused}}
-    - contract: crypto_wallet::DBCC_DERIVE_THE_ADDRESS
-      inputs:
-        - {input: public_key, from: crypto_wallet::DBCC_CHECK_CREATE_WALLET, field: public_key}
-      on:
-        - {outcome: derived, next: crypto_wallet::DBCC_CREATE_WALLET}
+        - {outcome: derived, next: web_wallet::DBCC_CREATE_WALLET}
         - {outcome: not_a_public_key, next: {end: refused_not_a_public_key}}
-    - contract: crypto_wallet::DBCC_CREATE_WALLET
+    - contract: web_wallet::DBCC_CREATE_WALLET
       inputs:
-        - {input: participant, from: request, field: participant}
+        - {input: user, from: request, field: user}
         - {input: public_key, from: request, field: public_key}
-        - {input: classification, from: request, field: classification}
-        - {input: address, from: crypto_wallet::DBCC_DERIVE_THE_ADDRESS, field: address}
+        - {input: address, from: web_wallet::DBCC_DERIVE_THE_ADDRESS, field: address}
+        - {input: key, from: web_wallet::DBCC_DERIVE_THE_ADDRESS, field: key}
       on:
         - {outcome: wallet_created, next: {end: wallet_created}}
-        - {outcome: refused_participant_not_recorded, next: {end: refused_participant_not_recorded}}
-        - {outcome: refused_participant_not_accepted, next: {end: refused_participant_not_accepted}}
+        - {outcome: refused_user_not_recorded, next: {end: refused_user_not_recorded}}
+        - {outcome: refused_user_not_accepted, next: {end: refused_user_not_accepted}}
         - {outcome: refused_address_already_used, next: {end: refused_address_already_used}}
-        - {outcome: refused_already_holds_a_wallet, next: {end: refused_already_holds_a_wallet}}
-  announces: [crypto_wallet::DBEV_WALLET_CREATED]
+        - {outcome: refused_already_holds_an_account, next: {end: refused_already_holds_an_account}}
+  announces: [web_wallet::DBEV_WALLET_CREATED]
   provenance:
-    ledger: crypto_wallet::DOMAIN_LEDGER_CRYPTO_WALLET
+    ledger: web_wallet::DOMAIN_LEDGER_WEB_WALLET
     answers:
-      - {question: O-1, digest: 1e3a645412e64dc16e85338d0a065c493ac04da6adcab53d47badbb135449693}
-      - {question: C-2, digest: 3396f049895b9dbf2d8863be385ba6496ddc29c54e5a9f56922c540fda05cc84}
+      - {question: O-1, digest: 9056d052c6e48b42afb46e45ef282137360f21204d530d848ee24995f49bb83b}
+      - {question: C-2, digest: 8ab8ebba22fbef26a7f316c628352095c7f996062aa6dfb08774c112bcb368c7}
+      - {question: B-7, digest: fb0d03b6fb5f692aba9527401d6f25577c2044fbfcc8f71c828163b70d5eaae3}
 ```
 
 ### 15.3 What changes with the merge

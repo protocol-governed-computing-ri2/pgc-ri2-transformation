@@ -171,7 +171,7 @@ both. How far each shrinks depends on how fine-grained the model is.
 | Consistency | Not addressed | Changes across atoms become consistent only eventually, which needs compensation | Atomic within an atom; coordination across atoms declared, with compensation as its own governed action | Adopt ChatGPT's split |
 | The snapshot | Boundaries for people. The machine sees atoms | "Only a human-facing view" | The snapshot seals the admitted composition and its authority | ChatGPT is right. Global addressing never grants global authority |
 | Reuse | Families of domains composed from atoms | Atoms reused across domains | Reuse needs policy bound per composition | Reuse is the main payoff, and policy binding is its price |
-| Test case | NHC-OS | `web_mail`'s `CR_1` to `CR_3` | `web_mail` first, then the NHC-OS newborn slice | `web_mail` and `address_book`, then NHC-OS |
+| Test case | NHC-OS | `web_mail`'s `CR_1` | `web_mail` first, then the NHC-OS newborn slice | `web_mail` and `address_book`, then NHC-OS |
 
 Two corrections came out of the exchange. Claude called the snapshot "only a human-facing view".
 ChatGPT corrected this: a snapshot is sealed executable state that carries authority, and the

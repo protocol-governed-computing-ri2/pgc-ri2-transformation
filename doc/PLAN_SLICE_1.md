@@ -29,14 +29,14 @@ Working plan. Delete it when slice 1 closes.
 | 5 | `web_wallet` CR_1: the wallet subdomain, `create_wallet`. First cross-subdomain read | domains |
 | 6 | Move `crypto_wallet`'s coverage to `web_wallet` (section 4) | .github, domains |
 | 7 | Delete `crypto_wallet`: folder, regression, runbook, docs | domains, .github, transformation |
-| 7b | The canonical suite: `collatz_conjecture`, `web_wallet`, `web_mail` and `address_book`. Move `book_library`'s unique checks to `address_book`, then delete `book_library`. Trim the `web_mail` chain to two CRs. `regression.sh --domain <name>` runs one domain quickly; the full run comes before a commit. Each section reports its time, and only a chain's last change rebuilds from scratch | domains, .github, transformation |
+| 7b | The canonical suite: `collatz_conjecture`, `address_book`, `book_library`, `web_wallet` and `web_mail`. `web_mail`'s chain becomes two signed CRs: `CR_1` opens, marks and sends a message. `book_library` stays, because moving its checks would reshape `address_book`'s contact and the generator. `regression.sh` prints each section's totals and time, prints a failed check in full, and lists the failures again at the end. `--verbose` prints every check, and `--domain <name>` runs only what one domain needs; the full run comes before a commit | domains, .github, transformation |
 | 7c | Three layers, each with one job: the snapshot holds what runs; the release adds the signed requirements and the proof; the inspector renders views, diagrams and reports on demand and seals nothing. The release package drops `views/`, and the inspector renders a release's views itself. A decision in `DESIGN.md` records the rule | transformation, snapshot, .github |
 | 8 | `address_book`: one event per operation | domains |
 | 9 | Turn on the D-77 law, with its planted defect. The regression's event-removal CR_2 renames the event instead, so each workflow keeps one | platforms, transformation, .github |
 | 10 | Rename the WebAssembly unit from module to component. Docs: D-numbers in the design, runbook, architecture files | all |
 
-Steps 1 to 3 land as one batch, with one genesis reseal. The D-77 law waits for step 9, so `crypto_wallet`, `address_book` and
-`book_library` keep building until then.
+Steps 1 to 3 land as one batch, with one genesis reseal. The D-77 law waits for step 9, so `address_book` and `book_library` keep
+building until then.
 
 ## 3. web_wallet: proposed design
 

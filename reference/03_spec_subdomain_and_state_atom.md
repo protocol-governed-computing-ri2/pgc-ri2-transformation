@@ -14,7 +14,7 @@ and lists each change RI-2 needs.
 6. Transports and State Atoms
 7. Storage
 8. Promotion to a domain
-9. Worked example: crypto_wallet
+9. Worked example: web_wallet
 10. RI-2 changes
 11. Open questions
 12. Invariants
@@ -119,7 +119,7 @@ nhc.identity::DPOT_PERSON/8f21c0…
 A field may hold a reference to a State Atom of a named record type:
 
 ```
-participant: {type: reference, of: identity::DPOT_PARTICIPANT}
+user: {type: reference, of: web_wallet::DPOT_USER}
 ```
 
 - A reference may point into another subdomain or another domain.
@@ -198,28 +198,23 @@ A subdomain becomes a domain when it needs its own owner, release cycle, regulat
 
 The state model is unchanged. M2 and M3 already kept the subdomain's commits and links to itself.
 
-## 9. Worked example: crypto_wallet
+## 9. Worked example: web_wallet
 
-**Today:** one subdomain. The `holds` link joins a participant to a wallet, one to one, and refuses on
-either end.
-
-**Cut into two subdomains:**
+web_wallet is built as two subdomains. `CR_0` builds the identity subdomain, and `CR_1` adds the
+wallet subdomain on it.
 
 | Subdomain | Record types | Atoms |
 |---|---|---|
-| identity | participant | register, accept, reject, list participants |
-| wallet | wallet | create wallet |
+| identity | user, email fingerprint, issued handle | register new user, accept user, reject user, list users |
+| wallet | eth account | create wallet |
 
-**What changes:**
+**How the cut shows:**
 
-- `holds` breaks M3: its ends sit in two subdomains.
-- The wallet gains a field `participant: {type: reference, of: identity::DPOT_PARTICIPANT}`.
-- `participant` becomes unique within the service. That keeps "a participant holds at most one
-  wallet".
-- Create wallet declares `reads: [identity::DPOT_PARTICIPANT]`, to check that the participant is
-  accepted.
-- The `refuses` cascade goes. Participants and wallets are never removed in this domain, so nothing
-  is lost.
+- An Ethereum account names its user through a field, `user: {type: reference, of: web_wallet::DPOT_USER}`.
+  No link crosses the cut, as M3 requires.
+- `user` is unique within the service. That keeps "a user holds at most one account".
+- Create wallet declares `reads: [web_wallet::DPOT_USER]`, to check that the user is accepted.
+- Users and accounts are never removed, so no refusal cascades across the cut.
 
 **What this example proves:**
 
@@ -243,8 +238,8 @@ either end.
 | Runtime envelope fields | The record store and the run record |
 | Planted defects for M1 to M6 | Each domain's defects files |
 
-The first proving case is crypto_wallet, cut into two subdomains (section 9). The other domains stay
-one subdomain each.
+The proving case is web_wallet, built as two subdomains (section 9). The other domains stay one
+subdomain each.
 
 ## 11. Open questions
 
