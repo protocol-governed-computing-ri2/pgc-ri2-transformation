@@ -168,7 +168,7 @@ slices RI-2 can build.
 | Subdomain laws | M1 to M6 (`../reference/03_spec_subdomain_and_state_atom.md`) |
 | Declared reads | `reads` in the intent; runtime read grant |
 | Reference fields | A field may reference a State Atom of a named record type |
-| One event per atom | A law enforces D-77. `address_book` announces one event per operation; the three-event `book_library` atom still needs a redesign |
+| One event per atom | Law E1 enforces D-77 at the ledger and at construction (D64). Every domain announces one event per workflow |
 | Owned members | A rule refuses a contract that two workflows step through |
 | Atom view | The inspector shows atoms by subdomain, with cross-subdomain reads |
 | Proving case | `web_wallet`, built as identity and wallet subdomains |
@@ -258,6 +258,9 @@ may add larger units and more languages on the same rules.
   defects. A larger unit is built from checked modules.
 - A module imports only what the host provides. The host refuses any other import.
 - A run is deterministic and fuel-bounded. The same request on the same snapshot gives the same bytes.
+- The store path follows the unit chosen. With one component per atom, a component sits at
+  `components/<namespace>/<SUBDOMAIN>/<ATOM>.<m>.wasm`, so its folders name the subdomain and the
+  atom it serves. Until then the path stays `components/<namespace>/<NAME>/<m>.wasm` (D61).
 
 **A naming choice before step 10 of slice 1.** That step renames the WebAssembly unit from module to
 component. The Component Model already uses "component" for a unit built from modules. If RI-2

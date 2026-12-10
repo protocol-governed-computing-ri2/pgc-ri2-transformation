@@ -17,6 +17,7 @@ question to its answer, so `get(x, "answers.O-1")` reads O-1.
 | K7 | Each M-1 binding of an operation that keeps its state in the domain's records places it in `domain_records` |
 | B-6 | Every sentence B-6 `says` belongs to one of its operation's result classes |
 | P-3 | Every message a person sees has a source: a B-5 or O-2 `refuses_with`, or a B-6 `says`. A message may add words after its source |
+| E1 | Each operation announces exactly one event in O-4 (D-77). An event that carries nothing takes the name of one of its operation's outcomes, the only outcome it announces on (D53) |
 
 ## Machine block
 
@@ -73,4 +74,18 @@ ledger_laws:
     check: 'sources.exists(s, it == s || starts_with(it, s + " "))'
     at: answers.P-3
     says: '"P-3: message " + it + " has no source: no B-5 or O-2 refuses_with and no B-6 says gives it"'
+  - condition: ledger_law_breached
+    over: block
+    question: O-1, O-4
+    each: 'as_list(get(x, "answers.O-1")).map(op, {"operation": op.operation, "events": size(as_list(get(x, "answers.O-4")).filter(e, get(e, "operation") == op.operation))})'
+    check: 'it.events == 1'
+    at: answers.O-4
+    says: '"E1: " + it.operation + " announces " + string(it.events) + " events, and an operation announces exactly one"'
+  - condition: ledger_law_breached
+    over: block
+    question: O-1, O-4
+    each: 'as_list(get(x, "answers.O-4")).filter(e, size(as_list(get(e, "carries"))) == 0)'
+    check: 'as_list(get(x, "answers.O-1")).exists(op, op.operation == it.operation && as_list(get(op, "outcomes")).exists(o, o == it.event))'
+    at: answers.O-4
+    says: '"E1: " + it.operation + " announces " + it.event + ", which carries nothing and takes the name of none of its outcomes, so it never announces"'
 ```

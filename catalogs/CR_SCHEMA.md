@@ -7,19 +7,19 @@
 | RI-2 source | Digest |
 | --- | --- |
 | `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `de2a113bba550711` |
-| `catalogs/DOMAIN_LEDGER_LAWS.md` | `bf5d1776eb2402f2` |
+| `catalogs/DOMAIN_LEDGER_LAWS.md` | `2d73cbe144cdaf61` |
 | `reference/CONDITION_LANGUAGE.md` | `c9497610714b9118` |
-| `reference/DESIGN.md` | `a282b92aee62d6e6` |
-| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `f22e4145193b9155` |
+| `reference/DESIGN.md` | `4a3cf687f44eca6b` |
+| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `a4927d7657eead05` |
 | `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `4c23cc7a3e061509` |
-| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `e77365387d732dfc` |
+| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `20f1e27eefe33335` |
 | `tools/lib/ledger.py` | `914c04ccf293312a` |
 | `tools/lib/model_view.py` | `dee7f6ee0bf378c8` |
 | `tools/lanes/ledger_to_run_cases.py` | `9f7e9b8c1dc029f4` |
 | `tools/lanes/ledger_to_behavior.py` | `7676d3effcc01e05` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `fb064921a686c39e` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `7e178db6971ac1fb` |
-| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `3e482e8f6fc58c8f` |
+| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `efd0f95e2dd70099` |
 | `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `b41001926334bdd8` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `4e339c781d6083fd` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `a6afc3b00708b62a` |
@@ -374,6 +374,7 @@ themselves, with no regular expression library, so they cannot drift apart.
 | K7 | Each M-1 binding of an operation that keeps its state in the domain's records places it in `domain_records` |
 | B-6 | Every sentence B-6 `says` belongs to one of its operation's result classes |
 | P-3 | Every message a person sees has a source: a B-5 or O-2 `refuses_with`, or a B-6 `says`. A message may add words after its source |
+| E1 | Each operation announces exactly one event in O-4 (D-77). An event that carries nothing takes the name of one of its operation's outcomes, the only outcome it announces on (D53) |
 
 ### On the artifacts the blocks become (kind contracts)
 
@@ -404,6 +405,8 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - M4: … gives a transition to … , and … sits in another subdomain
 - M5: … reads … , which is not of its own domain; across domains a subdomain reads only its own projections
 - A1: a workflow owns its members: … serves … and another workflow
+- E1: … announces … declaration.announces … events, and a workflow announces exactly one
+- E1: … announces … , which carries nothing and takes the name of none of its outcomes, so it never announces
 - N1: … names … , so that name ends in
 - N1: … checks its request with … , and a check contract carries its workflow name, CHECK_
 - K2: … is a link, so it has no state, and says whether the operation adds or ends it

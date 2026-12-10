@@ -37,4 +37,5 @@ laws:
   - {law: M6, rule: "A term has one meaning in its subdomain", stops_at: construction}
   - {law: A1, rule: "Each capability contract serves one workflow", stops_at: construction}
   - {law: N1, rule: "A name mirrors the reference it rests on: a workflow's ingress and egress carry its name, a capability its contract's, a binding its capability's, and a check contract its workflow's", stops_at: construction}
+  - {law: E1, rule: "Each workflow announces exactly one event, and an event that carries nothing takes the name of one of its outcomes", stops_at: ledger}
 ```
