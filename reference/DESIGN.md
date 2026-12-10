@@ -427,7 +427,7 @@ platform lanes exists (TR-11). Five domains run on `local_unsigned`:
 | Domain | What it added |
 |---|---|
 | `collatz_conjecture` | The first domain: one operation, a computation and an append-only log |
-| `address_book` | State: object types, links, lifecycles, and generated store modules. Frozen as a test domain |
+| `address_book` | State: object types, links, lifecycles, and generated store modules; one event per operation, each on its success outcome (D53). A test domain |
 | `web_mail` | An outside system, reached through the platform's two doors (D32), as a chain of signed CRs that hold only their change (D57). It replaces `webmail` |
 | `book_library` | The breadth test: ten operations over three linked objects, every module generated (§27) |
 | `web_wallet` | Two subdomains and a read across them, as a release chain of two signed CRs, with a transform a developer wrote (D34). It also builds on `signed_federated`, the second platform, unchanged (D40). It replaced `crypto_wallet` |

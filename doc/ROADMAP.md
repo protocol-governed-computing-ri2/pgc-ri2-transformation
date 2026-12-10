@@ -168,7 +168,7 @@ slices RI-2 can build.
 | Subdomain laws | M1 to M6 (`../reference/03_spec_subdomain_and_state_atom.md`) |
 | Declared reads | `reads` in the intent; runtime read grant |
 | Reference fields | A field may reference a State Atom of a named record type |
-| One event per atom | A law enforces D-77. Redesign `address_book` and the three-event `book_library` atom |
+| One event per atom | A law enforces D-77. `address_book` announces one event per operation; the three-event `book_library` atom still needs a redesign |
 | Owned members | A rule refuses a contract that two workflows step through |
 | Atom view | The inspector shows atoms by subdomain, with cross-subdomain reads |
 | Proving case | `web_wallet`, built as identity and wallet subdomains |
