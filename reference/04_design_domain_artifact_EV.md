@@ -69,7 +69,8 @@ A receiver needs two separate permissions:
 | Receive this event | The snapshot or federation manifest | Admission |
 | Act on it now | The standing policy its TI_ event path names | Each run |
 
-The receiving run records the event's identity, the policy and the decision.
+The receiving run records the event's identity, the policy and the decision. RI-2's event path names
+the policy in `authorized_by`, and the policy is a row of the receiving domain's constitution (D75).
 
 ## 6. Delivery guarantees
 
@@ -169,10 +170,10 @@ nodes unchanged, and slice 4 only raises the number and places the partitions.
 |---|---|---|
 | Contract | `DBEV` holds `event`, `meaning`, `subject` and typed `carries`, under laws V1 to V3 (D69) | Nothing |
 | One event per DA | Law E1: each workflow announces exactly one event | Nothing |
-| Envelope | `PLATFORM_EVIDENCE` declares it. The runtime fills it on every logged event, with carried fields copied at commit, and `check_envelopes.py` checks it (D72) | Slice 2b fills `trigger: event` and the causing event's `event_id` |
-| Receiving | The event path's grammar on the TI_, under law T2 (paper 05, D73) | Slice 2b starts runs from event paths |
-| Delivery records | None | Slice 2b: a listener cursor and delivery records |
-| Parallel listening | `subject` names the partition key | Slice 2b: a cursor per atom and partition |
+| Envelope | `PLATFORM_EVIDENCE` declares it. The runtime fills it on every logged event, with carried fields copied at commit. An event a run started by another event names that event as its cause, and keeps its actor and correlation. `check_envelopes.py` checks it (D72, D80) | Nothing |
+| Receiving | An event path names its standing policy, a row of its own domain's constitution, under law T3. The runtime evaluates the policy on each delivery, and the run record names the decision (D75, D80) | Across domains, under the federation manifest (slice 3) |
+| Delivery records | The listener commits one per attempt, with the run's records and its cursor. A repeat drops by its key, a stop at the bound parks the event, and the operator releases it (D78, D79) | Retention, E5 (slice 4) |
+| Parallel listening | `subject` names the partition key. The listener keeps one cursor per atom and partition, and `PBLS` declares one partition (D77) | Slice 4 raises the number and places the partitions |
 
 ## 10. Invariants
 

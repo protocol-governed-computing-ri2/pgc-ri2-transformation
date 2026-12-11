@@ -740,6 +740,8 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             found.append(("references", "O-6", f"{name!r}: the condition reads {n!r}; it may read only the event"))
         if not i.get("reason"):
             found.append(("shape", "O-6", f"{name!r}: the answer gives the `reason` the domain lets {ev_name!r} start it"))
+        if any(isinstance(st, dict) and st.get("object_owner") for st in answer("C-1")):
+            found.append(("references", "O-6", f"{name!r} finds the caller's account, since C-1 names an owner, and a run an event starts acts for no caller"))
     # subdomains (B-7): when the ledger names subdomains, each state, link and operation names one of
     # them; when it names none, nothing names one
     subdomains = [s.get("subdomain") for s in answer("B-7") if isinstance(s, dict)]

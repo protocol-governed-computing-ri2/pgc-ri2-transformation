@@ -31,13 +31,13 @@ An actor asks for the action. RI-2's ingress holds it as `paths[].command` (D73)
 
 ### 2.2 Event path
 
-Another DA's event starts the run. Slice 2a fixes the grammar of `event` and `inputs`; slice 2b starts
-runs from it, and adds `authorized_by`. Slice 2c adds `correlate` and `when`.
+Another DA's event starts the run. RI-2 starts runs from `event`, `authorized_by` and `inputs` (D75,
+D78). Slice 2c adds `correlate` and `when`.
 
 | Field | Holds |
 |---|---|
 | `event` | The event that starts the run |
-| `authorized_by` | The standing policy that authorizes the action |
+| `authorized_by` | The standing policy that authorizes the action: a constitution of the run's own domain, and the requirement of the row that authorizes this operation on this event (law T3) |
 | `inputs` | For each input, `carried`, a record the event carries, and optionally `field`, one of the fields the event carries with it. Without `field`, the input takes the record's identity (law T2) |
 | `correlate` | The waiting record the run advances, and the carried value that holds its identity. Optional (section 3.2) |
 | `when` | A condition the path holds the event to before it starts a run. Optional (section 3.3) |
@@ -63,7 +63,7 @@ declaration:
           - {input: guardian, from: "the guardian's person id"}
     - event:
         event: nhc.identity::DBEV_GUARDIANSHIP_ESTABLISHED
-        authorized_by: nhc.coverage::DPCN_COVERAGE#dependents_of_a_covered_guardian
+        authorized_by: {constitution: nhc.coverage::DPCN_COVERAGE, requirement: NC-4}
         inputs:
           - {input: dependent, carried: child}
           - {input: guardian, carried: guardian}
@@ -131,7 +131,7 @@ declaration:
   paths:
     - event:
         event: payments::DBEV_PAYMENT_SETTLED
-        authorized_by: shop::DPCN_SHOP#settled_payments_pay_orders
+        authorized_by: {constitution: shop::DPCN_SHOP, requirement: SH-1}
         correlate: {record: shop::DPOT_ORDER, by: order}
         inputs:
           - {input: order, carried: order}
@@ -142,7 +142,7 @@ declaration:
   paths:
     - event:
         event: shop::DBEV_ORDER_UPDATED
-        authorized_by: shop::DPCN_SHOP#ready_orders_ship
+        authorized_by: {constitution: shop::DPCN_SHOP, requirement: SH-2}
         when: 'order.state == "paid_and_in_stock"'
         inputs:
           - {input: order, carried: order}
@@ -154,7 +154,7 @@ declaration:
         record: shop::DPOT_ORDER
         state: awaiting_payment
         after: P7D
-        authorized_by: shop::DPCN_SHOP#unpaid_orders_lapse
+        authorized_by: {constitution: shop::DPCN_SHOP, requirement: SH-3}
         inputs:
           - {input: order, from: record}
 ```
@@ -202,9 +202,10 @@ Each run records:
 - the authority basis and its decision;
 - the input digest, the outcome and the transitions made.
 
-RI-2's run record holds these for a command: its `trigger` names the path, and the log's event envelope
-names the run, the snapshot, the actor and the cause (D72, D73). Slice 2b adds the triggering event's
-identity, and slice 2c the correlated record and the time event.
+RI-2's run record holds these for a command and for an event: its `trigger` names the path, a run an
+event started names that event as its `cause`, and the standing policy's decision is among its rules.
+The log's event envelope names the run, the snapshot, the actor and the cause (D72, D73, D80). Slice
+2c adds the correlated record and the time event.
 
 ## 8. What RI-2 holds, and what comes next
 
@@ -212,10 +213,10 @@ identity, and slice 2c the correlated record and the time event.
 |---|---|---|
 | Input schema | WF_ intent (D60), with record inputs typed as references and `intent.key` (D70) | Nothing |
 | Command path | `paths[].command`: the public name, authorization and normalization (D73) | Nothing |
-| Event path | The grammar of `event` and `inputs`, under laws T1 and T2 | Slice 2b: runs started by events, and `authorized_by` |
+| Event path | `event`, `authorized_by` and `inputs`, under laws T1 to T3. The runtime's listener starts a run on each delivery (D75, D78) | Nothing |
 | Correlation and `when` | None | Slice 2c, on the event path |
 | Deadline path | None | Slice 2c, raised by the platform scheduler |
-| Run record | `trigger: command` on every execution record | Slice 2b: `event`; slice 2c: `deadline` |
+| Run record | `trigger`, `command` or `event`, and for an event its `cause` (D80) | Slice 2c: `deadline` |
 | TE_ | Result classes and normalization | Nothing |
 | Deferred outcome | None | Waits for asynchronous runs |
 

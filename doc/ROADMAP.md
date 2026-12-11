@@ -183,6 +183,7 @@ slices RI-2 can build.
 
 Slice 2 lands in three steps. Each step builds on the one before and ends with the regression
 passing. Step 2a shapes the contracts every later step needs. Steps 2b and 2c add the machinery.
+Steps 2a and 2b are done (`../reference/DESIGN.md`, D68 to D81), and step 2c remains.
 
 ##### 2a — the event's shape
 
