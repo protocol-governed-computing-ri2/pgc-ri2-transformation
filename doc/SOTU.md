@@ -3,12 +3,14 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-11 · host-credited fuel
+## SOTU Handoff — 2026-12-11 · instance 5 ready to cut
 
 ### Changes Made
 
-All on `dev/5`. A run now earns its fuel from the data it is handed, and D71's margin of 64 is gone.
-`reference/` records it in D88 and D89 and in paper 03, section 7.7. The working plan is deleted.
+All on `dev/5`. Instance 5, event-driven subdomain execution, is ready to cut. Slice 2 and
+host-credited fuel are complete. A run now earns its fuel from the data it is handed, and D71's margin
+of 64 is gone. `reference/` records it in D88 and D89 and in paper 03, section 7.7. The working plan
+is deleted.
 
 1. **The binding.** `DERB` declares `base`, `per_record` and `per_byte` in place of `budget`. Law B1
    requires a base of at least one and rates of at least zero. `PBBG` loses `margin`, and the platform
@@ -25,6 +27,10 @@ All on `dev/5`. A run now earns its fuel from the data it is handed, and D71's m
 5. **The profile.** `PBRO_PROFILE` gives each binding's costs and its peak: the most any run used of
    the fuel it earned. The inspector's Profile page shows it.
 6. **The roadmap** marks host-credited fuel done, and parks bounded pages.
+7. **The release documents.** `process/RUNBOOK.md` is current: `web_shop` builds directly, §6 reads
+   the fuel profile, §7b builds web_wallet's three CRs, §7c runs events, joins, deadlines and
+   scenarios, and §11 cuts instance 5. `INSTANCES.md` holds instance 5's entry, with every snapshot
+   identity and component digest.
 
 ### Build & Test Status
 
@@ -43,7 +49,6 @@ The host passes 4 unit tests and the runtime 41.
 - **Bounded pages wait,** so one request's total work has no ceiling beyond the node's.
 - **A join over two steps in either order** needs an operation that may move a record from one of
   several states.
-- `process/RUNBOOK.md` and `INSTANCES.md` stay frozen until the instance-5 release.
 
 ### Architectural Concerns
 
@@ -53,6 +58,7 @@ The host passes 4 unit tests and the runtime 41.
 
 ### Next Session Should Start With
 
-Ask the user whether instance 5's release comes next, or federation's open questions (paper 01 §14)
-before slice 3.
+Check that instance 5 is cut: `main` carries `instance-5` in every repository, and development is on
+`dev/6`. Then ask the user whether federation's open questions (paper 01 §14) come next, before
+slice 3.
 
