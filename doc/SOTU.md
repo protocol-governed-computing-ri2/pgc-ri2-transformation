@@ -76,12 +76,12 @@ bindings `14cb037d…`. Every regenerated file equals the bytes of the run befor
 
 ### Next Session Should Start With
 
-Features 1 to 4 and Collatz's CR_1 are committed. Collatz's CR_1 adds the meaning of `sequence
-computed`, and regression builds Collatz as a chain: the first release from a copy, CR_1 in the
-domain folder. web_mail and web_wallet answer no meanings in 2a; their drafted CR_2s wait for 2b.
-Plan 2a's rest:
+Features 1 to 5 and Collatz's CR_1 are committed. Feature 5 (D73) moved the ingress into `paths`:
+the command path holds the public name, authorization and normalization, and the event path's
+grammar is fixed. T1 and T2 hold each path to its intent and its event. Each execution record names
+its `trigger`. Genesis `007adc6a…`. The second `--clean` run passed 655 of 656; its one failure was
+Collatz's policy proposal, restored by the fix that copies it from the first release. Plan 2a's rest:
 
-1. Feature 5: the ingress `paths`, its `command` path, the event-path grammar (law T1), and the run
-   record naming its path, in a second reseal.
-2. The fuel profile: `PBRO_PROFILE` and the inspector's Profile page.
-3. Close: papers 03, 04 and 05, the regression's sections and this SOTU.
+1. The fuel profile: `PBRO_PROFILE` and the inspector's Profile page, from the execution records'
+   fuel and the bindings' budgets.
+2. Close: papers 03, 04 and 05, the regression's sections and this SOTU.

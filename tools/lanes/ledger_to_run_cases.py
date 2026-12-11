@@ -69,6 +69,14 @@ TOOL = "tools/lanes/ledger_to_run_cases.py"
 AUTHORIZATION = "authorization"
 
 
+def command_path(dbti: dict) -> dict:
+    """The command path of an ingress's declaration: the one path that holds `command` (T1)."""
+    found = [p["command"] for p in dbti.get("paths") or [] if isinstance(p, dict) and p.get("command") is not None]
+    if len(found) != 1:
+        raise SystemExit(f"refused: the ingress holds {len(found)} command paths, and a run case needs one")
+    return found[0]
+
+
 def block(path: Path) -> dict:
     if not path.is_file():
         raise SystemExit(f"refused: {path} is missing; generate the domain's lanes first")
@@ -176,8 +184,8 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
         acts = [o for o in op["outcomes"] if o != "refused" and not o.startswith(("refused", "no change"))]
         behavior[name] = {
-            "ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": dbti["operation_identity"],
-            "auth": dbti["authorization"], "inputs": [word(k) for k in op["inputs"]], "empty": empties(op),
+            "ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"],
+            "auth": command_path(dbti)["authorization"], "inputs": [word(k) for k in op["inputs"]], "empty": empties(op),
             "rules": [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                       for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)],
             "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
@@ -364,7 +372,7 @@ def main(argv: list[str]) -> int:
         dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
         rules = [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                  for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)]
-        behavior[name] = {"ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": dbti["operation_identity"], "auth": dbti["authorization"],
+        behavior[name] = {"ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"], "auth": command_path(dbti)["authorization"],
                           "rules": rules, "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
                           "inputs": [word(k) for k in op["inputs"]], "raw_inputs": list(op["inputs"]), "empty": empties(op)}
 

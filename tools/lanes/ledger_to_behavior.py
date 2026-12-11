@@ -291,8 +291,9 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         elif auth.get("on_record"):
             return refuse(f"B-5 {name}: on_record names records, and no state C-1 declares has an owner")
         files.append(("TRANSPORT_INGRESS", ident("DBTI", name), "transport_ingress", {
-            "operation_identity": plain(pub["public_name"]), "authorization": authorization,
-            "normalization": [{"input": plain(word(k)), "from": text(v.get("means", k))} for k, v in op["inputs"].items()],
+            "paths": [{"command": {
+                "operation_identity": plain(pub["public_name"]), "authorization": authorization,
+                "normalization": [{"input": plain(word(k)), "from": text(v.get("means", k))} for k, v in op["inputs"].items()]}}],
             "provenance": trace(("B-5", auth), ("B-6", pub), ("O-1", op))}))
 
         # the computation the operation works out first (O-1 `works_out`, C-2), whose values the
@@ -535,10 +536,11 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     pub = next(x for x in a["B-6"] if x["operation"] == op["operation"])
     enters = next(iter(a["P-3"]))["enters"]
     add("TRANSPORT_INGRESS", ident("DBTI", op["operation"]), "transport_ingress", {
-        "operation_identity": plain(pub["public_name"]),
-        "authorization": {"when": text(auth["when"]), "refuses_with": text(auth["refuses_with"]), "checked": "before_the_entries"},
-        "normalization": [{"input": plain(word(k)), "from": text(f"the {k} entry, as the person typed it: {enters[k]}")}
-                          for k in op["inputs"]] or None,
+        "paths": [{"command": {
+            "operation_identity": plain(pub["public_name"]),
+            "authorization": {"when": text(auth["when"]), "refuses_with": text(auth["refuses_with"]), "checked": "before_the_entries"},
+            "normalization": [{"input": plain(word(k)), "from": text(f"the {k} entry, as the person typed it: {enters[k]}")}
+                              for k in op["inputs"]]}}],
         "provenance": trace("B-5", "B-6", "P-3", "O-1")})
     sees = next(iter(a["P-3"]))["sees"]
     add("TRANSPORT_EGRESS", ident("DBTE", op["operation"]), "transport_egress", {
