@@ -95,7 +95,8 @@ the owner signs each CR, and reads the change beside the full package.
 | `LK-n` | link | C-4 |
 | `LC-n` | lifecycle of one record | C-1, merged with its record |
 | `EV-n` | event | O-4 |
-| `LS-n` | listener: the workflow an event starts, how the event fills its inputs, and the standing policy that lets it | O-6 |
+| `LS-n` | listener: the workflow an event starts, how the event fills its inputs, the states a join waits for, and the standing policy that lets it | O-6 |
+| `DL-n` | deadline: the workflow time starts, the record and the state it waits in, the seconds, and the standing policy that lets it | O-7 |
 | `WF-n` | workflow card | O-1, B-5, B-6, P-3 |
 | `CP-n` | computation | C-2 |
 | `EF-n` | effect written out and never read back | C-3 |
@@ -117,6 +118,9 @@ the owner signs each CR, and reads the change beside the full package.
   names the workflow's operation and the event, fills each input from what the event carries, and
   gives the `reason` the domain lets the event start it. The event grants no authority: the `LS`
   element is the standing policy.
+- **A deadline names a workflow card and a record.** A `DL` element names the workflow's operation,
+  the record, the state it waits in and the seconds `after`, and gives the `reason`. The workflow
+  changes that record, and the run takes only the record that waited.
 - **A DN element records a decision; an RU element states a condition** in `holds`, with an
   `applies_to` or an `enforced_by`.
 - **A field that is erased is optional on its record.** The intent requires it as an input instead.
@@ -147,6 +151,7 @@ the owner signs each CR, and reads the change beside the full package.
 | O-3 table | `VL` elements that a rule looks up |
 | O-4 announces | `EV` elements |
 | O-6 listens | `LS` elements |
+| O-7 waits | `DL` elements |
 | O-5 case | `RN` elements; `package_to_ledger.py` also restates them as `CASE_REQUESTS_<DOMAIN>.md` |
 | C-1 state | Each `RC` element merged with its `LC` element |
 | C-2 computation, C-3 effect, C-4 link, C-5 request record, C-6 outside | `CP`, `EF`, `LK`, `RQ`, `OS` |

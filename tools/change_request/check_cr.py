@@ -39,7 +39,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-PREFIXES = ("DN", "AC", "TM", "SD", "RC", "LK", "LC", "EV", "LS", "WF", "CP", "EF", "OS", "RQ", "RU", "VL", "RN", "BD")
+PREFIXES = ("DN", "AC", "TM", "SD", "RC", "LK", "LC", "EV", "LS", "DL", "WF", "CP", "EF", "OS", "RQ", "RU", "VL", "RN", "BD")
 
 
 def load(name: str, path: Path):
@@ -315,6 +315,15 @@ def check_states(answers: dict, blocks: list[dict], rep: Report) -> list[str]:
         if b["prefix"] == "EV" and isinstance(b["value"], dict) and set(b["value"].get("heard_by") or []) != heard.get(b["id"], set()):
             rep.problem("events", f"{b['id']}, {b['value'].get('event')}: heard_by names {sorted(b['value'].get('heard_by') or [])}, "
                                   f"and its listeners start {sorted(heard.get(b['id'], set()))}")
+    # each deadline names a workflow card and a record (O-7)
+    rc_names = {b["value"].get("state") for b in blocks if b["prefix"] == "RC" and isinstance(b["value"], dict)}
+    for b in blocks:
+        if b["prefix"] != "DL" or not isinstance(b["value"], dict):
+            continue
+        if b["value"].get("operation") not in wf_of:
+            rep.problem("events", f"{b['id']}: time starts {b['value'].get('operation')}, which no workflow card names")
+        if b["value"].get("record") not in rc_names:
+            rep.problem("events", f"{b['id']}: it waits on {b['value'].get('record')}, which no record element names")
     for b in blocks:
         if b["prefix"] == "EV" and not b["value"].get("heard_by"):
             rep.notice("events", f"{b['id']}, {b['value'].get('event')}: no workflow hears it yet. The activity "

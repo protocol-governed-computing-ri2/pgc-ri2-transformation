@@ -6,20 +6,20 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `b0d2208b73e8b53f` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `ec47637c4ca6e87a` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `2d73cbe144cdaf61` |
 | `reference/CONDITION_LANGUAGE.md` | `c9497610714b9118` |
 | `reference/DESIGN.md` | `ed8d1b8277fabfda` |
 | `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `1547787a5d7390e5` |
 | `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `db362f5a58d3ec33` |
 | `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `2dcfea2f92559a54` |
-| `tools/lib/ledger.py` | `af883af5c0f44a4f` |
+| `tools/lib/ledger.py` | `4636b23084c48772` |
 | `tools/lib/model_view.py` | `fbfdc97698c133b8` |
 | `tools/lanes/ledger_to_run_cases.py` | `d6b237247962d005` |
-| `tools/lanes/ledger_to_behavior.py` | `49efa532906ab5fc` |
+| `tools/lanes/ledger_to_behavior.py` | `c3e2ac80072c26b4` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `5ff2876f50c8faa6` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
-| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `b62ae3e1e5b377a3` |
+| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `f53f52e47e339233` |
 | `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `10cf30fc28adf3fa` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `94f4fcbe6f05250f` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `ef1bc0f7294c54b8` |
@@ -87,7 +87,12 @@ listed answers.
 ### LS
 
 - **O-6 · listens** · `many`: Which operation does an event start?
-  - fields: `operation`, the O-1 operation the event starts; `event`, an O-4 event another operation announces; `inputs`, one for each input of the operation the event fills, each with `input`, `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the event start the operation. The event grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
+  - fields: `operation`, the O-1 operation the event starts; `event`, an O-4 event another operation announces; `inputs`, one for each input of the operation the event fills, each with `input`, `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier; `when`, for a join, the `carried` state and the lifecycle states it must stand `in` for the event to start the operation; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the event start the operation. The event grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
+
+### DL
+
+- **O-7 · waits** · `many`: Which operation does time start?
+  - fields: `operation`, the O-1 operation time starts, which changes an existing record of the C-1 state `record`; `record`; `state`, a lifecycle state of the record that is not final; `after`, a whole number of seconds the record may stand in the state; `reason`, why the domain lets time start the operation. The run takes only the record that waited. The answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
 
 ### WF
 
@@ -426,6 +431,10 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - K10: … changes an existing … , and its key names no input that references it
 - T1: … has an ingress path that leaves a required input of its intent unfilled, or fills an input its intent lacks
 - T3: … starts on an event that no row of its own constitution authorizes it to act on
+- T3: … starts on a deadline that no row of its own constitution authorizes it to act on
+- C1: … starts on … and fills its key from no record the event carries of the type the key takes
+- W1: … joins on a record its event does not carry, a state its lifecycle lacks, or a record type it neither reads nor changes
+- D1: … waits in a state its record type lacks or cannot leave, for no time, or without its key taking the record
 - K4: optional input … states no when_empty value
 
 **PPKC_DOMAIN_CAPABILITY_TRANSFORM**

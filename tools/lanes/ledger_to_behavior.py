@@ -11,7 +11,7 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 | Kind | From |
 |---|---|
 | `DBAC` actor | B-4, and how the baseline's interaction binding identifies a caller |
-| `DBTI` ingress | B-5, B-6, P-3, O-1, and O-6 for each event path |
+| `DBTI` ingress | B-5, B-6, P-3, O-1, O-6 for each event path, and O-7 for each deadline path |
 | `DBTE` egress | B-6, P-3, O-1 |
 | `DBWF` workflow | O-1, its `ends`, and C-3's `when_it_fails`. Its `intent` holds the operation's inputs and, under template V1, its `affects`, which names C-1 states and C-4 links, and the C-2 computation it works out first. Each step's inputs come from the step that routes into it, where that step's contract gives a value of the same name, and otherwise from the request (D24) |
 | `DBCC` capability contracts | O-1 (one `check` step for its rules), C-2, C-3 |
@@ -293,18 +293,24 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         # an event path for each standing policy of O-6 that starts this operation. It names the
         # constitution row that authorizes it, and takes each input from what the event carries
         listens = [(pol, req) for pol, req in ledger.standing_policies(a) if pol["operation"] == name]
+        by = lambda req: {"constitution": plain(f"{ns}::DPCN_{ns.upper()}"), "requirement": plain(req)}
         event_paths = [{"event": {
             "event": plain(ident("DBEV", pol["event"])),
-            "authorized_by": {"constitution": plain(f"{ns}::DPCN_{ns.upper()}"), "requirement": plain(req)},
+            "authorized_by": by(req),
             "inputs": [{"input": plain(word(m["input"])), "carried": plain(word(m["carried"])),
-                        **({"field": plain(word(m["field"]))} if m.get("field") is not None else {})} for m in pol["inputs"]]}}
+                        **({"field": plain(word(m["field"]))} if m.get("field") is not None else {})} for m in pol["inputs"]],
+            **({"when": {"carried": plain(word(pol["when"]["carried"])), "in": [plain(word(s_)) for s_ in pol["when"]["in"]]}}
+               if pol.get("when") is not None else {})}}
+            if "event" in pol else {"deadline": {
+            "record": plain(ident("DPOT", pol["record"])), "state": plain(word(pol["state"])), "after": pol["after"],
+            "authorized_by": by(req), "inputs": [{"input": plain(word(pol["record"])), "from": "record"}]}}
             for pol, req in listens]
         files.append(("TRANSPORT_INGRESS", ident("DBTI", name), "transport_ingress", {
             "paths": [{"command": {
                 "operation_identity": plain(pub["public_name"]), "authorization": authorization,
                 "normalization": [{"input": plain(word(k)), "from": text(v.get("means", k))} for k, v in op["inputs"].items()]}}]
                 + event_paths,
-            "provenance": trace(("B-5", auth), ("B-6", pub), ("O-1", op), *[("O-6", pol) for pol, _ in listens])}))
+            "provenance": trace(("B-5", auth), ("B-6", pub), ("O-1", op), *[("O-6" if "event" in pol else "O-7", pol) for pol, _ in listens])}))
 
         # the computation the operation works out first (O-1 `works_out`, C-2), whose values the
         # action takes beside the operation's inputs. Its outcomes that end the operation never
@@ -490,6 +496,8 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
 
     qs = ledger.questions(led)
     a = {qid: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for qid, v in qs.items()}
+    if a.get("O-7"):
+        return refuse("O-7 answers a deadline, and a domain that keeps no state has no record to wait")
     if a.get("O-6"):
         return refuse("O-6 answers a listener, and a domain that keeps no state has one operation, so no event of another starts it")
     led_id = re.search(r"identity: `([^`]+)`", led.read_text()).group(1)

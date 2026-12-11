@@ -357,10 +357,25 @@ def requirement_prefix(domain: str) -> str:
 
 
 def standing_policies(answers: dict) -> list[tuple[dict, str]]:
-    """Each standing policy of O-6 with the requirement of its constitution row. The rows follow the
-    rules of O-2, in order, so the policy and behavior generators number them alike."""
+    """Each standing policy of O-6 and then of O-7, with the requirement of its constitution row. The
+    rows follow the rules of O-2, in order, so the policy and behavior generators number them alike."""
     prefix, first = requirement_prefix(answers["P-1"]["name"]), len(answers.get("O-2") or []) + 1
-    return [(pol, f"{prefix}-{n}") for n, pol in enumerate(answers.get("O-6") or [], first)]
+    pols = (answers.get("O-6") or []) + (answers.get("O-7") or [])
+    return [(pol, f"{prefix}-{n}") for n, pol in enumerate(pols, first)]
+
+
+def key_of(op: dict, states: dict) -> str | None:
+    """The C-1 state an operation moves from a state, when it moves exactly one and takes an input of
+    its name: the record its key finds (K10). The model view refuses every other case."""
+    moved = [n for n, c in (op.get("affects") or {}).items() if n in states and isinstance(c, dict) and c.get("from") is not None]
+    return moved[0] if len(moved) == 1 and moved[0] in (op.get("inputs") or {}) else None
+
+
+def touched(op: dict) -> set:
+    """The C-1 states and links an operation reads or changes: its thing, what it finds, what its
+    refusals look up and what it affects."""
+    return ({op.get("thing")} | set(op.get("finds") or {}) | set((op.get("refuses") or {}).values())
+            | set(op.get("affects") or {}))
 
 
 def cel_names(expr: str) -> set[str]:
@@ -734,6 +749,24 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for k, v in ins.items():
             if isinstance(v, dict) and v.get("required") and k not in mapped:
                 found.append(("references", "O-6", f"{name!r} leaves its required input {k!r} unfilled when {ev_name!r} starts it"))
+        key = key_of(operations.get(name) or {}, states_of)
+        if key is not None and not any(isinstance(m, dict) and m.get("input") == key and m.get("carried") == key
+                                       and m.get("field") is None for m in i.get("inputs") or []):
+            found.append(("references", "O-6", f"{name!r} changes an existing {key!r}, and {ev_name!r} fills its input "
+                                               f"{key!r} from no {key!r} it carries (C1)"))
+        when = i.get("when")
+        if when is not None:
+            if not isinstance(when, dict) or set(when) != {"carried", "in"} or not isinstance(when["in"], list) or not when["in"]:
+                found.append(("shape", "O-6", f"{name!r}: `when` names `carried` and the states it must stand `in`"))
+            elif when["carried"] not in (ev.get("carries") or []):
+                found.append(("references", "O-6", f"{name!r} joins on {when['carried']!r}, which {ev_name!r} does not carry (W1)"))
+            else:
+                life = (states_of.get(when["carried"], {}).get("lifecycle") or {}).get("states") or []
+                for s_ in when["in"]:
+                    if s_ not in life:
+                        found.append(("references", "O-6", f"{name!r} joins on {when['carried']!r} in {s_!r}, which is no lifecycle state of it (W1)"))
+                if when["carried"] not in touched(operations.get(name) or {}):
+                    found.append(("references", "O-6", f"{name!r} joins on {when['carried']!r}, which it neither reads nor changes (W1)"))
         if ("holds" in i) != ("refuses_with" in i):
             found.append(("shape", "O-6", f"{name!r}: `holds` and `refuses_with` come together"))
         for n in cel_names(str(i.get("holds", ""))) - {"event"}:
@@ -742,6 +775,38 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             found.append(("shape", "O-6", f"{name!r}: the answer gives the `reason` the domain lets {ev_name!r} start it"))
         if any(isinstance(st, dict) and st.get("object_owner") for st in answer("C-1")):
             found.append(("references", "O-6", f"{name!r} finds the caller's account, since C-1 names an owner, and a run an event starts acts for no caller"))
+    # deadlines (O-7): time starts an operation on a record that has stood in one state too long. The
+    # run takes only the record that waited, which the operation changes (D1)
+    seen_waits = set()
+    for i in answer("O-7"):
+        if not isinstance(i, dict):
+            continue
+        name, rec, st_ = i.get("operation"), i.get("record"), i.get("state")
+        if set(i) != {"operation", "record", "state", "after", "reason"}:
+            found.append(("shape", "O-7", f"{name!r}: the answer names `operation`, `record`, `state`, `after` and `reason`"))
+            continue
+        operation("O-7", "operation", name)
+        if (name, rec, st_) in seen_waits:
+            found.append(("references", "O-7", f"{name!r} starts on {rec!r} in {st_!r} twice"))
+        seen_waits.add((name, rec, st_))
+        if rec not in states_of:
+            found.append(("references", "O-7", f"{name!r} waits on {rec!r}, which is no C-1 state"))
+            continue
+        life = states_of[rec].get("lifecycle") or {}
+        if st_ not in (life.get("states") or []) or st_ in (life.get("final") or []):
+            found.append(("references", "O-7", f"{name!r} waits on {rec!r} in {st_!r}, which is no lifecycle state of it that a record can leave (D1)"))
+        if isinstance(i["after"], bool) or not isinstance(i["after"], int) or i["after"] <= 0:
+            found.append(("shape", "O-7", f"{name!r}: `after` is a whole number of seconds, more than none (D1)"))
+        op = operations.get(name) or {}
+        if key_of(op, states_of) != rec:
+            found.append(("references", "O-7", f"{name!r} changes no existing {rec!r}, so time cannot hand it the record that waited (D1)"))
+        for k, v in (op.get("inputs") or {}).items():
+            if isinstance(v, dict) and v.get("required") and k != rec:
+                found.append(("references", "O-7", f"{name!r} requires {k!r}, and a run time starts takes only the {rec!r} that waited"))
+        if not i.get("reason"):
+            found.append(("shape", "O-7", f"{name!r}: the answer gives the `reason` the domain lets time start it"))
+        if any(isinstance(s, dict) and s.get("object_owner") for s in answer("C-1")):
+            found.append(("references", "O-7", f"{name!r} finds the caller's account, since C-1 names an owner, and a run time starts acts for no caller"))
     # subdomains (B-7): when the ledger names subdomains, each state, link and operation names one of
     # them; when it names none, nothing names one
     subdomains = [s.get("subdomain") for s in answer("B-7") if isinstance(s, dict)]

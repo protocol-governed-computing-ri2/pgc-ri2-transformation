@@ -7,7 +7,7 @@ Then it writes, under <registry>/domain-policy/:
 
 - DOMAIN_PROFILE/DPNP_<DOMAIN>.yaml, from P-1, P-2, B-1, B-2 and B-3, and from C-5 the request log it asks the platform to keep;
 - DOMAIN_CONSTITUTION/DPCN_<DOMAIN>.yaml, one row and one condition per rule of O-2, then one row
-  per standing policy of O-6, which authorizes one operation on one event. It restates
+  per standing policy of O-6 and O-7, which authorizes one operation on one event or deadline. It restates
   O-2 by digest, so a change elsewhere in the ledger leaves it as it is. Each row is the rule in
   force, and a refusal names it by constitution and requirement, as in
   `collatz_conjecture::DPCN_COLLATZ_CONJECTURE#CC-1`.
@@ -129,9 +129,15 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
                       "check": text(rule["holds"]), "says": text("'" + rule["refuses_with"] + "'")})
     # each standing policy of O-6: a row that authorizes one operation on one event, numbered after
     # the rules. Its condition over the event, when it gives one, decides each delivery
-    listens = a.get("O-6") or []
+    listens, waits = a.get("O-6") or [], a.get("O-7") or []
     for pol, requirement in ledger.standing_policies(a):
-        op, ev = word(pol["operation"]), word(pol["event"])
+        op = word(pol["operation"])
+        if "event" not in pol:  # O-7: time starts the operation on a record that waited in a state
+            rows.append({"requirement": plain(requirement), "title": text(f"{pol['operation']} on {pol['record']} {pol['state']} too long"),
+                         "checked": "execution", "evidence": "observational", "reason": text(pol["reason"]),
+                         "authorizes": {"operation": plain(op), "on_deadline": {"record": plain(word(pol["record"])), "state": plain(word(pol["state"]))}}})
+            continue
+        ev = word(pol["event"])
         row = {"requirement": plain(requirement), "title": text(f"{pol['operation']} on {pol['event']}"), "checked": "execution",
                "evidence": "observational", "reason": text(pol["reason"]), "authorizes": {"operation": plain(op), "on_event": plain(ev)}}
         if "holds" in pol:
@@ -146,7 +152,8 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     dec = {"restates": {"ledger": led_id, "digest": ledger.digest(answered["O-2"])}, "applies_to": ["domain_behavior"],
            "enforcement": rows, "conditions": conds,
            "provenance": {"ledger": led_id, "answers": [{"question": "O-2", "digest": ledger.digest(r)} for r in a["O-2"]]
-                          + [{"question": "O-6", "digest": ledger.digest(r)} for r in listens]}}
+                          + [{"question": "O-6", "digest": ledger.digest(r)} for r in listens]
+                          + [{"question": "O-7", "digest": ledger.digest(r)} for r in waits]}}
     written.append((base / "DOMAIN_CONSTITUTION" / f"DPCN_{name}.yaml",
                     envelope(dpcn, "domain_constitution", authority, dpnp, owner), dec))
 

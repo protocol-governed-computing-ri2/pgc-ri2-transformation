@@ -28,7 +28,7 @@ the design.
 | 2c-4 | **The scheduler raises time events into the trail.** A time event is an entry of its own in the domain's log, committed alone. Its identity is the digest of the record type, the record, the state and the time the record entered it. That time comes from the trail entry that last changed the record. The listener then delivers it to the deadline path like any event, so cursors, parking, release and repeats apply unchanged. Raising the same deadline again finds its identity on the trail and adds nothing |
 | 2c-5 | **Only the scheduler reads the clock.** `serve` raises due time events after each request, and `deliver --now <time>` raises them at a given time, so a test needs no waiting. A run a deadline starts records `trigger: deadline`, and its `cause` is the time event |
 | 2c-6 | **A standing policy authorizes a deadline too.** A constitution row's `authorizes` holds `on_event` or `on_deadline`, the record type and state, and law T3 covers both paths |
-| 2c-7 | **The ledger asks O-7, `waits`.** It names the operation that time starts, the record type, the state, the seconds, the inputs and a `reason`. O-6 gains `when`. The change request gains a `DL` element, and an `LS` element may hold `when` |
+| 2c-7 | **The ledger asks O-7, `waits`.** It names the operation that time starts, the record type, the state, the seconds and a `reason`. It names no inputs: the run takes only the record that waited, so the operation requires no other input. O-6 gains `when`. The ledger checks C1, W1 and D1 itself, before any lane exists. The change request gains a `DL` element, and an `LS` element may hold `when` |
 
 ## 3. The proving case
 
