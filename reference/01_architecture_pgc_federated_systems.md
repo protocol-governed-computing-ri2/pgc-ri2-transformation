@@ -196,7 +196,7 @@ workflow or store. The receiving domain authorizes the action itself.
 Each manifest version lists:
 
 - each member domain and its snapshot identity;
-- each published event and service contract, with its version;
+- each published event and service contract, by the snapshot that seals it;
 - each allowed subscription and contract call;
 - each service contract's implementers;
 - compatibility rules.
@@ -227,9 +227,11 @@ The manifest references snapshots. It never copies them. Each version passes adm
 
 ### 7.4 Versions
 
-- Contracts carry versions. The manifest says which versions may meet.
-- Adding an optional carried value keeps compatibility. Any other change is a new version.
-- Old and new versions coexist during a migration.
+- No contract carries a version. A contract changes in a new snapshot, and keeps its identity (D36).
+- The manifest names which members' snapshots meet.
+- Construction judges each listener against the contract in the snapshot it composes with. It
+  admits an added optional carried value, and refuses any other change a listener depends on.
+- Old and new releases coexist during a migration.
 - A domain release never updates the manifest silently.
 
 ## 8. The longitudinal record
@@ -241,7 +243,7 @@ logical authority may use regional partitions and replicas.
 - Providers own only operational records: encounters, schedules, claims.
 - Providers publish clinical facts as events. The record domain files them.
 - Provider churn loses nothing. A new provider reads what consent allows.
-- Each fact keeps the contract version it arrived under. Readers translate on read. Old facts are never rewritten.
+- Each fact keeps the snapshot it arrived under, in its envelope. Readers translate on read. Old facts are never rewritten.
 
 ## 9. NHC-OS domains
 
@@ -335,7 +337,7 @@ Federations sit outside platforms, because their members may run on different pl
 2. Is one consent freshness bound enough, or one per data class?
 3. Is the owner registry part of a federation, or above all federations?
 4. Does a regional provider federation nest inside the national one? Who admits it?
-5. Who writes and admits the mappings between old and new contract versions?
+5. Who writes and admits the mappings between a contract in an old snapshot and in a new one?
 
 ## 15. Invariants
 

@@ -7,7 +7,7 @@ Working plan. Delete it when slice 2a closes.
 Slice 2a gives every contract the shape that event activation (2b), waiting (2c) and runtime
 scaling (slice 4) need. It adds no new machinery: every run behaves as before.
 
-- Each event declares its meaning, version and subject, and names the type of each record it carries.
+- Each event declares its meaning and subject, and names the type of each record it carries.
   A carried record may carry named fields of its own, copied at commit.
 - The platform declares one envelope. Each trail entry carries it, with what started the run.
 - Each ingress holds its activation paths. Today's ingress becomes the `command` path. The grammar
@@ -28,10 +28,10 @@ scaling (slice 4) need. It adds no new machinery: every run behaves as before.
 
 | Piece | Today | 2a |
 |---|---|---|
-| Event contract (`DBEV`) | `event` and `carries`, each carried value `{holds: text}` | Adds `meaning`, `version` and `subject`. Each carried value is `{holds: reference, of: <DPOT>, fields: [...]}` (S8) |
+| Event contract (`DBEV`) | `event` and `carries`, each carried value `{holds: text}` | Adds `meaning` and `subject`. Each carried value is `{holds: reference, of: <DPOT>, fields: [...]}` (S8) |
 | Trail | The store's `log`: one entry per run, with its `announced` events, written in the same file write as the records | Each announced event in the log carries the platform envelope |
 | Envelope | Spread over the run record and the log | Declared once by the platform. The runtime fills it |
-| Ingress (`DBTI`) | `operation_identity`, `authorization`, `normalization` | `paths`, with one `command` path that holds those three fields. An event path names `<event>@<version>` and maps each input from a carried value or field |
+| Ingress (`DBTI`) | `operation_identity`, `authorization`, `normalization` | `paths`, with one `command` path that holds those three fields. An event path names its event and maps each input from a carried value or field |
 | Intent inputs | Every input holds `text`, including one that names a record | An input that names a record holds `{holds: reference, of: <DPOT>}` |
 | Workflow key | None. Uniqueness already lives on fields, as `unique_within` | `intent.key`: the input that names the record the run changes |
 | Fuel | One global `--fuel` for every component | `budget` on each domain binding. The runtime reads it |
@@ -45,8 +45,8 @@ the log's entries their envelope.
 | # | Step | Repositories |
 |---|---|---|
 | 0 | The web_wallet tracer, on paper: web_wallet's contracts written by hand through 2b, 2c and slice 3, with slice 4's routing key, against 2a's fields. It found five fields 2a lacked, and step 1 now holds them (section 3a) | transformation |
-| 1 | Platform contracts, in one genesis reseal: `PPKC_DOMAIN_EVENT` gains `meaning`, `version`, `subject` and typed `carries`, each carried record with its `fields`; `PPKC_TRANSPORT_INGRESS` holds `paths`, with the event path's grammar (`<event>@<version>`, inputs from a carried value or field); `PPKC_WORKFLOW` types each input that names a record as a reference, and gains `intent.key`; `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` gains `budget`; the platform's `BUDGET` declares a fuel margin (C10-1); the platform declares the envelope (section 4); a read operation `PBRO_PROFILE`. Each new law lands as a condition with a planted defect (section 5) | platforms, transformation |
-| 2 | **The shared writer first.** One writer renders every generated artifact from its kind contract: the fields in the contract's order, its header line, and nothing the contract does not declare. `ledger_to_behavior.py`, `ledger_to_models.py`, `ledger_to_policy.py` and `seeds_to_platform_lanes.py` keep only a map from ledger answers to fields (section 6a). **Then the new questions.** O-4 asks `meaning`, the fields each carried record carries, and `subject` when an event carries more than one record. The ledger laws check them, and refuse a carried field that holds personal data. The generator types each input that names a record from O-1, with no new question. The kind contracts' new fields reach every artifact through the writer. `version` and the carried types come from the ledger with no question (section 6) | transformation |
+| 1 | Platform contracts, in one genesis reseal: `PPKC_DOMAIN_EVENT` gains `meaning`, `subject` and typed `carries`, each carried record with its `fields`; `PPKC_TRANSPORT_INGRESS` holds `paths`, with the event path's grammar (the event, and inputs from a carried value or field); `PPKC_WORKFLOW` types each input that names a record as a reference, and gains `intent.key`; `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` gains `budget`; the platform's `BUDGET` declares a fuel margin (C10-2); the platform declares the envelope (section 4); a read operation `PBRO_PROFILE`; each field definition in a kind contract holds its `position` among its siblings, so the shared writer can read the order from the sealed genesis (section 6a). Each new law lands as a condition with a planted defect (section 5) | platforms, transformation |
+| 2 | **The shared writer, in step 1's batch.** One writer renders every generated artifact from its kind contract: the fields in the contract's order, its header line, and nothing the contract does not declare. `ledger_to_behavior.py`, `ledger_to_models.py`, `ledger_to_policy.py` and `seeds_to_platform_lanes.py` keep only a map from ledger answers to fields (section 6a). **Then the new questions.** O-4 asks `meaning`, the fields each carried record carries, and `subject` when an event carries more than one record. The ledger laws check them, and refuse a carried field that holds personal data. The generator types each input that names a record from O-1, with no new question. The kind contracts' new fields reach every artifact through the writer. `version` and the carried types come from the ledger with no question (section 6) | transformation |
 | 3 | Readers follow the ingress move: construction, the Python checker, the runtime, the inspector and the reading views read `paths[].command`. The runtime reads a reference input as the record's identity, as it reads the text today | construction, transformation, execution, snapshot |
 | 4 | The runtime fills the envelope on each announced event in the log, with `trigger: command` and the request as `causation_id`, and copies each carried field's value at commit. It reads each component's budget from its binding, and names the path it took in the run record. `check_envelopes.py` checks the log's envelopes | execution, transformation |
 | 5 | The component check measures the most fuel each component uses across its run cases. The binding generator sets the budget to that measure times the margin the platform's `BUDGET` declares. A planted component overruns its budget | execution, transformation, domains |
@@ -54,10 +54,10 @@ the log's entries their envelope.
 | 7 | The inspector's Profile page: per workflow and step, fuel used against budget, as median, 95th percentile and maximum, from the run records. The build measures the platform's fuel per millisecond and records it in the evidence | snapshot, execution, transformation |
 | 8 | Close: DESIGN decisions, papers 03, 04 and 05 updated to state what holds now, the regression's new sections, the SOTU | transformation, .github |
 
-Step 0 comes first and changes no file outside `doc/`. Step 2's writer lands next, on its own,
-against today's kind contracts. Then step 1 and the rest
-of step 2 land as one batch, with one genesis reseal. Step 3 follows at once, since the reseal
-breaks every reader of the old ingress.
+Step 0 comes first and changes no file outside `doc/`. The shared writer is built next, and passes
+its round-trip gate (section 6a) before any contract changes. Then step 1 and step 2 land as one
+batch, with one genesis reseal, so every generated file is rewritten once. Step 3 follows at once,
+since the reseal breaks every reader of the old ingress.
 
 ## 3a. Step 0: the web_wallet tracer
 
@@ -79,7 +79,7 @@ The tracer found five fields 2a lacked. Step 1 holds each one:
 | G2 | An event path maps an input from a carried field | The listener fills its inputs from the event alone |
 | G3 | An intent input that names a record holds a typed reference | `intent.key` names a typed input |
 | G4 | `trigger` and `causation_id` in the envelope | A deadline run has no actor and no causing event |
-| G6 | An event path names the event's version | An event that crosses domains is a published contract |
+| G6 | An event path names its event, and the snapshot it composes with fixes the event's shape. No artifact carries a version (D36) | An event that crosses domains is a published contract |
 
 The other three findings need no field in 2a:
 - across domains, a reference is carried and never dereferenced;
@@ -94,7 +94,7 @@ carries:
 | Group | Field | Filled from |
 |---|---|---|
 | Identity | `event_id` | The digest of the run's identity and the event's identity. A replay of the run gives the same `event_id` |
-| Identity | `event`, `version` | The event contract |
+| Identity | `event` | The event contract |
 | Time | `occurred_at` | The run's commit time |
 | Producer | `workflow`, `run`, `snapshot` | The run |
 | Causality | `trigger` | What started the run: `command`, `event` or `deadline`. In 2a, always `command` |
@@ -115,8 +115,9 @@ the only values a trail entry holds, and a ledger law keeps personal data out of
 | V3 | Each carried field is a field of its carried record type, and holds no personal data | A carried field that names `email_address` |
 | I1 | An intent input that holds a reference names a record type construction has admitted. Slice 3 then admits another domain's type without a change to the law | A reference input to a record type no snapshot holds |
 | T1 | Each path fills every required input of the intent, and names no input the intent lacks | A command path that leaves a required input unmapped |
-| T2 | An event path maps an input only from a value or field its event carries, at the version it names. It lands with T1, and its planted defect waits for 2b's first event path | An input from a field the event does not carry |
+| T2 | An event path maps an input only from a value or field its event carries. It lands with T1, and its planted defect waits for 2b's first event path | An input from a field the event does not carry |
 | K10 | A workflow that changes an existing record declares `intent.key`, and the key names an input that holds a reference to an affected record type | A key that names an input of another type |
+| O1 | Each field definition in a `fields` mapping holds a position from 1 to the number of fields, each number once | Two fields that share a position |
 | B1 | A binding's budget is the measured fuel times the platform's margin, and every run case fits it | A planted component that loops past its budget |
 
 ## 6. What the machine works out, and what people answer
@@ -125,12 +126,11 @@ the only values a trail entry holds, and a ledger law keeps personal data out of
 |---|---|
 | Carried record types | The machine, from O-4's `carries` and C-1's states |
 | `subject` | The machine when an event carries one record. The designer in O-4 when it carries several |
-| `version` | The machine: `1` for a new event. A CR that changes an event's `carries` raises it by one |
 | `meaning` | The designer, in O-4: one sentence for the fact the event reports |
 | Carried `fields` | The designer, in O-4: the fields each carried record carries. A ledger law refuses a personal one |
 | Input types | The machine: an input that O-1 says names a record holds a reference to that record type |
 | `intent.key` | The machine, from the input that identifies the affected record. A ledger law refuses an ambiguous case |
-| `budget` | The machine: the most fuel the component used across its run cases, times the margin in the platform's `BUDGET` (ledger question C10-1). Nobody edits it |
+| `budget` | The machine: the most fuel the component used across its run cases, times the margin in the platform's `BUDGET` (ledger question C10-2). Nobody edits it |
 
 ## 6a. The shared writer
 
@@ -148,9 +148,18 @@ and what it holds. The writer reads that declaration, so the shape lives in one 
   required field, so a generator fails before construction does.
 - A new field reaches every artifact of its kind once the kind contract declares it and a generator
   maps a value to it.
-- The writer lands before any contract changes. It changes the bytes of generated files, but the
-  sealed identities stay the same, because construction digests the canonical form, not the YAML
-  text. The regression proves it: every genesis and domain identity matches the one before.
+**Field order.** Construction seals canonical JSON, which sorts keys, so a sealed kind contract
+keeps no authored order. Each field definition inside a `fields` mapping therefore holds its
+`position`, a whole number from 1 up, as protobuf numbers its fields. The writer lays each level out
+by position, and writes alphabetically where a level declares none. A position is a number, so no
+field name becomes a value: canonical form refuses a value such as `on`, which a workflow step uses
+as a field name. Law O1 refuses a position that is missing, repeated or out of range. The order
+then lives with each field, and cannot drift from the field list.
+
+**The round-trip gate.** Before any contract changes, the writer proves it changes no meaning. For
+every artifact in every registry, the gate parses the file, renders it with the writer, and parses
+the result. The two parses must be equal. Construction digests the parsed, canonical form, so an
+equal parse means an equal identity. The writer may change a file's bytes, and never its identity.
 
 ## 7. The domains
 
@@ -180,10 +189,12 @@ The budget needs no answer: the machine sets it in every domain.
 
 ## 9. Risks
 
-- **A template that grows a question meets older signed CRs.** `check_cr.py` projects each CR
-  through the current template. A CR signed before `meaning` existed would fail the check. The
-  template must say since which revision a question applies, and the projection must apply it only
-  to later CRs. Settle this in step 2, before any domain regenerates.
+- **A template that grows a question meets older signed CRs.** The template's field list refuses an
+  unknown field and requires none, so a signed CR without `meaning` stays valid. `meaning` is
+  therefore optional in `PPKC_DOMAIN_EVENT`, and every domain answers it, for test coverage. The full
+  ledgers of CR-based domains are projections, so `package_to_ledger.py` projects them again under
+  the new template. A `since` revision on template questions waits for the first question an older
+  CR must not be held to.
 - **Every identity reseals.** Step 1 changes platform policy, so the genesis and every domain
   release get new identities. Each signed CR_1 is rebased, and its full ledger projected again
   (`package_to_ledger.py`), as after law K9.

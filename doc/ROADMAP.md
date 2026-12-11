@@ -188,7 +188,7 @@ passing. Step 2a shapes the contracts every later step needs. Steps 2b and 2c ad
 | Work | Detail |
 |---|---|
 | Envelope | The platform declares it once. Trail entries and run records carry it (`../reference/04_design_domain_artifact_EV.md`, section 4) |
-| EV_ fields | `meaning`, `version` and `subject`. `carries` is typed: a carried record names its record type (S8) |
+| EV_ fields | `meaning` and `subject`. `carries` is typed: a carried record names its record type (S8) |
 | TI_ paths | `paths`, with today's ingress moved under it as `command`. Every run behaves as before (`../reference/05_design_domain_artifact_TI_TE.md`) |
 | Outbox | The trail entry commits with the run's records (E1) |
 

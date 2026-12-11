@@ -34,6 +34,7 @@ import check_lanes  # noqa: E402
 import condition_language as cl  # noqa: E402
 import ledger  # noqa: E402
 from seeds_to_platform_lanes import Refused, artifact, read_seed  # noqa: E402
+import writer  # noqa: E402
 
 
 def given(items: dict) -> dict:
@@ -142,6 +143,11 @@ def main(argv: list[str]) -> int:
         print(f"refused: the registry files hold no kind contract for {', '.join(missing)}")
         return 1
 
+    try:
+        kinds = writer.Kinds(lambda identity: registry[identity]["declaration"])
+    except KeyError as e:
+        print(f"refused: the registry files hold no {e.args[0]}, which the shared writer reads")
+        return 1
     base = {**policy["items"], **behavior["items"]}
     dependents: dict[str, list[str]] = {}
     for qid, item in base.items():
@@ -157,7 +163,7 @@ def main(argv: list[str]) -> int:
         written = {}
         for spec in lane_map["artifacts"]:
             try:
-                _, text = artifact(spec, items, platform, seeds, authorities)
+                _, text = artifact(spec, items, platform, seeds, authorities, kinds)
             except Refused as r:
                 for line in str(r).splitlines():
                     found.setdefault(f"the map refuses an answer the template allows: {line}", []).append(label)

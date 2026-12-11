@@ -165,7 +165,7 @@ fields: `table`, `columns`, `rows`
 
 ### O-4 · announces · Which events does each operation announce?
 `many` · seeds `DBEV` · traces `3a` §8
-fields: `operation`; `event`, named once in the domain; `carries`, the C-1 states the operation affects whose identifiers the event carries
+fields: `operation`; `event`, named once in the domain; `carries`, the C-1 states the operation affects whose identifiers the event carries; `meaning`, one sentence for the fact the event reports; `subject`, the carried state the fact is about, when the event carries more than one; `fields`, for each carried state, the fields the event carries with it
 ```yaml
 ~
 ```

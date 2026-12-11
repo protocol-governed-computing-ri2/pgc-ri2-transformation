@@ -28,7 +28,6 @@ once.
 declaration:
   event: user_accepted
   meaning: A compliance officer accepted a user who awaited review.
-  version: 1
   subject: user
   carries:
     user: {holds: reference, of: web_wallet::DPOT_USER, fields: [public_key]}
@@ -58,7 +57,7 @@ intent:
   key: user
 ```
 
-**What fits:** `subject`, `meaning`, `version`, typed `carries` and the `command` path carry over
+**What fits:** `subject`, `meaning`, typed `carries` and the `command` path carry over
 unchanged.
 
 **Gaps:**
@@ -115,7 +114,6 @@ The identity subdomain becomes the domain `identity` (paper 03, section 8). The 
 declaration:
   event: user_accepted
   meaning: A compliance officer accepted a user who awaited review.
-  version: 1
   subject: user
   carries:
     user: {holds: reference, of: identity::DPOT_USER, fields: [public_key]}
@@ -139,9 +137,10 @@ envelope's `workflow` and `snapshot` name the producing domain.
 - **G5.** `create_wallet` today reads `user` to refuse a user who is not accepted. Across domains it
   reads a projection of `user` instead, or trusts the event's fact. Paper 03's open question 1 gets
   its answer here: a reference to another domain's record is carried, never dereferenced.
-- **G6.** An event that crosses domains is a published contract. Its `version` must rise when its
-  carried fields change, and a listener names the versions it accepts. 2a's `version` suffices,
-  provided the event path can name a version: `event: identity::DBEV_USER_ACCEPTED@1`.
+- **G6.** An event that crosses domains is a published contract. The event path names the event,
+  `event: identity::DBEV_USER_ACCEPTED`, and the snapshot it composes with fixes the event's shape.
+  No artifact carries a version (D36): construction judges the listener against that snapshot, and
+  refuses a change to the event that the listener depends on.
 
 ## 5. Case 4: two registrations with one email address
 
@@ -171,7 +170,7 @@ order and the second finds the fingerprint already held.
 | G2 | An event path maps an input from a carried value or a carried field | `PPKC_TRANSPORT_INGRESS` (2a fixes the grammar, 2b uses it) |
 | G3 | An intent input may hold a typed reference, and `intent.key` names one | `PPKC_WORKFLOW` |
 | G4 | The envelope carries `trigger` and `causation_id` | `PLATFORM_EVIDENCE` |
-| G6 | An event path names the event's version | `PPKC_TRANSPORT_INGRESS` |
+| G6 | An event path names its event, and the composed snapshot fixes its shape | `PPKC_TRANSPORT_INGRESS` |
 
 G5, G7 and G8 need no field in 2a. G5 waits for slice 3, and G7 and G8 for slice 4.
 

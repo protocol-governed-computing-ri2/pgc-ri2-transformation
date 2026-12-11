@@ -265,6 +265,8 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
             found += matched[0]
     elif h == "field_definitions":
         ok = isinstance(value, dict) and all(isinstance(x, dict) and "holds" in x for x in value.values())
+        if ok and d.get("positioned"):
+            positions(value, path, found)
     elif h == "kind_declaration":
         ok = True
     else:
@@ -283,6 +285,20 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
             target = target.get(part) if isinstance(target, dict) else None
         if value not in (target if isinstance(target, (dict, list)) else ()):
             found.append(("misfit", path, f"{value!r} is not listed in {d['listed_in']}"))
+
+
+def positions(defs: dict, path: str, found: list) -> None:
+    """Law O1: the definitions of one `fields` mapping hold positions 1 to n, each once, at every level."""
+    got = [defs[k].get("position") for k in sorted(defs)]
+    whole = all(isinstance(p, int) and not isinstance(p, bool) for p in got)
+    if not whole or sorted(got) != list(range(1, len(got) + 1)):
+        shown = ", ".join(str(p) if isinstance(p, int) and not isinstance(p, bool) else "none" if p is None else "other" for p in got)
+        found.append(("misfit", path, f"O1: the positions here are {shown}, and {len(got)} fields take each number from 1 to {len(got)} once"))
+    for k in sorted(defs):
+        x = defs[k]
+        for sub in [x] + [o for o in x.get("options") or [] if isinstance(o, dict)]:
+            if isinstance(sub.get("fields"), dict):
+                positions(sub["fields"], f"{path}.{k}.fields", found)
 
 
 def fits_mapping(value: dict, fields: dict, path: str, run: Run, found: list) -> None:

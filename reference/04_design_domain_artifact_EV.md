@@ -31,27 +31,28 @@ RI-2's `DBEV` today. The contract holds only what is specific to the event.
 | `event` | The event's name, as a word |
 | `meaning` | One sentence: the fact it reports. New |
 | `carries` | Each carried value, typed in the field language. A value may reference a State Atom |
-| `version` | The contract version. New |
 | `subject` | The carried record the fact is about. Its identity is the partition key (section 7.1). New |
 
 The platform declares the envelope once, for every event. EV_ never restates it.
 
 ## 4. The envelope
 
-The platform adds these to every instance:
+The platform declares the envelope once, in `PLATFORM_EVIDENCE`'s `event_envelope`. The runtime
+adds these fields to every event a log entry announces:
 
-| Group | Fields |
-|---|---|
-| Identity | `event_id`, `event` (the contract), `version` |
-| Time | `occurred_at`, `recorded_at` |
-| Producer | the DA, its run, its snapshot |
-| Causality | `correlation_id`, `causation_event_id`, `initiating_command_id`, `initiating_actor_id` |
-| Integrity | `content_digest` |
-| Evidence | references to the run record and the authorization decision |
+| Group | Fields | Filled from |
+|---|---|---|
+| Identity | `event_id`, `event` | The digest of the event and its run; the event contract |
+| Time | `occurred_at` | The run's commit time |
+| Producer | `workflow`, `run`, `snapshot` | The run. Its identity is the digest of its request, the domain's chain head before it and the snapshot, so a replay gives the same identity |
+| Causality | `trigger`, `causation_id`, `initiating_actor_id`, `correlation_id` | What started the run: `command`, `event` or `deadline`. For a command, the request causes the event, and the run correlates it. The caller starts it, named by account, or by the digest of the name in a domain with no accounts |
+| Integrity | `content_digest` | The digest of what the event carries |
 
-- Causality fields are set only when they apply. They are never invented.
+- Each carried record keeps the fields its event names, as they stand at commit. These are the only
+  values a log entry holds, and a ledger law keeps personal data out of them.
 - An automated chain may have no initiating actor. Its authority basis is still recorded.
 - Timestamps from different machines give no total order. Order needs a declared scope and sequence.
+- `check_envelopes.py` holds every logged event to the declaration.
 
 ## 5. Receiving an event
 
@@ -160,7 +161,7 @@ nodes unchanged, and slice 4 only raises the number and places the partitions.
 
 | Part | Today | Change |
 |---|---|---|
-| Contract | `DBEV`: `event`, `carries` | Add `meaning` and `version` |
+| Contract | `DBEV`: `event`, `carries` | Add `meaning` and `subject`. The event carries no version: a change arrives in a new snapshot, and the envelope names the snapshot that wrote each event (D36) |
 | Carried values | `carries` holds a record as plain text, such as `eth_account: {holds: text}` | Each carried record names its type, as a reference field does (S8): `{holds: reference, of: <DPOT>}` |
 | One event per DA | D-77 decides it. `address_book` has none; one `book_library` DA has three | A law enforces it; redesign the two domains |
 | Envelope | Partly in the run record and activity trail | Platform declares it; trail entries carry it |

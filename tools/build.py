@@ -7,7 +7,7 @@
 The workspace is the RI-2 root. It holds the machine repositories and the component cache `component_cache/`.
 The build seals snapshots into `<into>/snapshots` and writes records into `<into>/evidence`. `<into>`
 is the workspace unless given. `--fuel` bounds each component run in the checks and the run cases,
-and is 100000000 unless given. `--through <stage>` stops the build once that stage completes: a platform
+and is 1000000000 unless given. `--through <stage>` stops the build once that stage completes: a platform
 stage for a platform, a domain stage for a domain, whose platform still builds in full. `--log <file>`
 appends one JSON line for each command the build runs: the time, the stage, the command, its exit
 code, how long it ran, and the files it wrote, the snapshot it sealed and the record it made.
@@ -106,7 +106,7 @@ CATALOGS = TOOLS.parent / "catalogs"
 LANE_MAP = CATALOGS / "PLATFORM_LANE_MAP.md"
 CAPABILITY_MAP = CATALOGS / "CAPABILITY_MAP.md"
 LEDGER_LAWS = CATALOGS / "DOMAIN_LEDGER_LAWS.md"
-FUEL = "100000000"
+FUEL = "1000000000"
 CAUSES = {
     "ledger": "the designer's ledger",
     "generator": "a generator",
@@ -361,7 +361,8 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
     stage(1, "seeds", py + [TOOLS / "ledger" / "ledger_to_seeds.py", template_of(led), led, dec, seeds], folder, "ledger")
     done(1)
     stage(2, "lanes", py + [TOOLS / "lanes" / "seeds_to_platform_lanes.py", seeds / f"SEED_POLICY_{name}.yaml",
-                            seeds / f"SEED_BEHAVIOR_{name}.yaml", LANE_MAP, folder / "registry"], folder, "ledger")
+                            seeds / f"SEED_BEHAVIOR_{name}.yaml", LANE_MAP, folder / "registry",
+                            folder.parent.parent / "registry"], folder, "ledger")
     done(2)
     proposal = f"construction_proposals/GENESIS_{name}.yaml"
     stage(3, "genesis proposal", py + [TOOLS / "proposal" / "registry_to_proposal.py", "registry", f"GENESIS_{name}",
@@ -504,7 +505,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
 
     # 2. derive
     written = []
-    written += wrote(stage(2, "the semantic model", gen("ledger_to_models.py") + lt + ["registry"], folder, "ledger"), folder)
+    written += wrote(stage(2, "the semantic model", gen("ledger_to_models.py") + lt + ["registry"] + base, folder, "ledger"), folder)
     written += wrote(stage(2, "the policy", gen("ledger_to_policy.py") + lt + ["registry"] + base, folder, "ledger"), folder)
     if keeps_records or answers.get("C-6"):
         stage(2, "the side-effect components", gen("ledger_to_components.py") + lt + ["implementation"] + base, folder, "ledger")

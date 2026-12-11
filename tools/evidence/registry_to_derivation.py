@@ -239,7 +239,7 @@ def main(argv: list[str]) -> int:
     used = ["tools/lanes/ledger_to_models.py"] + list(GENERATORS)
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp)
-        code, said = quiet(ledger_to_models.main, template, led, dec, scratch)
+        code, said = quiet(ledger_to_models.main, template, led, dec, scratch, baseline)
         if code != 0:
             print(said)
             print("refused: tools/lanes/ledger_to_models.py refused the ledger")

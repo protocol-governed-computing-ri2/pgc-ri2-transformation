@@ -3,77 +3,84 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-10 · law K9, the slice 2 design, and plan 2a
+## SOTU Handoff — 2026-12-10 · plan 2a, step 1, features 1 to 4
 
 ### Changes Made
 
-All on `dev/5`. Committed unless marked.
+All on `dev/5`. Step 1 of `doc/PLAN_SLICE_2A.md` lands feature by feature, and
+features 1 to 4 share one genesis reseal.
 
-1. **An audit of the snapshot found no defect.** In every release, CS/CT, RB and the components
-   match one to one by name. The extra CCs are the `DBCC_CHECK_<WF>` contracts (D44): the runtime
-   runs a check contract against the constitution's rules, so it has no capability, binding or
-   component. Construction and the runtime enforce each link, so the regression adds no count check.
-2. **Law K9 (D67).** A check step runs at least one rule. A condition in `PPKC_WORKFLOW` refuses a
-   workflow whose check contract matches no request rule in its domain constitution. It guards the
-   computing-domain generator (`tools/lanes/ledger_to_behavior.py:593`), which writes a check
-   contract for every operation. web_mail's `BEHAVIOR_DEFECTS.json` plants the defect.
-3. **The genesis resealed** to `ee176f24…`. web_mail's and web_wallet's CR_1 are rebased, and
-   `package_to_ledger.py` projected each CR_1's full ledger again, since it pins the DIFF's digest.
-4. **Slice 2 design, in the papers.** Paper 04 §7, parallel listening: EV_ `subject` is the
-   partition key, one cursor per atom and partition, one commit per delivery, and a parked event
-   holds only its own record. Paper 05 §2.4 and §3, waiting: an atom never blocks, a wait is a
-   record's state, `correlate` and `when` on the event path, deadlines from scheduler time events.
-5. **Concurrency, in paper 03 §7** (uncommitted). Three layers: the revision check at commit
-   guarantees correctness, one writer per key makes it cheap, and a lease sized from the fuel budget
-   is only a hint. Creates are idempotent by request key, and a unique value routes like a key.
-   Fuel budgets and profiles have their own subsection. Open question 5: how a run that changed the
-   outside world retries, since that change happens during the run.
-6. **The roadmap** (§5, uncommitted in part) splits slice 2 into 2a (the event's shape), 2b (the
-   listener) and 2c (waiting), adds a Profiling step that depends on no slice, and rewrites slice
-   4's concurrency rows to the three layers, with GPU-backed capabilities that declare their
-   determinism.
-7. **`doc/PLAN_SLICE_2A.md`**, the active plan. Step 0, a paper tracer: web_wallet's contracts
-   through 2b, 2c, slice 3 and slice 4's key, against 2a's fields. Then a shared writer that renders
-   every generated artifact from its kind contract, and the contract changes in one reseal: EV_
-   `meaning`, `version`, `subject` and typed `carries`; TI_ `paths`; `intent.key`; a machine-set
-   fuel `budget` on each binding, from measured fuel times the platform's margin; the envelope in
-   `PLATFORM_EVIDENCE`; a log-only store for Collatz; the inspector's fuel profile. Collatz goes
-   first, end to end. `PLAN_SLICE_1.md` is deleted, and the workspace `CLAUDE.md` names the new plan.
+1. **The shared writer and field positions (D68).** `tools/lib/writer.py` lays out every generated
+   artifact from its kind contract. Each field definition holds its `position`, and law O1 checks
+   that positions run 1 to n at every level, in both readers. All four generators hand the writer
+   values. `tools/tests/writer_cases.py` proves every generated file round-trips.
+2. **The event contract (D69).** `PPKC_DOMAIN_EVENT` gains `meaning` and `subject`, and types each
+   carried record as a reference with its `with` fields. Laws V1, V2 and V3, with planted defects in
+   book_library. The event carries no `version`: D36 rules versions out, so the snapshot fixes an
+   event's shape. Paper 01 §7.4, paper 04, the plan, the roadmap and the tracer say so. address_book
+   and book_library answer the meanings in `doc/EVENT_MEANINGS.md`.
+3. **Typed record inputs and `intent.key` (D70).** An input named after a C-1 state holds a
+   reference to its object type (I1). A workflow that moves a record from a state names that input
+   in `key` (K10). `tools/lib/model_view.py` holds the rule for the ledger check and the generator.
+4. **Measured fuel budgets (D71).** Both platform ledgers answer C10-1 `yes` and the new C10-2
+   `sixty-four times`. `PBBG` declares `margin: 64`. Each binding's `budget` is the most fuel
+   its component check measured, times 64. Margins of 4 and 16 ran out in the address_book
+   scenario: `review_activity` uses about 1.9M fuel per log entry, and step 38 needs 47.5M of its
+   105M budget. The node's fuel ceiling rose from 100M to 1,000M. The run cases then run under these budgets (B1). The runtime
+   gives each step its budget, and `--fuel` is the node's ceiling. The capability map lost the
+   `PBCT_BUDGET_REMAINING` row, which named nothing.
+5. **The event envelope (D72).** `PBEV` declares `event_envelope`. The runtime fills it on each
+   event the log announces, with a run identity that a replay reproduces, and copies carried fields
+   at commit. book_library's `book corrected` carries `title`. `check_envelopes.py` holds the log's
+   events to the declaration.
+6. **Fixes along the way.** Six parity anchors and two book_library ledger-defect anchors followed
+   the new layouts. `seeds_to_platform_lanes.py` now leaves out a field whose rule gives null, as
+   the lane map says.
+7. **The reseal.** Genesis `6644c7a8…`. web_wallet's and web_mail's first releases were rebuilt,
+   each CR_1 rebased onto them, and both full ledgers projected again.
 
 ### Build & Test Status
 
-**PASSING.**
+**PASSING**, apart from the two checks that compare the seeds with git: they pass once the seeds are
+committed. The third `regression.sh --clean`: 646 passed, 2 failed, in 26m40s. Genesis `6644c7a8…`,
+bindings `14cb037d…`. Every regenerated file equals the bytes of the run before it.
 
-- `regression.sh --clean` on the committed tree: 641 passed, 0 failed, in 20m48s. Genesis
-  `ee176f24…`, bindings `7d8311c7…`. Every one of 359 regenerated files equals its committed bytes.
-- Law coverage 25 of 25, defect detection 423 of 423, mutation detection 49 of 49, 0 unplanned
-  escapes.
-- The uncommitted changes are documents only, so no rebuild is due.
+- Scratch builds: collatz 24/24, address_book 21/21, book_library 40/40, web_wallet's first release
+  27/27, web_mail's 9/9; each derivation complete.
+- Parity 84/84. Lane map 0 findings on both platforms. Runtime tests 37/37. book_library behavior
+  defects 10/10, Collatz binding defects 4/4, book_library ledger defects 20/20.
+- The first `--clean` run (567 passed, 81 failed) found stale planted-defect anchors, a check-record
+  reader that ended the derivation suite, and the budget overrun. All are fixed and verified alone.
+  The overrun probe moved from Collatz, which no longer reaches its budget, to address_book's
+  `review_activity` on a grown log.
 
 ### Open Issues
 
-- `reference/03_spec_subdomain_and_state_atom.md`, `doc/ROADMAP.md` and this SOTU are uncommitted.
-- `process/RUNBOOK.md` and `INSTANCES.md` are frozen until the release, and still name the old
+- `process/RUNBOOK.md` and `INSTANCES.md` are frozen until the release, and still name an old
   genesis.
+- Collatz, web_mail and web_wallet answer no event meanings yet. Each needs a signed CR (step 6).
+- book_library's scenario never changes a title, so only a regression probe exercises a carried
+  field.
 - Paper 05 §3.3: the continuing atom's `when` reads the carried record's state, so an event path
   needs that record among its atom's declared reads.
-- Plan 2a §9: `check_cr.py` projects every signed CR through the current ledger template, so a CR
-  signed before `meaning` existed fails. The template needs a "since" revision per question.
 
 ### Architectural Concerns
 
-- **Retry after an outside-world change** (paper 03, open question 5): hold the change until the
-  commit, which fails when a later step routes on its outcome, or carry the intent key to the
-  outside place, which drops a repeat. Slice 4 decides it.
-- **The store engine.** Today one JSON file per domain is rewritten whole. Slice 4 picks a
-  transactional store per subdomain.
-- **Federation's open questions** (paper 01 §14, questions 3 to 5) and the timing of standard
-  revision `v2` come before slice 3's plan.
-- **GPU capabilities** declare bit-exact or a stated tolerance, and the evidence says which.
+- **Retry after an outside-world change** (paper 03, open question 5). Slice 4 decides it.
+- **Budgets follow the run cases.** A store-backed component's fuel grows with its records, so a
+  large store can exhaust a budget its run cases never reached. `budget_exhausted` is the declared
+  outcome, and no workflow routes it yet.
+- **The store engine.** One JSON file per domain is rewritten whole. Slice 4 picks a transactional
+  store per subdomain.
+- **Federation's open questions** (paper 01 §14, questions 3 to 5) come before slice 3's plan.
 
 ### Next Session Should Start With
 
-Step 0 of `doc/PLAN_SLICE_2A.md` is closed: the web_wallet tracer found five fields 2a lacked
-(carried fields, event-path inputs from them, typed reference inputs, the envelope's `trigger` and
-`causation_id`, and an event path's version), and step 1 now holds them. Start step 2: the shared
-writer, against today's kind contracts, proving every sealed identity unchanged.
+Features 1 to 4 are committed. Plan 2a's rest runs in this order, Collatz first:
+
+1. Signed CRs that add the event meanings: Collatz's CR_1 (`sequence computed`), then CR_2 for
+   web_mail and web_wallet. Collatz already keeps a log-only store with enveloped events.
+2. Feature 5: the ingress `paths`, its `command` path, the event-path grammar (law T1), and the run
+   record naming its path, in a second reseal.
+3. The fuel profile: `PBRO_PROFILE` and the inspector's Profile page.
+4. Close: papers 03, 04 and 05, the regression's sections and this SOTU.

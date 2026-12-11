@@ -203,14 +203,28 @@ artifacts:
     fields:
       location: {one: C9-1, values: [["per node", per_node], ["a shared store that no executing node holds", shared_store_held_by_no_executing_node]]}
       protection: {one: C9-2}
+      event_envelope:
+        value:
+          event_id: {holds: digest, required: true}
+          event: {holds: identity, required: true}
+          occurred_at: {holds: text, required: true}
+          workflow: {holds: identity, required: true}
+          run: {holds: digest, required: true}
+          snapshot: {holds: digest, required: true}
+          trigger: {holds: one_of, values: [command, event, deadline], required: true}
+          causation_id: {holds: digest, required: true}
+          initiating_actor_id: {holds: text, required: true}
+          correlation_id: {holds: digest, required: true}
+          content_digest: {holds: digest, required: true}
   - name: PBBG_{P}
     kind: budget
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
-    items: [C10-1]
+    items: [C10-1, C10-2]
     fields:
       budgets: {one: C10-1, values: [["no", none], ["yes, with a routable BUDGET_EXHAUSTED outcome", deterministic_with_routable_exhaustion]]}
+      margin: {one: C10-2, values: [["twice", 2], ["four times", 4], ["eight times", 8], ["sixteen times", 16], ["sixty-four times", 64], ["not applicable", null]]}
   - name: PBUP_{P}
     kind: change_and_versioning
     lane: platform-behavior

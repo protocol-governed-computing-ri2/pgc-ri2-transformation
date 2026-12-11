@@ -6,25 +6,25 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `de2a113bba550711` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `89e36b7dd49d7ede` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `2d73cbe144cdaf61` |
 | `reference/CONDITION_LANGUAGE.md` | `c9497610714b9118` |
-| `reference/DESIGN.md` | `4a3cf687f44eca6b` |
-| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `a4927d7657eead05` |
-| `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `4c23cc7a3e061509` |
-| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `20f1e27eefe33335` |
+| `reference/DESIGN.md` | `87198fb91cb7e9a0` |
+| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `ae069a8e4256cdcb` |
+| `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `21d904c2921832c8` |
+| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `ccc66fff03b2669f` |
 | `tools/lib/ledger.py` | `914c04ccf293312a` |
 | `tools/lib/model_view.py` | `dee7f6ee0bf378c8` |
 | `tools/lanes/ledger_to_run_cases.py` | `9f7e9b8c1dc029f4` |
-| `tools/lanes/ledger_to_behavior.py` | `7676d3effcc01e05` |
-| `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `fb064921a686c39e` |
-| `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `7e178db6971ac1fb` |
-| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `efd0f95e2dd70099` |
-| `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `b41001926334bdd8` |
-| `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `4e339c781d6083fd` |
-| `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `a6afc3b00708b62a` |
-| `KIND_CONTRACT/PPKC_DOMAIN_EVENT.md` | `8b3e164df4532e01` |
-| `KIND_CONTRACT/PPKC_TRANSPORT_EGRESS.md` | `bd5d47c5643446b9` |
+| `tools/lanes/ledger_to_behavior.py` | `210804c90dfa62b0` |
+| `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `5ff2876f50c8faa6` |
+| `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
+| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `f3011821f73a14bc` |
+| `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `10cf30fc28adf3fa` |
+| `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `94f4fcbe6f05250f` |
+| `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `ef1bc0f7294c54b8` |
+| `KIND_CONTRACT/PPKC_DOMAIN_EVENT.md` | `592df44bf270f054` |
+| `KIND_CONTRACT/PPKC_TRANSPORT_EGRESS.md` | `a6c91a0e0d04c29f` |
 
 ## 1. Each block kind, and the RI-2 answers it gives
 
@@ -82,7 +82,7 @@ listed answers.
 ### EV
 
 - **O-4 · announces** · `many`: Which events does each operation announce?
-  - fields: `operation`; `event`, named once in the domain; `carries`, the C-1 states the operation affects whose identifiers the event carries
+  - fields: `operation`; `event`, named once in the domain; `carries`, the C-1 states the operation affects whose identifiers the event carries; `meaning`, one sentence for the fact the event reports; `subject`, the carried state the fact is about, when the event carries more than one; `fields`, for each carried state, the fields the event carries with it
 
 ### WF
 
@@ -409,6 +409,7 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - E1: … announces … , which carries nothing and takes the name of none of its outcomes, so it never announces
 - N1: … names … , so that name ends in
 - N1: … checks its request with … , and a check contract carries its workflow name, CHECK_
+- K9: … checks its request with … , and its domain constitution states no request rule for … declaration.intent.operation
 - K2: … is a link, so it has no state, and says whether the operation adds or ends it
 - K2: … is an object type, so it changes by a transition, not as a link
 - K2: … declares no transition from … from … to … to … by
