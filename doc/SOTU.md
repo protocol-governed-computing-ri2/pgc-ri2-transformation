@@ -32,7 +32,7 @@ what it built.
 
 ### Build & Test Status
 
-**PASSING.** `regression.sh`: 300 passed, 0 failed, in 28m44s. Genesis `1a014895…`, bindings
+**PASSING.** `regression.sh`: 300 passed, 0 failed, in 4m37s, down from 28m44s. Genesis `1a014895…`, bindings
 `18493874…`. The last `--clean` run before the close passed 662 checks. The close changes no
 generated file.
 
@@ -60,9 +60,9 @@ generated file.
 
 ### Next Session Should Start With
 
-Make the regression run its domains in parallel, to bring a full run under 10 minutes. Today
-web_wallet's chain alone takes about 11 minutes, so start by measuring its build stage by stage.
-Construction then needs a lock on the store's `names.json`. After that, the script runs the shared
-setup, one job per domain, then the shared tail. Two `--clean` runs must match a serial run's
-check count and identities. Slice 2b comes next, from roadmap §5.
+Start slice 2b, the listener, from roadmap §5. The regression now runs in about 5 minutes, so it
+needs no parallel jobs. The canonical reader in `pgc-ri2-snapshot` checked the rest of the input as
+UTF-8 once per string character. Every snapshot read was quadratic, and a full run took 29 minutes.
+It now reads each character from the text it checked once. `inspect --release --trace` takes
+several artifacts and verifies the package once. `checks.log` records each check's seconds.
 
