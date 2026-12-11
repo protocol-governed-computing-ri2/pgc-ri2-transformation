@@ -32,9 +32,9 @@ what it built.
 
 ### Build & Test Status
 
-**PASSING.** `regression.sh`: 300 passed, 0 failed, in 4m37s, down from 28m44s. Genesis `1a014895…`, bindings
-`18493874…`. The last `--clean` run before the close passed 662 checks. The close changes no
-generated file.
+**PASSING.** `regression.sh --clean`: 662 passed, 0 failed, in 4m56s, down from 28m44s. Every
+regenerated file equals its old bytes. Genesis `1a014895…`, bindings `18493874…`. The default
+mode passes 300 checks in about 6 minutes.
 
 - Law coverage 35 of 35. Defect detection 445 of 445. Mutation detection 49 of 49. Escapes 0
   unplanned.
