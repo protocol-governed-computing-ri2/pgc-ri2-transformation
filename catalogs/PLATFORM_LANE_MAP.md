@@ -356,6 +356,20 @@ artifacts:
       evidence: {value: false}
       inputs: {value: {system: {required: true, holds: word}}}
       answer: {value: {operations: {required: true, holds: list, of: mapping}, unreached: {required: true, holds: list, of: identity}, decided_by: {required: true, holds: mapping}}}
+  - name: PBRO_PROFILE
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C10-1]
+    only_when: [C10-1, "yes, with a routable BUDGET_EXHAUSTED outcome"]
+    fields:
+      answers: {value: what_it_determined}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_KIND_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      evidence: {value: true}
+      inputs: {value: {system: {required: true, holds: word}}}
+      answer: {value: {steps: {required: true, holds: list, of: mapping, fields: {workflow: {required: true, holds: identity}, step: {required: true, holds: identity}, component: {required: true, holds: identity}, budget: {required: true, holds: number}, runs: {required: true, holds: number}, median: {required: true, holds: number}, p95: {required: true, holds: number}, max: {required: true, holds: number}, peak_percent: {required: true, holds: number}}}}}
   - name: PBRO_SNAPSHOT_SELF
     kind: read_operation
     lane: platform-behavior

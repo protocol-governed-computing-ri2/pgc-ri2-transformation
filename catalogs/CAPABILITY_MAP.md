@@ -20,7 +20,8 @@ behind each artifact.
 ## Read operations
 
 A platform with an inspection read surface answers the four questions of `5b` §10. Each read
-operation reads the projections its needs name.
+operation reads the projections its needs name. A platform whose capabilities carry deterministic budgets also answers how
+much fuel each component's runs used against its budget.
 
 | When | Implies | Needs |
 |---|---|---|
@@ -32,6 +33,7 @@ operation reads the projections its needs name.
 | A-1 · inspection read surface | `platform::PBRO_WRITERS_OF` | A-5 · identity index; A-5 · kind index; A-5 · canonical form |
 | A-1 · inspection read surface | `platform::PBRO_TRANSITIONS_OF` | A-5 · identity index; A-5 · kind index; A-5 · canonical form |
 | A-1 · inspection read surface | `platform::PBRO_OPERATIONS` | A-5 · kind index; A-5 · canonical form |
+| C10-1 · yes, with a routable BUDGET_EXHAUSTED outcome | `platform::PBRO_PROFILE` | A-5 · kind index; A-5 · canonical form |
 
 ## Capabilities
 

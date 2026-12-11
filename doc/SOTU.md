@@ -76,12 +76,12 @@ bindings `14cb037d…`. Every regenerated file equals the bytes of the run befor
 
 ### Next Session Should Start With
 
-Features 1 to 5 and Collatz's CR_1 are committed. Feature 5 (D73) moved the ingress into `paths`:
-the command path holds the public name, authorization and normalization, and the event path's
-grammar is fixed. T1 and T2 hold each path to its intent and its event. Each execution record names
-its `trigger`. Genesis `007adc6a…`. The second `--clean` run passed 655 of 656; its one failure was
-Collatz's policy proposal, restored by the fix that copies it from the first release. Plan 2a's rest:
+Features 1 to 5, Collatz's CR_1, the fuel profile and the meta-model view are committed. The fuel
+profile (D74): `PBRO_PROFILE` answers one row per binding, with its runs, median, 95th percentile
+and maximum fuel against its budget, and the inspector's Profile page shows it. `draw_meta_model.py`
+draws the PGC meta-model from the sealed kind contracts: each kind a class, each reference an
+association, each law a constraint, one Mermaid diagram per lane. Genesis `1a014895…`.
 
-1. The fuel profile: `PBRO_PROFILE` and the inspector's Profile page, from the execution records'
-   fuel and the bindings' budgets.
-2. Close: papers 03, 04 and 05, the regression's sections and this SOTU.
+Plan 2a's last step is the close: papers 03, 04 and 05 state what holds now, the regression's
+sections, and this SOTU. The plan's "fuel per millisecond" stays undone: it differs by machine, so
+it can only be an observational note. The roadmap keeps P28, a domain lane map, for after slice 2.

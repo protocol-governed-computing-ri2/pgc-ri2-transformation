@@ -52,7 +52,7 @@ the log's entries their envelope.
 | 5 | The component check measures the most fuel each component uses across its run cases. The binding generator sets the budget to that measure times the margin the platform's `BUDGET` declares. A planted component overruns its budget | execution, transformation, domains |
 | 6 | Domains answer the new questions and regenerate, Collatz first (section 7) | domains |
 | 7 | The inspector's Profile page: per workflow and step, fuel used against budget, as median, 95th percentile and maximum, from the run records. The build measures the platform's fuel per millisecond and records it in the evidence | snapshot, execution, transformation |
-| 8 | Close: DESIGN decisions, papers 03, 04 and 05 updated to state what holds now, the regression's new sections, the SOTU | transformation, .github |
+| 8 | Close: DESIGN decisions, papers 03, 04 and 05 updated to state what holds now, the regression's new sections, the SOTU. The meta-model view: a tool works out, from the sealed kind contracts alone, each kind as a class with its fields, each reference as an association, and each law as a constraint (`tools/lanes/draw_meta_model.py`, through the inspector), as a reading view with one Mermaid class diagram per lane. Nobody draws it, so it cannot drift | transformation, snapshot, .github |
 
 Step 0 comes first and changes no file outside `doc/`. The shared writer is built next, and passes
 its round-trip gate (section 6a) before any contract changes. Then step 1 and step 2 land as one
