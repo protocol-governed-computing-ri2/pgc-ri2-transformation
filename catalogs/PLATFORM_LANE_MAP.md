@@ -203,6 +203,19 @@ artifacts:
     fields:
       location: {one: C9-1, values: [["per node", per_node], ["a shared store that no executing node holds", shared_store_held_by_no_executing_node]]}
       protection: {one: C9-2}
+      event_envelope:
+        value:
+          event_id: {holds: digest, required: true}
+          event: {holds: identity, required: true}
+          occurred_at: {holds: text, required: true}
+          workflow: {holds: identity, required: true}
+          run: {holds: digest, required: true}
+          snapshot: {holds: digest, required: true}
+          trigger: {holds: one_of, values: [command, event, deadline], required: true}
+          causation_id: {holds: digest, required: true}
+          initiating_actor_id: {holds: text, required: true}
+          correlation_id: {holds: digest, required: true}
+          content_digest: {holds: digest, required: true}
   - name: PBBG_{P}
     kind: budget
     lane: platform-behavior
@@ -211,6 +224,16 @@ artifacts:
     items: [C10-1]
     fields:
       budgets: {one: C10-1, values: [["no", none], ["yes, with a routable BUDGET_EXHAUSTED outcome", deterministic_with_routable_exhaustion]]}
+  - name: PBLS_{P}
+    kind: listener
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C15-1, C15-2, C15-3]
+    fields:
+      partitions: {one: C15-1, values: [["one", 1]]}
+      attempts: {one: C15-2, values: [["once", 1], ["three times", 3], ["five times", 5]]}
+      released_by: {one: C15-3, values: [["the operator", operator]]}
   - name: PBUP_{P}
     kind: change_and_versioning
     lane: platform-behavior
@@ -342,6 +365,20 @@ artifacts:
       evidence: {value: false}
       inputs: {value: {system: {required: true, holds: word}}}
       answer: {value: {operations: {required: true, holds: list, of: mapping}, unreached: {required: true, holds: list, of: identity}, decided_by: {required: true, holds: mapping}}}
+  - name: PBRO_PROFILE
+    kind: read_operation
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C10-1]
+    only_when: [C10-1, "yes, with a routable BUDGET_EXHAUSTED outcome"]
+    fields:
+      answers: {value: what_it_determined}
+      class: {value: read}
+      reads: {value: [platform::PPPJ_KIND_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      evidence: {value: true}
+      inputs: {value: {system: {required: true, holds: word}}}
+      answer: {value: {steps: {required: true, holds: list, of: mapping, fields: {workflow: {required: true, holds: identity}, step: {required: true, holds: identity}, component: {required: true, holds: identity}, base: {required: true, holds: number}, per_record: {required: true, holds: number}, per_byte: {required: true, holds: number}, runs: {required: true, holds: number}, median: {required: true, holds: number}, p95: {required: true, holds: number}, max: {required: true, holds: number}, peak_percent: {required: true, holds: number}}}}}
   - name: PBRO_SNAPSHOT_SELF
     kind: read_operation
     lane: platform-behavior

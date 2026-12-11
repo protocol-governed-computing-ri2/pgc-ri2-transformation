@@ -12,7 +12,7 @@ and lists each change RI-2 needs.
 4. The State Atom
 5. Reads and projections
 6. Transports and State Atoms
-7. Storage
+7. Storage and concurrency
 8. Promotion to a domain
 9. Worked example: web_wallet
 10. RI-2 changes
@@ -180,12 +180,90 @@ are cut wrong. Merge or recut them.
 - TI_ never persists. TE_ never persists.
 - An atom persists only through a transition its intent declares in `affects`.
 
-## 7. Storage
+## 7. Storage and concurrency
+
+### 7.1 Storage
 
 - A subdomain owns logical record types, not stores.
 - The platform maps each subdomain to a store class: `mutable_record`, `append_only_log` or `registry`.
 - Several subdomains may share one physical store. A run still commits in one subdomain, by M2.
 - Replicas, indexes and projections never transfer ownership.
+
+### 7.2 The problem
+
+Many runs execute at once. Two runs may read the same State Atom, decide, and write it. Without a
+rule, the second write loses the first: a lost update. The platform keeps every State Atom coherent
+while it runs atoms in parallel, through three layers. The first layer alone guarantees
+correctness. The other two make it cheap.
+
+### 7.3 Layer 1: the revision check at commit
+
+- A run records the revision of every State Atom it reads.
+- At commit, the store checks that each of those revisions is still current, and writes the new
+  revisions in the same transaction.
+- When any revision has moved on, the store refuses the commit. The platform runs the atom again,
+  from its inputs, on the current records.
+- A retry is safe for the run's own records, because a run changes no record before it commits.
+- A step that changes the outside world acts during the run. The platform's intents-and-receipts
+  log reconciles it after a crash. A retry of such a run must not repeat the change, and section 11
+  asks how the platform ensures that.
+- A retry is bounded. A run that loses every retry ends `unavailable`, and its run record says why.
+
+M2 keeps the check local: a run commits in one subdomain, so one store checks every revision in one
+transaction.
+
+### 7.4 Layer 2: one writer per key
+
+- The platform routes each run to a partition by a key, before the run starts. Paper 04, section 7
+  uses the same partitions for events.
+- For a run that changes an existing State Atom, the key is that atom's identity, read from the
+  input the intent names in `key`. That input holds a reference to the atom's record type (laws I1
+  and K10, D70).
+- Within one partition, runs execute in arrival order. Across partitions, they execute in parallel.
+- Runs on one State Atom therefore never contend, and layer 1 rarely refuses.
+- The intent's `affects` and `reads` tell the platform each run's write and read sets before it
+  starts (section 5). No run discovers its keys while it runs.
+
+### 7.5 Layer 3: a lease, as a hint
+
+- A run that changes several State Atoms across partitions may take a lease on each: a mark that
+  other runs wait behind, for a bounded time.
+- The lease's length comes from the fuel the run earned and the platform's measured rate, in fuel
+  per millisecond (section 7.7).
+- When the lease lapses, the next run may start. Layer 1 still decides which commit holds.
+- A lease only saves wasted work under contention. Correctness never rests on it, since a run can
+  outlast its lease.
+
+### 7.6 Creating and deleting a State Atom
+
+- A create is idempotent by its request's key. A repeated request finds the State Atom it already
+  made, and returns it.
+- A rule that a value is unique across State Atoms, such as one account per email address, makes
+  that value a key. The platform routes every create with that value to one partition, so two
+  creates of the same value meet in order.
+- A delete is idempotent by the State Atom's identity. A second delete finds nothing to change.
+
+### 7.7 Earned fuel
+
+- A run earns its fuel from the data it is handed. Each atom's binding declares three costs:
+  `base`, `per_record` and `per_byte` (law B1, D88).
+- A run starts with `base`, plus `per_byte` for each byte of its request. Each store reply adds
+  `per_record` for each record and `per_byte` for each byte it hands back. The node's ceiling caps
+  the total.
+- Fuel counts executed instructions, not time. The costs therefore mean the same on every machine.
+- A loop that calls no host function earns nothing, and stops at what it started with.
+- The component check measures the costs. It runs each input set again three times: with each
+  listed record handed back eight times, with each input eight times as long, and with each text
+  the store hands back eight times as long. The build takes each rate as the steepest rise the
+  measuring runs show, as though that rate alone paid for it. The base is the dearest run the check measured (D89).
+- A store larger than any the check measured hands back more records, and so earns more fuel. No
+  margin is needed, and a run that exhausts its credit is a defect.
+- A platform's rate, in fuel per millisecond, gives a run's expected time, which sets a lease and a
+  scheduler's estimates. The rate differs by machine, so slice 4 measures it on each node.
+- Each run record keeps the fuel each step used and the fuel it earned. The inspector reports, per
+  binding, its costs, the runs, the median, 95th percentile and maximum fuel, and the peak: the
+  most any run used of the fuel it earned (`PBRO_PROFILE`, D74). The same
+  evidence gives the same profile on any machine.
 
 ## 8. Promotion to a domain
 
@@ -222,21 +300,26 @@ wallet subdomain on it.
 - Uniqueness replaces the link's cardinality.
 - One declared read is the only dependency between the subdomains.
 
-## 10. RI-2 changes
+## 10. What RI-2 holds, and what comes next
 
-| Change | Where |
-|---|---|
-| New kind `subdomain` (`DPSD`), definitional | `PPKV`, new kind contract `PPKC_SUBDOMAIN` |
-| `subdomain` field on object types, link types and workflows | Their kind contracts |
-| Laws M1 to M6 | The kind contracts' conditions |
-| `reads` in the intent | `PPKC_WORKFLOW`; runtime read grant |
-| Reference field type | The field language |
-| Projection fields `projects` and `freshness` | `PPKC_OBJECT_TYPE` |
-| A ledger question for subdomains, with a one-subdomain default | Domain ledger template |
-| Generator writes subdomains and `subdomain` fields | `ledger_to_models.py`, `ledger_to_behavior.py` |
-| Inspector lists subdomains, members and cross-subdomain reads | The atom view: `PBRO_OPERATIONS` and the inspector's Atoms page |
-| Runtime envelope fields | The record store's `envelopes`, beside each record's fields |
-| Planted defects for M1 to M6 | Each domain's defects files |
+| Change | Where | Holds |
+|---|---|---|
+| Kind `subdomain` (`DPSD`), definitional | `PPKV`, kind contract `PPKC_SUBDOMAIN` | Yes |
+| `subdomain` field on object types, link types and workflows | Their kind contracts | Yes |
+| Laws M1 to M6, with planted defects | The kind contracts' conditions; each domain's defects files | Yes |
+| `reads` in the intent | `PPKC_WORKFLOW`; the runtime's read grant | Yes |
+| Reference field type, and record inputs typed as references (I1) | The field language; `PPKC_WORKFLOW` | Yes |
+| `intent.key`, the input that names the changed atom (K10) | `PPKC_WORKFLOW` | Yes |
+| A ledger question for subdomains, with a one-subdomain default | Domain ledger template | Yes |
+| Generator writes subdomains, `subdomain` fields, typed inputs and keys | `ledger_to_models.py`, `ledger_to_behavior.py` | Yes |
+| Inspector lists subdomains, members and cross-subdomain reads | The atom view: `PBRO_OPERATIONS` and the Atoms page | Yes |
+| State Atom envelope fields, with the run's identity | The record store's `envelopes` | Yes |
+| Earned fuel per component (B1) | `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING`; the runtime | Yes |
+| Fuel profile per binding | `PBRO_PROFILE` and the inspector's Profile page | Yes |
+| Projection fields `projects` and `freshness` | `PPKC_OBJECT_TYPE` | Slice 3 |
+| Revision check at commit | The record store and the runtime | Slice 4 |
+| Partition routing by key | The runtime's scheduler, from `key`, `affects` and `reads` | Slice 4 |
+| Bounded reads and a measured fuel rate | The store door; each node | Slice 4 |
 
 The proving case is web_wallet, built as two subdomains (section 9). The other domains stay one
 subdomain each.
@@ -247,6 +330,10 @@ subdomain each.
 2. Does a projection's freshness bound live on the projection or on each reading atom?
 3. Should `registry` become the class for records that keep every revision, apart from logs?
 4. Does a subdomain's `terms` replace the domain's T-1 terms, or add to them?
+5. How does a run that changed the outside world retry after a refused commit? Two candidates: the
+   platform holds the change until the commit, which works only when no later step routes on the
+   change's outcome; or the change carries the run's intent key, and the outside place drops a
+   repeat.
 
 ## 12. Invariants
 
@@ -260,3 +347,6 @@ subdomain each.
 8. A State Atom's identity is independent of its storage.
 9. Egress never persists.
 10. Storage choices never move ownership.
+11. A commit holds only when every revision its run read is still current.
+12. Runs on one key execute in order. Runs on different keys may execute in parallel.
+13. Correctness never rests on a lease.

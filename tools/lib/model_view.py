@@ -164,15 +164,40 @@ def link_change(text) -> str | None:
     return next((verb for verb in ("adds", "ends") if str(text or "").startswith(verb)), None)
 
 
+def record_type(name: str, states: dict, ns: str) -> str | None:
+    """The record type an O-1 input names: an input named after a C-1 state names a record of that
+    state (I1). Any other input holds a plain value, and gives None."""
+    return f"{ns}::DPOT_{word(name).upper()}" if name in states else None
+
+
+def key(op: dict, states: dict) -> str | None:
+    """The input that names the existing record an operation changes (K10): the one C-1 state its
+    O-1 `affects` moves from a state. It refuses an operation that moves several, or that takes no
+    input of that state's name."""
+    moved = [n for n, c in (op.get("affects") or {}).items() if n in states and isinstance(c, dict) and c.get("from") is not None]
+    if len(moved) > 1:
+        raise SystemExit(f"refused: O-1 {op.get('operation')}: it moves {', '.join(moved)} from a state, and a workflow changes one existing record")
+    if not moved:
+        return None
+    if moved[0] not in (op.get("inputs") or {}):
+        raise SystemExit(f"refused: O-1 {op.get('operation')}: it changes an existing {moved[0]}, and takes no input named {moved[0]} to find it")
+    return word(moved[0])
+
+
 def _intent(op: dict, ns: str, links: set, comps: dict, states: dict | None = None, link_map: dict | None = None) -> dict:
-    def given(v: dict) -> dict:
-        out = {"required": bool(v.get("required")), "holds": v.get("type")}
+    def given(name: str, v: dict) -> dict:
+        of = record_type(name, states or {}, ns)
+        out = {"required": bool(v.get("required")), "holds": "reference" if of else v.get("type")}
+        if of:
+            out["of"] = of
         if v.get("when_empty") is not None:
             out["when_empty"] = str(v["when_empty"])
         return out
 
     decl = {"operation": word(op.get("operation")),
-            "inputs": {word(k): given(v or {}) for k, v in (op.get("inputs") or {}).items()}}
+            "inputs": {word(k): given(k, v or {}) for k, v in (op.get("inputs") or {}).items()}}
+    if key(op, states or {}) is not None:
+        decl["key"] = key(op, states or {})
     if op.get("affects"):
         affects = []
         for name, change in op["affects"].items():

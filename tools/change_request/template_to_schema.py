@@ -21,7 +21,7 @@ from pathlib import Path
 
 FEEDS = {  # package kind -> the RI-2 questions its blocks feed (CR_FORMAT.md §3, §5)
     "DN": ["P-1", "P-2", "P-4", "P-5", "B-1", "B-2", "B-3"],
-    "AC": ["B-4"], "TM": ["T-1"], "SD": ["B-7"], "RC": ["C-1"], "LC": ["C-1"], "LK": ["C-4"], "EV": ["O-4"],
+    "AC": ["B-4"], "TM": ["T-1"], "SD": ["B-7"], "RC": ["C-1"], "LC": ["C-1"], "LK": ["C-4"], "EV": ["O-4"], "LS": ["O-6"], "DL": ["O-7"],
     "WF": ["O-1", "B-5", "B-6", "P-3"], "CP": ["C-2"], "EF": ["C-3"], "OS": ["C-6"], "RQ": ["C-5"],
     "RU": ["O-2"], "VL": ["O-3"], "RN": ["O-5"], "BD": ["M-1"],
 }

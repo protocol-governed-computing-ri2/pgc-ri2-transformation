@@ -38,4 +38,18 @@ laws:
   - {law: A1, rule: "Each capability contract serves one workflow", stops_at: construction}
   - {law: N1, rule: "A name mirrors the reference it rests on: a workflow's ingress and egress carry its name, a capability its contract's, a binding its capability's, and a check contract its workflow's", stops_at: construction}
   - {law: E1, rule: "Each workflow announces exactly one event, and an event that carries nothing takes the name of one of its outcomes", stops_at: ledger}
+  - {law: K9, rule: "A check step runs at least one rule", stops_at: construction}
+  - {law: K10, rule: "A workflow that changes an existing record names it in key, through a reference input of that record's type", stops_at: construction}
+  - {law: I1, rule: "An input that holds a reference names the object type it refers to", stops_at: construction}
+  - {law: V1, rule: "An event that carries a record names one of its carried records as its subject", stops_at: construction}
+  - {law: V2, rule: "An event carries only references to record types its workflow changes", stops_at: construction}
+  - {law: V3, rule: "A carried field belongs to its record type", stops_at: construction}
+  - {law: T1, rule: "Each ingress path is one command or one event, at most one is a command, and each path fills its workflow's intent", stops_at: construction}
+  - {law: T2, rule: "An event path takes only the records and fields its event carries", stops_at: construction}
+  - {law: T3, rule: "A row of the workflow's own constitution authorizes its operation on each event its ingress starts on", stops_at: construction}
+  - {law: C1, rule: "An event path into a workflow with a key fills the key from a carried record of the key's type", stops_at: construction}
+  - {law: W1, rule: "A join waits on a record its event carries, in states of that record's lifecycle, of a type the workflow reads or changes", stops_at: construction}
+  - {law: D1, rule: "A deadline waits in a state its record can leave, for a positive time, and its key takes the record", stops_at: construction}
+  - {law: B1, rule: "A binding gives its component the fuel a run earns: a positive base, and costs per record and per request byte of at least zero", stops_at: construction}
+  - {law: O1, rule: "Each field of a kind contract has a position, numbered 1 to n among its siblings", stops_at: construction}
 ```

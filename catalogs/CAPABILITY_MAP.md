@@ -20,7 +20,8 @@ behind each artifact.
 ## Read operations
 
 A platform with an inspection read surface answers the four questions of `5b` §10. Each read
-operation reads the projections its needs name.
+operation reads the projections its needs name. A platform whose capabilities carry deterministic budgets also answers how
+much fuel each component's runs used against the fuel each run earned.
 
 | When | Implies | Needs |
 |---|---|---|
@@ -32,6 +33,7 @@ operation reads the projections its needs name.
 | A-1 · inspection read surface | `platform::PBRO_WRITERS_OF` | A-5 · identity index; A-5 · kind index; A-5 · canonical form |
 | A-1 · inspection read surface | `platform::PBRO_TRANSITIONS_OF` | A-5 · identity index; A-5 · kind index; A-5 · canonical form |
 | A-1 · inspection read surface | `platform::PBRO_OPERATIONS` | A-5 · kind index; A-5 · canonical form |
+| C10-1 · yes, with a routable BUDGET_EXHAUSTED outcome | `platform::PBRO_PROFILE` | A-5 · kind index; A-5 · canonical form |
 
 ## Capabilities
 
@@ -49,7 +51,6 @@ world. Keyed hashing implies the door to the domain's secret. Every other store 
 | C4-1 · yes | `platform::PBCS_RECORD_ATTEMPT` | B-8 · crash-recovery or crash-recovery with partitions |
 | C6-1 · observing | `platform::PBCS_OBSERVE_EXTERNAL` | — |
 | C6-1 · mutating | `platform::PBCS_MUTATE_EXTERNAL` | C6-2 · intent, receipt and reconcile |
-| C10-1 · yes, with a routable BUDGET_EXHAUSTED outcome | `platform::PBCT_BUDGET_REMAINING` | — |
 | C14-1 · yes | `platform::PBCS_KEYED_HASH` | C14-2 · a local secrets file for each domain |
 
 ## Checking a platform against the map

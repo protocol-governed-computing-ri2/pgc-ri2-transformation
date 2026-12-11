@@ -26,7 +26,7 @@ reaches the check it plants for.
 time, and the verifier must still accept it.
 
 **Every artifact of the domain traces to its ledger (P4).** The tool asks
-`inspect --release <package> --trace <identity>` for each of the domain's artifacts in the head.
+`inspect --release <package> --trace <identity>...` for the domain's artifacts in the head, in one call.
 Each must name the ledger questions behind it, each answer confirmed in the packaged decision log.
 
 **The package attests the runtime that reran it (P6).** The attestation named by the digest of the
@@ -177,13 +177,15 @@ def main(argv: list[str]) -> int:
         root = json.loads((pkg / "release.json").read_bytes())
         head = json.loads((where(pkg / "snapshots", root["head"]) / "root.json").read_bytes())
         own = [leaf["name"] for leaf in leaves_of(head) if leaf["type"] == "artifact" and leaf["name"].startswith(f"{root['system']}::")]
-        traced = [i for i in own if (lambda r: r.returncode == 0 and "confirmed by" in r.stdout)(
-            subprocess.run([inspect, "--release", str(pkg), "--trace", i], capture_output=True, text=True))]
+        done = subprocess.run([inspect, "--release", str(pkg), "--trace", *own], capture_output=True, text=True) if own else None
+        blocks = done.stdout.strip().split("\n\n") if done and done.returncode == 0 else []
+        traced = [i for i, b in zip(own, blocks) if b.startswith(f"{i}, ") and "confirmed by" in b]
         ok = bool(own) and len(traced) == len(own)
         n += 1
         failed += not ok
         print(f"{'ok  ' if ok else 'FAIL'} {len(traced)} of {len(own)} domain artifacts trace to a confirmed ledger answer"
-              + ("" if ok else f": {', '.join(sorted(set(own) - set(traced)))[:200]}"))
+              + ("" if ok else f": {', '.join(sorted(set(own) - set(traced)))[:200]}"
+                                + (f"; {(done.stdout + done.stderr).strip()[:200]}" if done and done.returncode else "")))
 
     for name, check, edit in [("a snapshot of the chain removed, and the root rewritten without it", "snapshots", break_chain),
                               ("a root rewritten to leave an artifact out of `changed`", "changed", lambda p, r: r["changed"].pop()),

@@ -95,6 +95,8 @@ the owner signs each CR, and reads the change beside the full package.
 | `LK-n` | link | C-4 |
 | `LC-n` | lifecycle of one record | C-1, merged with its record |
 | `EV-n` | event | O-4 |
+| `LS-n` | listener: the workflow an event starts, how the event fills its inputs, the states a join waits for, and the standing policy that lets it | O-6 |
+| `DL-n` | deadline: the workflow time starts, the record and the state it waits in, the seconds, and the standing policy that lets it | O-7 |
 | `WF-n` | workflow card | O-1, B-5, B-6, P-3 |
 | `CP-n` | computation | C-2 |
 | `EF-n` | effect written out and never read back | C-3 |
@@ -112,6 +114,13 @@ the owner signs each CR, and reads the change beside the full package.
 - **A workflow announces exactly one event, on success** (D-77). The event carries no personal
   details; the activity trail keeps the audit.
 - **A workflow's success outcome takes its event's name.**
+- **An event's `heard_by` names exactly the workflows its `LS` elements start.** An `LS` element
+  names the workflow's operation and the event, fills each input from what the event carries, and
+  gives the `reason` the domain lets the event start it. The event grants no authority: the `LS`
+  element is the standing policy.
+- **A deadline names a workflow card and a record.** A `DL` element names the workflow's operation,
+  the record, the state it waits in and the seconds `after`, and gives the `reason`. The workflow
+  changes that record, and the run takes only the record that waited.
 - **A DN element records a decision; an RU element states a condition** in `holds`, with an
   `applies_to` or an `enforced_by`.
 - **A field that is erased is optional on its record.** The intent requires it as an input instead.
@@ -125,6 +134,9 @@ the owner signs each CR, and reads the change beside the full package.
   RI-2 does: the computation's planted component gives the outcome, and the rules do not stop it.
 - **A run case that starts from records names them in `after`:** the run cases whose requests make
   them, in order. Each actor names a `sample_name`, the caller in run cases.
+- **A run case names in `delivers` what its own events start:** the outcome of each run, in order,
+  or `[]` when a join takes no step. A transition that only a listener takes counts as run when a
+  case delivers it.
 - **A block that rests on the owner's own answer carries `decision`** (D-57). The worker's own words
   take `accepted default`.
 - **Each kind's fields and values are in `CR_SCHEMA.md`,** which `template_to_schema.py` draws from
@@ -141,6 +153,8 @@ the owner signs each CR, and reads the change beside the full package.
 | O-2 rule | `RU` elements that apply to an operation |
 | O-3 table | `VL` elements that a rule looks up |
 | O-4 announces | `EV` elements |
+| O-6 listens | `LS` elements |
+| O-7 waits | `DL` elements |
 | O-5 case | `RN` elements; `package_to_ledger.py` also restates them as `CASE_REQUESTS_<DOMAIN>.md` |
 | C-1 state | Each `RC` element merged with its `LC` element |
 | C-2 computation, C-3 effect, C-4 link, C-5 request record, C-6 outside | `CP`, `EF`, `LK`, `RQ`, `OS` |
@@ -159,7 +173,6 @@ An element with `feeds: []` stays normative in the package, and the check report
 | Content | Becomes an RI-2 question when |
 | --- | --- |
 | Clocks, such as the confirmation period and the retention period | RI-2 adds time |
-| Event triggers: which workflow an event starts | RI-2 decides how an event starts a follow-on workflow |
 | Change governance, privacy and evidence decisions | The standard's `v2` names them |
 | A field's `changes` and `erased_when` | A later change needs RI-2 to enforce them |
 | The workflow type, sister workflows, and what is saved together | Type-2 expansion is built |

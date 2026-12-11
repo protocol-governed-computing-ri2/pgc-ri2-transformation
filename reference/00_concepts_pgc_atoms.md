@@ -194,3 +194,38 @@ atom in its own right, and placement becomes one too.
 ## 4. Next steps
 
 The roadmap (`../doc/ROADMAP.md`, §5) holds the slices. Slice 1 builds atoms and subdomains inside a domain.
+
+## 5. Policy and behavior
+
+Every artifact belongs to a policy lane or a behavior lane. The two relate by judgment, not by
+cause and effect.
+
+| | Policy | Behavior |
+|---|---|---|
+| Answers | What must hold? | What happens? |
+| Form | Rules that are true or false: profiles, constitutions, record types and their lifecycles | Steps that run: workflows, events, contracts, capabilities, ingress and egress |
+| Time | Timeless. It never runs and causes nothing | In time: runs, events and transitions |
+| Change | Rare. Each change re-judges everything that claims it | Frequent. It never touches the policy it claims |
+| Sealing | First | After the policy it claims |
+
+**Policy defines a space, and behavior moves inside it.** Policy states what is allowed: the record
+types, the states each may take, the transitions between them, and the rules every request and
+artifact must meet. Behavior is the set of moves a system makes: each workflow takes transitions
+that a lifecycle declares, and each step meets the rules its constitution states. Construction
+checks that every move stays inside the space, and refuses any move outside it.
+
+**Two relations, never confused:**
+- **Policy judges behavior.** Behavior claims one policy, and construction judges it against that
+  policy alone.
+- **Domain policy narrows platform policy.** A domain's space lies inside its platform's space, and
+  never widens it. Narrowing relates two policies, never a policy and a behavior.
+
+**Cause and effect lives inside behavior.** A command starts a workflow, the workflow announces an
+event, and the event starts the next workflow. Policy stands outside that chain: it decides which
+chains are admissible, and takes no part in any run.
+
+**A test for any artifact: remove it, and see what changes.**
+- When the system does less, the artifact was behavior.
+- When the system allows more, because fewer things are refused, the artifact was policy.
+
+A building code and a building design relate the same way, as do a type system and a program.

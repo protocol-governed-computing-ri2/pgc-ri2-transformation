@@ -39,7 +39,8 @@ rules. It also checks:
 8. **The account check and the record check each refuse a case,** and their removal changes one.
    They are the runtime's own checks, so the tool asks this across the domain. When an ingress
    names an account, the account check is the gate, and the authorization need not refuse a case.
-9. **Every transition of every object type runs,** in an earlier request or in a case.
+9. **Every transition of every object type runs,** in an earlier request, in a case, or in a run a
+   case's own event starts, which the case names in `delivers` and the runner checks.
 
 In a domain that announces events (O-4), each such run case also names the events its run
 announces: every event of its operation when the case ends in the outcome that does it, and none
@@ -67,6 +68,14 @@ from ledger_to_behavior import word  # noqa: E402
 
 TOOL = "tools/lanes/ledger_to_run_cases.py"
 AUTHORIZATION = "authorization"
+
+
+def command_path(dbti: dict) -> dict:
+    """The command path of an ingress's declaration: the one path that holds `command` (T1)."""
+    found = [p["command"] for p in dbti.get("paths") or [] if isinstance(p, dict) and p.get("command") is not None]
+    if len(found) != 1:
+        raise SystemExit(f"refused: the ingress holds {len(found)} command paths, and a run case needs one")
+    return found[0]
 
 
 def block(path: Path) -> dict:
@@ -167,7 +176,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
     ops = {o["operation"]: o for o in a["O-1"]}
     dpcn_id = f"{ns}::DPCN_{ns.upper()}"
     dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}.yaml")
-    row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"]}
+    row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"] if "refuses_when" in r}
     behavior = {}
     for name, op in ops.items():
         stem = word(name).upper()
@@ -176,10 +185,10 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
         acts = [o for o in op["outcomes"] if o != "refused" and not o.startswith(("refused", "no change"))]
         behavior[name] = {
-            "ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": dbti["operation_identity"],
-            "auth": dbti["authorization"], "inputs": [word(k) for k in op["inputs"]], "empty": empties(op),
+            "ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"],
+            "auth": command_path(dbti)["authorization"], "inputs": [word(k) for k in op["inputs"]], "empty": empties(op),
             "rules": [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
-                      for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)],
+                      for c in dpcn["declaration"].get("conditions", []) if c["over"] == "request" and c["operation"] == word(name)],
             "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
             "says": {c["outcome"]: c["says"] for c in dbte["result_classes"] if c.get("says")},
             "done": word(acts[0]) if len(acts) == 1 else None}
@@ -257,6 +266,12 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             findings.append(f"case {n}: {why}")
         if at == "passes" and word(case["then"]) == b["done"]:
             took(name, n)
+        # the runs the case's own events start, which the runner checks, take their transitions too
+        heard = {e["event"] for e in a.get("O-4") or [] if e["operation"] == name}
+        for o in case.get("delivers") or []:
+            for ls in a.get("O-6") or []:
+                if ls["event"] in heard and o in next(op for op in a["O-1"] if op["operation"] == ls["operation"])["outcomes"]:
+                    took(ls["operation"], n)
         run_cases.append({
             "case": n,
             "answer": {"question": "O-5", "item": n, "digest": ledger.digest(case)},
@@ -266,6 +281,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
                        "shows": case.get("shows"), "gives": r.get("gives"), "keeps": case.get("keeps"),
                        "changes": r.get("changes") or [], **({"gives_each": r["gives_each"]} if r.get("gives_each") else {}),
+                       **({"delivers": [word(o) for o in case["delivers"]]} if case.get("delivers") is not None else {}),
                        **({"announces": sorted(f"{ns}::DBEV_{word(e['event']).upper()}" for e in a["O-4"]
                                                if e["operation"] == name and at == "passes" and word(case["then"]) == b["done"])}
                           if a.get("O-4") else {})},
@@ -353,7 +369,7 @@ def main(argv: list[str]) -> int:
     ops = {o["operation"]: o for o in a["O-1"]}
     dpcn_id = f"{ns}::DPCN_{ns.upper()}"
     dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}.yaml")
-    row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"]}
+    row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"] if "refuses_when" in r}
 
     run_cases, findings, verdicts = [], [], {}
     behavior = {}
@@ -363,8 +379,8 @@ def main(argv: list[str]) -> int:
         dbti = dbti_block["declaration"]
         dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
         rules = [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
-                 for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)]
-        behavior[name] = {"ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": dbti["operation_identity"], "auth": dbti["authorization"],
+                 for c in dpcn["declaration"].get("conditions", []) if c["over"] == "request" and c["operation"] == word(name)]
+        behavior[name] = {"ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"], "auth": command_path(dbti)["authorization"],
                           "rules": rules, "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
                           "inputs": [word(k) for k in op["inputs"]], "raw_inputs": list(op["inputs"]), "empty": empties(op)}
 

@@ -82,7 +82,7 @@ options: interaction boundary · inspection read surface · transformation · fe
 
 ### A-2 · Which artifact kinds does the platform admit?
 `many` · seeds `PPKV` · traces `6a` §7, KV-9
-options: PPNP platform profile · PPEP environment profile · PPKV kind vocabulary · PPKC kind contract · PPEC record field classification · PPAD admissibility table · PPPJ projection contract · PPAU authority · PPCN constitution · PBPL placement · PBSC scheduling · PBST state and storage · PBRC recovery · PBCT platform capability transform · PBCS platform capability side effect · PBEF external effects · PBDL debug log · PBBD interaction binding · PBRO read operation · PBAC platform actor · PBEV evidence · PBBG budget · PBUP change and versioning · PERB platform execution runtime binding · DBAC actor · DBWF workflow · DBCC capability contract · DBCT capability transform · DBCS capability side effect · DBEV event · DBTI transport ingress · DBTE transport egress · DPNP domain profile · DPCN domain constitution · DPAU domain authority · DPSD subdomain · DPOT object type · DPLT link type · DERB domain execution runtime binding
+options: PPNP platform profile · PPEP environment profile · PPKV kind vocabulary · PPKC kind contract · PPEC record field classification · PPAD admissibility table · PPPJ projection contract · PPAU authority · PPCN constitution · PBPL placement · PBSC scheduling · PBST state and storage · PBRC recovery · PBCT platform capability transform · PBCS platform capability side effect · PBEF external effects · PBDL debug log · PBBD interaction binding · PBRO read operation · PBAC platform actor · PBEV evidence · PBBG budget · PBLS listener · PBUP change and versioning · PERB platform execution runtime binding · DBAC actor · DBWF workflow · DBCC capability contract · DBCT capability transform · DBCS capability side effect · DBEV event · DBTI transport ingress · DBTE transport egress · DPNP domain profile · DPCN domain constitution · DPAU domain authority · DPSD subdomain · DPOT object type · DPLT link type · DERB domain execution runtime binding
 ```yaml
 ~
 ```
@@ -660,6 +660,35 @@ options: yes · no
 #### C14-2 · Where does the platform keep each domain's secret?
 `one` · seeds `PBCS` · requires C14-1 · when `(answer["C14-1"] == "yes") == (answer["C14-2"] != "not applicable")` · traces `industry`
 options: a local secrets file for each domain · not applicable
+```yaml
+~
+```
+
+### C15. Event delivery
+
+When one operation's event starts another, the platform's listener delivers the event. It reads the
+domain's activity trail with one cursor per listening operation and partition. A run started by an
+event commits its records, its own event, its delivery record and its cursor together. A delivery
+that stops is tried again, up to a bound, and then parked: the events about the same record wait
+behind it, and the others flow on.
+
+#### C15-1 · Into how many partitions does the listener divide each domain's events?
+`one` · seeds `PBLS` · traces `3a` §8
+options: one
+```yaml
+~
+```
+
+#### C15-2 · How many times does the listener attempt a delivery before it parks the event?
+`one` · seeds `PBLS` · traces `3a` §8
+options: once · three times · five times
+```yaml
+~
+```
+
+#### C15-3 · Who releases a parked event?
+`one` · seeds `PBLS` · traces `3a` §8
+options: the operator
 ```yaml
 ~
 ```

@@ -1,15 +1,29 @@
-"""Check that every record a domain's store keeps carries its State Atom envelope (paper 03, section 4.5).
+"""Check that every record a domain's store keeps carries its State Atom envelope (paper 03, section 4.5),
+and every event its log announces carries the envelope the platform declares (paper 04, section 4).
 
-    python3 -I tools/evidence/check_envelopes.py <records.json> <namespace> <snapshot identity>
+    python3 -I tools/evidence/check_envelopes.py <records.json> <namespace> <snapshot identity> <platform evidence .yaml>
 
 The runtime keeps each record's fields in `records` and its envelope beside them in `envelopes`, by
 the same type and identifier. The check holds when:
 
 - every record has an envelope, and every envelope has its record;
 - each envelope holds `revision`, a whole number from 1; `state`, a word; `written_by`, with the
-  `workflow`, a workflow of the namespace, and the `run`, an interaction digest; and `snapshot`;
+  `workflow`, a workflow of the namespace, and the `run`, the run's identity; and `snapshot`;
 - each envelope names the snapshot given, the one every run of the store executed under;
-- no record holds an envelope field among its own fields.
+- no record holds an envelope field among its own fields;
+- each event a log entry announces holds exactly the fields the platform evidence policy declares in
+  `event_envelope`, and its `carries`. Each field fits its definition. The event and its workflow
+  belong to the namespace, and it names the snapshot given;
+- a command's event names the entry's request as its cause, and its run as its correlation;
+- an event whose run an event started names that event, the entry's `event`, as its cause, and keeps
+  its initiating actor and its correlation;
+- an event whose run a deadline started names the time event, the entry's `event`, as its cause and
+  its correlation, and `scheduler` as its actor;
+- each time event the scheduler raised sits in an entry of its own, with its `at`. Its identity is the
+  digest of its record type, of the namespace, its record, state, entry time and seconds;
+- no two events share an `event_id`;
+- the listener's part (paper 04, section 7) names only events the log holds and workflows of the
+  namespace, each delivery's outcome is one the listener writes, and each cursor stands within the log.
 
 It prints one line per problem and `<n> records, <m> problems`, and exits 1 when any problem shows.
 Uses only the Python standard library.
@@ -17,21 +31,40 @@ Uses only the Python standard library.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
 from pathlib import Path
 
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("lanes", "lib")]
+import check_lanes  # noqa: E402
+
 DIGEST = re.compile(r"^[0-9a-f]{64}$")
 ENVELOPE = {"revision", "state", "written_by", "snapshot"}
 
 
+def fits(value, d: dict) -> bool:
+    """A value fits a field definition of the envelope."""
+    holds = d["holds"]
+    if holds == "digest":
+        return bool(DIGEST.match(str(value)))
+    if holds == "identity":
+        return isinstance(value, str) and "::" in value
+    if holds == "text":
+        return isinstance(value, str) and value.strip() != ""
+    if holds == "one_of":
+        return value in d["values"]
+    raise SystemExit(f"refused: the event envelope holds {holds!r}, which this check does not read")
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) != 4:
+    if len(argv) != 5:
         print(__doc__)
         return 2
     store = json.loads(Path(argv[1]).read_bytes())
     ns, snapshot = argv[2], argv[3]
+    declared = check_lanes.read_block(check_lanes.blocks_in(Path(argv[4]))[0])["declaration"]["event_envelope"]
     records, envelopes = store.get("records", {}), store.get("envelopes", {})
     problems, n = [], 0
     for kind in sorted(set(records) | set(envelopes)):
@@ -56,15 +89,74 @@ def main(argv: list[str]) -> int:
             if not str(by.get("workflow", "")).startswith(f"{ns}::DBWF_"):
                 problems.append(f"{name}: written by {by.get('workflow')!r}, no workflow of {ns}")
             if not DIGEST.match(str(by.get("run", ""))):
-                problems.append(f"{name}: run {by.get('run')!r} is no interaction digest")
+                problems.append(f"{name}: run {by.get('run')!r} is no run identity")
             if env["snapshot"] != snapshot:
                 problems.append(f"{name}: written under {env['snapshot']}, not {snapshot}")
             leaked = ENVELOPE & set(fields)
             if leaked:
                 problems.append(f"{name}: its fields hold {sorted(leaked)}")
+    events, seen, by_id, by_time = 0, set(), {}, {}
+    for i, entry in enumerate(store.get("log") or []):
+        te = entry.get("time_event")
+        if te is not None:
+            events += 1
+            name = f"log entry {i + 1}, a time event"
+            facts = {k: te.get(k) for k in ("after", "entered_at", "record", "record_type", "state")}
+            if set(entry) != {"at", "time_event"} or set(te) != set(facts) | {"event_id"}:
+                problems.append(f"{name}: the entry holds {sorted(entry)} and the event {sorted(te)}, not a time event alone")
+            elif not str(te["record_type"]).startswith(f"{ns}::DPOT_") or not isinstance(te["after"], int) or te["after"] < 1:
+                problems.append(f"{name}: names {te['record_type']} and {te['after']!r} seconds, not a record type of {ns} and a time")
+            elif te["event_id"] != hashlib.sha256(json.dumps(facts, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest():
+                problems.append(f"{name}: event_id {te['event_id']} is not the digest of its facts")
+            if te.get("event_id") in seen:
+                problems.append(f"{name}: event_id {te.get('event_id')} is not unique")
+            seen.add(te.get("event_id"))
+            by_time[te.get("event_id")] = te
+        for ev in entry.get("announced") or []:
+            events += 1
+            name = f"log entry {i + 1}, {ev.get('event')}"
+            if set(ev) != set(declared) | {"carries"}:
+                problems.append(f"{name}: holds {sorted(ev)}, not the declared envelope and carries")
+                continue
+            for field, d in declared.items():
+                if not fits(ev[field], d):
+                    problems.append(f"{name}: {field} {ev[field]!r} does not fit {d['holds']}")
+            if not str(ev["event"]).startswith(f"{ns}::DBEV_") or not str(ev["workflow"]).startswith(f"{ns}::DBWF_"):
+                problems.append(f"{name}: names {ev['event']} and {ev['workflow']}, not an event and a workflow of {ns}")
+            if ev["snapshot"] != snapshot:
+                problems.append(f"{name}: announced under {ev['snapshot']}, not {snapshot}")
+            if ev["trigger"] == "command" and (ev["causation_id"] != entry.get("request") or ev["correlation_id"] != ev["run"]):
+                problems.append(f"{name}: a command's event names its request as the cause and its run as the correlation")
+            if ev["trigger"] == "event":
+                cause = by_id.get(entry.get("event"))
+                if cause is None or ev["causation_id"] != cause["event_id"] or ev["initiating_actor_id"] != cause["initiating_actor_id"] \
+                        or ev["correlation_id"] != cause["correlation_id"]:
+                    problems.append(f"{name}: an event's event names the event before it as the cause, and keeps its actor and correlation")
+            if ev["trigger"] == "deadline":
+                cause = by_time.get(entry.get("event"))
+                if cause is None or ev["causation_id"] != cause["event_id"] or ev["correlation_id"] != cause["event_id"] \
+                        or ev["initiating_actor_id"] != "scheduler":
+                    problems.append(f"{name}: a deadline's event names its time event as the cause and the correlation, and the scheduler as its actor")
+            if ev["event_id"] in seen:
+                problems.append(f"{name}: event_id {ev['event_id']} is not unique")
+            seen.add(ev["event_id"])
+            by_id[ev["event_id"]] = ev
+            if not isinstance(ev["carries"], list):
+                problems.append(f"{name}: carries is no list")
+    listener = store.get("listener") or {}
+    outcomes = {"completed", "not_taken", "stopped", "parked", "released", "repeat_dropped"}
+    for d in listener.get("deliveries") or []:
+        if d.get("event_id") not in seen or not str(d.get("workflow", "")).startswith(f"{ns}::DBWF_") or d.get("outcome") not in outcomes:
+            problems.append(f"delivery {d}: names an event the log lacks, a workflow of no {ns}, or an outcome the listener never writes")
+    for p_ in listener.get("parked") or []:
+        if p_.get("event_id") not in seen or any(h not in seen for h in p_.get("holds") or []):
+            problems.append(f"parked {p_.get('event_id')}: names an event the log lacks")
+    for k, c in (listener.get("cursors") or {}).items():
+        if not isinstance(c, int) or not 0 <= c <= len(store.get("log") or []):
+            problems.append(f"cursor {k}: {c!r} stands outside the log")
     for p in problems:
         print(p)
-    print(f"{n} records, {len(problems)} problems")
+    print(f"{n} records, {events} events, {len(problems)} problems")
     return 1 if problems else 0
 
 

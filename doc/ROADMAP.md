@@ -121,6 +121,7 @@ Each idea waits until the work reaches it. RI-2 then keeps, adapts, defers or dr
 | P24 | **A chain of releases, like a chain of blocks.** One tracked snapshot's releases form a linked chain. The genesis release, at height 0, names no predecessor. Each later release records the full digest of the one before it, so release 2 holds release 1's digest, and the height counts the links from the genesis. A stable release number would then be the height | A release number nobody assigns, and a history nobody can rewrite without breaking every later link |
 | P26 | **A rule per read operation.** Each read operation carries an `authorization` rule over the platform actor, in the condition language, as a domain ingress does. The inspector evaluates it per read. The rule may only narrow what the profile's `read_surface.readers` allows, since `6a` §7 keeps read policy with the profile | One authorization model for reads and operations, rule by rule |
 | P27 | **Functional atoms.** A workflow, with its intent, event, contracts, binding and transports, as a globally addressable unit sealed and changed alone, and composed into domains. Its open point is who owns state: each atom alone, or the domain | A workflow reused across domains, and a change that reseals only what it touches |
+| P28 | **A domain lane map.** The rules that turn a domain's ledger answers into its artifacts move out of `ledger_to_behavior.py` into a governed catalog, as `PLATFORM_LANE_MAP.md` already does for platforms. The generators then apply the map and hold no content | The link from a domain's answers to its artifacts becomes data that a checker proves against the kind contracts, as D58 proves the platform map |
 
 RI-2 has already settled eight ideas:
 
@@ -180,20 +181,86 @@ slices RI-2 can build.
 
 #### Slice 2 — event activation inside a domain
 
+Slice 2 lands in three steps. Each step builds on the one before and ends with the regression
+passing. Step 2a shapes the contracts every later step needs. Steps 2b and 2c add the machinery.
+All three steps are done (`../reference/DESIGN.md`, D68 to D87).
+
+##### 2a — the event's shape
+
 | Work | Detail |
 |---|---|
-| TI_ paths | `paths` with `command` and `event` (`../reference/05_design_domain_artifact_TI_TE.md`) |
-| Standing policy | An event path names the domain rule that authorizes the action |
-| Listener | A cursor per listening atom over the activity trail, run by the platform scheduler |
-| Envelope | The platform declares it. Trail entries and run records carry it (`../reference/04_design_domain_artifact_EV.md`) |
-| Delivery records | One per attempt. Processing is idempotent by event identity |
-| EV_ fields | `meaning` and `version`, and `carries` typed: a carried record names its record type (S8) |
+| Envelope | The platform declares it once. Trail entries and run records carry it (`../reference/04_design_domain_artifact_EV.md`, section 4) |
+| EV_ fields | `meaning` and `subject`. `carries` is typed: a carried record names its record type (S8) |
+| TI_ paths | `paths`, with today's ingress moved under it as `command`. Every run behaves as before (`../reference/05_design_domain_artifact_TI_TE.md`) |
+| Outbox | The trail entry commits with the run's records (E1) |
+
+**Done when:**
+- every domain carries the new fields and seals;
+- every run case passes unchanged;
+- each run record and trail entry carries the envelope.
+
+##### 2b — the listener
+
+| Work | Detail |
+|---|---|
+| Event path | `event`, `authorized_by` and an explicit input map. Construction refuses a gap |
+| Standing policy | The rule in the receiving domain's constitution that authorizes the action |
+| Listener | One cursor per listening atom and partition, with one partition, run by the platform scheduler (paper 04, section 7) |
+| Delivery records | One per attempt. A run commits its records, trail entry, delivery record and cursor together |
+| Parking | A bounded retry, then the operator. A parked event holds only the later events about its own record |
 | Proving case | One atom's event starts another atom in the same domain |
 
 **Done when** the proving case:
 - runs end to end;
 - survives a replay and a duplicate delivery;
 - names each authority in its run records.
+
+##### 2c — waiting
+
+| Work | Detail |
+|---|---|
+| Correlation | The key: an event fills the workflow's `key` from a record it carries (law C1, D82) |
+| Join | `when: {carried, in}` on an event path. The waiting record's lifecycle is the join, and a delivery it does not take settles as `not_taken` (law W1, D83) |
+| Deadline path | The platform scheduler raises a time event, and alone reads the clock (laws D1 and T3, D84, D85) |
+| Proving case | `web_shop`: shipping joins on the pick, and an unpaid order cancels itself after an hour (D87) |
+
+**Done when** the proving case:
+- takes the next step only once the join's record stands in the right state;
+- cancels each unpaid order once, across a repeat of its time event;
+- leaves a run record, or a delivery record, for every step of the wait.
+
+A join over two steps in either order waits in section 5.4.
+
+#### Profiling — fuel budgets
+
+Profiling depends on no slice, so it can land at any point before slice 4. Slice 4's leases and
+scheduler estimates read its budgets.
+
+| Work | Detail |
+|---|---|
+| Fuel budget | Each domain binding declares the most fuel one run of its component may use. The runtime reads it in place of today's global `--fuel` (`../reference/03_spec_subdomain_and_state_atom.md`, section 7.7) |
+| Budget from the ledger | The developer proposes a budget from measured runs, and the component check proves every run case fits it |
+| Profile | The inspector reports, per workflow and step, the fuel used against the budget: median, 95th percentile and maximum, from the run records |
+| Platform rate | The platform measures its fuel per millisecond and records it in the evidence |
+
+**Done when:**
+- every domain's bindings declare a budget, and every run case fits it;
+- a planted component that overruns its budget ends `budget_exhausted`;
+- the inspector's profile gives the same numbers on two machines.
+
+#### Host-credited fuel — done
+
+A run earns its fuel from the data it is handed, and D71's margin is gone (`../reference/DESIGN.md`,
+D88 and D89).
+
+| Work | Detail |
+|---|---|
+| Three measured costs | Each binding declares `base`, `per_record` and `per_byte` in place of one budget. The component check runs each input set again with its records repeated, its inputs lengthened and its store replies lengthened. The build takes each rate from the steepest rise, and the base from the dearest run |
+| The host credits fuel | The runtime starts a run with `base` plus `per_byte` for each request byte. Each store reply adds `per_record` for each record and `per_byte` for each byte. A loop that calls no host function stops at what it started with |
+| No margin | A run that exhausts its credit is a defect, not a tuning question |
+| Profile | The inspector reports each binding's costs and the peak: the most any run used of the fuel it earned |
+
+Bounded pages wait in section 5.4.
 
 #### Slice 3 — federation
 
@@ -231,15 +298,20 @@ commit. It has no concurrency control.
 | Work | Detail |
 |---|---|
 | Subdomain stores | One store per subdomain, behind the platform's store class. A commit writes only what changed |
-| Concurrent runs | Runs whose declared read and write sets do not overlap run in parallel. Overlapping runs queue |
+| Revision check | The store refuses a commit when a revision its run read has moved on, and the platform runs the atom again, within a bound (paper 03, section 7.3) |
+| Routing by key | Each run goes to a partition by the State Atom it changes, or by a unique value it creates. One writer per key, parallel across keys (paper 03, section 7.4) |
+| Leases | A run across partitions waits behind a lease sized from its fuel budget. A hint only (paper 03, section 7.5) |
+| Idempotent creates | A create returns the State Atom its request key already made (paper 03, section 7.6) |
 | Conflict check | Construction reports pairs of atoms that write the same record type, so the designer sees the hot spots |
 | Workers | A pool of workers runs atoms from sealed snapshots, placed by the placement binding |
-| Listener at scale | Event cursors per listening atom, partitioned by subdomain |
+| Listener at scale | More than one partition, placed across workers. No domain artifact changes (paper 04, section 7.6) |
+| Joins and deadlines at scale | The state a join or a deadline reads at delivery joins the run's revision set, so the revision check covers it. An event a join waits on names the joined record as its `subject`, so its deliveries share a partition and meet in order. If profiling shows designers miss it, a law makes it a rule |
+| Accelerated capabilities | A platform capability backed by a GPU. It declares its determinism as bit-exact or within a stated tolerance |
 | Measures | Throughput, commit latency and queue depth for each subdomain, in the evidence |
 | Proving case | The NHC-OS newborn trace under load, with the same records and evidence as one worker gives |
 
 **Done when** the proving case:
-- runs many concurrent requests with no lost or doubled commit;
+- runs many concurrent requests with no lost or doubled commit, including requests on one record;
 - gives the same records and run records as a serial run of the same requests;
 - shows that adding workers raises throughput until one subdomain's store is the limit.
 
@@ -273,6 +345,10 @@ WebAssembly Component Model is called an atom package, never a component.
 | Synchronous cross-domain queries | An NHC-OS case that needs one |
 | Atom reuse by reference | Federation. Until then, reuse copies the atom into a subdomain |
 | The Platform Atom | Dropped. Bindings and federation cover it |
+| A move from one of several states, so a join waits for two steps in either order | A domain that needs it, such as `web_shop` picking before payment |
+| Fuel as a time slice: the runtime pauses a run when its slice ends and resumes it later, as an operating system scheduler does | Profile data from host-credited fuel showing that parallel load needs fairness the credit cannot give |
+| A budget method the platform declares in `PBBG`, such as `margin`, `credited` or `time_slice`, so the inspector's profile compares methods over the same domain | Profile data showing that the method in use misjudges real runs |
+| Bounded pages: each query reads at most one page of a size the platform declares, and answers whether more exist | A domain that needs a ceiling on one request's total work |
 
 ### 5.5 Rules that hold throughout
 

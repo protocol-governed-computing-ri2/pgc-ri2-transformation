@@ -1,11 +1,14 @@
 """Generate a platform's own lane artifacts from its seeds (TR-11).
 
-    python3 -I tools/lanes/seeds_to_platform_lanes.py <policy seed> <behavior seed> <lane map> <registry>
+    python3 -I tools/lanes/seeds_to_platform_lanes.py <policy seed> <behavior seed> <lane map> <registry> <platform registry>
 
 The seeds hold every platform answer as data (`tools/ledger/ledger_to_seeds.py`). The lane map,
 `catalogs/PLATFORM_LANE_MAP.md`, holds the rules that turn answers into declaration fields. The
 tool applies the rules and writes each artifact the map names into `<registry>/<lane>/<KIND>/`,
-under the platform's name. It holds no content: every value comes from a seed or from the map.
+under the platform's name. It holds no content: every value comes from a seed or from the map. It
+holds no layout either: the shared writer (`lib/writer.py`) lays out each artifact and fits it to
+its kind contract, which it reads from `<platform registry>`, the authored platform policy every
+platform shares.
 
 It refuses, and writes nothing, when a rule reads an item the platform has not decided, a `one`
 finds no choice or several, or `values` does not list the chosen option. It names every refusal at
@@ -24,6 +27,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import ledger  # noqa: E402
+import writer  # noqa: E402
 
 TOOL = "tools/lanes/seeds_to_platform_lanes.py"
 LINE = re.compile(r'^( *)(?:("(?:[^"\\]|\\.)*"):(?: (.*))?|- (.*))$')
@@ -141,44 +145,7 @@ def evaluate(rule, items: dict, platform: str, where: str):
     return out
 
 
-def scalar(v) -> str:
-    if v is True:
-        return "true"
-    if v is False:
-        return "false"
-    if isinstance(v, int):
-        return str(v)
-    s = str(v)
-    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_:.\-]*", s) and s not in ("true", "false", "null", "yes", "no", "none") or s == "none":
-        return s
-    return json.dumps(s)
-
-
-def flat(v) -> bool:
-    return not isinstance(v, (dict, list))
-
-
-def emit(key: str, v, pad: str) -> list[str]:
-    if isinstance(v, dict):
-        if not v:
-            return [f"{pad}{key}: {{}}"]
-        if pad.strip() == "" and len(pad) >= 4 and all(flat(x) and not isinstance(x, list) for x in v.values()):
-            return [f"{pad}{key}: {{{', '.join(f'{k}: {scalar(x)}' for k, x in v.items())}}}"]
-        return [f"{pad}{key}:"] + [ln for k, x in v.items() for ln in emit(k, x, pad + "  ")]
-    if isinstance(v, list):
-        if all(flat(x) for x in v):
-            return [f"{pad}{key}: [{', '.join(scalar(x) for x in v)}]"]
-        rows = []
-        for x in v:
-            if isinstance(x, dict) and all(flat(y) for y in x.values()):
-                rows.append(f"{pad}  - {{{', '.join(f'{k}: {scalar(y)}' for k, y in x.items())}}}")
-            else:
-                raise Refused(f"{key}: a list item the tool cannot write")
-        return [f"{pad}{key}:"] + rows
-    return [f"{pad}{key}: {scalar(v)}"]
-
-
-def artifact(spec: dict, items: dict, platform: str, seeds: dict, authorities: dict) -> tuple[Path, str | None]:
+def artifact(spec: dict, items: dict, platform: str, seeds: dict, authorities: dict, kinds: writer.Kinds) -> tuple[Path, str | None]:
     """The artifact's path and text. The text is None when its `only_when` option is not chosen."""
     name = spec["name"].replace("{P}", platform)
     identity = f"platform::{name}"
@@ -188,7 +155,9 @@ def artifact(spec: dict, items: dict, platform: str, seeds: dict, authorities: d
     declaration, refusals = {}, []
     for k, r in spec["fields"].items():
         try:
-            declaration[k] = evaluate(r, items, platform, f"{name}.{k}")
+            value = evaluate(r, items, platform, f"{name}.{k}")
+            if value is not None:  # a null value leaves the field out
+                declaration[k] = value
         except Refused as e:
             refusals.append(str(e))
     if refusals:
@@ -196,22 +165,22 @@ def artifact(spec: dict, items: dict, platform: str, seeds: dict, authorities: d
     seed = seeds[spec["seed"]]
     gov = spec["governed_by"]
     governed = gov if isinstance(gov, str) else [g.replace("{P}", platform) for g in gov]
-    lines = ["envelope:", f"  identity: {identity}", f"  kind: {spec['kind']}", "  governance:",
-             f"    authority: {authorities[spec.get('authority', 'platform')]}"]
-    lines += emit("governed_by", governed, "    ") if isinstance(governed, str) else ["    governed_by:"] + [f"      - {g}" for g in governed]
-    lines += ["    proposed_by: platform_architect", f"    accepted_by: [{', '.join(spec.get('accepted_by', ['platform_architect']))}]"]
+    governance = {"authority": authorities[spec.get("authority", "platform")], "governed_by": governed,
+                  "proposed_by": "platform_architect", "accepted_by": spec.get("accepted_by", ["platform_architect"])}
     if spec.get("externality"):
-        lines.append(f"    externality: {spec['externality']}")
-    lines.append("declaration:")
-    for k, v in declaration.items():
-        lines += emit(k, v, "  ")
-    lines += ["  provenance:", f"    seed: {seed}", f"    items: [{', '.join(spec['items'])}]"]
-    text = f"# {identity}: generated by {TOOL} from {seed}, by catalogs/PLATFORM_LANE_MAP.md. Nobody edits this file.\n" + "\n".join(lines) + "\n"
+        governance["externality"] = spec["externality"]
+    envelope = {"identity": identity, "kind": spec["kind"], "governance": governance}
+    declaration["provenance"] = {"seed": seed, "items": spec["items"]}
+    header = f"# {identity}: generated by {TOOL} from {seed}, by catalogs/PLATFORM_LANE_MAP.md. Nobody edits this file."
+    try:
+        text = writer.render(header, envelope, declaration, kinds.envelope, kinds.of(spec["kind"]))
+    except writer.Refused as e:
+        raise Refused(f"{name}: {e}")
     return path, text
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 5:
+    if len(argv) != 6:
         print(__doc__)
         return 2
     policy, behavior = read_seed(Path(argv[1]).read_text())["seed"], read_seed(Path(argv[2]).read_text())["seed"]
@@ -226,10 +195,11 @@ def main(argv: list[str]) -> int:
     items = {**policy["items"], **behavior["items"]}
     seeds = {"policy": policy["identity"], "behavior": behavior["identity"]}
     authorities = {"platform": lane_map["platform_authority"], "owner": lane_map["owner_authority"]}
+    kinds = writer.Kinds.from_registry(Path(argv[5]))
     written, refusals = [], []
     for spec in lane_map["artifacts"]:
         try:
-            written.append(artifact(spec, items, platform, seeds, authorities))
+            written.append(artifact(spec, items, platform, seeds, authorities, kinds))
         except Refused as r:
             refusals += str(r).splitlines()
     if refusals:
