@@ -169,16 +169,19 @@ passes, and the way their signed CRs answer is decided then.
 
 | Domain | How it answers |
 |---|---|
-| `collatz_conjecture` | First. A new signed CR adds `meaning`. It keeps no record store, so it opens a store that holds only its log |
+| `collatz_conjecture` | First. Its signed CR_1 adds `meaning`, and builds as a chain on its first release. Its activity trail already keeps a log-only store, whose events carry the envelope |
 | `address_book`, `book_library` | Their ledgers answer `meaning` directly |
-| `web_mail`, `web_wallet` | Decided after Collatz (section 8, decision 1) |
+| `web_mail`, `web_wallet` | No meanings in 2a. `meaning` is optional, the other three domains cover it, and a third release would rework both domains' chain tests. 2b's first event path brings web_wallet's next CR |
 
 The budget needs no answer: the machine sets it in every domain.
 
 ## 8. Owner decisions
 
 1. **How signed-CR domains answer new questions.** Collatz goes first with a new signed CR, and the
-   code changes as it needs. The other signed-CR domains follow the way Collatz proves.
+   code changes as it needs. web_mail and web_wallet wait for slice 2b, whose first event path
+   needs a web_wallet CR anyway.
+2a. **Two reseals.** Features 1 to 4 sealed and committed first. The ingress `paths`, the fuel
+   profile and the close follow in a second batch, after Collatz's CR_1.
 2. **Where the envelope is declared.** In `PLATFORM_EVIDENCE`, the platform's evidence lane, where
    producers and a federation both read it.
 3. **Who sets a budget.** The machine: the most fuel measured across the run cases, times the margin

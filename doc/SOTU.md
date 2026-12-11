@@ -58,7 +58,7 @@ bindings `14cb037d…`. Every regenerated file equals the bytes of the run befor
 
 - `process/RUNBOOK.md` and `INSTANCES.md` are frozen until the release, and still name an old
   genesis.
-- Collatz, web_mail and web_wallet answer no event meanings yet. Each needs a signed CR (step 6).
+- web_mail and web_wallet answer no event meanings, by decision, until slice 2b.
 - book_library's scenario never changes a title, so only a regression probe exercises a carried
   field.
 - Paper 05 §3.3: the continuing atom's `when` reads the carried record's state, so an event path
@@ -76,11 +76,12 @@ bindings `14cb037d…`. Every regenerated file equals the bytes of the run befor
 
 ### Next Session Should Start With
 
-Features 1 to 4 are committed. Plan 2a's rest runs in this order, Collatz first:
+Features 1 to 4 and Collatz's CR_1 are committed. Collatz's CR_1 adds the meaning of `sequence
+computed`, and regression builds Collatz as a chain: the first release from a copy, CR_1 in the
+domain folder. web_mail and web_wallet answer no meanings in 2a; their drafted CR_2s wait for 2b.
+Plan 2a's rest:
 
-1. Signed CRs that add the event meanings: Collatz's CR_1 (`sequence computed`), then CR_2 for
-   web_mail and web_wallet. Collatz already keeps a log-only store with enveloped events.
-2. Feature 5: the ingress `paths`, its `command` path, the event-path grammar (law T1), and the run
+1. Feature 5: the ingress `paths`, its `command` path, the event-path grammar (law T1), and the run
    record naming its path, in a second reseal.
-3. The fuel profile: `PBRO_PROFILE` and the inspector's Profile page.
-4. Close: papers 03, 04 and 05, the regression's sections and this SOTU.
+2. The fuel profile: `PBRO_PROFILE` and the inspector's Profile page.
+3. Close: papers 03, 04 and 05, the regression's sections and this SOTU.
