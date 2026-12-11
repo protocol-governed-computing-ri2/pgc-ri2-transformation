@@ -50,6 +50,8 @@ Each operation acts on one record (O-1), so stock moves through events. Reservin
 quantity from the item and announces `stock_reserved`, which carries the order. Cancelling moves
 the order and announces `order_cancelled`, which carries the order, its item and its quantity.
 `release_stock` listens for it, and puts the quantity back only when the order held a reservation.
+Every event the shipping join waits on names the order as its `subject`, so all of an order's
+events share a partition and arrive in commit order.
 
 `web_shop` arrives as its own signed `CR_0`, with the input sets of each side effect. Its binding
 names the web edge, so `serve` gives it a page, and a person can play any scenario by hand. Its

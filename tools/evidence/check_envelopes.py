@@ -17,6 +17,10 @@ the same type and identifier. The check holds when:
 - a command's event names the entry's request as its cause, and its run as its correlation;
 - an event whose run an event started names that event, the entry's `event`, as its cause, and keeps
   its initiating actor and its correlation;
+- an event whose run a deadline started names the time event, the entry's `event`, as its cause and
+  its correlation, and `scheduler` as its actor;
+- each time event the scheduler raised sits in an entry of its own, with its `at`. Its identity is the
+  digest of its record type, of the namespace, its record, state, entry time and seconds;
 - no two events share an `event_id`;
 - the listener's part (paper 04, section 7) names only events the log holds and workflows of the
   namespace, each delivery's outcome is one the listener writes, and each cursor stands within the log.
@@ -27,6 +31,7 @@ Uses only the Python standard library.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -90,8 +95,23 @@ def main(argv: list[str]) -> int:
             leaked = ENVELOPE & set(fields)
             if leaked:
                 problems.append(f"{name}: its fields hold {sorted(leaked)}")
-    events, seen, by_id = 0, set(), {}
+    events, seen, by_id, by_time = 0, set(), {}, {}
     for i, entry in enumerate(store.get("log") or []):
+        te = entry.get("time_event")
+        if te is not None:
+            events += 1
+            name = f"log entry {i + 1}, a time event"
+            facts = {k: te.get(k) for k in ("after", "entered_at", "record", "record_type", "state")}
+            if set(entry) != {"at", "time_event"} or set(te) != set(facts) | {"event_id"}:
+                problems.append(f"{name}: the entry holds {sorted(entry)} and the event {sorted(te)}, not a time event alone")
+            elif not str(te["record_type"]).startswith(f"{ns}::DPOT_") or not isinstance(te["after"], int) or te["after"] < 1:
+                problems.append(f"{name}: names {te['record_type']} and {te['after']!r} seconds, not a record type of {ns} and a time")
+            elif te["event_id"] != hashlib.sha256(json.dumps(facts, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest():
+                problems.append(f"{name}: event_id {te['event_id']} is not the digest of its facts")
+            if te.get("event_id") in seen:
+                problems.append(f"{name}: event_id {te.get('event_id')} is not unique")
+            seen.add(te.get("event_id"))
+            by_time[te.get("event_id")] = te
         for ev in entry.get("announced") or []:
             events += 1
             name = f"log entry {i + 1}, {ev.get('event')}"
@@ -112,6 +132,11 @@ def main(argv: list[str]) -> int:
                 if cause is None or ev["causation_id"] != cause["event_id"] or ev["initiating_actor_id"] != cause["initiating_actor_id"] \
                         or ev["correlation_id"] != cause["correlation_id"]:
                     problems.append(f"{name}: an event's event names the event before it as the cause, and keeps its actor and correlation")
+            if ev["trigger"] == "deadline":
+                cause = by_time.get(entry.get("event"))
+                if cause is None or ev["causation_id"] != cause["event_id"] or ev["correlation_id"] != cause["event_id"] \
+                        or ev["initiating_actor_id"] != "scheduler":
+                    problems.append(f"{name}: a deadline's event names its time event as the cause and the correlation, and the scheduler as its actor")
             if ev["event_id"] in seen:
                 problems.append(f"{name}: event_id {ev['event_id']} is not unique")
             seen.add(ev["event_id"])
@@ -119,7 +144,7 @@ def main(argv: list[str]) -> int:
             if not isinstance(ev["carries"], list):
                 problems.append(f"{name}: carries is no list")
     listener = store.get("listener") or {}
-    outcomes = {"completed", "stopped", "parked", "released", "repeat_dropped"}
+    outcomes = {"completed", "not_taken", "stopped", "parked", "released", "repeat_dropped"}
     for d in listener.get("deliveries") or []:
         if d.get("event_id") not in seen or not str(d.get("workflow", "")).startswith(f"{ns}::DBWF_") or d.get("outcome") not in outcomes:
             problems.append(f"delivery {d}: names an event the log lacks, a workflow of no {ns}, or an outcome the listener never writes")

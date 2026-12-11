@@ -308,6 +308,7 @@ commit. It has no concurrency control.
 | Conflict check | Construction reports pairs of atoms that write the same record type, so the designer sees the hot spots |
 | Workers | A pool of workers runs atoms from sealed snapshots, placed by the placement binding |
 | Listener at scale | More than one partition, placed across workers. No domain artifact changes (paper 04, section 7.5) |
+| Joins and deadlines at scale | The state a join or a deadline reads at delivery joins the run's revision set, so the revision check covers it. An event a join waits on names the joined record as its `subject`, so its deliveries share a partition and meet in order. If profiling shows designers miss it, a law makes it a rule |
 | Accelerated capabilities | A platform capability backed by a GPU. It declares its determinism as bit-exact or within a stated tolerance |
 | Measures | Throughput, commit latency and queue depth for each subdomain, in the evidence |
 | Proving case | The NHC-OS newborn trace under load, with the same records and evidence as one worker gives |
