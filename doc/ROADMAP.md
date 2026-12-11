@@ -352,6 +352,7 @@ WebAssembly Component Model is called an atom package, never a component.
 | The Platform Atom | Dropped. Bindings and federation cover it |
 | A move from one of several states, so a join waits for two steps in either order | A domain that needs it, such as `web_shop` picking before payment |
 | Fuel as a time slice: the runtime pauses a run when its slice ends and resumes it later, as an operating system scheduler does | Profile data from host-credited fuel showing that parallel load needs fairness the credit cannot give |
+| A budget method the platform declares in `PBBG`, such as `margin`, `credited` or `time_slice`, so the inspector's profile compares methods over the same domain | Profile data showing that the method in use misjudges real runs |
 
 ### 5.5 Rules that hold throughout
 
