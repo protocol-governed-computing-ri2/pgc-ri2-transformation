@@ -47,6 +47,9 @@ laws:
   - {law: T1, rule: "Each ingress path is one command or one event, at most one is a command, and each path fills its workflow's intent", stops_at: construction}
   - {law: T2, rule: "An event path takes only the records and fields its event carries", stops_at: construction}
   - {law: T3, rule: "A row of the workflow's own constitution authorizes its operation on each event its ingress starts on", stops_at: construction}
+  - {law: C1, rule: "An event path into a workflow with a key fills the key from a carried record of the key's type", stops_at: construction}
+  - {law: W1, rule: "A join waits on a record its event carries, in states of that record's lifecycle, of a type the workflow reads or changes", stops_at: construction}
+  - {law: D1, rule: "A deadline waits in a state its record can leave, for a positive time, and its key takes the record", stops_at: construction}
   - {law: B1, rule: "A binding gives its component a positive fuel budget, the measured fuel times the platform's margin", stops_at: construction}
   - {law: O1, rule: "Each field of a kind contract has a position, numbered 1 to n among its siblings", stops_at: construction}
 ```
