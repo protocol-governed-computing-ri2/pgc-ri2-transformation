@@ -175,7 +175,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
     ops = {o["operation"]: o for o in a["O-1"]}
     dpcn_id = f"{ns}::DPCN_{ns.upper()}"
     dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}.yaml")
-    row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"]}
+    row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"] if "refuses_when" in r}
     behavior = {}
     for name, op in ops.items():
         stem = word(name).upper()
@@ -187,7 +187,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             "ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"],
             "auth": command_path(dbti)["authorization"], "inputs": [word(k) for k in op["inputs"]], "empty": empties(op),
             "rules": [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
-                      for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)],
+                      for c in dpcn["declaration"].get("conditions", []) if c["over"] == "request" and c["operation"] == word(name)],
             "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
             "says": {c["outcome"]: c["says"] for c in dbte["result_classes"] if c.get("says")},
             "done": word(acts[0]) if len(acts) == 1 else None}
@@ -361,7 +361,7 @@ def main(argv: list[str]) -> int:
     ops = {o["operation"]: o for o in a["O-1"]}
     dpcn_id = f"{ns}::DPCN_{ns.upper()}"
     dpcn = block(registry / f"domain-policy/DOMAIN_CONSTITUTION/DPCN_{ns.upper()}.yaml")
-    row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"]}
+    row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"] if "refuses_when" in r}
 
     run_cases, findings, verdicts = [], [], {}
     behavior = {}
@@ -371,7 +371,7 @@ def main(argv: list[str]) -> int:
         dbti = dbti_block["declaration"]
         dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
         rules = [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
-                 for c in dpcn["declaration"]["conditions"] if c["operation"] == word(name)]
+                 for c in dpcn["declaration"].get("conditions", []) if c["over"] == "request" and c["operation"] == word(name)]
         behavior[name] = {"ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"], "auth": command_path(dbti)["authorization"],
                           "rules": rules, "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
                           "inputs": [word(k) for k in op["inputs"]], "raw_inputs": list(op["inputs"]), "empty": empties(op)}

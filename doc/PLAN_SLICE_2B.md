@@ -53,8 +53,8 @@ The run cases and the regression prove:
 | 1 | Contracts. `PPKC_TRANSPORT_INGRESS` gains `authorized_by` on an event path. The domain constitution row gains `authorizes`. Law T3 lands in both readers, with planted defects | platforms, transformation, construction |
 | 2 | Domain ledger. Question O-6 `listens`, its model view and its ledger laws. `ledger_to_policy.py` writes the row, and `ledger_to_behavior.py` writes the event path | transformation |
 | 3 | Platform ledger. Section C15, the lane map, the capability map and the `PBLS` kind. Both platform ledgers answer it, and the genesis reseals | transformation, platforms |
-| 4 | Plan and runtime. Construction seals each event path into the execution plan. The runtime gains the listener, cursors, delivery records, one commit per delivery and the `deliver` binary | construction, execution |
-| 5 | Parking and release, with the retry bound from `PBLS` | execution |
+| 4 | Runtime. The runtime reads each event path from the sealed ingress, as it reads the command path, so the execution plan keeps its shape. It gains the listener, cursors, delivery records, one commit per delivery, and the `deliver` binary. Each execution record names its `cause` | platforms, execution, transformation |
+| 5 | Parking and release, with the retry bound from `PBLS`. It lands with step 4, and a unit test proves the holds | execution |
 | 6 | The proving case: its change request, run cases, scenario steps and planted defects. The regression gains a listener section | domains, .github |
 | 7 | Close. DESIGN decisions, papers 04 and 05 state what holds now, the SOTU | transformation |
 

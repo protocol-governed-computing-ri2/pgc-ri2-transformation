@@ -15,7 +15,11 @@ the same type and identifier. The check holds when:
   `event_envelope`, and its `carries`. Each field fits its definition. The event and its workflow
   belong to the namespace, and it names the snapshot given;
 - a command's event names the entry's request as its cause, and its run as its correlation;
-- no two events share an `event_id`.
+- an event whose run an event started names that event, the entry's `event`, as its cause, and keeps
+  its initiating actor and its correlation;
+- no two events share an `event_id`;
+- the listener's part (paper 04, section 7) names only events the log holds and workflows of the
+  namespace, each delivery's outcome is one the listener writes, and each cursor stands within the log.
 
 It prints one line per problem and `<n> records, <m> problems`, and exits 1 when any problem shows.
 Uses only the Python standard library.
@@ -86,7 +90,7 @@ def main(argv: list[str]) -> int:
             leaked = ENVELOPE & set(fields)
             if leaked:
                 problems.append(f"{name}: its fields hold {sorted(leaked)}")
-    events, seen = 0, set()
+    events, seen, by_id = 0, set(), {}
     for i, entry in enumerate(store.get("log") or []):
         for ev in entry.get("announced") or []:
             events += 1
@@ -103,11 +107,28 @@ def main(argv: list[str]) -> int:
                 problems.append(f"{name}: announced under {ev['snapshot']}, not {snapshot}")
             if ev["trigger"] == "command" and (ev["causation_id"] != entry.get("request") or ev["correlation_id"] != ev["run"]):
                 problems.append(f"{name}: a command's event names its request as the cause and its run as the correlation")
+            if ev["trigger"] == "event":
+                cause = by_id.get(entry.get("event"))
+                if cause is None or ev["causation_id"] != cause["event_id"] or ev["initiating_actor_id"] != cause["initiating_actor_id"] \
+                        or ev["correlation_id"] != cause["correlation_id"]:
+                    problems.append(f"{name}: an event's event names the event before it as the cause, and keeps its actor and correlation")
             if ev["event_id"] in seen:
                 problems.append(f"{name}: event_id {ev['event_id']} is not unique")
             seen.add(ev["event_id"])
+            by_id[ev["event_id"]] = ev
             if not isinstance(ev["carries"], list):
                 problems.append(f"{name}: carries is no list")
+    listener = store.get("listener") or {}
+    outcomes = {"completed", "stopped", "parked", "released", "repeat_dropped"}
+    for d in listener.get("deliveries") or []:
+        if d.get("event_id") not in seen or not str(d.get("workflow", "")).startswith(f"{ns}::DBWF_") or d.get("outcome") not in outcomes:
+            problems.append(f"delivery {d}: names an event the log lacks, a workflow of no {ns}, or an outcome the listener never writes")
+    for p_ in listener.get("parked") or []:
+        if p_.get("event_id") not in seen or any(h not in seen for h in p_.get("holds") or []):
+            problems.append(f"parked {p_.get('event_id')}: names an event the log lacks")
+    for k, c in (listener.get("cursors") or {}).items():
+        if not isinstance(c, int) or not 0 <= c <= len(store.get("log") or []):
+            problems.append(f"cursor {k}: {c!r} stands outside the log")
     for p in problems:
         print(p)
     print(f"{n} records, {events} events, {len(problems)} problems")
