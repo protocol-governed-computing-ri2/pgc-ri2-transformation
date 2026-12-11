@@ -1,4 +1,4 @@
-"""Write one generated artifact from its values and its kind contract (plan 2a, section 6a).
+"""Write one generated artifact from its values and its kind contract (D68).
 
 A generator hands the writer an artifact's envelope and declaration as plain values: mappings,
 lists, text, whole numbers, yes or no, and nothing. The writer lays them out as YAML that

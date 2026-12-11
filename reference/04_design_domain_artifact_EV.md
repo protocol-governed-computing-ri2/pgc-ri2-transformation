@@ -24,16 +24,22 @@ Keep the three apart. A delivery never changes the instance.
 
 ## 3. The EV_ contract
 
-RI-2's `DBEV` today. The contract holds only what is specific to the event.
+RI-2's `DBEV` (D69). The contract holds only what is specific to the event.
 
 | Field | Holds |
 |---|---|
 | `event` | The event's name, as a word |
-| `meaning` | One sentence: the fact it reports. New |
-| `carries` | Each carried value, typed in the field language. A value may reference a State Atom |
-| `subject` | The carried record the fact is about. Its identity is the partition key (section 7.1). New |
+| `meaning` | One sentence: the fact it reports |
+| `carries` | Each carried record, as a reference to its object type, with the fields it brings along in `with` |
+| `subject` | The carried record the fact is about. Its identity is the partition key (section 7.1) |
 
-The platform declares the envelope once, for every event. EV_ never restates it.
+The platform declares the envelope once, for every event. EV_ never restates it. The event carries
+no version: a change to it arrives in a new snapshot, and the envelope names the snapshot that wrote
+each instance (D36).
+
+- **V1: an event that carries a record names its subject.**
+- **V2: an event carries only records its workflow changes,** each as a reference to an object type.
+- **V3: an event carries only fields its record types declare.**
 
 ## 4. The envelope
 
@@ -157,17 +163,16 @@ nodes unchanged, and slice 4 only raises the number and places the partitions.
 | Authority to act | Receiver's standing policy |
 | Queues, brokers, threads | Runtime |
 
-## 9. RI-2 today and the change
+## 9. What RI-2 holds, and what comes next
 
-| Part | Today | Change |
+| Part | RI-2 holds | Next |
 |---|---|---|
-| Contract | `DBEV`: `event`, `carries` | Add `meaning` and `subject`. The event carries no version: a change arrives in a new snapshot, and the envelope names the snapshot that wrote each event (D36) |
-| Carried values | `carries` holds a record as plain text, such as `eth_account: {holds: text}` | Each carried record names its type, as a reference field does (S8): `{holds: reference, of: <DPOT>}` |
-| One event per DA | D-77 decides it. `address_book` has none; one `book_library` DA has three | A law enforces it; redesign the two domains |
-| Envelope | Partly in the run record and activity trail | Platform declares it; trail entries carry it |
-| Receiving | None | TI_ event paths (paper 05) |
-| Delivery records | None | Listener cursor and delivery records |
-| Parallel listening | None | A cursor per atom and partition, keyed by `subject` |
+| Contract | `DBEV` holds `event`, `meaning`, `subject` and typed `carries`, under laws V1 to V3 (D69) | Nothing |
+| One event per DA | Law E1: each workflow announces exactly one event | Nothing |
+| Envelope | `PLATFORM_EVIDENCE` declares it. The runtime fills it on every logged event, with carried fields copied at commit, and `check_envelopes.py` checks it (D72) | Slice 2b fills `trigger: event` and the causing event's `event_id` |
+| Receiving | The event path's grammar on the TI_, under law T2 (paper 05, D73) | Slice 2b starts runs from event paths |
+| Delivery records | None | Slice 2b: a listener cursor and delivery records |
+| Parallel listening | `subject` names the partition key | Slice 2b: a cursor per atom and partition |
 
 ## 10. Invariants
 

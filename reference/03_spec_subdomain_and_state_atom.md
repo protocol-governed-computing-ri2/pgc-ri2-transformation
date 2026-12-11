@@ -217,7 +217,8 @@ transaction.
 - The platform routes each run to a partition by a key, before the run starts. Paper 04, section 7
   uses the same partitions for events.
 - For a run that changes an existing State Atom, the key is that atom's identity, read from the
-  input that names it.
+  input the intent names in `key`. That input holds a reference to the atom's record type (laws I1
+  and K10, D70).
 - Within one partition, runs execute in arrival order. Across partitions, they execute in parallel.
 - Runs on one State Atom therefore never contend, and layer 1 rarely refuses.
 - The intent's `affects` and `reads` tell the platform each run's write and read sets before it
@@ -246,10 +247,16 @@ transaction.
 
 - Each atom's binding declares its fuel budget: the most fuel one run of each component may use.
 - Fuel counts executed instructions, not time. A budget therefore means the same on every machine.
-- A platform measures its rate, in fuel per millisecond. Budget and rate give a run's expected
-  time, which sets a lease and a scheduler's estimates.
-- Each run record keeps the fuel each step used. The inspector reports, per workflow and step, the
-  fuel used against the budget, so a profile reproduces on any machine.
+- The build sets each budget: the most fuel the component's check measured, times the margin the
+  platform's `BUDGET` declares. The run cases then run under these budgets (law B1, D71).
+- A component that reads its store uses fuel in proportion to the records it reads, so a margin
+  covers a store larger than any the check measured. Bounded reads, a page per run, remove that
+  growth in slice 4.
+- A platform's rate, in fuel per millisecond, gives a run's expected time, which sets a lease and a
+  scheduler's estimates. The rate differs by machine, so slice 4 measures it on each node.
+- Each run record keeps the fuel each step used. The inspector reports, per binding, the runs and
+  the median, 95th percentile and maximum fuel against the budget (`PBRO_PROFILE`, D74). The same
+  evidence gives the same profile on any machine.
 
 ## 8. Promotion to a domain
 
@@ -286,25 +293,26 @@ wallet subdomain on it.
 - Uniqueness replaces the link's cardinality.
 - One declared read is the only dependency between the subdomains.
 
-## 10. RI-2 changes
+## 10. What RI-2 holds, and what comes next
 
-| Change | Where |
-|---|---|
-| New kind `subdomain` (`DPSD`), definitional | `PPKV`, new kind contract `PPKC_SUBDOMAIN` |
-| `subdomain` field on object types, link types and workflows | Their kind contracts |
-| Laws M1 to M6 | The kind contracts' conditions |
-| `reads` in the intent | `PPKC_WORKFLOW`; runtime read grant |
-| Reference field type | The field language |
-| Projection fields `projects` and `freshness` | `PPKC_OBJECT_TYPE` |
-| A ledger question for subdomains, with a one-subdomain default | Domain ledger template |
-| Generator writes subdomains and `subdomain` fields | `ledger_to_models.py`, `ledger_to_behavior.py` |
-| Inspector lists subdomains, members and cross-subdomain reads | The atom view: `PBRO_OPERATIONS` and the inspector's Atoms page |
-| Runtime envelope fields | The record store's `envelopes`, beside each record's fields |
-| Revision check at commit | The record store and the runtime |
-| Partition routing by key | The runtime's scheduler, from `affects` and `reads` |
-| Fuel budget per component | `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` |
-| Fuel profile per workflow and step | The inspector, from run records |
-| Planted defects for M1 to M6 | Each domain's defects files |
+| Change | Where | Holds |
+|---|---|---|
+| Kind `subdomain` (`DPSD`), definitional | `PPKV`, kind contract `PPKC_SUBDOMAIN` | Yes |
+| `subdomain` field on object types, link types and workflows | Their kind contracts | Yes |
+| Laws M1 to M6, with planted defects | The kind contracts' conditions; each domain's defects files | Yes |
+| `reads` in the intent | `PPKC_WORKFLOW`; the runtime's read grant | Yes |
+| Reference field type, and record inputs typed as references (I1) | The field language; `PPKC_WORKFLOW` | Yes |
+| `intent.key`, the input that names the changed atom (K10) | `PPKC_WORKFLOW` | Yes |
+| A ledger question for subdomains, with a one-subdomain default | Domain ledger template | Yes |
+| Generator writes subdomains, `subdomain` fields, typed inputs and keys | `ledger_to_models.py`, `ledger_to_behavior.py` | Yes |
+| Inspector lists subdomains, members and cross-subdomain reads | The atom view: `PBRO_OPERATIONS` and the Atoms page | Yes |
+| State Atom envelope fields, with the run's identity | The record store's `envelopes` | Yes |
+| Fuel budget per component (B1) | `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING`; the runtime | Yes |
+| Fuel profile per binding | `PBRO_PROFILE` and the inspector's Profile page | Yes |
+| Projection fields `projects` and `freshness` | `PPKC_OBJECT_TYPE` | Slice 3 |
+| Revision check at commit | The record store and the runtime | Slice 4 |
+| Partition routing by key | The runtime's scheduler, from `key`, `affects` and `reads` | Slice 4 |
+| Bounded reads and a measured fuel rate | The store door; each node | Slice 4 |
 
 The proving case is web_wallet, built as two subdomains (section 9). The other domains stay one
 subdomain each.

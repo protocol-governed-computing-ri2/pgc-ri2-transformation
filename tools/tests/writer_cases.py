@@ -1,4 +1,4 @@
-"""The shared writer's round-trip gate (plan 2a, section 6a).
+"""The shared writer's round-trip gate (D68).
 
     python3 -I writer_cases.py <artifact.yaml>... [--kinds <kind contract .md>...]
 

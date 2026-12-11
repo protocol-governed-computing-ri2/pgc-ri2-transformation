@@ -15,11 +15,13 @@ TI_ declares how a run starts. TE_ declares what a run returns. Neither persists
 
 ## 2. TI_ — activation paths
 
-A TI_ declares one or more paths. Each path fills every required input of the intent.
+A TI_ declares one or more paths. Each path holds one `command`, one `event` or one `deadline`, and a
+TI_ holds at most one command path (law T1). Each path fills every required input of the intent, and
+names no input the intent lacks (T1).
 
 ### 2.1 Command path
 
-An actor asks for the action. This is RI-2's ingress today.
+An actor asks for the action. RI-2's ingress holds it as `paths[].command` (D73).
 
 | Field | Holds |
 |---|---|
@@ -29,19 +31,21 @@ An actor asks for the action. This is RI-2's ingress today.
 
 ### 2.2 Event path
 
-Another DA's event starts the run. This is new.
+Another DA's event starts the run. Slice 2a fixes the grammar of `event` and `inputs`; slice 2b starts
+runs from it, and adds `authorized_by`. Slice 2c adds `correlate` and `when`.
 
 | Field | Holds |
 |---|---|
 | `event` | The event that starts the run |
 | `authorized_by` | The standing policy that authorizes the action |
-| `inputs` | For each input, the carried value it comes from |
+| `inputs` | For each input, `carried`, a record the event carries, and optionally `field`, one of the fields the event carries with it. Without `field`, the input takes the record's identity (law T2) |
 | `correlate` | The waiting record the run advances, and the carried value that holds its identity. Optional (section 3.2) |
 | `when` | A condition the path holds the event to before it starts a run. Optional (section 3.3) |
 
 Rules:
 
-- Every required input is mapped. Construction refuses a gap.
+- Every required input is mapped, and no input the intent lacks. Construction refuses a gap (T1).
+- An input comes only from what the event carries (T2).
 - No mapping is inferred from matching names.
 - The event grants no authority. `authorized_by` does.
 - The run processes each event once, by event identity.
@@ -61,8 +65,8 @@ declaration:
         event: nhc.identity::DBEV_GUARDIANSHIP_ESTABLISHED
         authorized_by: nhc.coverage::DPCN_COVERAGE#dependents_of_a_covered_guardian
         inputs:
-          - {input: dependent, from: child}
-          - {input: guardian, from: guardian}
+          - {input: dependent, carried: child}
+          - {input: guardian, carried: guardian}
 ```
 
 ### 2.4 Deadline path
@@ -130,8 +134,8 @@ declaration:
         authorized_by: shop::DPCN_SHOP#settled_payments_pay_orders
         correlate: {record: shop::DPOT_ORDER, by: order}
         inputs:
-          - {input: order, from: order}
-          - {input: amount, from: amount}
+          - {input: order, carried: order}
+          - {input: amount, carried: payment, field: amount}
 
 # shop::DBTI_SHIP_ORDER
 declaration:
@@ -141,7 +145,7 @@ declaration:
         authorized_by: shop::DPCN_SHOP#ready_orders_ship
         when: 'order.state == "paid_and_in_stock"'
         inputs:
-          - {input: order, from: order}
+          - {input: order, carried: order}
 
 # shop::DBTI_CANCEL_UNPAID
 declaration:
@@ -198,18 +202,21 @@ Each run records:
 - the authority basis and its decision;
 - the input digest, the outcome and the transitions made.
 
-RI-2's run record holds most of these today. The path and the triggering event are new.
+RI-2's run record holds these for a command: its `trigger` names the path, and the log's event envelope
+names the run, the snapshot, the actor and the cause (D72, D73). Slice 2b adds the triggering event's
+identity, and slice 2c the correlated record and the time event.
 
-## 8. RI-2 today and the change
+## 8. What RI-2 holds, and what comes next
 
-| Part | Today | Change |
+| Part | RI-2 holds | Next |
 |---|---|---|
-| Input schema | WF_ intent (D60) | None |
-| Command path | The ingress's three fields | Moves under `paths` as `command` |
-| Event path | None | New, with mapping and standing policy |
-| Correlation and `when` | None | New, on the event path |
-| Deadline path | None | New, raised by the platform scheduler |
-| TE_ | Result classes and normalization | None |
+| Input schema | WF_ intent (D60), with record inputs typed as references and `intent.key` (D70) | Nothing |
+| Command path | `paths[].command`: the public name, authorization and normalization (D73) | Nothing |
+| Event path | The grammar of `event` and `inputs`, under laws T1 and T2 | Slice 2b: runs started by events, and `authorized_by` |
+| Correlation and `when` | None | Slice 2c, on the event path |
+| Deadline path | None | Slice 2c, raised by the platform scheduler |
+| Run record | `trigger: command` on every execution record | Slice 2b: `event`; slice 2c: `deadline` |
+| TE_ | Result classes and normalization | Nothing |
 | Deferred outcome | None | Waits for asynchronous runs |
 
 ## 9. Invariants

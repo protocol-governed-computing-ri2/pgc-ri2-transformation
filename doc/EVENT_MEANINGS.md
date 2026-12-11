@@ -1,7 +1,7 @@
 # Event Meanings: Draft for Review
 
-Working document for step 1 of `PLAN_SLICE_2A.md`. Delete it once each domain's ledger or change
-request holds its meanings.
+Working document. address_book and book_library hold their meanings in their ledgers. web_mail and
+web_wallet answer theirs in slice 2b. Delete this document once every domain holds its meanings.
 
 Each event declares a `meaning`: one sentence that states the fact it reports. A meaning reports
 what happened. It never tells a listener what to do. A sentence below rests only on what the

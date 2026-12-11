@@ -305,6 +305,16 @@ question to fix. Construction applies the same conditions again.
 | G2 | The domain owner holds a domain role, never a platform role | `PPKC_DOMAIN_PROFILE` |
 | G3 | An operation on a record checks that the caller owns that record | The ingress's `on_record`; the runtime |
 | N1 | A name mirrors the reference it rests on: a workflow's ingress and egress carry its name, a capability its contract's, a binding its capability's, and a check contract its workflow's | The workflow, transport, capability and binding kind contracts |
+| K9 | A check step runs at least one rule | `PPKC_WORKFLOW` |
+| K10 | A workflow that changes an existing record names it in `key`, through a reference input of that record's type | `PPKC_WORKFLOW` |
+| I1 | An input that holds a reference names the object type it refers to | `PPKC_WORKFLOW` |
+| V1 | An event that carries a record names one of its carried records as its subject | `PPKC_DOMAIN_EVENT` |
+| V2 | An event carries only references to record types its workflow changes | `PPKC_DOMAIN_EVENT`; `PPKC_WORKFLOW` |
+| V3 | A carried field belongs to its record type | `PPKC_DOMAIN_EVENT` |
+| T1 | Each ingress path is one command or one event, at most one is a command, and each path fills its workflow's intent | `PPKC_TRANSPORT_INGRESS`; `PPKC_WORKFLOW` |
+| T2 | An event path takes only the records and fields its event carries | `PPKC_TRANSPORT_INGRESS` |
+| B1 | A binding gives its component a positive fuel budget, the measured fuel times the platform's margin | `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` |
+| O1 | Each field of a kind contract has a position, numbered 1 to n among its siblings | `PPKC_KIND_CONTRACT`; both readers |
 
 A law that judges answers outside the model view, such as result classes, bindings and messages,
 lives in `catalogs/DOMAIN_LEDGER_LAWS.md`, again as a condition. The ledger checker applies these
