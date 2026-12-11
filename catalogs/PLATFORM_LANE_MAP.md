@@ -225,6 +225,16 @@ artifacts:
     fields:
       budgets: {one: C10-1, values: [["no", none], ["yes, with a routable BUDGET_EXHAUSTED outcome", deterministic_with_routable_exhaustion]]}
       margin: {one: C10-2, values: [["twice", 2], ["four times", 4], ["eight times", 8], ["sixteen times", 16], ["sixty-four times", 64], ["not applicable", null]]}
+  - name: PBLS_{P}
+    kind: listener
+    lane: platform-behavior
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [C15-1, C15-2, C15-3]
+    fields:
+      partitions: {one: C15-1, values: [["one", 1]]}
+      attempts: {one: C15-2, values: [["once", 1], ["three times", 3], ["five times", 5]]}
+      released_by: {one: C15-3, values: [["the operator", operator]]}
   - name: PBUP_{P}
     kind: change_and_versioning
     lane: platform-behavior

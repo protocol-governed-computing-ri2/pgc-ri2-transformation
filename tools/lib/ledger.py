@@ -349,6 +349,20 @@ CEL_WORDS = {"true", "false", "null", "in", "matches", "size", "has", "startsWit
              "contains", "int", "string", "all", "exists", "filter", "map"}
 
 
+def requirement_prefix(domain: str) -> str:
+    """The prefix of a domain constitution's requirements: the initials of the domain's name, or the
+    first two letters of a one-word name. CC for collatz_conjecture, WE for webmail."""
+    words = domain.split("_")
+    return (words[0][:2] if len(words) == 1 else "".join(p[0] for p in words)).upper()
+
+
+def standing_policies(answers: dict) -> list[tuple[dict, str]]:
+    """Each standing policy of O-6 with the requirement of its constitution row. The rows follow the
+    rules of O-2, in order, so the policy and behavior generators number them alike."""
+    prefix, first = requirement_prefix(answers["P-1"]["name"]), len(answers.get("O-2") or []) + 1
+    return [(pol, f"{prefix}-{n}") for n, pol in enumerate(answers.get("O-6") or [], first)]
+
+
 def cel_names(expr: str) -> set[str]:
     bare = re.sub(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"", "''", expr)
     names = set()
@@ -684,6 +698,48 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for c in i.get("carries") or []:
             if c not in affected:
                 found.append(("references", "O-4", f"{i.get('event')!r} carries {c!r}, which is no C-1 state {i.get('operation')!r} affects"))
+    # listeners (O-6): an event another operation announces starts an operation, which takes each
+    # input from what the event carries. The answer is the domain's standing policy (paper 05, 2.2)
+    events_by = {e.get("event"): e for e in answer("O-4") if isinstance(e, dict)}
+    seen_listeners = set()
+    for i in answer("O-6"):
+        if not isinstance(i, dict):
+            continue
+        name, ev_name = i.get("operation"), i.get("event")
+        operation("O-6", "operation", name)
+        if (name, ev_name) in seen_listeners:
+            found.append(("references", "O-6", f"{name!r} starts on {ev_name!r} twice"))
+        seen_listeners.add((name, ev_name))
+        ev = events_by.get(ev_name)
+        if ev is None:
+            found.append(("references", "O-6", f"{name!r} starts on {ev_name!r}, which is no event O-4 names"))
+            continue
+        if ev.get("operation") == name:
+            found.append(("references", "O-6", f"{name!r} starts on {ev_name!r}, the event it announces itself"))
+        ins = (operations.get(name) or {}).get("inputs") or {}
+        mapped = []
+        for m in i.get("inputs") or []:
+            if not isinstance(m, dict) or set(m) - {"input", "carried", "field"} or "input" not in m or "carried" not in m:
+                found.append(("shape", "O-6", f"{name!r}: each input names `input` and `carried`, and optionally `field`"))
+                continue
+            mapped.append(m["input"])
+            if m["input"] not in ins:
+                found.append(("references", "O-6", f"{name!r} fills {m['input']!r}, which is no input O-1 gives it"))
+            if m["carried"] not in (ev.get("carries") or []):
+                found.append(("references", "O-6", f"{name!r} takes {m['input']!r} from {m['carried']!r}, which {ev_name!r} does not carry"))
+            elif m.get("field") is not None and m["field"] not in ((ev.get("fields") or {}).get(m["carried"]) or []):
+                found.append(("references", "O-6", f"{name!r} takes {m['input']!r} from the field {m['field']!r}, which {ev_name!r} does not carry with {m['carried']!r}"))
+        if len(mapped) != len(set(mapped)):
+            found.append(("references", "O-6", f"{name!r} fills an input twice from {ev_name!r}"))
+        for k, v in ins.items():
+            if isinstance(v, dict) and v.get("required") and k not in mapped:
+                found.append(("references", "O-6", f"{name!r} leaves its required input {k!r} unfilled when {ev_name!r} starts it"))
+        if ("holds" in i) != ("refuses_with" in i):
+            found.append(("shape", "O-6", f"{name!r}: `holds` and `refuses_with` come together"))
+        for n in cel_names(str(i.get("holds", ""))) - {"event"}:
+            found.append(("references", "O-6", f"{name!r}: the condition reads {n!r}; it may read only the event"))
+        if not i.get("reason"):
+            found.append(("shape", "O-6", f"{name!r}: the answer gives the `reason` the domain lets {ev_name!r} start it"))
     # subdomains (B-7): when the ledger names subdomains, each state, link and operation names one of
     # them; when it names none, nothing names one
     subdomains = [s.get("subdomain") for s in answer("B-7") if isinstance(s, dict)]

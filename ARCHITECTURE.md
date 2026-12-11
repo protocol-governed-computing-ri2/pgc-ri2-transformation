@@ -313,6 +313,7 @@ question to fix. Construction applies the same conditions again.
 | V3 | A carried field belongs to its record type | `PPKC_DOMAIN_EVENT` |
 | T1 | Each ingress path is one command or one event, at most one is a command, and each path fills its workflow's intent | `PPKC_TRANSPORT_INGRESS`; `PPKC_WORKFLOW` |
 | T2 | An event path takes only the records and fields its event carries | `PPKC_TRANSPORT_INGRESS` |
+| T3 | A row of the workflow's own constitution authorizes its operation on each event its ingress starts on | `PPKC_WORKFLOW`; `PPKC_TRANSPORT_INGRESS`; `PPKC_DOMAIN_CONSTITUTION` |
 | B1 | A binding gives its component a positive fuel budget, the measured fuel times the platform's margin | `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` |
 | O1 | Each field of a kind contract has a position, numbered 1 to n among its siblings | `PPKC_KIND_CONTRACT`; both readers |
 

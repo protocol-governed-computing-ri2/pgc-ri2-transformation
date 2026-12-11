@@ -46,6 +46,7 @@ laws:
   - {law: V3, rule: "A carried field belongs to its record type", stops_at: construction}
   - {law: T1, rule: "Each ingress path is one command or one event, at most one is a command, and each path fills its workflow's intent", stops_at: construction}
   - {law: T2, rule: "An event path takes only the records and fields its event carries", stops_at: construction}
+  - {law: T3, rule: "A row of the workflow's own constitution authorizes its operation on each event its ingress starts on", stops_at: construction}
   - {law: B1, rule: "A binding gives its component a positive fuel budget, the measured fuel times the platform's margin", stops_at: construction}
   - {law: O1, rule: "Each field of a kind contract has a position, numbered 1 to n among its siblings", stops_at: construction}
 ```

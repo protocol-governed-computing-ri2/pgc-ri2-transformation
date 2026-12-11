@@ -6,24 +6,24 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `89e36b7dd49d7ede` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `b0d2208b73e8b53f` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `2d73cbe144cdaf61` |
 | `reference/CONDITION_LANGUAGE.md` | `c9497610714b9118` |
-| `reference/DESIGN.md` | `87198fb91cb7e9a0` |
-| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `ae069a8e4256cdcb` |
+| `reference/DESIGN.md` | `593abeacfdd2622a` |
+| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `1547787a5d7390e5` |
 | `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `21d904c2921832c8` |
-| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `ccc66fff03b2669f` |
-| `tools/lib/ledger.py` | `914c04ccf293312a` |
-| `tools/lib/model_view.py` | `dee7f6ee0bf378c8` |
-| `tools/lanes/ledger_to_run_cases.py` | `9f7e9b8c1dc029f4` |
-| `tools/lanes/ledger_to_behavior.py` | `210804c90dfa62b0` |
+| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `2dcfea2f92559a54` |
+| `tools/lib/ledger.py` | `0c060235b5305ee9` |
+| `tools/lib/model_view.py` | `fbfdc97698c133b8` |
+| `tools/lanes/ledger_to_run_cases.py` | `7e6889d4b3828bc6` |
+| `tools/lanes/ledger_to_behavior.py` | `49efa532906ab5fc` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `5ff2876f50c8faa6` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
-| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `f3011821f73a14bc` |
+| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `b62ae3e1e5b377a3` |
 | `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `10cf30fc28adf3fa` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `94f4fcbe6f05250f` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `ef1bc0f7294c54b8` |
-| `KIND_CONTRACT/PPKC_DOMAIN_EVENT.md` | `592df44bf270f054` |
+| `KIND_CONTRACT/PPKC_DOMAIN_EVENT.md` | `5d2c91ea17fe7105` |
 | `KIND_CONTRACT/PPKC_TRANSPORT_EGRESS.md` | `a6c91a0e0d04c29f` |
 
 ## 1. Each block kind, and the RI-2 answers it gives
@@ -83,6 +83,11 @@ listed answers.
 
 - **O-4 · announces** · `many`: Which events does each operation announce?
   - fields: `operation`; `event`, named once in the domain; `carries`, the C-1 states the operation affects whose identifiers the event carries; `meaning`, one sentence for the fact the event reports; `subject`, the carried state the fact is about, when the event carries more than one; `fields`, for each carried state, the fields the event carries with it
+
+### LS
+
+- **O-6 · listens** · `many`: Which operation does an event start?
+  - fields: `operation`, the O-1 operation the event starts; `event`, an O-4 event another operation announces; `inputs`, one for each input of the operation the event fills, each with `input`, `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the event start the operation. The event grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
 
 ### WF
 
@@ -407,6 +412,7 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - A1: a workflow owns its members: … serves … and another workflow
 - E1: … announces … declaration.announces … events, and a workflow announces exactly one
 - E1: … announces … , which carries nothing and takes the name of none of its outcomes, so it never announces
+- V2: … announces … , which carries a record of a type the workflow does not change
 - N1: … names … , so that name ends in
 - N1: … checks its request with … , and a check contract carries its workflow name, CHECK_
 - K9: … checks its request with … , and its domain constitution states no request rule for … declaration.intent.operation
@@ -416,6 +422,10 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - K2: the transition by … to … on … is missing from affects
 - K1: input … is neither a field of what … affects nor one of those records
 - K1: the computation of … gives … , which is no field of what it affects
+- I1: … takes … , which references no object type in `of`
+- K10: … changes an existing … , and its key names no input that references it
+- T1: … has an ingress path that leaves a required input of its intent unfilled, or fills an input its intent lacks
+- T3: … starts on an event that no row of its own constitution authorizes it to act on
 - K4: optional input … states no when_empty value
 
 **PPKC_DOMAIN_CAPABILITY_TRANSFORM**
@@ -428,3 +438,9 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - reads the domain secret, so it imports exactly keyed_hash and is deterministic
 - imports keyed_hash, so its effect reads domain_secret
 - N1: … realizes contract … , so its name ends in
+
+**PPKC_DOMAIN_EVENT**
+
+- V1: … carries … , … , and names no subject
+- V2: … carries … , which references no object type in `of`
+- V3: … carries fields of … that its object type does not declare

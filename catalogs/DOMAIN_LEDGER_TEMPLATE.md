@@ -177,6 +177,13 @@ fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `show
 ~
 ```
 
+### O-6 · listens · Which operation does an event start?
+`many` · seeds `DPCN`, `DBTI` · traces `3a` §8
+fields: `operation`, the O-1 operation the event starts; `event`, an O-4 event another operation announces; `inputs`, one for each input of the operation the event fills, each with `input`, `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the event start the operation. The event grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
+```yaml
+~
+```
+
 ## C. Capabilities
 
 ### C-1 · state · What does the domain remember?
