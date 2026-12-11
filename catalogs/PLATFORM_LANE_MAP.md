@@ -221,10 +221,9 @@ artifacts:
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
-    items: [C10-1, C10-2]
+    items: [C10-1]
     fields:
       budgets: {one: C10-1, values: [["no", none], ["yes, with a routable BUDGET_EXHAUSTED outcome", deterministic_with_routable_exhaustion]]}
-      margin: {one: C10-2, values: [["twice", 2], ["four times", 4], ["eight times", 8], ["sixteen times", 16], ["sixty-four times", 64], ["not applicable", null]]}
   - name: PBLS_{P}
     kind: listener
     lane: platform-behavior
@@ -379,7 +378,7 @@ artifacts:
       reads: {value: [platform::PPPJ_KIND_INDEX, platform::PPPJ_CANONICAL_FORM]}
       evidence: {value: true}
       inputs: {value: {system: {required: true, holds: word}}}
-      answer: {value: {steps: {required: true, holds: list, of: mapping, fields: {workflow: {required: true, holds: identity}, step: {required: true, holds: identity}, component: {required: true, holds: identity}, budget: {required: true, holds: number}, runs: {required: true, holds: number}, median: {required: true, holds: number}, p95: {required: true, holds: number}, max: {required: true, holds: number}, peak_percent: {required: true, holds: number}}}}}
+      answer: {value: {steps: {required: true, holds: list, of: mapping, fields: {workflow: {required: true, holds: identity}, step: {required: true, holds: identity}, component: {required: true, holds: identity}, base: {required: true, holds: number}, per_record: {required: true, holds: number}, per_byte: {required: true, holds: number}, runs: {required: true, holds: number}, median: {required: true, holds: number}, p95: {required: true, holds: number}, max: {required: true, holds: number}, peak_percent: {required: true, holds: number}}}}}
   - name: PBRO_SNAPSHOT_SELF
     kind: read_operation
     lane: platform-behavior

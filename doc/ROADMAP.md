@@ -248,24 +248,19 @@ scheduler estimates read its budgets.
 - a planted component that overruns its budget ends `budget_exhausted`;
 - the inspector's profile gives the same numbers on two machines.
 
-#### Host-credited fuel — after 2c
+#### Host-credited fuel — done
 
-Today a binding's budget is the most fuel any checked run used, times a margin of 64 (D71). Fuel is
-deterministic, so the margin covers no noise. It guesses how much larger real use is than a test.
-Fuel grows only with the data a run receives: its input bytes and the records it reads. The host
-hands over both, so the host pays for them as they arrive.
+A run earns its fuel from the data it is handed, and D71's margin is gone (`../reference/DESIGN.md`,
+D88 and D89).
 
 | Work | Detail |
 |---|---|
-| Three measured costs | The component check measures `a`, the fixed cost of the longest path, `b`, the fuel per record read, and `c`, the fuel per input byte. The binding records all three in place of one budget |
-| The host credits fuel | The runtime starts a run with `a + c·bytes`, and adds `b` for each record a store read returns. A loop that makes no host call has only `a` to burn |
-| Bounded pages | A query reads at most one page of a declared size, so one request's total work has a ceiling |
-| No margin | D71's margin goes. A run that exhausts its credit is a defect, not a tuning question |
+| Three measured costs | Each binding declares `base`, `per_record` and `per_byte` in place of one budget. The component check runs each input set again with its records repeated, its inputs lengthened and its store replies lengthened. The build takes each rate from the steepest rise, and the base from the dearest run |
+| The host credits fuel | The runtime starts a run with `base` plus `per_byte` for each request byte. Each store reply adds `per_record` for each record and `per_byte` for each byte. A loop that calls no host function stops at what it started with |
+| No margin | A run that exhausts its credit is a defect, not a tuning question |
+| Profile | The inspector reports each binding's costs and the peak: the most any run used of the fuel it earned |
 
-**Done when:**
-- every binding declares `a`, `b` and `c`, and every run case fits its credit;
-- a component's fuel stays within its credit on a store a hundred times the check's size;
-- a planted component that loops without a host call ends `budget_exhausted` within `a`.
+Bounded pages wait in section 5.4.
 
 #### Slice 3 — federation
 
@@ -353,6 +348,7 @@ WebAssembly Component Model is called an atom package, never a component.
 | A move from one of several states, so a join waits for two steps in either order | A domain that needs it, such as `web_shop` picking before payment |
 | Fuel as a time slice: the runtime pauses a run when its slice ends and resumes it later, as an operating system scheduler does | Profile data from host-credited fuel showing that parallel load needs fairness the credit cannot give |
 | A budget method the platform declares in `PBBG`, such as `margin`, `credited` or `time_slice`, so the inspector's profile compares methods over the same domain | Profile data showing that the method in use misjudges real runs |
+| Bounded pages: each query reads at most one page of a size the platform declares, and answers whether more exist | A domain that needs a ceiling on one request's total work |
 
 ### 5.5 Rules that hold throughout
 

@@ -174,23 +174,42 @@ def event(ev: dict, ident, prov: dict) -> dict:
     return dec
 
 
-def binding(cap: str, digest: str, record: str, budget: int, item: dict, prov: dict) -> dict:
+def binding(cap: str, digest: str, record: str, costs: dict, item: dict, prov: dict) -> dict:
     return {"capability": plain(cap), "component": {"digest": plain(digest)}, "check": {"record": plain(record)},
-            "place": text(item["place"]), "budget": budget, "provenance": prov}
+            "place": text(item["place"]), **costs, "provenance": prov}
 
 
 class CheckRecords(Exception):
     """A component-check record the bindings cannot use. The generator refuses with its message."""
 
 
-def passing_checks(checks: list[str], baseline: Baseline) -> dict[str, list[tuple[str, str, int]]]:
+def slope(rise: int, run: int) -> int:
+    """The fuel one more unit costs, rounded up, and never below none."""
+    return max(0, -(-rise // run)) if run > 0 else 0
+
+
+def costs_of(runs: list[dict]) -> dict:
+    """The fuel a binding earns its run from (B1), worked out from a check's measured runs. A run's
+    bytes are its request's and every store reply's. Each rate is the steepest rise any measuring
+    run shows that keeps its set's outcome, as though that rate alone paid for the rise. A real
+    record holds more structure than a test record, so a list's rise counts toward both rates. The
+    base is the dearest run the check measured, and at least what any measuring run used beyond the
+    rates."""
+    per_record = per_byte = 0
+    for r in runs:
+        for m in r.get("scaled") or []:
+            if m["outcome"] == r["outcome"]:
+                per_byte = max(per_byte, slope(m["fuel"] - r["fuel"], m["bytes"] - r["bytes"]))
+                if m["by"] == "records":
+                    per_record = max(per_record, slope(m["fuel"] - r["fuel"], m["records"] - r["records"]))
+    beyond = [m["fuel"] - per_record * m["records"] - per_byte * m["bytes"] for r in runs for m in r.get("scaled") or []]
+    return {"base": max([1] + [r["fuel"] for r in runs] + beyond), "per_record": per_record, "per_byte": per_byte}
+
+
+def passing_checks(checks: list[str], baseline: Baseline) -> dict[str, list[tuple[str, str, dict]]]:
     """Each capability's passing component-check records, as the component's digest, the record's
-    digest and the budget its binding holds (B1): the most fuel any run of the check used, times the
-    margin the platform's BUDGET declares."""
-    margin = baseline.declaration(baseline.only("budget")).get("margin")
-    if not isinstance(margin, int):
-        raise CheckRecords(f"the baseline {baseline.identity} declares no budget margin (C10-2), so no binding has a budget")
-    passing: dict[str, list[tuple[str, str, int]]] = {}
+    digest and the costs its binding holds (B1), worked out from the runs the check measured."""
+    passing: dict[str, list[tuple[str, str, dict]]] = {}
     for name in checks:
         path = Path(name)
         data = path.read_bytes()
@@ -199,16 +218,17 @@ def passing_checks(checks: list[str], baseline: Baseline) -> dict[str, list[tupl
         det = json.loads(data)["determinative"]
         if det["record_type"] == "component_check" and det["consequence"] == "admitted":
             # each run's detail sits beside the record, in its own file named by its digest
-            fuel = []
+            runs = []
             for ref in det.get("captured_inputs") or []:
                 run = path.parent / f"{ref}.json"
                 if not run.is_file() or hashlib.sha256(run.read_bytes()).hexdigest() != ref:
                     raise CheckRecords(f"{path.name} names the run {ref}, and {path.parent} holds no file with those bytes")
-                if isinstance(json.loads(run.read_bytes())["captured_input"].get("fuel"), int):
-                    fuel.append(json.loads(run.read_bytes())["captured_input"]["fuel"])
-            if not fuel:
-                raise CheckRecords(f"{path.name} measures no fuel, so {det['governing_ref']} has no budget")
-            passing.setdefault(det["governing_ref"], []).append((det["subject_ref"], ledger.digest(det), max(fuel) * margin))
+                got = json.loads(run.read_bytes())["captured_input"]
+                if all(isinstance(got.get(k), int) for k in ("fuel", "records", "bytes")):
+                    runs.append(got)
+            if not runs:
+                raise CheckRecords(f"{path.name} measures no fuel, so {det['governing_ref']} earns none")
+            passing.setdefault(det["governing_ref"], []).append((det["subject_ref"], ledger.digest(det), costs_of(runs)))
     return passing
 
 
@@ -469,9 +489,9 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         if len(found) != 1:
             return refuse(f"M-1 binds {item['capability']!r}; give exactly one passing component-check record for {cap} "
                           f"with --checks, not {len(found)}")
-        digest, record, budget = found[0]
+        digest, record, costs = found[0]
         files.append(("DOMAIN_EXECUTION_RUNTIME_BINDING", ident("DERB", item["capability"]), "domain_execution_runtime_binding",
-                      binding(cap, digest, record, budget, item, trace(("M-1", item)))))
+                      binding(cap, digest, record, costs, item, trace(("M-1", item)))))
 
     write_files(files, registry, led_id, authority, profile, owner, Kinds.from_baseline(baseline))
     return 0
@@ -673,9 +693,9 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         if len(found) != 1:
             return refuse(f"M-1 binds {item['capability']!r}; give exactly one passing component-check record for {cap} "
                           f"with --checks, not {len(found)}")
-        digest, record, budget = found[0]
+        digest, record, costs = found[0]
         add("DOMAIN_EXECUTION_RUNTIME_BINDING", ident("DERB", item["capability"]), "domain_execution_runtime_binding",
-            binding(cap, digest, record, budget, item,
+            binding(cap, digest, record, costs, item,
                     {"ledger": plain(led_id), "answers": [{"question": "M-1", "digest": plain(ledger.digest(item))}]}))
 
     write_files(files, registry, led_id, authority, profile, owner, Kinds.from_baseline(baseline))

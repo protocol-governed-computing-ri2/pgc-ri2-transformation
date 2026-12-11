@@ -228,7 +228,7 @@ transaction.
 
 - A run that changes several State Atoms across partitions may take a lease on each: a mark that
   other runs wait behind, for a bounded time.
-- The lease's length comes from the atom's fuel budget and the platform's measured rate, in fuel
+- The lease's length comes from the fuel the run earned and the platform's measured rate, in fuel
   per millisecond (section 7.7).
 - When the lease lapses, the next run may start. Layer 1 still decides which commit holds.
 - A lease only saves wasted work under contention. Correctness never rests on it, since a run can
@@ -243,19 +243,26 @@ transaction.
   creates of the same value meet in order.
 - A delete is idempotent by the State Atom's identity. A second delete finds nothing to change.
 
-### 7.7 Fuel budgets
+### 7.7 Earned fuel
 
-- Each atom's binding declares its fuel budget: the most fuel one run of each component may use.
-- Fuel counts executed instructions, not time. A budget therefore means the same on every machine.
-- The build sets each budget: the most fuel the component's check measured, times the margin the
-  platform's `BUDGET` declares. The run cases then run under these budgets (law B1, D71).
-- A component that reads its store uses fuel in proportion to the records it reads, so a margin
-  covers a store larger than any the check measured. Bounded reads, a page per run, remove that
-  growth in slice 4.
+- A run earns its fuel from the data it is handed. Each atom's binding declares three costs:
+  `base`, `per_record` and `per_byte` (law B1, D88).
+- A run starts with `base`, plus `per_byte` for each byte of its request. Each store reply adds
+  `per_record` for each record and `per_byte` for each byte it hands back. The node's ceiling caps
+  the total.
+- Fuel counts executed instructions, not time. The costs therefore mean the same on every machine.
+- A loop that calls no host function earns nothing, and stops at what it started with.
+- The component check measures the costs. It runs each input set again three times: with each
+  listed record handed back eight times, with each input eight times as long, and with each text
+  the store hands back eight times as long. The build takes each rate as the steepest rise the
+  measuring runs show, as though that rate alone paid for it. The base is the dearest run the check measured (D89).
+- A store larger than any the check measured hands back more records, and so earns more fuel. No
+  margin is needed, and a run that exhausts its credit is a defect.
 - A platform's rate, in fuel per millisecond, gives a run's expected time, which sets a lease and a
   scheduler's estimates. The rate differs by machine, so slice 4 measures it on each node.
-- Each run record keeps the fuel each step used. The inspector reports, per binding, the runs and
-  the median, 95th percentile and maximum fuel against the budget (`PBRO_PROFILE`, D74). The same
+- Each run record keeps the fuel each step used and the fuel it earned. The inspector reports, per
+  binding, its costs, the runs, the median, 95th percentile and maximum fuel, and the peak: the
+  most any run used of the fuel it earned (`PBRO_PROFILE`, D74). The same
   evidence gives the same profile on any machine.
 
 ## 8. Promotion to a domain
@@ -307,7 +314,7 @@ wallet subdomain on it.
 | Generator writes subdomains, `subdomain` fields, typed inputs and keys | `ledger_to_models.py`, `ledger_to_behavior.py` | Yes |
 | Inspector lists subdomains, members and cross-subdomain reads | The atom view: `PBRO_OPERATIONS` and the Atoms page | Yes |
 | State Atom envelope fields, with the run's identity | The record store's `envelopes` | Yes |
-| Fuel budget per component (B1) | `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING`; the runtime | Yes |
+| Earned fuel per component (B1) | `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING`; the runtime | Yes |
 | Fuel profile per binding | `PBRO_PROFILE` and the inspector's Profile page | Yes |
 | Projection fields `projects` and `freshness` | `PPKC_OBJECT_TYPE` | Slice 3 |
 | Revision check at commit | The record store and the runtime | Slice 4 |

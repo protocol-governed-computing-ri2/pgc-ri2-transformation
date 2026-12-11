@@ -21,7 +21,7 @@ behind each artifact.
 
 A platform with an inspection read surface answers the four questions of `5b` §10. Each read
 operation reads the projections its needs name. A platform whose capabilities carry deterministic budgets also answers how
-much fuel each component's runs used against its budget.
+much fuel each component's runs used against the fuel each run earned.
 
 | When | Implies | Needs |
 |---|---|---|

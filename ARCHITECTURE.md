@@ -317,7 +317,7 @@ question to fix. Construction applies the same conditions again.
 | C1 | An event path into a workflow with a key fills the key from a carried record of the key's type | `PPKC_WORKFLOW` |
 | W1 | A join waits on a record its event carries, in states of that record's lifecycle, of a type the workflow reads or changes | `PPKC_WORKFLOW` |
 | D1 | A deadline waits in a state its record can leave, for a positive time, and its key takes the record | `PPKC_WORKFLOW` |
-| B1 | A binding gives its component a positive fuel budget, the measured fuel times the platform's margin | `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` |
+| B1 | A binding gives its component the fuel a run earns: a positive base, and costs per record and per request byte of at least zero | `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` |
 | O1 | Each field of a kind contract has a position, numbered 1 to n among its siblings | `PPKC_KIND_CONTRACT`; both readers |
 
 A law that judges answers outside the model view, such as result classes, bindings and messages,
