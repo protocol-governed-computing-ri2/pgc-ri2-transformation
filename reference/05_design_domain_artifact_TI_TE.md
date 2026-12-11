@@ -75,9 +75,14 @@ Time starts the run. A record has stayed in one state for a declared time.
 
 | Field | Holds |
 |---|---|
-| `deadline` | The record type, the state and how long the record has stayed in it |
+| `record` | The record type that waits |
+| `state` | The state it waits in, which it can leave |
+| `after` | How long it may stay there, in whole seconds |
 | `authorized_by` | The standing policy that authorizes the action |
-| `inputs` | For each input, `record` for the record's identity |
+| `inputs` | For each input, `from: record`, the identity of the record that waited |
+
+Law D1 holds a deadline path to a state of its record type's lifecycle that is not final, a time
+above none, and a workflow whose `key` takes that record type.
 
 ## 3. Waiting for other events
 
@@ -93,71 +98,86 @@ wait as the state of a record.
 
 ### 3.2 Correlation
 
-- An event path's `correlate` names the waiting record type and the carried value that holds the
-  record's identity.
-- The run reads that record and changes it along a transition its lifecycle declares.
-- Construction refuses a `correlate` whose carried value is not a reference to that record type.
-- An event may arrive before its record exists, since E3 orders events only per record. The run
-  then ends `unavailable`, and the platform retries it within the E4 bound.
+- A run that advances a waiting record names it in `intent.key`, as every run that changes an
+  existing record does (K10).
+- An event path into such a workflow fills the key from a record the event carries, of the key's
+  type, never from a field. Law C1 states it. The key is the correlation, so the path needs no
+  `correlate` field.
+- Within one domain the trail's commit order means an event never arrives before its record. A
+  missing record ends in the workflow's own `finds` outcome.
 
 ### 3.3 Joining several events
 
 A process that waits for several events uses one atom per event. Each atom moves the waiting record
-one step.
+one step, and announces an event that carries it (E1).
 
-- Each such atom announces its own event, which carries the waiting record (E1).
-- The atom that continues the process takes that event only `when` the carried record has reached
-  the state that ends the wait. The path reads the record under the atom's declared reads.
+- The atom that continues the process listens for each of those events. Each event path holds
+  `when: {carried, in}`: the carried record, and the states that end the wait.
+- The listener reads the record's state from the store at delivery. In a listed state, it starts the
+  run. In any other, it settles the delivery as `not_taken`, with a delivery record and no run.
+- Law W1 holds `when` to a record the event carries, a record type the workflow reads or changes,
+  and states of that type's lifecycle. A list of states, not a condition, keeps the join checkable
+  at construction.
+- Each event a join waits on names the waiting record as its `subject`, so all of them share one
+  partition and arrive in commit order.
 - The lifecycle is the join. The platform keeps no hidden counter, and every step leaves a run
-  record.
+  record or a delivery record.
 
 ### 3.4 Deadlines
 
-- The platform scheduler raises a time event when a record has stayed in a state for the time a
-  deadline path declares.
-- The time event's identity is the record, the state and the moment the record entered it. A replay
-  keeps that identity, so the deadline takes effect once.
-- The run reads the record. When the record has already moved on, the run ends with an outcome that
-  changes nothing.
-- Components never read a clock. Time enters a run only through a time event.
+- The platform scheduler is the only part that reads the clock. After each request, it looks at
+  each deadline path. For each record that has stood in the path's state for its seconds, it raises
+  a time event into the trail, in an entry of its own.
+- The time that matters is when the record entered the state: the time of the trail entry that last
+  changed it.
+- A time event's identity is the digest of the record type, the record, the state, that time and
+  the seconds. Raising it again finds that identity on the trail and adds nothing.
+- The listener delivers a time event to its deadline path like any event, so cursors, parking,
+  release and repeats apply unchanged. When the record has moved on, or left the state and come
+  back, the delivery settles as `not_taken`.
+- A run a deadline starts records `trigger: deadline`, and names the time event as its `cause`.
+  Its own events name the time event as their cause and correlation, and `scheduler` as their actor.
+- `deliver --now <time>` gives the scheduler a time, so a test needs no waiting.
 
 ### 3.5 Example
 
-An order waits for its payment and its stock, and cancels itself after seven days unpaid.
+`web_shop` sells units. A unit carries its order's stage: on shelf, ordered, paid, picked, shipped.
+Shipping waits for the pick, and an order left unpaid for an hour cancels itself.
 
 ```yaml
-# shop::DBTI_RECORD_PAYMENT
+# web_shop::DBTI_SHIP_ORDER
 declaration:
   paths:
+    - command: ...
     - event:
-        event: payments::DBEV_PAYMENT_SETTLED
-        authorized_by: {constitution: shop::DPCN_SHOP, requirement: SH-1}
-        correlate: {record: shop::DPOT_ORDER, by: order}
+        event: web_shop::DBEV_ORDER_PAID
+        authorized_by: {constitution: web_shop::DPCN_WEB_SHOP, requirement: WS-4}
         inputs:
-          - {input: order, carried: order}
-          - {input: amount, carried: payment, field: amount}
-
-# shop::DBTI_SHIP_ORDER
-declaration:
-  paths:
+          - {input: unit, carried: unit}
+        when: {carried: unit, in: [picked]}
     - event:
-        event: shop::DBEV_ORDER_UPDATED
-        authorized_by: {constitution: shop::DPCN_SHOP, requirement: SH-2}
-        when: 'order.state == "paid_and_in_stock"'
+        event: web_shop::DBEV_ORDER_PICKED
+        authorized_by: {constitution: web_shop::DPCN_WEB_SHOP, requirement: WS-5}
         inputs:
-          - {input: order, carried: order}
+          - {input: unit, carried: unit}
+        when: {carried: unit, in: [picked]}
 
-# shop::DBTI_CANCEL_UNPAID
+# web_shop::DBTI_CANCEL_ORDER
 declaration:
   paths:
+    - command: ...
     - deadline:
-        record: shop::DPOT_ORDER
-        state: awaiting_payment
-        after: P7D
-        authorized_by: {constitution: shop::DPCN_SHOP, requirement: SH-3}
+        record: web_shop::DPOT_UNIT
+        state: ordered
+        after: 3600
+        authorized_by: {constitution: web_shop::DPCN_WEB_SHOP, requirement: WS-6}
         inputs:
-          - {input: order, from: record}
+          - {input: unit, from: record}
 ```
+
+The constitution's row `WS-6` authorizes `cancel_order` `on_deadline: {record: unit, state:
+ordered}`. A payment reaches shipping while the unit stands paid, so its delivery is `not_taken`. A
+pick reaches it while the unit stands picked, so the unit ships at once.
 
 ## 4. TE_ — outcomes and outputs
 
@@ -214,9 +234,10 @@ The log's event envelope names the run, the snapshot, the actor and the cause (D
 | Input schema | WF_ intent (D60), with record inputs typed as references and `intent.key` (D70) | Nothing |
 | Command path | `paths[].command`: the public name, authorization and normalization (D73) | Nothing |
 | Event path | `event`, `authorized_by` and `inputs`, under laws T1 to T3. The runtime's listener starts a run on each delivery (D75, D78) | Nothing |
-| Correlation and `when` | None | Slice 2c, on the event path |
-| Deadline path | None | Slice 2c, raised by the platform scheduler |
-| Run record | `trigger`, `command` or `event`, and for an event its `cause` (D80) | Slice 2c: `deadline` |
+| Correlation | The key, under law C1 (D82) | Nothing |
+| Join | `when: {carried, in}` on the event path, under law W1 (D83) | A move from one of several states, for a join over either order of two steps |
+| Deadline path | `deadline`, under laws D1 and T3, raised by the platform scheduler (D84, D85) | Nothing |
+| Run record | `trigger`, `command`, `event` or `deadline`, and for the last two its `cause` (D80, D85) | Nothing |
 | TE_ | Result classes and normalization | Nothing |
 | Deferred outcome | None | Waits for asynchronous runs |
 

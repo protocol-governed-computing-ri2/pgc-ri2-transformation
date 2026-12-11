@@ -172,7 +172,7 @@ fields: `operation`; `event`, named once in the domain; `carries`, the C-1 state
 
 ### O-5 · case · Given a state, which outcome does a request give, and why?
 `many` · seeds the run cases and planted defects · traces `industry`
-fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps`, `because`. Asked right after the problem.
+fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps`, `delivers`, the outcomes of the runs the case's own events start, in order, `because`. Asked right after the problem.
 ```yaml
 ~
 ```

@@ -134,6 +134,9 @@ the owner signs each CR, and reads the change beside the full package.
   RI-2 does: the computation's planted component gives the outcome, and the rules do not stop it.
 - **A run case that starts from records names them in `after`:** the run cases whose requests make
   them, in order. Each actor names a `sample_name`, the caller in run cases.
+- **A run case names in `delivers` what its own events start:** the outcome of each run, in order,
+  or `[]` when a join takes no step. A transition that only a listener takes counts as run when a
+  case delivers it.
 - **A block that rests on the owner's own answer carries `decision`** (D-57). The worker's own words
   take `accepted default`.
 - **Each kind's fields and values are in `CR_SCHEMA.md`,** which `template_to_schema.py` draws from

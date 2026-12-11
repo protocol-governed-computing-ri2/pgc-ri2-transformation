@@ -183,7 +183,7 @@ slices RI-2 can build.
 
 Slice 2 lands in three steps. Each step builds on the one before and ends with the regression
 passing. Step 2a shapes the contracts every later step needs. Steps 2b and 2c add the machinery.
-Steps 2a and 2b are done (`../reference/DESIGN.md`, D68 to D81), and step 2c remains.
+All three steps are done (`../reference/DESIGN.md`, D68 to D87).
 
 ##### 2a — the event's shape
 
@@ -219,15 +219,17 @@ Steps 2a and 2b are done (`../reference/DESIGN.md`, D68 to D81), and step 2c rem
 
 | Work | Detail |
 |---|---|
-| Correlation | An event path's `correlate` finds the waiting record it advances (paper 05, section 3) |
-| Join | `when` on an event path. The waiting record's lifecycle is the join |
-| Deadline path | The platform scheduler raises a time event. Components never read a clock |
-| Proving case | A process waits for two events, and cancels itself when its deadline passes |
+| Correlation | The key: an event fills the workflow's `key` from a record it carries (law C1, D82) |
+| Join | `when: {carried, in}` on an event path. The waiting record's lifecycle is the join, and a delivery it does not take settles as `not_taken` (law W1, D83) |
+| Deadline path | The platform scheduler raises a time event, and alone reads the clock (laws D1 and T3, D84, D85) |
+| Proving case | `web_shop`: shipping joins on the pick, and an unpaid order cancels itself after an hour (D87) |
 
 **Done when** the proving case:
-- completes whichever event arrives first;
-- cancels once on its deadline, across a replay;
-- leaves a run record for every step of the wait.
+- takes the next step only once the join's record stands in the right state;
+- cancels each unpaid order once, across a repeat of its time event;
+- leaves a run record, or a delivery record, for every step of the wait.
+
+A join over two steps in either order waits in section 5.4.
 
 #### Profiling — fuel budgets
 
@@ -307,7 +309,7 @@ commit. It has no concurrency control.
 | Idempotent creates | A create returns the State Atom its request key already made (paper 03, section 7.6) |
 | Conflict check | Construction reports pairs of atoms that write the same record type, so the designer sees the hot spots |
 | Workers | A pool of workers runs atoms from sealed snapshots, placed by the placement binding |
-| Listener at scale | More than one partition, placed across workers. No domain artifact changes (paper 04, section 7.5) |
+| Listener at scale | More than one partition, placed across workers. No domain artifact changes (paper 04, section 7.6) |
 | Joins and deadlines at scale | The state a join or a deadline reads at delivery joins the run's revision set, so the revision check covers it. An event a join waits on names the joined record as its `subject`, so its deliveries share a partition and meet in order. If profiling shows designers miss it, a law makes it a rule |
 | Accelerated capabilities | A platform capability backed by a GPU. It declares its determinism as bit-exact or within a stated tolerance |
 | Measures | Throughput, commit latency and queue depth for each subdomain, in the evidence |
@@ -348,6 +350,7 @@ WebAssembly Component Model is called an atom package, never a component.
 | Synchronous cross-domain queries | An NHC-OS case that needs one |
 | Atom reuse by reference | Federation. Until then, reuse copies the atom into a subdomain |
 | The Platform Atom | Dropped. Bindings and federation cover it |
+| A move from one of several states, so a join waits for two steps in either order | A domain that needs it, such as `web_shop` picking before payment |
 | Fuel as a time slice: the runtime pauses a run when its slice ends and resumes it later, as an operating system scheduler does | Profile data from host-credited fuel showing that parallel load needs fairness the credit cannot give |
 
 ### 5.5 Rules that hold throughout

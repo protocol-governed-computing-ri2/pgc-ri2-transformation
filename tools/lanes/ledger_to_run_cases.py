@@ -39,7 +39,8 @@ rules. It also checks:
 8. **The account check and the record check each refuse a case,** and their removal changes one.
    They are the runtime's own checks, so the tool asks this across the domain. When an ingress
    names an account, the account check is the gate, and the authorization need not refuse a case.
-9. **Every transition of every object type runs,** in an earlier request or in a case.
+9. **Every transition of every object type runs,** in an earlier request, in a case, or in a run a
+   case's own event starts, which the case names in `delivers` and the runner checks.
 
 In a domain that announces events (O-4), each such run case also names the events its run
 announces: every event of its operation when the case ends in the outcome that does it, and none
@@ -265,6 +266,12 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             findings.append(f"case {n}: {why}")
         if at == "passes" and word(case["then"]) == b["done"]:
             took(name, n)
+        # the runs the case's own events start, which the runner checks, take their transitions too
+        heard = {e["event"] for e in a.get("O-4") or [] if e["operation"] == name}
+        for o in case.get("delivers") or []:
+            for ls in a.get("O-6") or []:
+                if ls["event"] in heard and o in next(op for op in a["O-1"] if op["operation"] == ls["operation"])["outcomes"]:
+                    took(ls["operation"], n)
         run_cases.append({
             "case": n,
             "answer": {"question": "O-5", "item": n, "digest": ledger.digest(case)},
@@ -274,6 +281,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
                        "shows": case.get("shows"), "gives": r.get("gives"), "keeps": case.get("keeps"),
                        "changes": r.get("changes") or [], **({"gives_each": r["gives_each"]} if r.get("gives_each") else {}),
+                       **({"delivers": [word(o) for o in case["delivers"]]} if case.get("delivers") is not None else {}),
                        **({"announces": sorted(f"{ns}::DBEV_{word(e['event']).upper()}" for e in a["O-4"]
                                                if e["operation"] == name and at == "passes" and word(case["then"]) == b["done"])}
                           if a.get("O-4") else {})},

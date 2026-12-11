@@ -6,16 +6,16 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `ec47637c4ca6e87a` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `24b80c27770e1c1e` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `2d73cbe144cdaf61` |
 | `reference/CONDITION_LANGUAGE.md` | `c9497610714b9118` |
 | `reference/DESIGN.md` | `ed8d1b8277fabfda` |
-| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `1547787a5d7390e5` |
-| `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `db362f5a58d3ec33` |
-| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `2dcfea2f92559a54` |
-| `tools/lib/ledger.py` | `4636b23084c48772` |
+| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `0ca4dab1c8717549` |
+| `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `84c78aa769b7cf1c` |
+| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `e90b83ab436c99ef` |
+| `tools/lib/ledger.py` | `6d13abd7c9091934` |
 | `tools/lib/model_view.py` | `fbfdc97698c133b8` |
-| `tools/lanes/ledger_to_run_cases.py` | `d6b237247962d005` |
+| `tools/lanes/ledger_to_run_cases.py` | `2f19e4524175f53c` |
 | `tools/lanes/ledger_to_behavior.py` | `c3e2ac80072c26b4` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `5ff2876f50c8faa6` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
@@ -138,7 +138,7 @@ listed answers.
 ### RN
 
 - **O-5 · case** · `many`: Given a state, which outcome does a request give, and why?
-  - fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps`, `because`. Asked right after the problem.
+  - fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `shows`, `keeps`, `delivers`, the outcomes of the runs the case's own events start, in order, `because`. Asked right after the problem.
 
 ### BD
 

@@ -143,7 +143,15 @@ E3 and E4 meet here. When the platform parks an event, it also holds every later
 same key on that cursor. Events with other keys flow on. The operator's release of the parked event
 releases the ones behind it, in order.
 
-### 7.5 One partition is a valid platform
+### 7.5 A join or a deadline may settle with no run
+
+A join takes its event only while the carried record stands in a state its `when` lists. A deadline
+takes its time event only while the record still stands where it waited. Otherwise the listener
+settles the delivery as `not_taken`: a delivery record, the cursor moved on, and no run. A time event
+is the scheduler's own entry on the trail, keyed by its record, so it shares the partition of every
+event about that record (paper 05, sections 3.3 and 3.4).
+
+### 7.6 One partition is a valid platform
 
 A platform with one partition runs every event in commit order, on one worker. Raising the number
 changes no domain artifact and no event's identity. So a domain built on a single node runs on many
@@ -172,7 +180,8 @@ nodes unchanged, and slice 4 only raises the number and places the partitions.
 | One event per DA | Law E1: each workflow announces exactly one event | Nothing |
 | Envelope | `PLATFORM_EVIDENCE` declares it. The runtime fills it on every logged event, with carried fields copied at commit. An event a run started by another event names that event as its cause, and keeps its actor and correlation. `check_envelopes.py` checks it (D72, D80) | Nothing |
 | Receiving | An event path names its standing policy, a row of its own domain's constitution, under law T3. The runtime evaluates the policy on each delivery, and the run record names the decision (D75, D80) | Across domains, under the federation manifest (slice 3) |
-| Delivery records | The listener commits one per attempt, with the run's records and its cursor. A repeat drops by its key, a stop at the bound parks the event, and the operator releases it (D78, D79) | Retention, E5 (slice 4) |
+| Delivery records | The listener commits one per attempt, with the run's records and its cursor. A repeat drops by its key, a stop at the bound parks the event, and the operator releases it. A join or a deadline that finds its record elsewhere settles as `not_taken` (D78, D79, D83, D85) | Retention, E5 (slice 4) |
+| Time events | The platform scheduler raises them into the trail, each in an entry of its own and keyed by its record, and the listener delivers them like events (D85) | Nothing |
 | Parallel listening | `subject` names the partition key. The listener keeps one cursor per atom and partition, and `PBLS` declares one partition (D77) | Slice 4 raises the number and places the partitions |
 
 ## 10. Invariants
@@ -189,3 +198,4 @@ nodes unchanged, and slice 4 only raises the number and places the partitions.
    flow on.
 10. A run started by an event commits its records, its trail entry, its delivery record and its
     cursor together.
+11. A delivery a join or a deadline does not take still leaves a delivery record.

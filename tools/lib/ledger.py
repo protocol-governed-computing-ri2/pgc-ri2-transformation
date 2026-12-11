@@ -603,6 +603,18 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             found.append(("references", "O-5", f"then {i.get('then')!r} is not an outcome O-1 declares"))
         if i.get("caller") is not None and i.get("then") != "refused" and i.get("caller") not in actors:
             found.append(("references", "O-5", f"caller {i.get('caller')!r} is not an actor B-4 declares"))
+        # `delivers`: the outcomes of the runs the case's own events start, each an outcome of an
+        # operation an O-6 listener starts on an event the case's operation announces
+        if i.get("delivers") is not None:
+            heard = {e.get("event") for e in answer("O-4") if isinstance(e, dict) and e.get("operation") == i.get("when")}
+            starts = {ls.get("operation") for ls in answer("O-6") if isinstance(ls, dict) and ls.get("event") in heard}
+            can = {o for op in starts for o in ((operations.get(op) or {}).get("outcomes") or [])}
+            if not isinstance(i["delivers"], list):
+                found.append(("shape", "O-5", f"case {i.get('when')!r}: `delivers` lists the outcomes its events start, in order, or none"))
+            else:
+                for o in i["delivers"]:
+                    if o not in can:
+                        found.append(("references", "O-5", f"case {i.get('when')!r} delivers {o!r}, which no operation an event of {i.get('when')!r} starts gives"))
     for i in answer("C-3"):
         if i.get("after") not in outcomes:
             found.append(("references", "C-3", f"after {i.get('after')!r} is not an outcome O-1 declares"))
