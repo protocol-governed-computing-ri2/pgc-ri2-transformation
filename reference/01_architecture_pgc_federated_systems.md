@@ -233,6 +233,12 @@ Each manifest version lists:
 
 The manifest references snapshots. It never copies them. Each version passes admission.
 
+**An event crosses only along a subscription the manifest lists.** The publisher marks the event
+published. The subscriber declares a member event path from the publisher, and its own constitution
+authorizes the run. Construction checks the pair in both sealed bindings (F3). It refuses a member
+event path the manifest does not list (F4). The platform's relay copies each subscribed event into
+the subscriber's trail. The subscriber's listener then delivers it like one of its own events.
+
 ### 7.2 Service contracts
 
 - A service contract is an interface many domains implement. Example: pediatric primary care.
@@ -341,9 +347,9 @@ Federations sit outside platforms, because their members may run on different pl
 | Atom | The workflow names its members. Each announces one event (E1). A rule refuses a contract two workflows share | None |
 | Subdomain | `DPSD`, the `subdomain` field and laws M1 to M6. `web_wallet` has two subdomains | None |
 | Domain | Ledger, policy, snapshot chain | None |
-| Federation | The `FP` lane: a profile and a manifest, admitted under F1 and F2, in `federations/` | Subscriptions, relays and service contracts |
+| Federation | The `FP` lane: a profile and manifest versions with their subscriptions, admitted under F1 to F4, in `federations/`. A member joins or leaves through a version | Service contracts; the governed exit's assignments and hand-over |
 | Identity | `<domain>::<CODE>_<NAME>` | Owner prefix; format crate grammar |
-| Event activation | Event and deadline paths, the listener, standing policies, joins and time events, inside one domain | Delivery across domains, under the manifest |
+| Event activation | Event, member event and deadline paths, the listener, standing policies, joins, time events, and the relay between members under the manifest | None |
 | Service contracts | None | A contract kind many domains implement |
 | Projections | None | A projection kind with source and freshness |
 | Consent | None | Consent domain and consent authorization |
@@ -363,6 +369,7 @@ Federations sit outside platforms, because their members may run on different pl
 | How is the store laid out? | One folder per domain; federations outside platforms |
 | How does one subdomain change another? | Through an event the domain's listener delivers, under a standing policy |
 | How does time start work? | Through a deadline path. The platform's scheduler alone reads the clock |
+| How does an event cross domains? | Along a subscription the manifest lists. The relay copies it into the subscriber's trail |
 
 ## 14. Open questions
 

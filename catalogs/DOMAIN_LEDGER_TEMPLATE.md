@@ -165,7 +165,7 @@ fields: `table`, `columns`, `rows`
 
 ### O-4 · announces · Which events does each operation announce?
 `many` · seeds `DBEV` · traces `3a` §8
-fields: `operation`; `event`, named once in the domain; `carries`, the C-1 states the operation affects whose identifiers the event carries; `meaning`, one sentence for the fact the event reports; `subject`, the carried state the fact is about, when the event carries more than one; `fields`, for each carried state, the fields the event carries with it
+fields: `operation`; `event`, named once in the domain; `carries`, the C-1 states the operation affects whose identifiers the event carries; `meaning`, one sentence for the fact the event reports; `subject`, the carried state the fact is about, when the event carries more than one; `fields`, for each carried state, the fields the event carries with it; `published`, `yes` when other members of a federation may subscribe to the event
 ```yaml
 ~
 ```
@@ -179,7 +179,7 @@ fields: `when`, `caller`, `given` for a state, `request`, `then`, `gives`, `show
 
 ### O-6 · listens · Which operation does an event start?
 `many` · seeds `DPCN`, `DBTI` · traces `3a` §8
-fields: `operation`, the O-1 operation the event starts; `event`, an O-4 event another operation announces; `inputs`, one for each input of the operation the event fills, each with `input`, `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier; `when`, for a join, the `carried` state and the lifecycle states it must stand `in` for the event to start the operation; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the event start the operation. The event grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
+fields: `operation`, the O-1 operation the event starts; `event`, an O-4 event another operation announces, or with `from` an event another member of a federation publishes; `from`, that member's domain; `inputs`, one for each input of the operation the event fills, each with `input`, `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier, or `value`, a fixed text in place of `carried`; `when`, for a join, the `carried` state and the lifecycle states it must stand `in` for the event to start the operation; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the event start the operation. The event grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
 ```yaml
 ~
 ```

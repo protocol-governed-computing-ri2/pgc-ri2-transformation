@@ -3,7 +3,7 @@
     python3 -I tools/build.py platform <platform folder> --workspace <dir> [--into <dir>] [--through <stage>] [--log <file>]
     python3 -I tools/build.py domain <domain folder> --platform <platform folder> --workspace <dir> [--into <dir>] [--fuel <units>] [--package <dir>]
         [--change <CR_n_DIFF file> --predecessor <release folder> [--scratch <dir>]] [--through <stage>] [--log <file>]
-    python3 -I tools/build.py federation <federation folder> --workspace <dir> [--into <dir>] [--log <file>]
+    python3 -I tools/build.py federation <federation folder> --workspace <dir> [--into <dir>] [--version <m>] [--log <file>]
 
 The workspace is the RI-2 root. It holds the machine repositories and the component cache `component_cache/`.
 The build seals snapshots into `<into>/snapshots` and writes records into `<into>/evidence`. `<into>`
@@ -733,7 +733,7 @@ def chain_only(ours: Path, theirs: Path) -> list[str]:
     return found
 
 
-def federation(folder: Path, workspace: Path, into: Path) -> str:
+def federation(folder: Path, workspace: Path, into: Path, version: int = 0) -> str:
     """Build a federation on members already sealed in the store, and give its manifest's identity.
     A federation builds in three stages:
 
@@ -741,7 +741,10 @@ def federation(folder: Path, workspace: Path, into: Path) -> str:
     2. derive: the profile and the manifest, from the ledger and the store's names index;
     3. seal: the manifest's proposal, against the genesis of the platform F-1 names, then acceptance.
 
-    It builds no platform and no domain. Each member is a release the store already holds."""
+    It builds no platform and no domain. Each member is a release the store already holds. `version`
+    names the manifest version the steward seals, `<federation>.<version>@<platform>.0`. A member joins
+    when a version lists it, and leaves when a later version no longer does. Each earlier version
+    stays in the store, accepted."""
     name = folder.name.upper()
     dossier = folder / "dossier"
     led, dec = listed(dossier, lambda d: manifest.ledger_of(d, 0)), listed(dossier, manifest.decisions_of)
@@ -767,7 +770,7 @@ def federation(folder: Path, workspace: Path, into: Path) -> str:
     made = wrote(out, folder)
     done(2)
     proposal = f"construction_proposals/{name}.yaml"
-    release = f"{folder.name}.0@{pname}.0"
+    release = f"{folder.name}.{version}@{pname}.0"
     stage(3, "the proposal", py + [TOOLS / "proposal" / "registry_to_proposal.py", "registry", name, profile, "federation_steward", proposal,
                                    "--name", release, "--baseline", genesis, *made], folder, "generator")
     out = stage(3, "the seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence,
@@ -783,7 +786,7 @@ def federation(folder: Path, workspace: Path, into: Path) -> str:
 def main(argv: list[str]) -> int:
     a = list(argv[1:])
     flags = {}
-    for flag in ("--workspace", "--into", "--platform", "--fuel", "--package", "--change", "--predecessor", "--scratch", "--through", "--log"):
+    for flag in ("--workspace", "--into", "--platform", "--fuel", "--package", "--change", "--predecessor", "--scratch", "--through", "--log", "--version"):
         if flag in a:
             i = a.index(flag)
             if i + 1 >= len(a):
@@ -792,7 +795,7 @@ def main(argv: list[str]) -> int:
             flags[flag] = a[i + 1]
             del a[i:i + 2]
     if (len(a) != 2 or a[0] not in ("platform", "domain", "federation") or "--workspace" not in flags or (a[0] == "domain") != ("--platform" in flags)
-            or ("--change" in flags) != ("--predecessor" in flags) or ("--scratch" in flags and "--change" not in flags)):
+            or ("--change" in flags) != ("--predecessor" in flags) or ("--scratch" in flags and "--change" not in flags) or ("--version" in flags and a[0] != "federation")):
         print(__doc__)
         return 2
     workspace = Path(flags["--workspace"]).resolve()
@@ -811,7 +814,10 @@ def main(argv: list[str]) -> int:
             platform(Path(a[1]).resolve(), workspace, into)
             return 0
         if a[0] == "federation":
-            federation(Path(a[1]).resolve(), workspace, into)
+            if not flags.get("--version", "0").isdigit():
+                print(__doc__)
+                return 2
+            federation(Path(a[1]).resolve(), workspace, into, int(flags.get("--version", "0")))
             return 0
         package = Path(flags["--package"]).resolve() if "--package" in flags else None
         change = Path(flags["--change"]).resolve() if "--change" in flags else None

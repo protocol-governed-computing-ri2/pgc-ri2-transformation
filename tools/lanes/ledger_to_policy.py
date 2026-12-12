@@ -120,6 +120,9 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     # the domain constitution: one row and one condition per rule
     dpcn = f"{ns}::DPCN_{name}"
     rows, conds = [], []
+    if len(a["O-2"] or []) > 100:
+        print(f"refused: O-2 holds {len(a['O-2'])} rules, and the rules number only from 1 to 100, below the standing policies")
+        return 1
     for n, rule in enumerate(a["O-2"] or [], 1):
         op = rule["applies_to"]
         cond = f"{word(op)}_rule_{n}"
@@ -127,8 +130,8 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
                      "refuses_when": plain(cond), "evidence": "observational"})
         conds.append({"condition": plain(cond), "over": "request", "operation": plain(word(op)),
                       "check": text(rule["holds"]), "says": text("'" + rule["refuses_with"] + "'")})
-    # each standing policy of O-6: a row that authorizes one operation on one event, numbered after
-    # the rules. Its condition over the event, when it gives one, decides each delivery
+    # each standing policy of O-6: a row that authorizes one operation on one event, numbered in its
+    # own band past the rules. Its condition over the event, when it gives one, decides each delivery
     listens, waits = a.get("O-6") or [], a.get("O-7") or []
     for pol, requirement in ledger.standing_policies(a):
         op = word(pol["operation"])
@@ -140,6 +143,9 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         ev = word(pol["event"])
         row = {"requirement": plain(requirement), "title": text(f"{pol['operation']} on {pol['event']}"), "checked": "execution",
                "evidence": "observational", "reason": text(pol["reason"]), "authorizes": {"operation": plain(op), "on_event": plain(ev)}}
+        if pol.get("from") is not None:
+            row["title"] = text(f"{pol['operation']} on {pol['event']} from {pol['from']}")
+            row["authorizes"]["from"] = plain(pol["from"])
         if "holds" in pol:
             cond = f"{op}_on_{ev}"
             row["refuses_when"] = plain(cond)

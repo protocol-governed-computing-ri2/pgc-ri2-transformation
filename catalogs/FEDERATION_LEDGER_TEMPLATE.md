@@ -46,3 +46,10 @@ fields: `domain`; `release`, the release name, as `<domain>.<m>@<platform>.<n>`.
 ```yaml
 ~
 ```
+
+### F-3 · subscriptions · Which published events does one member take from another?
+`many` · seeds `FPMF` · traces paper 01 §7.1
+fields: `publisher`, a member that publishes the event; `event`, the event's word; `subscriber`, the member whose event path takes it. The relay copies each listed event, and nothing else
+```yaml
+~
+```

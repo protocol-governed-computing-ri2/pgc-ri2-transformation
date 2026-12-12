@@ -307,6 +307,9 @@ def check_states(answers: dict, blocks: list[dict], rep: Report) -> list[str]:
         op, ev = b["value"].get("operation"), b["value"].get("event")
         if op not in wf_of:
             rep.problem("events", f"{b['id']} starts {op}, which no workflow card names")
+        # another member's event: its domain declares it, and the federation's laws check it (F3)
+        if b["value"].get("from") is not None:
+            continue
         if ev not in ev_of:
             rep.problem("events", f"{b['id']} starts on {ev}, which no event block names")
         elif op in wf_of:

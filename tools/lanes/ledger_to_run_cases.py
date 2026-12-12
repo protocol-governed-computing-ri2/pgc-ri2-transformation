@@ -270,7 +270,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         heard = {e["event"] for e in a.get("O-4") or [] if e["operation"] == name}
         for o in case.get("delivers") or []:
             for ls in a.get("O-6") or []:
-                if ls["event"] in heard and o in next(op for op in a["O-1"] if op["operation"] == ls["operation"])["outcomes"]:
+                if ls.get("from") is None and ls["event"] in heard and o in next(op for op in a["O-1"] if op["operation"] == ls["operation"])["outcomes"]:
                     took(ls["operation"], n)
         run_cases.append({
             "case": n,

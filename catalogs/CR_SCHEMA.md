@@ -6,24 +6,24 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `24b80c27770e1c1e` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `cb5ab300c9904668` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `2d73cbe144cdaf61` |
 | `reference/CONDITION_LANGUAGE.md` | `c9497610714b9118` |
-| `reference/DESIGN.md` | `ed8d1b8277fabfda` |
-| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `0ca4dab1c8717549` |
-| `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `84c78aa769b7cf1c` |
-| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `e90b83ab436c99ef` |
-| `tools/lib/ledger.py` | `6d13abd7c9091934` |
+| `reference/DESIGN.md` | `fdbab539f6783ef9` |
+| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `f82cf4169aa2d7b9` |
+| `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `b814736eaa311d82` |
+| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `5be87716233f0cae` |
+| `tools/lib/ledger.py` | `b7a71d6fdb36f317` |
 | `tools/lib/model_view.py` | `fbfdc97698c133b8` |
-| `tools/lanes/ledger_to_run_cases.py` | `2f19e4524175f53c` |
-| `tools/lanes/ledger_to_behavior.py` | `c3e2ac80072c26b4` |
+| `tools/lanes/ledger_to_run_cases.py` | `3c2aecdc0685c7f5` |
+| `tools/lanes/ledger_to_behavior.py` | `887c3f980c45198d` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `5ff2876f50c8faa6` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
-| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `f53f52e47e339233` |
+| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `ac213273459667d4` |
 | `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `10cf30fc28adf3fa` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `94f4fcbe6f05250f` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `ef1bc0f7294c54b8` |
-| `KIND_CONTRACT/PPKC_DOMAIN_EVENT.md` | `5d2c91ea17fe7105` |
+| `KIND_CONTRACT/PPKC_DOMAIN_EVENT.md` | `554ba7f6700ae193` |
 | `KIND_CONTRACT/PPKC_TRANSPORT_EGRESS.md` | `a6c91a0e0d04c29f` |
 
 ## 1. Each block kind, and the RI-2 answers it gives
@@ -82,12 +82,12 @@ listed answers.
 ### EV
 
 - **O-4 · announces** · `many`: Which events does each operation announce?
-  - fields: `operation`; `event`, named once in the domain; `carries`, the C-1 states the operation affects whose identifiers the event carries; `meaning`, one sentence for the fact the event reports; `subject`, the carried state the fact is about, when the event carries more than one; `fields`, for each carried state, the fields the event carries with it
+  - fields: `operation`; `event`, named once in the domain; `carries`, the C-1 states the operation affects whose identifiers the event carries; `meaning`, one sentence for the fact the event reports; `subject`, the carried state the fact is about, when the event carries more than one; `fields`, for each carried state, the fields the event carries with it; `published`, `yes` when other members of a federation may subscribe to the event
 
 ### LS
 
 - **O-6 · listens** · `many`: Which operation does an event start?
-  - fields: `operation`, the O-1 operation the event starts; `event`, an O-4 event another operation announces; `inputs`, one for each input of the operation the event fills, each with `input`, `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier; `when`, for a join, the `carried` state and the lifecycle states it must stand `in` for the event to start the operation; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the event start the operation. The event grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
+  - fields: `operation`, the O-1 operation the event starts; `event`, an O-4 event another operation announces, or with `from` an event another member of a federation publishes; `from`, that member's domain; `inputs`, one for each input of the operation the event fills, each with `input`, `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier, or `value`, a fixed text in place of `carried`; `when`, for a join, the `carried` state and the lifecycle states it must stand `in` for the event to start the operation; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the event start the operation. The event grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
 
 ### DL
 
@@ -432,6 +432,7 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - T1: … has an ingress path that leaves a required input of its intent unfilled, or fills an input its intent lacks
 - T3: … starts on an event that no row of its own constitution authorizes it to act on
 - T3: … starts on a deadline that no row of its own constitution authorizes it to act on
+- T3: … starts on … from … , and no row of its own constitution authorizes it to act on that event
 - C1: … starts on … and fills its key from no record the event carries of the type the key takes
 - W1: … joins on a record its event does not carry, a state its lifecycle lacks, or a record type it neither reads nor changes
 - D1: … waits in a state its record type lacks or cannot leave, for no time, or without its key taking the record

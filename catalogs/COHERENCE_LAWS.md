@@ -53,5 +53,7 @@ laws:
   - {law: B1, rule: "A binding gives its component the fuel a run earns: a positive base, and costs per record and per request byte of at least zero", stops_at: construction}
   - {law: F1, rule: "Each member of a federation manifest is a sealed domain binding the store holds under its release name, that passes acceptance, on the manifest's platform", stops_at: construction}
   - {law: F2, rule: "Each domain appears once in a manifest version", stops_at: construction}
+  - {law: F3, rule: "Each subscription joins an event its publisher's sealed binding publishes to a member event path of its subscriber that takes it, and each field that path takes is one the event carries", stops_at: construction}
+  - {law: F4, rule: "Each member event path of a member is listed as a subscription in the manifest", stops_at: construction}
   - {law: O1, rule: "Each field of a kind contract has a position, numbered 1 to n among its siblings", stops_at: construction}
 ```

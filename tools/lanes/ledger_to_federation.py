@@ -5,7 +5,8 @@
 It checks the ledger first (tools/ledger/check_ledger.py) and writes nothing unless the ledger checks
 clean. Then it writes, under <registry>/federation-policy/:
 - FEDERATION_PROFILE/FPNP_<FEDERATION>.yaml, from F-1;
-- FEDERATION_MANIFEST/FPMF_<FEDERATION>.yaml, one member per item of F-2.
+- FEDERATION_MANIFEST/FPMF_<FEDERATION>.yaml, one member per item of F-2, and one subscription per
+  item of F-3.
 
 The steward names each member by its release. The generator looks up the identity of the release's
 binding seal in the store's names index, so nobody copies a digest. It refuses a release the store
@@ -61,7 +62,12 @@ def main(argv: list[str]) -> int:
     qs = ledger.questions(led)
     a = {q: ledger.read_yaml(v["raw"]) for q, v in qs.items()}
     led_id = ledger.header(led)["identity"]
-    f1, members = a["F-1"], a["F-2"]
+    f1, members, subs = a["F-1"], a["F-2"], a.get("F-3") or []
+    named = {m["domain"] for m in members}
+    for x in subs:
+        if x["publisher"] not in named or x["subscriber"] not in named or x["publisher"] == x["subscriber"]:
+            print(f"refused: F-3 links {x['publisher']} to {x['subscriber']}. Each must be a member F-2 names, and the two must differ")
+            return 1
     name = f1["name"]
     ns, upper = name, name.upper()
     fpnp, fpmf = f"{ns}::FPNP_{upper}", f"{ns}::FPMF_{upper}"
@@ -93,7 +99,9 @@ def main(argv: list[str]) -> int:
         (Path(registry) / "federation-policy" / "FEDERATION_MANIFEST" / f"FPMF_{upper}.yaml",
          envelope(fpmf, "federation_manifest", fpnp),
          {"federation": fpnp, "members": listed,
-          "provenance": {"ledger": led_id, "answers": [{"question": "F-2", "digest": ledger.digest(m)} for m in members]}}),
+          **({"subscriptions": [{"publisher": plain(x["publisher"]), "event": plain(x["event"]), "subscriber": plain(x["subscriber"])} for x in subs]} if subs else {}),
+          "provenance": {"ledger": led_id, "answers": [{"question": "F-2", "digest": ledger.digest(m)} for m in members]
+                         + [{"question": "F-3", "digest": ledger.digest(x)} for x in subs]}}),
     ]
     kinds = Kinds.from_baseline(baseline)
     for path, env, decl in written:

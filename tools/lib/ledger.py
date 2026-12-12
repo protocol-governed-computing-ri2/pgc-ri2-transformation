@@ -357,11 +357,13 @@ def requirement_prefix(domain: str) -> str:
 
 
 def standing_policies(answers: dict) -> list[tuple[dict, str]]:
-    """Each standing policy of O-6 and then of O-7, with the requirement of its constitution row. The
-    rows follow the rules of O-2, in order, so the policy and behavior generators number them alike."""
-    prefix, first = requirement_prefix(answers["P-1"]["name"]), len(answers.get("O-2") or []) + 1
-    pols = (answers.get("O-6") or []) + (answers.get("O-7") or [])
-    return [(pol, f"{prefix}-{n}") for n, pol in enumerate(pols, first)]
+    """Each standing policy of O-6 and then of O-7, with the requirement of its constitution row. Each
+    question numbers its own rows in a band of its own: O-6 from 101 and O-7 from 201, past the rules
+    of O-2. A new rule, listener or deadline then leaves every other row's requirement as it was, so a
+    change request never moves a row that sealed behavior names."""
+    prefix = requirement_prefix(answers["P-1"]["name"])
+    return ([(pol, f"{prefix}-{n}") for n, pol in enumerate(answers.get("O-6") or [], 101)]
+            + [(pol, f"{prefix}-{n}") for n, pol in enumerate(answers.get("O-7") or [], 201)])
 
 
 def key_of(op: dict, states: dict) -> str | None:
@@ -607,7 +609,7 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         # operation an O-6 listener starts on an event the case's operation announces
         if i.get("delivers") is not None:
             heard = {e.get("event") for e in answer("O-4") if isinstance(e, dict) and e.get("operation") == i.get("when")}
-            starts = {ls.get("operation") for ls in answer("O-6") if isinstance(ls, dict) and ls.get("event") in heard}
+            starts = {ls.get("operation") for ls in answer("O-6") if isinstance(ls, dict) and ls.get("from") is None and ls.get("event") in heard}
             can = {o for op in starts for o in ((operations.get(op) or {}).get("outcomes") or [])}
             if not isinstance(i["delivers"], list):
                 found.append(("shape", "O-5", f"case {i.get('when')!r}: `delivers` lists the outcomes its events start, in order, or none"))
@@ -737,13 +739,35 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         if (name, ev_name) in seen_listeners:
             found.append(("references", "O-6", f"{name!r} starts on {ev_name!r} twice"))
         seen_listeners.add((name, ev_name))
+        ins = (operations.get(name) or {}).get("inputs") or {}
+        if i.get("from") is not None:
+            # an event another member publishes: its member's manifest checks what it carries (S1),
+            # so the ledger checks the operation's side: each input from a carried value or a fixed one
+            own = ((l.get("P-1") or {}).get("answer") or {}).get("name") if isinstance((l.get("P-1") or {}).get("answer"), dict) else None
+            if not isinstance(i["from"], str) or i["from"] == own:
+                found.append(("references", "O-6", f"{name!r}: `from` names another member's domain, not this one"))
+            mapped = []
+            for m in i.get("inputs") or []:
+                if not isinstance(m, dict) or set(m) - {"input", "carried", "field", "value"} or "input" not in m or (("carried" in m) == ("value" in m)) or ("field" in m and "carried" not in m):
+                    found.append(("shape", "O-6", f"{name!r}: each input names `input`, and either `carried`, optionally with `field`, or a fixed `value`"))
+                    continue
+                mapped.append(m["input"])
+                if m["input"] not in ins:
+                    found.append(("references", "O-6", f"{name!r} fills {m['input']!r}, which is no input O-1 gives it"))
+            for k, v in ins.items():
+                if isinstance(v, dict) and v.get("required") and k not in mapped:
+                    found.append(("references", "O-6", f"{name!r} leaves its required input {k!r} unfilled when {ev_name!r} starts it"))
+            if "when" in i:
+                found.append(("references", "O-6", f"{name!r} joins on an event from {i['from']!r}; a join reads only its own store"))
+            if not i.get("reason"):
+                found.append(("shape", "O-6", f"{name!r}: the answer gives the `reason` the domain lets {ev_name!r} start it"))
+            continue
         ev = events_by.get(ev_name)
         if ev is None:
             found.append(("references", "O-6", f"{name!r} starts on {ev_name!r}, which is no event O-4 names"))
             continue
         if ev.get("operation") == name:
             found.append(("references", "O-6", f"{name!r} starts on {ev_name!r}, the event it announces itself"))
-        ins = (operations.get(name) or {}).get("inputs") or {}
         mapped = []
         for m in i.get("inputs") or []:
             if not isinstance(m, dict) or set(m) - {"input", "carried", "field"} or "input" not in m or "carried" not in m:
