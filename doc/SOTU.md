@@ -53,12 +53,18 @@ detection 62 of 62.
 
 ### Architectural Concerns
 
+- **`regression_suite` is a composition, not a federation, in the standard's terms.** Every member is
+  a concern of one authority, `PPAU_DOMAINS`, and `6c` §7 reserves federation for distinct
+  authorities. `PROPOSED_STANDARD_REVISION.md` Changes 14 to 18 propose the terms and four rules the
+  slice found. A true federation needs each member's authority to accept the manifest.
+- **A relayed value escapes its source's erasure rules** (Change 17).
 - **Namespaces, service contracts, consent and placement binding** wait in the roadmap's section
   5.4, each with the need that brings it.
 - **Members on different platforms** stay paper 01's open question 6.
 
 ### Next Session Should Start With
 
-Have the user review the privacy choice in Open Issues and commit slice 3. Then ask whether to cut
-instance 6 or to start the next slice.
+Have the user review Changes 14 to 18 in `PROPOSED_STANDARD_REVISION.md` and the privacy choice in
+Open Issues. Then ask whether to cut instance 6, to tighten the federation design first (multi-authority
+acceptance, erasure across members, the manifest version in the ledger), or to start slice 4.
 
