@@ -318,6 +318,8 @@ question to fix. Construction applies the same conditions again.
 | W1 | A join waits on a record its event carries, in states of that record's lifecycle, of a type the workflow reads or changes | `PPKC_WORKFLOW` |
 | D1 | A deadline waits in a state its record can leave, for a positive time, and its key takes the record | `PPKC_WORKFLOW` |
 | B1 | A binding gives its component the fuel a run earns: a positive base, and costs per record and per request byte of at least zero | `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` |
+| F1 | Each member of a federation manifest is a sealed domain binding the store holds under its release name, that passes acceptance, on the manifest's platform | `PPKC_FEDERATION_MANIFEST`; construction, through the store |
+| F2 | Each domain appears once in a manifest version | `PPKC_FEDERATION_MANIFEST` |
 | O1 | Each field of a kind contract has a position, numbered 1 to n among its siblings | `PPKC_KIND_CONTRACT`; both readers |
 
 A law that judges answers outside the model view, such as result classes, bindings and messages,
@@ -455,6 +457,7 @@ tools/
                            ledger_to_behavior.py   a domain ledger → the domain behavior lane and bindings
                            ledger_to_components.py    a domain ledger → its generated components
                            ledger_to_run_cases.py  a domain ledger → its run cases
+                           ledger_to_federation.py a federation ledger and the store → its profile and manifest
                            check_lanes.py          the reference checker
                            check_models.py         a domain's model against its kind contracts
                            check_rows.py           a constitution's rows against the standard

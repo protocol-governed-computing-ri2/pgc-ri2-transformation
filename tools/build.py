@@ -3,6 +3,7 @@
     python3 -I tools/build.py platform <platform folder> --workspace <dir> [--into <dir>] [--through <stage>] [--log <file>]
     python3 -I tools/build.py domain <domain folder> --platform <platform folder> --workspace <dir> [--into <dir>] [--fuel <units>] [--package <dir>]
         [--change <CR_n_DIFF file> --predecessor <release folder> [--scratch <dir>]] [--through <stage>] [--log <file>]
+    python3 -I tools/build.py federation <federation folder> --workspace <dir> [--into <dir>] [--log <file>]
 
 The workspace is the RI-2 root. It holds the machine repositories and the component cache `component_cache/`.
 The build seals snapshots into `<into>/snapshots` and writes records into `<into>/evidence`. `<into>`
@@ -732,6 +733,53 @@ def chain_only(ours: Path, theirs: Path) -> list[str]:
     return found
 
 
+def federation(folder: Path, workspace: Path, into: Path) -> str:
+    """Build a federation on members already sealed in the store, and give its manifest's identity.
+    A federation builds in three stages:
+
+    1. declare: the federation ledger checks clean;
+    2. derive: the profile and the manifest, from the ledger and the store's names index;
+    3. seal: the manifest's proposal, against the genesis of the platform F-1 names, then acceptance.
+
+    It builds no platform and no domain. Each member is a release the store already holds."""
+    name = folder.name.upper()
+    dossier = folder / "dossier"
+    led, dec = listed(dossier, lambda d: manifest.ledger_of(d, 0)), listed(dossier, manifest.decisions_of)
+    files(led, dec)
+    answers = {q: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for q, v in ledger.questions(led).items()}
+    profile = (answers.get("F-1") or {}).get("platform", "")
+    if not profile.startswith("platform::PPNP_"):
+        raise Refused(f"refused at stage 1: F-1 names no platform profile, so the federation has no genesis to seal against")
+    pname = profile.split("PPNP_", 1)[1].lower()
+    snaps, evidence = into / "snapshots", into / "evidence"
+    names = {e["name"]: e["identity"] for e in snapshot_store.index(snaps)} if (snaps / snapshot_store.INDEX).is_file() else {}
+    genesis = names.get(f"{pname}.0:binding")
+    if genesis is None:
+        raise Refused(f"refused at stage 1: the store {snaps} holds no genesis {pname}.0:binding. Build the platform and the members first")
+    inspect = workspace / "pgc-ri2-snapshot" / "target" / "release" / "inspect"
+    construct = workspace / "pgc-ri2-construction" / "target" / "release" / "construct"
+    py = [sys.executable, "-I"]
+    print(f"federation {folder.name}")
+    stage(1, "declare", py + [TOOLS / "ledger" / "check_ledger.py", "check", template_of(led), led, dec], folder, "ledger")
+    done(1)
+    out = stage(2, "the profile and the manifest", py + [TOOLS / "lanes" / "ledger_to_federation.py", template_of(led), led, dec,
+                                                         folder / "registry", inspect, where(snaps, genesis), snaps], folder, "generator")
+    made = wrote(out, folder)
+    done(2)
+    proposal = f"construction_proposals/{name}.yaml"
+    release = f"{folder.name}.0@{pname}.0"
+    stage(3, "the proposal", py + [TOOLS / "proposal" / "registry_to_proposal.py", "registry", name, profile, "federation_steward", proposal,
+                                   "--name", release, "--baseline", genesis, *made], folder, "generator")
+    out = stage(3, "the seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence,
+                                "--components", workspace / "component_cache"], folder, "construction")
+    sealed_id = sealed(out, 3, "the seal")
+    stage(3, "acceptance", [construct, "--accept", where(snaps, sealed_id)], folder, "construction")
+    print(f"manifest {sealed_id}")
+    print(f"named {release}:manifest")
+    done(3)
+    return sealed_id
+
+
 def main(argv: list[str]) -> int:
     a = list(argv[1:])
     flags = {}
@@ -743,7 +791,7 @@ def main(argv: list[str]) -> int:
                 return 2
             flags[flag] = a[i + 1]
             del a[i:i + 2]
-    if (len(a) != 2 or a[0] not in ("platform", "domain") or "--workspace" not in flags or (a[0] == "domain") != ("--platform" in flags)
+    if (len(a) != 2 or a[0] not in ("platform", "domain", "federation") or "--workspace" not in flags or (a[0] == "domain") != ("--platform" in flags)
             or ("--change" in flags) != ("--predecessor" in flags) or ("--scratch" in flags and "--change" not in flags)):
         print(__doc__)
         return 2
@@ -761,6 +809,9 @@ def main(argv: list[str]) -> int:
         reader(workspace, into)
         if a[0] == "platform":
             platform(Path(a[1]).resolve(), workspace, into)
+            return 0
+        if a[0] == "federation":
+            federation(Path(a[1]).resolve(), workspace, into)
             return 0
         package = Path(flags["--package"]).resolve() if "--package" in flags else None
         change = Path(flags["--change"]).resolve() if "--change" in flags else None

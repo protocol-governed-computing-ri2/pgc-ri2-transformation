@@ -51,5 +51,7 @@ laws:
   - {law: W1, rule: "A join waits on a record its event carries, in states of that record's lifecycle, of a type the workflow reads or changes", stops_at: construction}
   - {law: D1, rule: "A deadline waits in a state its record can leave, for a positive time, and its key takes the record", stops_at: construction}
   - {law: B1, rule: "A binding gives its component the fuel a run earns: a positive base, and costs per record and per request byte of at least zero", stops_at: construction}
+  - {law: F1, rule: "Each member of a federation manifest is a sealed domain binding the store holds under its release name, that passes acceptance, on the manifest's platform", stops_at: construction}
+  - {law: F2, rule: "Each domain appears once in a manifest version", stops_at: construction}
   - {law: O1, rule: "Each field of a kind contract has a position, numbered 1 to n among its siblings", stops_at: construction}
 ```

@@ -55,10 +55,12 @@ It never contains one.
 
 - One workflow defines one atom. Its identity is the atom's identity.
 - The workflow names its ingress, egress, contracts and event.
+- The ingress holds the paths that start the atom: a command, an event or a deadline.
 - An atom's contracts serve that atom alone.
 - An atom defines one EV_ contract. Each successful run emits exactly one instance of it (D-77).
   The event reports a fact. It grants no authority.
-- An atom owns one capability. It owns no persistent state.
+- An atom owns the capability chain its workflow steps through: its checks, transforms and side
+  effects. It owns no persistent state.
 - An atom changes only its subdomain's record types, under the subdomain's rules.
 - One subdomain owns each record type. One atom owns each lifecycle transition.
 
@@ -76,12 +78,16 @@ Criteria:
 4. Atoms read across subdomains only through declared reads. They affect other subdomains only through events.
 5. A subdomain has one vocabulary.
 
-A small domain is one subdomain. Today's RI-2 domains are each one subdomain.
+A small domain is one subdomain. In RI-2, `web_wallet` has two: identity and wallet. Its
+`create_wallet` atom reads a user across the boundary through a declared read, and changes only the
+wallet's records. The identity subdomain's acceptance starts it through an event.
 
 ### 2.2.1 State Atoms
 
 - A subdomain owns logical record types, not storage. It may use many databases, stores and replicas.
 - Each persistent record is a State Atom. Its identity is independent of where it is stored.
+- Each State Atom carries an envelope and a trail. The trail keeps each authorized transition that
+  changed it.
 - A State Atom may be a row, a document, an object, an event record, or several of these.
 - The subdomain sets ownership, consistency and lifecycle rules. Its atoms make authorized transitions.
 - Streams, replicas, indexes and projections never transfer ownership.
@@ -107,7 +113,7 @@ and release cycle. A federation may be a member of a larger one.
 | Boundary | Set by | Question |
 |---|---|---|
 | Behavior | Atom | What does this capability do? |
-| Interaction | Atom (`TI_`, `TE_`) | What may cross, in which shape, by which path: a command or an event? |
+| Interaction | Atom (`TI_`, `TE_`) | What may cross, in which shape, by which path: a command, an event or a deadline? |
 | State | Subdomain | Who writes this record? What commits together? |
 | Governance | Domain snapshot, federation manifest | What is admitted, under whose authority? |
 | Transport and trust | Platform (interaction binding, envelope, delivery guarantees) | How do bytes travel, and who is authenticated? |
@@ -168,6 +174,28 @@ source and freshness. It never owns the source.
 A service-contract call is an explicit interaction. It never reaches another domain's internal
 workflow or store. The receiving domain authorizes the action itself.
 
+### 5.1 Inside a domain: events, joins and time
+
+RI-2 runs event activation inside one domain. Federation extends the same machinery across domains.
+
+- **The listener.** Each domain's listener delivers each new event to the workflows that wait on it.
+  Each delivery leaves a run record or a delivery record. A delivery key drops a repeat. A delivery
+  whose run stops parks, and the operator releases it.
+- **The standing policy.** A row of the domain's constitution authorizes each run an event or a
+  deadline starts. The event itself grants nothing.
+- **The join.** An event path may wait on a record the event carries. The listener reads the
+  record's state at delivery, and starts the run only in a listed state. Any other state settles the
+  delivery as not taken.
+- **The deadline.** A deadline path names a record type, a state and a number of seconds. The
+  platform's scheduler alone reads the clock. It raises each time event once, for the time the
+  record entered the state.
+- **The key.** An event that advances an existing record names it among the records it carries. The
+  run's key comes from that record, never from a field.
+
+Across domains, the manifest adds one check: it must list the subscription. The receiving domain's
+standing policy still authorizes the run. A join reads only its own store, so it waits only on a
+record its own domain owns.
+
 ## 6. Authority
 
 | Authorization | Question | Decided by |
@@ -188,6 +216,8 @@ workflow or store. The receiving domain authorizes the action itself.
 - Each consequential action records its authorization basis and decision. The evidence names the
   initiating actor when one exists, the standing policy or delegation, and the consent decision
   when consent is required.
+- Each run records what started it: a command, an event or a deadline. A run an event started names
+  that event as its cause.
 
 ## 7. Federation mechanics
 
@@ -297,7 +327,8 @@ Subdomains are fields. They add no folders.
     artifacts/<namespace>/<KIND>/<NAME>/<m>.json   each version, by the release that first sealed it
     components/…
     releases/<m>/<part>/                 root.json and projections
-  federations/<name>/<version>/          manifest versions
+  federations/<federation>/              one folder per federation
+    releases/<m>/manifest/               each manifest version: root.json and projections
   names.json
 ```
 
@@ -307,12 +338,12 @@ Federations sit outside platforms, because their members may run on different pl
 
 | Concept | RI-2 today | Gap |
 |---|---|---|
-| Atom | Workflow names its members (D60) | One event per atom drifted in two domains. No rule against shared contracts |
-| Subdomain | None. Each domain is one subdomain | `subdomain` field and laws for criteria 1 to 4 |
+| Atom | The workflow names its members. Each announces one event (E1). A rule refuses a contract two workflows share | None |
+| Subdomain | `DPSD`, the `subdomain` field and laws M1 to M6. `web_wallet` has two subdomains | None |
 | Domain | Ledger, policy, snapshot chain | None |
-| Federation | None | Manifest kind, its admission, its store folder |
+| Federation | The `FP` lane: a profile and a manifest, admitted under F1 and F2, in `federations/` | Subscriptions, relays and service contracts |
 | Identity | `<domain>::<CODE>_<NAME>` | Owner prefix; format crate grammar |
-| Event activation | Proposed listener over the activity trail | Ingress event paths, listener, standing policies |
+| Event activation | Event and deadline paths, the listener, standing policies, joins and time events, inside one domain | Delivery across domains, under the manifest |
 | Service contracts | None | A contract kind many domains implement |
 | Projections | None | A projection kind with source and freshness |
 | Consent | None | Consent domain and consent authorization |
@@ -330,6 +361,8 @@ Federations sit outside platforms, because their members may run on different pl
 | Who owns the health record? | One record domain, for NHC-OS. Physical distribution stays open |
 | How does consent cross domains? | One consent domain; projections with a freshness bound |
 | How is the store laid out? | One folder per domain; federations outside platforms |
+| How does one subdomain change another? | Through an event the domain's listener delivers, under a standing policy |
+| How does time start work? | Through a deadline path. The platform's scheduler alone reads the clock |
 
 ## 14. Open questions
 
@@ -338,6 +371,8 @@ Federations sit outside platforms, because their members may run on different pl
 3. Is the owner registry part of a federation, or above all federations?
 4. Does a regional provider federation nest inside the national one? Who admits it?
 5. Who writes and admits the mappings between a contract in an old snapshot and in a new one?
+6. Which platform carries an event between members on different platforms, and whose operator
+   releases a delivery that parks?
 
 ## 15. Invariants
 
@@ -353,3 +388,5 @@ Federations sit outside platforms, because their members may run on different pl
 10. Placement never moves a boundary.
 11. A stale consent projection is never treated as current.
 12. Egress never implies persistence.
+13. An event or a deadline starts a run only under a standing policy.
+14. A join waits only on a record its own domain owns.
