@@ -1,11 +1,10 @@
 # Design 1b — Terms
 
-This document fixes one name for each thing in RI-2. Every design document, artifact, tool message and
-conversation uses only these names. When a new thing needs a name, this document gains it
-first.
-
-Each entry gives the term, what it means, and how it relates to its neighbours. Section 9 lists
-the names RI-2 has retired and what replaces each one.
+This glossary fixes one name for each thing in RI-2. Every design document, artifact, tool message
+and conversation uses only these names, and a new thing gains its name here first. A definition
+describes what must remain true across implementations. Codes, file names and examples show how
+RI-2 represents those concepts. Section 8 explains citations. Section 9 helps readers interpret
+older material.
 
 ## 1. The whole and its parts
 
@@ -16,8 +15,8 @@ composes.
 | Term | Meaning |
 |---|---|
 | **System** | The whole that stakeholders care about, such as a national health care system or an online services system. It states the outcomes the whole must provide |
-| **Subsystem** | A stakeholder's grouping of domains that serve one major business purpose, such as finance or primary care. It exists for stakeholders only: governance reads the domains directly. Each domain belongs to exactly one subsystem. Two vendors may provide domains of the same subsystem |
-| **Federation** | The governed composition of domains. A federation manifest names each member domain's sealed release and every permitted interaction between members. A domain may belong to several federations |
+| **Subsystem** | A stakeholder's grouping of domains that serve one major business purpose, such as finance or primary care. It exists for stakeholders only: governance reads the domains directly. Within a given system view, each domain belongs to exactly one subsystem. Two vendors may provide domains of the same subsystem |
+| **Federation** | A governed arrangement among domains that retain their own authority. A federation manifest names each member domain's sealed release and every permitted interaction between members. A domain may belong to several federations |
 | **Platform** | The governed unit that runs domains. It defines the kinds, the state workflows and the execution guarantees every domain on it uses |
 | **Domain** | The governed unit of business policy. It has one owner, one ledger, one policy and one snapshot chain. Construction admits a domain whole |
 | **Subdomain** | A bounded part of a domain. It owns its record types, and its records change only through its own atomic workflows. It is the boundary of a transaction |
@@ -26,29 +25,35 @@ composes.
 | **Authority** | The party that decides changes to a governed unit's rules. A platform names its authorities (`PPAU`). A domain may be an authority of its own (`DPAU`) |
 | **Concern** | A domain that answers to another authority instead of being one |
 
-A federation whose members answer to one authority is a **composition**. A federation whose
-members answer to two or more authorities, each of which accepts it, is a true federation.
+Every member must accept the federation. A **composition** has one authority across all members.
+A **true federation** has two or more distinct member authorities. Count authorities, even when
+one authority governs several member domains.
 
 ## 2. Behavior
 
 | Term | Meaning |
 |---|---|
-| **Business capability** | Something the system must be able to do, such as accepting a user. "Capability" alone always means a business capability |
+| **Business capability** | A business decision or action, such as accepting a user. Its scope and meaning determine what counts as the same capability. A requirement makes it mandatory. A permission alone leaves it optional. "Capability" alone always means a business capability |
 | **Capability surface** | The set of business capabilities within a boundary |
-| **Atomic workflow** | The one workflow that carries one business capability (`DBWF`). It decides whether the business allows an action and which record changes the action requires. Construction refuses two atomic workflows that carry the same capability |
-| **State workflow** | One of eight platform workflows that alone read and change stored records and record types (`PBSW`). Section 3 lists them |
+| **Policy** | The rules governing which capabilities and actions a scope allows, requires or excludes |
+| **Specified behavior** | The capabilities a release undertakes to provide, with the conditions and outcomes of each action |
+| **Coverage** | Each required stakeholder capability has a declared provider. Several domains may provide it |
+| **Allocation** | The assignment of each specified capability within a domain to exactly one atomic workflow |
+| **Atomic workflow** | The one workflow that carries one business capability (`DBWF`). It decides whether the business allows an action and which record changes the action requires. Within a domain, construction refuses duplicate assignments of the same declared capability |
+| **State workflow** | One of eight privileged platform operations (`PBSW`). Four manage record types during releases. Four access records within the calling run’s transaction. Section 3 lists both groups |
 | **Workflow** | An atomic workflow or a state workflow. "Workflow" alone means either |
-| **Operation** | The name by which a caller invokes an atomic workflow, such as `web_wallet.accept_user` |
-| **Intent** | The input schema of an atomic workflow, declared once in its workflow artifact |
+| **Operation** | A named action a caller may request. A business operation invokes an atomic workflow. A record operation invokes a state workflow inside the current run |
+| **Intent** | The atomic workflow’s declaration of its business operation, inputs, reads and permitted changes. The declaration identifies any required record key |
 | **Step** | One unit of work in an atomic workflow: a component contract or a state workflow call |
 | **Guard** | A condition on a step that ends the run with a declared outcome or lets it go on. It tests only a lifecycle state, a field comparison, existence or uniqueness |
-| **Component** | One core WebAssembly module that realizes a step. The snapshot names it by the digest of its bytes |
+| **Component** | An executable implementation of a component contract. A binding identifies the implementation by content digest. RI-2 represents it as a core WebAssembly module by default (D22) |
 | **Component contract** | What a component must accept and return (`CC`) |
 | **Component transform** | A component that computes values from its inputs alone (`CT`) |
 | **Component side effect** | A component that acts outside the run, such as sending mail (`CS`). Only state workflows change stored records |
 | **Run** | One execution of an atomic workflow, from its trigger to its outcome |
-| **Transaction** | The set of record changes the platform commits together or discards together. Each run has one transaction, inside one subdomain |
-| **Outcome** | The declared result class a run ends in, such as `user_accepted` or `refused_not_awaiting_review` |
+| **Transaction** | One run’s unit of commit within a subdomain. A successful run commits its outcome, event and any record changes together. A read-only run changes no business records |
+| **Outcome** | The specific result of a run, such as `user_accepted` or `refused_not_awaiting_review` |
+| **Result class** | The category that egress assigns to an outcome. For example, `refused_not_awaiting_review` belongs to the `refused` class |
 | **Actor** | A person or machine outside the workflow that may start a run when authorized (`AC`) |
 
 ## 3. State
@@ -59,14 +64,14 @@ members answer to two or more authorities, each of which accepts it, is a true f
 | **Record** | One stored instance of a record type, such as the user `U17`. "Record" alone always means a business record |
 | **Field** | One named value of a record |
 | **Transition** | One lifecycle change of a record type. Exactly one atomic workflow owns each transition |
-| **Declared read** | A record type outside its own subdomain that an atomic workflow reads, listed in its intent |
-| **Projection** | A record type that copies another subdomain's or member's facts. The owning subdomain stays the authority for those facts |
-| **Erasure** | A change that removes named fields of a record for good. Events carry only fields that stay for the record's whole life |
+| **Declared read** | A record type the atomic workflow declares it may read in its domain. `affects` covers types the workflow may change. `reads` lists additional types in the same or another subdomain |
+| **Projection** | A local record type that holds selected facts from another scope. The source retains authority. The reader declares how current the copy must be |
+| **Erasure** | Permanent removal of specified values within the declared retention boundary. A local commit proves only local removal. Completion requires evidence for every covered copy |
 | **Trail** | The ordered list of events a domain keeps |
-| **Revision** | The number of a record's committed change. Each commit gives the record a new revision |
+| **Revision** | The identifier of a committed version of one record. A commit advances the revision of each record it changes |
 | **Selection** | An authorized, bounded set of records that `READ_RECORD` returns |
 | **Store class** | How a subdomain's records are kept: `mutable_record` keeps the current revision, and `append_only_log` keeps every revision |
-| **Request identity** | The stable identity of one request, tied to its caller and input. A retry with it returns the committed outcome |
+| **Request identity** | An identifier bound to the caller, operation and original input. A retry recovers an existing committed outcome. Conflicting reuse fails. Pending work remains distinguishable from a completed request |
 | **Effect journal** | The platform's log of what each component side effect asked the outside world to do, and the receipt it got |
 
 The eight state workflows:
@@ -91,7 +96,7 @@ ACID property keeps its own name, **atomicity**.
 | **Trigger** | What starts a run: a command, an event or a deadline |
 | **Command** | An actor's request to run an operation |
 | **Event contract** | The declaration of the one event an atomic workflow announces: its name, meaning and carried values (`EV_`, `DBEV`) |
-| **Event** | One immutable occurrence of an event contract. A run announces it only after its transaction commits. It reports a fact. Each receiver's own standing policy decides whether it may act |
+| **Event** | An immutable fact recorded with a successful run’s commit. Delivery follows commitment. A receiving workflow needs its own authority to act |
 | **Deadline** | A trigger the scheduler raises when a record has spent its declared time in a state |
 | **Ingress** | How each trigger fills an atomic workflow's intent (`TI_`, `DBTI`). Each atomic workflow has one |
 | **Egress** | What each outcome returns to the caller (`TE_`, `DBTE`). Each atomic workflow has one |
@@ -100,8 +105,12 @@ ACID property keeps its own name, **atomicity**.
 | **Join** | A wait for several events before a run starts |
 | **Listener** | The platform part that delivers each new event to the workflows that wait on it |
 | **Scheduler** | The platform part that alone reads the clock and raises deadlines |
-| **Subscription** | A manifest entry that lets one member receive one event another member publishes |
+| **Subscription** | An admitted path for delivery of a declared event to a receiver. The domain admits a local path. Cross-domain delivery also requires a manifest entry |
 | **Relay** | The platform part that copies each subscribed event into the subscriber's trail |
+| **Delivery** | One attempt to convey an event to a particular receiver. It can settle without starting a run. Retries retain the event identity |
+| **Causation** | The link from a run to the command, event or deadline that triggered it |
+| **Correlation** | The association of requests, runs and events belonging to one business process |
+| **Service contract** | The requests a provider accepts, the replies it returns and the facts it publishes. Several providers may implement the same contract |
 | **Service request** | A request from one member that asks another member to act and reply |
 | **Outside service** | A service beyond the platform that a component side effect reaches, such as a mail provider |
 
@@ -109,9 +118,9 @@ ACID property keeps its own name, **atomicity**.
 
 | Term | Meaning |
 |---|---|
-| **Lane** | One of the four tracks of authored artifacts: platform policy (`PP`), platform behavior (`PB`), domain policy (`DP`) and domain behavior (`DB`). A federation adds federation policy (`FP`) |
-| **Kind** | A type of artifact, such as workflow or object type. Each kind belongs to one lane |
-| **Kind code** | Four letters that name a kind: the lane, then the kind, as in `DBWF` |
+| **Lane** | A grouping of declarations by responsibility. Platform and domain each have policy and behavior lanes. Federation policy governs interactions between members |
+| **Kind** | A category of artifact, such as workflow, object type or binding. The category determines the applicable checks |
+| **Kind code** | A stable identifier for an artifact category. RI-2 uses four letters: the lane, then the kind. For example, `DBWF` identifies an atomic workflow |
 | **Dossier** | Everything that defines a governed unit's requirements: its dossier index, ledger, decision log and change requests |
 | **Dossier index** | The file that lists every file of a dossier the tools read (`INDEX_<UNIT>.yaml`) |
 | **Ledger** | The questions a governed unit answers, with each answer the designer confirmed |
@@ -122,16 +131,18 @@ ACID property keeps its own name, **atomicity**.
 | **Condition** | A cross-artifact rule written in the condition language |
 | **Law** | A rule that every ledger of a template must satisfy |
 | **Proposal** | The list of artifacts a proposer hands to construction |
-| **Construction** | The machine that admits or refuses a proposal, and seals what it admits |
-| **Compiler** | A machine-side component. The word names machine-side components only |
-| **Snapshot** | A sealed, content-addressed tree of artifacts and components. Its digest is its identity |
-| **Release** | A domain's sealed snapshots for one change request |
+| **Construction** | The process that evaluates a proposal under declared rules, records its decision and seals what it admits |
+| **Admission** | A decision that a proposal satisfies its applicable rules. A run still requires authorization |
+| **Closure** | The condition in which all required decisions have a declared basis, references resolve and all applicable specification checks pass |
+| **Compiler** | A tool that translates declarations into a target representation under specified rules. It is always a machine-side part: the human side has lanes |
+| **Snapshot** | A sealed, content-addressed state of a governed unit. Its digest identifies exactly what the seal covers |
+| **Release** | The complete set of sealed parts for one approved change to a governed unit. A domain release identifies the snapshot under which its workflows execute |
 | **Genesis** | A platform's first sealed snapshots |
 | **Baseline** | The sealed snapshot a proposal builds on |
 | **Manifest** | A federation's sealed list of member releases and permitted interactions (`FPMF`). "Manifest" alone always means this |
 | **Binding** | An artifact that ties a declaration to something operational: the component that realizes a step, or the placement where runs execute |
 | **Placement** | Where runs execute: one node, several processes, or several federated nodes |
-| **Readiness** | The check that a deployment holds every sealed record type, binding and recovery facility before its first run |
+| **Readiness** | The condition in which a deployment has verified its required record types, bindings, permissions and recovery facilities. It can be ready with zero business records |
 | **Evidence** | What the machines write about each decision. Only machines write it |
 | **Determination record** | One piece of evidence: what was decided, under which rules, about which input |
 | **Run record** | The determination record of one run |
@@ -151,9 +162,9 @@ ACID property keeps its own name, **atomicity**.
 
 | Term | Meaning |
 |---|---|
-| **Authored set** | What people write: ledgers, profiles, constitutions, workflows and the other lane artifacts |
+| **Authored set** | Declarations for which a person or authority supplies and approves the meaning, including ledger decisions and policies |
 | **Implementation** | The component source people write under the authored set's declarations |
-| **Produced set** | What machines write: snapshots, projections and evidence |
+| **Produced set** | Outputs derived from approved inputs under declared rules, including generated artifacts, snapshots and evidence. A derived output must remain traceable to its inputs |
 
 ## 8. Citing documents
 

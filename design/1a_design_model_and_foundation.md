@@ -1,8 +1,8 @@
 # Design 1a — Model and Mathematical Foundation
 
 This document sets out how Protocol-Governed Computing (PGC) partitions a business system, who owns
-each part, and the checks that keep the parts consistent. It states each rule in words, shows it on
-one running example, and then states it in set notation so that a machine can check it.
+each part, and the checks that keep the parts consistent. It uses WebWallet to illustrate the rules. Set notation makes the structural checks precise.
+The designer supplies the business meaning. Execution evidence tests the runtime guarantees.
 
 ## 1. Partitioning a system
 
@@ -23,16 +23,17 @@ Three questions guide the partition.
 | Which facts must change together? | Keep changes that succeed or fail together inside one transaction |
 | What does another part need to know? | Declare the fact it may read or the event it may receive, and the authority it needs to act |
 
-**The failure test** decides where a transaction ends. Imagine a failure between two actions. When
-the first outcome stays valid after the second fails, the actions take separate transactions. When
-either outcome alone breaks a business rule, one transaction protects both changes.
+**The failure test** helps locate a transaction boundary. List the partial outcomes that a
+failure could leave behind. If any would violate a rule that must always hold, keep the changes
+in one transaction or redesign the boundary. Separate transactions are a candidate when every
+intermediate state is valid. Specify who completes, retries or compensates an unfinished process.
 
 ### 1.1 The system as a governed state machine
 
 The **state** of a system is the set of business facts it records at a given time. A
 **transition** changes those facts. A **policy** defines which states and transitions are allowed
-and who may act. A **workflow** describes how the system responds to a command, an event or a
-deadline.
+and who may act. An **atomic workflow** describes how the system responds to a command, an event or a
+deadline. A **state workflow** performs a requested operation under the caller’s authority.
 
 Together these form a governed state machine. Given the current state and a trigger, the
 specification names the responsible workflow, the conditions under which it may act and the
@@ -78,8 +79,8 @@ Authority starts at the domain.
 A subsystem groups domains for stakeholders. Policies, ledgers and snapshots belong to domains, so
 the subsystem sits outside the chain of authority. Each domain belongs to exactly one subsystem. A domain contains one or more
 subdomains. Each subdomain contains one or more atomic workflows, and each atomic workflow belongs
-to exactly one subdomain. The platform owns the eight state workflows, and every atomic workflow
-calls them without owning them.
+to exactly one subdomain. The platform owns the eight state workflows. Each atomic workflow calls only the
+record operations it needs. A computation with no record access calls none.
 
 ### 2.2 Composition and federation
 
@@ -165,8 +166,8 @@ $$
 B_c \subseteq B_v \qquad (c \in \operatorname{Children}(v))
 $$
 
-A decomposition is complete when the children together account for every capability the parent
-specifies.
+For each scope with children, the decomposition is complete when its children together
+account for every capability it specifies. The test stops at an atomic workflow.
 
 $$
 \bigcup_{c\in\operatorname{Children}(v)} B_c = B_v
@@ -182,32 +183,37 @@ $$
 \sigma : G \to \Sigma
 $$
 
+Use the same stakeholder vocabulary for requirements and delivered capabilities. Let $q$ link
+each domain capability to the stakeholder capabilities it serves. Write $q[B_g]$ for the set of
+capabilities that domain $g$ provides in that vocabulary. Two providers can both offer primary
+care while retaining distinct workflows, policies and records.
+
 For each subsystem $k$, write $C_k$ for the capabilities its stakeholders expect. The subsystem is
 covered when its domains together carry every one of them, whichever vendors provide those
 domains:
 
 $$
-C_k \subseteq \bigcup_{g \in G,\ \sigma(g)=k} B_g
+C_k \subseteq \bigcup_{g \in G,\ \sigma(g)=k} q[B_g]
 $$
 
 ## 3. Policy encloses behavior
 
-Every artifact belongs to a policy lane or a behavior lane.
+Policy states the constraints. Behavior describes how the system acts within them. Bindings
+select implementations and placement without granting business authority.
 
 | | Policy | Behavior |
 |---|---|---|
 | Answers | What must hold? | What happens? |
 | Form | Rules that are true or false: profiles, constitutions, record types and their lifecycles | Steps that run: workflows, events, component contracts, ingress and egress |
-| Time | Timeless. It judges runs and takes part in none | Occurs in time: runs, events and transitions |
+| Time | Applies for the lifetime of the admitted version | Occurs in time: runs, events and transitions |
 | Change | Rare. Each change judges again everything that claims it | Frequent. It keeps the policy it claims |
 | Sealing | First | After the policy it claims |
 
-**Policy defines a space, and behavior moves within it.** Policy states what is allowed: record
-types, their states and transitions, and the rules every request and artifact must meet. Behavior
-is the set of moves the system makes. Construction checks that every move stays inside the allowed
-space, and refuses each move outside it.
+Construction checks that each declared action has an applicable rule. At execution, the
+runtime evaluates conditions that depend on the current actor, record or request. A release
+may declare approval of a pending user while a particular approval attempt still fails.
 
-Two relations stay apart:
+**Policy defines a space, and behavior moves within it.** Two relations stay apart:
 
 - **Policy judges behavior.** Behavior claims one policy, and construction judges it against that
   policy alone.
@@ -219,11 +225,14 @@ artifact was behavior. When the system may do more because fewer refusals apply,
 policy. A building code and a building design relate the same way, as do a type system and a
 program.
 
-For a scope $v$, write $P_v$ for its permitted capabilities and $B_v$ for its specified
-capabilities. Every specified capability is permitted.
+Policy may require a capability, permit it without requiring it, or exclude it. Authority comes
+only from a declared permission.
+
+For a governed business scope $v$, write $Q_v$ for required capabilities, $B_v$ for specified
+capabilities and $P_v$ for permitted capabilities. A conforming specification satisfies
 
 $$
-B_v \subseteq P_v
+Q_v \subseteq B_v \subseteq P_v
 $$
 
 A policy may permit both opening and closing accounts while one release offers only opening. A
@@ -282,10 +291,9 @@ it and which facts changed.
 
 An **atomic workflow** is the one workflow that carries one business capability. It holds the
 conditions under which its action may proceed, the data it needs and the outcomes it may produce.
-The platform declares it once and gives it one identity, and any number of runs may execute it at
-once.
+The domain declares it once under a stable identity. Many runs may execute it concurrently.
 
-A workflow usually acts on one business entity. It calls state workflows to create, read, update
+An atomic workflow usually acts on one business entity. It calls state workflows to create, read, update
 or delete records. The record type declares the entity's fields. The workflow requests only the
 fields it needs, and the called state workflow enforces the permitted access and transition. One
 business action may change several related records in the same transaction.
@@ -371,8 +379,9 @@ X & \text{when it aborts}
 \end{cases}
 $$
 
-An abort still leaves evidence of the refusal. The platform coordinates the transaction across
-every state workflow call in the run, and guarantees four properties.
+An abort leaves evidence of its cause. A policy refusal and a failed commit are distinct
+outcomes. The platform coordinates the transaction across the record operations in the run.
+The four guarantees below cover committed state. Each binding must demonstrate them.
 
 | Property | What the platform guarantees |
 |---|---|
@@ -385,13 +394,16 @@ WebWallet registration creates a user, an email fingerprint, an issued handle an
 Atomicity commits all five together, or none of them.
 
 Isolation matters when two reviewers accept and reject the same user at once. Both workflows
-require `awaiting_review`, and both may see it. Only one commits. The other fails, or checks its
-precondition again against the new state.
+require `awaiting_review`, and both may see it. At most one decision can commit. After a conflict,
+the other run must recheck its precondition before it can proceed.
 
 A successful run commits its records, its outcome and its event together. Only then does the
 platform acknowledge completion or deliver the event. A workflow that reacts to the event runs in a
 separate transaction. When that second run fails, the first commit stands. Any compensation is an
-authorized action of its own. Effects on external systems declare their own recovery rules.
+authorized action of its own. A transaction cannot undo an action already
+taken by an outside service. Before retrying an uncertain effect, recover its outcome from the
+effect journal and the service, or use a request identity the service can deduplicate. If neither
+is possible, report the uncertainty and follow the declared recovery procedure.
 
 ### 4.3 Parallel execution
 
@@ -401,8 +413,8 @@ and the independent creations may proceed at once inside the same transaction.
 
 Write $R_i$ and $W_i$ for the facts transaction $\tau_i$ reads and writes, including uniqueness
 keys, predicates and absence checks. Two registrations may both depend on an email fingerprint
-being free, and their new user identities alone would hide that conflict. Two transactions are
-independent when
+being free, and their new user identities alone would hide that conflict. With complete dependencies, a sufficient
+condition for two transactions to have no read or write conflict is
 
 $$
 W_i \cap W_j = \varnothing, \qquad
@@ -411,8 +423,8 @@ R_i \cap W_j = \varnothing
 $$
 
 Transactions may share reads. Where dependencies overlap, the runtime orders the work or validates
-speculative results at commit. A rejected attempt decides again against the current state before it
-retries. Construction refuses a storage binding that cannot enforce these guarantees.
+speculative results at commit. After a concurrency conflict, a retry evaluates the rules against current state.
+A business refusal ends the request. Construction refuses a storage binding that cannot enforce these guarantees.
 
 The serializability target covers the local transaction. A workflow that relies on a fact from
 another subdomain declares how current that fact must be. When correctness needs an indivisible
@@ -424,8 +436,13 @@ A designer checks for gaps and for overlaps. In WebWallet, leaving out `REJECT_U
 required decision unassigned. Giving two atomic workflows independent authority to reject the same
 applicant assigns that decision twice.
 
-For domain $g$, write $P_g$ for its permitted capabilities, $B_g$ for its specified behavior and
-$K_i$ for the capabilities atomic workflow $i$ carries.
+Within domain $g$, give each business capability a stable identity independent of the workflow
+name. The designer confirms when two names express the same decision. For each atomic workflow
+$i$, let $K_i$ contain the single capability it carries. Construction checks declared identities.
+
+$$
+|K_i|=1
+$$
 
 $$
 K_i \subseteq B_g \subseteq P_g
@@ -444,8 +461,8 @@ $$
 \bigcup_{i=1}^{n} K_i = B_g
 $$
 
-Each capability in $B_g \setminus \bigcup_i K_i$ needs an owner. A separate check establishes that
-the specification includes every required business capability.
+Each capability in $B_g \setminus \bigcup_i K_i$ needs an owner. The set $Q_g \setminus B_g$ identifies
+missing requirements even when every specified capability has an owner.
 
 **Full policy coverage** means that the specification uses every permission of the domain's
 policy.
@@ -484,8 +501,10 @@ $$
 e = (\text{source}, \text{target}, \text{interaction}, \text{authorization}, \text{contract})
 $$
 
-The interaction is a command, an event, a deadline or a state workflow call. The first three start
-a run. A state workflow call takes part in the current run.
+A command, event or deadline can start a run. A record operation participates in that run.
+A cross-domain service request reaches a public atomic workflow through its command path. The
+manifest must permit the request and the receiving domain must authorize the action. The reply
+uses egress. The receiving run has its own transaction.
 
 Each atomic workflow has one ingress, one egress and one event contract. Ingress declares how each
 trigger fills the workflow's inputs. Egress maps outcomes to what the caller receives. Neither
@@ -548,21 +567,29 @@ authority again. A volatile cache holds only work the platform can rebuild.
 
 A retry after a lost acknowledgement carries the original request identity, caller and input. The
 platform returns the committed outcome, and repeats neither the change nor the event. Reusing the
-identity with different input fails. Each listener uses the event identity and the receiving
-workflow to apply each event once.
+identity with different input fails. Each listener uses the event identity and receiving workflow as a
+deduplication key. It commits that key with the receiving run’s effects. Delivery may repeat.
+A repeat cannot commit a second effect. An event may also settle without starting a run.
 
 ## 7. Recursive normative refinement
 
-The same check applies at every governance edge. Domain policy narrows platform policy, subdomain
-policy narrows domain policy, and an atomic workflow's behavior stays within both. For child $c$ of
-parent $v$ on a governance edge:
+A stakeholder grouping checks coverage (§2.4). The system root and subsystem give a domain
+no authority. Inside a domain, compare a subdomain or atomic workflow $c$ with its parent $v$
+using the same business capabilities on both sides.
 
 $$
 P_c \subseteq P_v, \qquad B_c \subseteq B_v \cap P_c
 $$
 
-The stakeholder edges, from system to subsystem to domain, check coverage only (Section 2.4).
-Policy starts at the platform and narrows downward through the domain.
+Platform constraints apply separately to operations. For a given caller and target $x$, the
+effective permissions of the domain and subdomain narrow the platform allowance (§3.1).
+
+$$
+L_h(x) \subseteq L_g(x) \subseteq L_p(x)
+$$
+
+A business decision and a storage operation have different meanings. Check the connection by
+following the decision’s declared calls.
 
 WebWallet may allow both acceptance and rejection. Identity assigns only acceptance to
 `ACCEPT_USER`. `UPDATE_RECORD` can write either value, and the acceptance workflow still gains no
@@ -602,8 +629,8 @@ Before construction, the checker answers each question from the declarations and
 | Check | Question |
 |---|---|
 | Scope | Does every scope hold one place in the tree, with one root and no cycles? Does every domain belong to exactly one subsystem? |
-| Policy | Does each child stay within its parent's permissions, and does each workflow meet the platform's constraints? |
-| Coverage | Does the specification include every required capability, and assign each one exactly once? Is every subsystem covered? |
+| Policy | Do business permissions narrow within each domain, and do requested operations meet the applicable platform constraints? |
+| Coverage | Is each subsystem covered? Within each domain, does every required capability appear and every specified capability have exactly one owner? |
 | Ownership | Does each record type have one owning subdomain, and each transition one owning atomic workflow in that subdomain? |
 | Interactions | Do the activation paths and state workflow calls pass the checks of Section 6.2? |
 | Transaction | Can the binding commit every required change, outcome and event together, and protect the facts each decision depends on? |
@@ -618,11 +645,11 @@ run time establish how the implementation behaves.
 Construction takes the admitted specification as its source. The model holds:
 
 1. **System identity and scope:** the boundary of the business system and its declared purpose.
-2. **Subsystems:** each subsystem's purpose, its expected capabilities and the domains it groups.
+2. **Subsystems:** each subsystem’s purpose, its expected capabilities, its domains and their mappings to stakeholder capabilities.
 3. **Responsibility tree:** the containment of scopes, and the capabilities each one carries.
 4. **Policy:** the applicable platform and domain policies, their scope and their versions.
 5. **Behavior:** workflows, business rules, conditions, transitions and permitted outcomes.
-6. **Atomic workflows:** each one's identity and the capabilities it carries.
+6. **Atomic workflows:** each workflow’s identity and the one business capability it carries.
 7. **State workflows:** references to the eight platform workflows, their typed contracts and the
    operations each caller may request.
 8. **Records and ownership:** object and link types, identity rules, fields, constraints,
@@ -648,7 +675,8 @@ policies, subscriptions and bindings that govern its runs. A contract keeps its 
 changes, and the snapshot identifies the definition that applies.
 
 Each version of a federation manifest references specific member snapshots and lists the permitted
-interactions. Each version seals on the version before it. A new release of one member leaves the
+interactions. Version 0 seals on the genesis of the federation's platform. Each later version seals on the
+version before it. A new release of one member leaves the
 existing manifest as it was, and a later manifest version adopts it.
 
 A snapshot identifies what a domain may execute. An atomic workflow identifies one business
@@ -683,18 +711,18 @@ shows the guarantees at run time.
 | ID | Invariant | Requirement |
 |---|---|---|
 | I-01 | Parent containment | Every child's capability surface lies within its parent's |
-| I-02 | Policy containment | Specified behavior stays within its applicable policy |
+| I-02 | Policy containment | Specified behavior covers every required capability and stays within its applicable policy |
 | I-03 | Recursive refinement | A child policy stays within its parent policy |
-| I-04 | Exclusive capability ownership | Distinct atomic workflows carry disjoint capabilities |
+| I-04 | Exclusive capability ownership | Within a domain, each specified business capability belongs to exactly one atomic workflow |
 | I-05 | Record and transition ownership | Each record type belongs to one subdomain. Each transition has exactly one owning atomic workflow in that subdomain |
 | I-06 | Additive accounting | Disjoint capability regions add up without double counting |
 | I-07 | Explicit interaction | Governed contracts and relationships carry all communication across boundaries |
-| I-08 | Explicit authority | Every run and every event delivery rests on an applicable actor rule or standing policy |
+| I-08 | Explicit authority | An admitted path permits delivery. An actor rule or standing policy independently authorizes the action |
 | I-09 | Closure without invention | The checker reports each missing or ambiguous declaration for the designer to resolve |
-| I-10 | Snapshot integrity | Each snapshot seals a whole domain. Each manifest version names its member snapshots and seals on the version before it |
+| I-10 | Snapshot integrity | A complete domain release identifies its sealed parts. Each manifest version names its member releases and its authorized baseline |
 | I-11 | One transaction per run | Each run that changes records commits within one subdomain under serializable isolation, with atomicity, consistency and durability |
 | I-12 | Exclusive change privilege | Only `CREATE_RECORD`, `UPDATE_RECORD` and `DELETE_RECORD` change records |
 | I-13 | Shared definitions | Every platform profile references the same eight state workflows. Concurrent runs keep their transactions separate |
-| I-14 | Publication and recovery | Only a committed run announces an event. A repeated request returns the committed outcome |
+| I-14 | Publication and recovery | Only a committed run announces an event. A retry with the same identity and input recovers any committed outcome without repeating its effects |
 | I-15 | Subsystem partition | Each domain belongs to exactly one subsystem, and each subsystem's expected capabilities are covered by its domains |
 | I-16 | Member acceptance | A manifest lists only members that accept its federation |
