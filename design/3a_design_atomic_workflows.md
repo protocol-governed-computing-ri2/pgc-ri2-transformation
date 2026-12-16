@@ -199,6 +199,9 @@ declares the event's name, meaning and carried values, which belong to its domai
 **A subscription allows delivery.** It lets a workflow receive one class of events. The
 workflow's standing policy still decides each action that follows.
 
+**Every successful run announces one event, a read included.** A list or a view announces that
+it happened, and carries no field the read showed.
+
 ## 8. Records
 
 An atomic workflow owns behavior. Its subdomain owns the record types, and the state workflows apply
@@ -289,7 +292,6 @@ identity, and declares what it replaces.
 
 1. Does the intent need a plain-language statement of the capability's purpose? A `statement` field
    needs a ledger question to answer it.
-2. Does a successful run that only reads announce an event, or leave evidence alone?
 
 ## 14. Invariants
 

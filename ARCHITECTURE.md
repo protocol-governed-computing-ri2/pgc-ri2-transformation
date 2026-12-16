@@ -508,7 +508,7 @@ doc/                       the workspace: the session handoff, the roadmap and t
 
 ```sh
 cd ~/protocol-governed-computing-ri2
-bash .github/process/regression.sh --clean
+bash pgc-ri2-conformance/conform.sh --clean
 ```
 
 The clean regression deletes every seed, generated artifact, run case file and proposal,

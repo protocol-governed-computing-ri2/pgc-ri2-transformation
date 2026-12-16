@@ -100,6 +100,14 @@ seals it, and the release process then calls `UPDATE_RECORD_TYPE`. The store kee
 definition needed to interpret existing records and old evidence. A migration states how to verify
 its result and recover from failure before the new revision takes effect.
 
+**The platform's migration covers the safe changes.** In a new revision, each new optional field
+takes its empty value in every record: empty text, or `false` for a yes or no value. Each removed
+field leaves every record, and each migrated record gains one revision. A field that changes its
+type or becomes required needs a migration that the change request declares. Until one exists,
+`UPDATE_RECORD_TYPE` refuses the change. `DELETE_RECORD_TYPE` retires a type once no record of it
+remains. Each call names the type's current revision, and the store records the declaration it
+established.
+
 ### 3.2 Records, in a run
 
 Atomic workflows call these four during a run. Each result is provisional until the run's
@@ -148,6 +156,28 @@ the storage binding. The platform keeps its own evidence, delivery records and r
 from business records, and access to them confers no right to change a business record.
 
 ## 5. Calling a state workflow
+
+**A step names its state workflow, its record type and where each value comes from.** The step's
+outcomes route through the same `on` list a component step uses:
+
+```yaml
+- state: platform::PBSW_UPDATE_RECORD
+  record_type: web_contacts::DPOT_CONTACT
+  guard:
+    - {field: current_email, equals: caller}
+  inputs:
+    - {input: current_email, from: request, field: current_email}
+  on:
+    - {outcome: updated, next: {end: contact_email_changed}}
+    - {outcome: duplicate, next: {end: refused_email_already_registered}}
+```
+
+A guard lists alternatives, and the step passes when one holds. An alternative tests the caller's
+name (`caller_is`), a field of the record against the caller (`field` and `equals: caller`), or the
+record's lifecycle state (`in_state`). An update may name the fields it `erases`. A read names the
+fields it shows in `visible`, and a selection names `at_most`, the most records it returns, in the
+order they were created. Construction checks each step against rules S1 to S9 of the workflow
+contract.
 
 An atomic workflow calls a state workflow as a step of its run. The platform binds each call to the
 run's transaction, so every call commits with the run or with none of it.
@@ -244,6 +274,10 @@ in parallel, through three layers. The first guarantees correctness. The other t
   again, from its inputs, against the current records.
 - A retry is safe for the run's own records, because a run changes no record before it commits.
 - A retry is bounded. A run that loses every retry ends `unavailable`, and its run record says why.
+
+RI-2 takes the store's lock at commit and checks the store's revision as a whole. Any commit since
+the run opened the store refuses its commit, so the check is stricter than one check per record the
+run read. A run takes three attempts in all. Partitions and finer checks wait for runtime scaling.
 
 Law M2 keeps the check local: a run commits in one subdomain, so one store checks every revision in
 one transaction.
@@ -401,6 +435,12 @@ eight state workflows, the sealed record types, the required indexes, the storag
 authorization rules and the recovery facilities. The release process calls `CREATE_RECORD_TYPE` for
 each sealed record type the store lacks.
 
+In RI-2 the release runs `ready` once, before the first request. It calls `CREATE_RECORD_TYPE`,
+`UPDATE_RECORD_TYPE` or `DELETE_RECORD_TYPE` for each record type that differs from the snapshot.
+A run refuses a store that holds a record type as another release declared it. It refuses a store
+that has no record type established. The runtime refuses before any step, so an unready store
+changes nothing.
+
 The first registration follows the same path as every later one. A missing record type or binding
 blocks readiness, and the release process alone repairs it.
 
@@ -434,8 +474,6 @@ fails, even if every state workflow did its own part correctly.
    holds the change until the commit, which works only when no later step routes on the change's
    outcome, or the change carries the run's request identity and the outside party drops a repeat.
 2. Should `registry` become a store class for records that keep every revision, apart from logs?
-3. What syntax does a workflow step use to call a state workflow, and how does it name the values
-   from earlier steps?
 
 ## 16. Invariants
 

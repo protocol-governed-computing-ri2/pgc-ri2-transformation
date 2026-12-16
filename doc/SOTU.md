@@ -3,6 +3,48 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
+## SOTU Handoff — 2026-12-16 · slice 1 closes: releases migrate records, and conform.sh is the regression
+
+### Changes Made
+
+1. **A release brings the store's record types in line with its snapshot** (D108). `ready` calls
+   `CREATE_RECORD_TYPE`, `UPDATE_RECORD_TYPE` with the platform's migration, or
+   `DELETE_RECORD_TYPE`. A new optional field takes its empty value in every record, and each
+   migrated record gains one revision. A required new field or a changed type is refused, and so is
+   retiring a type that still holds records.
+2. **`TEST_CR_1`** sits in `pgc-ri2-conformance/web_contacts/verification/release_tests/cr_1/`. It
+   adds an optional phone field. The release test builds it as release 1 of a scratch copy, fills
+   the store on release 0, and migrates it.
+3. **`conform.sh` is RI-2's regression** (D111). It builds the machines, both genesis seals and
+   `web_contacts`. It runs the CR checks, the build defects, the state cases, the scenario and the
+   release test, then reports the four measures. `.github/process/regression.sh` is retired, and every
+   canonical document points at `conform.sh`.
+4. **The design batch.** Design 3b gains the step syntax, the platform's migration, the
+   whole-store revision check and readiness at a release. Design 3a says that a read announces an
+   event. Design 1b gains *view* and *migration*. `DESIGN.md` records D105 to D111. The roadmap
+   closes slice 1, and the CR schema is redrawn. CLAUDE.md lists `pgc-ri2-conformance`.
+
+### Build & Test Status
+
+**PASSING.** `conform.sh` passes 23 of 24 checks. The 24th, "every regenerated file equals its
+committed bytes", lists only this sweep's uncommitted authored files, and passes once they are
+committed. Measures: defect detection 7 of 7, mutation detection 10 of 10, and 0 unplanned escapes.
+Law coverage is 4 of 47, because the old domains that planted most law defects are frozen.
+
+### Open Issues
+
+- `TEST_CR_2` is not built. web_contacts has one record type, and a later CR cannot yet remove an
+  element, so retirement is proved by the runtime test `a_release_creates_updates_and_retires_record_types`.
+- Law coverage needs the conformance federation's members (slice 2).
+- The host still holds the dead store door (`Door`, `run_store`, `check-store`), and
+  `ledger_to_components.py` still holds its old storage code.
+- The registration email is stored as entered. The view lowers its case.
+- The RUNBOOK still names `regression.sh` until the instance release brings it current.
+
+### Next Session Should Start With
+
+Run `conform.sh --clean` twice. Then plan slice 2, the conformance federation.
+
 ## SOTU Handoff — 2026-12-16 · slice 1 sweeps 1 and 2: web_contacts runs on the state workflows
 
 ### Changes Made

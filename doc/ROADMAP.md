@@ -26,6 +26,11 @@ The platform gains its eight state workflows, and every record operation goes th
 domain, `web_contacts`, exercises each one, in the new repository `pgc-ri2-conformance`. The working
 plan is `SLICE_1_PLAN.md`.
 
+The slice is closed. `web_contacts` runs every operation through the state workflows, with no
+component. A commit checks the store's revision under its lock, a request identity makes a retry
+safe, and a release readies, migrates or retires each record type. `conform.sh` is RI-2's regression
+(D105 to D111).
+
 ### Slice 2 — the conformance federation
 
 The suite's other members join `web_contacts` as a true federation, under at least two authorities.
@@ -65,9 +70,7 @@ Each question is answered when a slice reaches it.
 
 | Question | Where it is stated | Reached by |
 |---|---|---|
-| The syntax of a state workflow call in a step | Design 3b §15 | Slice 1 |
-| Whether a run that only reads announces an event | Design 3a §13 | Slice 1 |
-| Whether `registry` becomes a store class | Design 3b §15 | Slice 1 |
+| Whether `registry` becomes a store class | Design 3b §15 | Slice 3 |
 | How a run that changed the outside world retries after a refused commit | Design 3b §15 | Slice 2 |
 | Where a system declares its subsystems and the capabilities expected of each | Design 2b §8 | Slice 2 |
 | What a caller receives for a run the platform queued | Design 3d §8 | Slice 2 |
