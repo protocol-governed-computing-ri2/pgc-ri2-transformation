@@ -642,6 +642,17 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                     for k in sets:
                         if k not in fields:
                             found.append(("references", "O-1", f"{name!r} sets {k!r} on {target!r}, which is no field of {target!r}"))
+            erases = (change or {}).get("erases") if isinstance(change, dict) else None
+            if erases is not None:
+                # the fields a change erases: optional attributes of the record it changes (P1)
+                fields = (states_of.get(target) or {}).get("fields") or {}
+                if target not in states_of or change.get("from") is None or not isinstance(erases, list):
+                    found.append(("references", "O-1", f"{name!r} erases fields of {target!r}, which it does not change as a C-1 state (P1)"))
+                else:
+                    for k in erases:
+                        f = fields.get(k)
+                        if not isinstance(f, dict) or f.get("required") or f.get("role") != "attribute":
+                            found.append(("references", "O-1", f"{name!r} erases {k!r} of {target!r}, which is no optional attribute of {target!r} (P1)"))
         mine = op.get("outcomes") or []
         affects = op.get("affects") or {}
         for outcome, field in (op.get("refuses") or {}).items():
@@ -727,6 +738,14 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for c in i.get("carries") or []:
             if c not in affected:
                 found.append(("references", "O-4", f"{i.get('event')!r} carries {c!r}, which is no C-1 state {i.get('operation')!r} affects"))
+        # an event carries no field an operation erases: the trail keeps every event, and the relay
+        # copies it into other members' trails (V4)
+        erased = {(t, f) for o in operations.values() for t, ch in (o.get("affects") or {}).items()
+                  if isinstance(ch, dict) for f in (ch.get("erases") or []) if isinstance(ch.get("erases"), list)}
+        for c, fs in (i.get("fields") or {}).items() if isinstance(i.get("fields"), dict) else []:
+            for f in fs or []:
+                if (c, f) in erased:
+                    found.append(("references", "O-4", f"{i.get('event')!r} carries {c!r}'s {f!r}, which an operation erases, and no event may carry it (V4)"))
     # listeners (O-6): an event another operation announces starts an operation, which takes each
     # input from what the event carries. The answer is the domain's standing policy (paper 05, 2.2)
     events_by = {e.get("event"): e for e in answer("O-4") if isinstance(e, dict)}
@@ -1060,13 +1079,24 @@ def apply(ledger: Path, change: Path, out: Path) -> int:
     return 0
 
 
+def authority_of(claim, domain: str) -> str:
+    """The authority every artifact a domain's ledger generates answers to (B-2): the authority the
+    domain is a concern of, or, for a domain that claims authority, its own domain authority."""
+    if isinstance(claim, dict) and isinstance(claim.get("concern"), dict) and claim["concern"].get("of"):
+        return str(claim["concern"]["of"])
+    if isinstance(claim, dict) and isinstance(claim.get("authority"), dict) and claim["authority"].get("basis"):
+        return f"{domain}::DPAU_{domain.upper()}"
+    raise SystemExit("refused: B-2 claims neither authority, with its basis, nor a concern of a named authority")
+
+
 def rebase(change: Path, before: Path, release: Path) -> int:
     """Point a change request at the full ledger before it and at the head of its predecessor
-    release. A platform change re-identifies every snapshot, so a change request drafted before it
-    names a baseline that no longer exists. Only the header line changes."""
+    release, or, for a federation, at the identity of the manifest version before it. A platform
+    change re-identifies every snapshot, so a change request drafted before it names a baseline that
+    no longer exists. Only the header line changes."""
     import json
     d = diff_of(change)
-    head = json.loads((release / "release.json").read_text())["head"]
+    head = str(release) if re.fullmatch(r"[0-9a-f]{64}", str(release)) else json.loads((release / "release.json").read_text())["head"]
     digest = hashlib.sha256(before.read_bytes()).hexdigest()
     if (d["predecessor"], d["baseline"]) == (digest, head):
         print(f"{change.name} already builds on {head}")

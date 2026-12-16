@@ -1,7 +1,7 @@
 # Origins of the Atom Model
 
-This paper records where the atom model came from: the owner's proposal and three views of it.
-Papers 01 to 06 hold the current design.
+This paper traces the atom model from the owner's proposal through three views of that proposal.
+Papers 01 through 05 describe the current design. Sections 1 and 2 below trace earlier proposals, including single-writer ownership. The decision in brief reflects the current rules.
 
 ## The decision in brief
 
@@ -18,21 +18,21 @@ Papers 01 to 06 hold the current design.
 
 ### 1.1 Where it comes from
 
-The genesis workflow showed that a workflow is a natural unit of change. RI-2 already builds a
+The genesis workflow showed that workflows make natural units of change. RI-2 already builds a
 domain one workflow at a time: each change request adds one workflow (MR-21), and each type-1
-workflow has one trigger, one all-or-nothing change and exactly one event (D-4, D-77). The owner
-asked what happens if the workflow becomes the unit of everything else as well.
+workflow has one trigger, one all-or-nothing change, and exactly one event (D-4, D-77). The owner
+asked what happens when the workflow also becomes the unit of all other concerns.
 
 ### 1.2 The owner's proposal
 
-1. **An atom is a set of singletons** built around one workflow, which any number of actors invoke.
+1. **An atom is a set of singletons** built around one workflow that any number of actors may invoke.
 2. **Atoms compose** subdomains, domains and families of domains, up to major business software such as
    national health care (the NHC-OS project).
 3. **Atoms communicate only through events.**
 4. **Each atom is a closed unit of design, change and execution.** It needs only the events or
    commands that wake it, and the events it announces. Atoms generate events, and actors generate
    commands.
-5. **A snapshot draws the boundaries people read,** as subdomains and domains. The machine deals with
+5. **A snapshot draws the boundaries that people read,** such as subdomains and domains. The machine deals with
    globally addressable atoms.
 
 The owner's later view widened the idea to three kinds of atom, a security model and a view of
@@ -44,10 +44,10 @@ boundaries.
 |---|---|---|
 | **Domain Atom (DA)**, first called the Functional Atom | One workflow | The behavior: one workflow and the kinds it needs |
 | **State Atom (SA)** | One name-value pair | The state: a named value that Domain Atoms read and write |
-| **Platform Atom (PA)** | To be defined | Where atoms run: a placement such as one node or a federation |
+| **Platform Atom (PA)** | To be defined | Where atoms run: a placement, such as one node or a federation |
 
 **The Domain Atom's members.** The owner wrote the tuple as `<WF, IN, EV | CC, CT, CC, RB | TI, TE>`.
-The repeated CC is most likely CS, the capability side effect, and RB is RI-2's execution runtime
+The repeated CC most likely means CS, the capability side effect, and RB means RI-2's execution runtime
 binding, `DERB`. The reconciled tuple is:
 
 | Group | Members |
@@ -56,14 +56,14 @@ binding, `DERB`. The reconciled tuple is:
 | What it runs | `CC` capability contract, `CT` capability transform, `CS` capability side effect, `ERB` execution runtime binding |
 | How data crosses its edge | `TI` transport ingress, `TE` transport egress |
 
-Actors (`AC`) stand outside the atom: any number of them invoke it. In RI-2 each code carries its
-lane in front, as in `DBWF`.
+Actors (`AC`) stand outside the atom. Any number of them may invoke it. In RI-2, each code carries
+its lane in front, as in `DBWF`.
 
-**What "singleton" means.** Each member is declared once and has one global identity. "Singleton"
-never limits executions: one atom runs many times at once, each run with its own context. Two
-members are not singletons. The actors are many by design. The binding depends on where the
-workflow runs, so one workflow can have several bindings, one per placement. RI-2 already keeps the
-binding apart from the lanes, in its own part (D41).
+**What "singleton" means.** The system declares each member once and gives it one global identity.
+"Singleton" does not limit executions. One atom may run many times at once, and each run may have
+its own context. Two members are not singletons: actors are many by design, and a binding depends
+on where the workflow runs. One workflow may therefore have several bindings, one per placement.
+RI-2 already keeps bindings separate from the lanes in their own part (D41).
 
 ### 1.4 The State Atom
 
@@ -122,7 +122,7 @@ State Atom = a globally addressable, typed name:value object representing an ind
 
 This is the logical representation. It does not imply that the entire sequence is physically stored as one document or one database row.
 
-  The relationship is itself a named, addressable object. This has several advantages
+The relationship is itself a named, addressable object. It provides several advantages:
 
    - Both people retain independent identities.
    - One person can have multiple relationships.
@@ -164,7 +164,7 @@ both. How far each shrinks depends on how fine-grained the model is.
 | Worth pursuing? | Yes, without deep research | Yes, with little research | Yes, through a controlled experiment, not research | Pursue it through an experiment on paper |
 | The unit | One workflow is one atom | Matches RI-2's type-1 workflow | The smallest independently governed unit of design, change, admission and execution | Adopt ChatGPT's wording. The workflow is the atom's core |
 | Communication | Events only | Workflows already connect only through events (D-5) | Events only, with queries and state treated with care | Events carry control. Reads need a declared path |
-| State | Not addressed at first. The State Atom answers it later | The crux: records shared across workflows are a second channel | Owning, changing and reading state are three questions. Model C: one writer, declared readers | Model C, with State Atoms owned by one Domain Atom |
+| State | Not addressed at first. The State Atom answers it later | The crux: records shared across workflows are a second channel | Owning, changing and reading state are three questions. Model C: one writer, declared readers | The initial choice was Model C. Paper 03 assigns record types to subdomains and each transition to one Domain Atom. |
 | Commands and events | Actors send commands, atoms announce events | Not addressed | An event is a fact and grants no authority. It must not be a disguised command | Adopt ChatGPT's contract |
 | Singleton | Every member a singleton | Not addressed | One declaration and one identity, never one execution | Adopt ChatGPT's meaning. The binding and the actors are not singletons |
 | Policy | Not addressed | Policy is set per domain, so a reused atom needs a rule | Bind policy when the atom joins a domain, explicitly and sealed | Bind policy at composition |
@@ -173,10 +173,10 @@ both. How far each shrinks depends on how fine-grained the model is.
 | Reuse | Families of domains composed from atoms | Atoms reused across domains | Reuse needs policy bound per composition | Reuse is the main payoff, and policy binding is its price |
 | Test case | NHC-OS | `web_mail`'s `CR_1` | `web_mail` first, then the NHC-OS newborn slice | `web_mail` and `address_book`, then NHC-OS |
 
-Two corrections came out of the exchange. Claude called the snapshot "only a human-facing view".
-ChatGPT corrected this: a snapshot is sealed executable state that carries authority, and the
-reconciled view keeps that. The owner's later view added what the first two missed: state becomes an
-atom in its own right, and placement becomes one too.
+The exchange produced two corrections. Claude called the snapshot "only a human-facing view."
+ChatGPT clarified that a snapshot is sealed executable state that carries authority. The reconciled
+view keeps that meaning. The owner's later view added what the first two missed: state and placement
+each become atoms in their own right.
 
 ---
 
@@ -197,28 +197,28 @@ The roadmap (`../doc/ROADMAP.md`, §5) holds the slices. Slice 1 builds atoms an
 
 ## 5. Policy and behavior
 
-Every artifact belongs to a policy lane or a behavior lane. The two relate by judgment, not by
-cause and effect.
+Every artifact belongs to a policy lane or a behavior lane. These lanes relate through judgment,
+not cause and effect.
 
 | | Policy | Behavior |
 |---|---|---|
 | Answers | What must hold? | What happens? |
-| Form | Rules that are true or false: profiles, constitutions, record types and their lifecycles | Steps that run: workflows, events, contracts, capabilities, ingress and egress |
-| Time | Timeless. It never runs and causes nothing | In time: runs, events and transitions |
-| Change | Rare. Each change re-judges everything that claims it | Frequent. It never touches the policy it claims |
+| Form | Rules that are true or false: profiles, constitutions, record types, and their lifecycles | Steps that run: workflows, events, contracts, capabilities, ingress, and egress |
+| Time | Timeless. It never runs and causes nothing | Occurs in time: runs, events, and transitions |
+| Change | Rare. Each change re-judges everything that claims it | Frequent. It never changes the policy it claims |
 | Sealing | First | After the policy it claims |
 
-**Policy defines a space, and behavior moves inside it.** Policy states what is allowed: the record
-types, the states each may take, the transitions between them, and the rules every request and
-artifact must meet. Behavior is the set of moves a system makes: each workflow takes transitions
-that a lifecycle declares, and each step meets the rules its constitution states. Construction
-checks that every move stays inside the space, and refuses any move outside it.
+**Policy defines a space, and behavior moves within it.** Policy states what is allowed. It defines
+record types, their states, transitions, and the rules that every request and artifact must meet.
+Behavior is the set of moves that a system makes. Each workflow takes lifecycle-declared
+transitions, and each step meets the rules in its constitution. Construction checks that every move
+stays within the allowed space and refuses moves outside it.
 
 **Two relations, never confused:**
 - **Policy judges behavior.** Behavior claims one policy, and construction judges it against that
   policy alone.
-- **Domain policy narrows platform policy.** A domain's space lies inside its platform's space, and
-  never widens it. Narrowing relates two policies, never a policy and a behavior.
+- **Domain policy narrows platform policy.** A domain's space lies inside its platform's space and
+  never extends beyond it. Narrowing relates two policies, never policy to behavior.
 
 **Cause and effect lives inside behavior.** A command starts a workflow, the workflow announces an
 event, and the event starts the next workflow. Policy stands outside that chain: it decides which
@@ -226,6 +226,6 @@ chains are admissible, and takes no part in any run.
 
 **A test for any artifact: remove it, and see what changes.**
 - When the system does less, the artifact was behavior.
-- When the system allows more, because fewer things are refused, the artifact was policy.
+- When fewer refusals allow the system to do more, the artifact was policy.
 
 A building code and a building design relate the same way, as do a type system and a program.

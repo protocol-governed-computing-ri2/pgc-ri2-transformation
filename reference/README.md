@@ -1,7 +1,7 @@
 # RI-2's reference documents
 
-These documents hold RI-2's design and its formats. They state what holds now. Each step that
-changes the design updates the documents it touches, in the same commit, and records the decision
+These documents describe RI-2's design and formats. They state what holds now. Each change to the
+design updates the documents it touches in the same commit and records the decision
 in `DESIGN.md`. Every release carries them as they stand. Start with `.github/ARCHITECTURE.md` for
 how the repositories compose, and with this repository's `../ARCHITECTURE.md` for how a designer's
 answers become checked artifacts.

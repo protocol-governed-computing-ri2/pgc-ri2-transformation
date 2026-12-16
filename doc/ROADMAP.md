@@ -281,6 +281,18 @@ Bounded pages wait in section 5.4.
 Namespaces, service contracts, a projection's freshness bound, consent and placement binding wait
 in section 5.4. The NHC-OS newborn trace waits for them.
 
+#### Slice 3g — the federation, tightened — done
+
+Three rules the standard's proposed Changes 14, 17 and 18 name now hold (`../reference/DESIGN.md`,
+D99 to D103).
+
+| Work | Detail |
+|---|---|
+| Versions | The federation's change `n` seals manifest version `n`, on version `n-1`. Construction refuses any other baseline (F5) |
+| Acceptance | B-8 names the federations that may compose a domain. Construction refuses a manifest a member has not accepted (F6) |
+| Authorities | B-2 `authority` generates the domain's own `DPAU`. `web_wallet` and `web_shop` are authorities, so `regression_suite` answers to three authorities and is a federation |
+| Erasure | A change names the fields it erases (P1). No event may carry one (V4), so no trail and no other member holds an erasable value. `web_wallet` forgets a user's names and email address |
+
 #### Slice 4 — runtime scaling
 
 Slices 1 to 3 put the boundaries a scaled runtime needs into the contracts and laws. Slice 4 makes
@@ -360,7 +372,7 @@ WebAssembly Component Model is called an atom package, never a component.
 | A projection's freshness bound, and a rule that reads the projection | A rule that must refuse on a stale or missing projection, such as ordering only as a known customer |
 | Consent: a consent domain, consent projections, the stale-consent policy | A published event that would carry a name or an address, such as an introduction to a new contact |
 | Placement binding: where an atom's runs execute | Slice 4's runtime scaling |
-| A manifest version the ledger holds, in place of the build's `--version` | A federation with more than one steward |
+| A subscriber that acts on a member's forgetting, such as `web_shop` retiring a customer when the wallet forgets the user. `finds` reads a record only by its store id, and the event carries the publisher's id | A find by a record's identity fields |
 | Members on different platforms, and a relay between them | Paper 01, open question 6 |
 
 ### 5.5 Rules that hold throughout

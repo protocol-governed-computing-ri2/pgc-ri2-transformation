@@ -400,6 +400,10 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
                 # and each input that is a field of the record takes the value the request gives
                 st = states.get(thing, {})
                 life = [f for f, d in (st.get("fields") or {}).items() if isinstance(d, dict) and d.get("role") == "lifecycle"]
+                if not life and a["to"] in ((st.get("lifecycle") or {}).get("final") or []):
+                    # a record that keeps no lifecycle field leaves the store when it reaches a final state
+                    out.append(f"{{type: {word(thing)}, change: removed}}")
+                    continue
                 held = [f"{word(life[0])}: {word(a['to'])}"] if life else []
                 held += [f"{word(k)}: {quoted(val)}" for k, val in (b["value"].get("request") or {}).items()
                          if k in (st.get("fields") or {}) and k not in (op.get("finds") or {})]

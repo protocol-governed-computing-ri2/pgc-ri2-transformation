@@ -253,7 +253,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
     a = {qid: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for qid, v in qs.items()}
     led_id = re.search(r"identity: `([^`]+)`", led.read_text()).group(1)
     ns = a["P-1"]["name"]
-    authority, profile, owner = a["B-2"]["concern"]["of"], f"{ns}::DPNP_{ns.upper()}", word(a["B-1"]["owner"])
+    authority, profile, owner = ledger.authority_of(a["B-2"], ns), f"{ns}::DPNP_{ns.upper()}", word(a["B-1"]["owner"])
     identifies = baseline.declaration(baseline.only("interaction_binding"))["actor_identity"]
     # a record identified by a keyed address needs the platform's keyed-hash door (D49)
     for st in a.get("C-1") or []:
@@ -533,7 +533,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         return refuse("O-6 answers a listener, and a domain that keeps no state has one operation, so no event of another starts it")
     led_id = re.search(r"identity: `([^`]+)`", led.read_text()).group(1)
     ns = a["P-1"]["name"]
-    authority = a["B-2"]["concern"]["of"]
+    authority = ledger.authority_of(a["B-2"], ns)
     profile = f"{ns}::DPNP_{ns.upper()}"
     owner = word(a["B-1"]["owner"])
     identifies = baseline.declaration(baseline.only("interaction_binding"))["actor_identity"]

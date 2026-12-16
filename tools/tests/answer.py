@@ -70,7 +70,7 @@ def main(argv: list[str]) -> int:
         # applies it to (D62)
         m = manifest.read(led.parent)
         manifest.record(led.parent, m["system"], m["decisions"],
-                        {"cr": n, "diff": out.name, "ledger": f"CR_{n}_FULL_DOMAIN_LEDGER_{str(m['system']).upper()}.md"})
+                        {"cr": n, "diff": out.name, "ledger": re.sub(r"^CR_\d+_", f"CR_{n}_", led.name)})
         print(f"wrote {out}")
         return 0
     print(__doc__)

@@ -5,12 +5,12 @@
     python3 -I tools/ledger/check_ledger.py next <template> <ledger> <decisions>
     python3 -I tools/ledger/check_ledger.py digest <ledger> <question> [<item>]
     python3 -I tools/ledger/check_ledger.py view <ledger>
-    python3 -I tools/ledger/check_ledger.py rebase <change request> <full ledger before it> <predecessor release>
+    python3 -I tools/ledger/check_ledger.py rebase <change request> <full ledger before it> <predecessor release | manifest identity>
 
 `check` reports every finding, then the ledger's state, and exits 0 when it finds nothing. `next`
 says what the ledger needs next. `digest` prints an answer's digest, or one item's, for a log entry.
 `view` prints the model view the answers give. `rebase` points a change request at its predecessor
-release, and changes nothing else.
+release, or a federation's change at the manifest version before it, and changes nothing else.
 """
 import sys
 from pathlib import Path

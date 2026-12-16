@@ -311,6 +311,7 @@ question to fix. Construction applies the same conditions again.
 | V1 | An event that carries a record names one of its carried records as its subject | `PPKC_DOMAIN_EVENT` |
 | V2 | An event carries only references to record types its workflow changes | `PPKC_DOMAIN_EVENT`; `PPKC_WORKFLOW` |
 | V3 | A carried field belongs to its record type | `PPKC_DOMAIN_EVENT` |
+| V4 | An event carries no field that an operation erases, so no trail and no other member holds an erasable value | `PPKC_DOMAIN_EVENT`; the ledger checker |
 | T1 | Each ingress path is one command or one event, at most one is a command, and each path fills its workflow's intent | `PPKC_TRANSPORT_INGRESS`; `PPKC_WORKFLOW` |
 | T2 | An event path takes only the records and fields its event carries | `PPKC_TRANSPORT_INGRESS` |
 | T3 | A row of the workflow's own constitution authorizes its operation on each event its ingress starts on | `PPKC_WORKFLOW`; `PPKC_TRANSPORT_INGRESS`; `PPKC_DOMAIN_CONSTITUTION` |
@@ -322,6 +323,9 @@ question to fix. Construction applies the same conditions again.
 | F2 | Each domain appears once in a manifest version | `PPKC_FEDERATION_MANIFEST` |
 | F3 | Each subscription joins an event its publisher's sealed binding publishes to a member event path of its subscriber that takes it, and each field that path takes is one the event carries | `PPKC_FEDERATION_MANIFEST`; construction, through the store |
 | F4 | Each member event path of a member is listed as a subscription in the manifest | `PPKC_FEDERATION_MANIFEST`; construction, through the store |
+| F5 | Each manifest version seals on the version before it, and version 0 on its platform's genesis | `PPKC_FEDERATION_MANIFEST`; construction, through the store (SU-13) |
+| F6 | Each member's sealed profile accepts the federation its manifest composes | `PPKC_FEDERATION_MANIFEST`; `PPKC_DOMAIN_PROFILE`; construction, through the store |
+| P1 | A field an operation erases is an attribute that no record requires, of the record the operation changes | `PPKC_OBJECT_TYPE`; the ledger checker |
 | O1 | Each field of a kind contract has a position, numbered 1 to n among its siblings | `PPKC_KIND_CONTRACT`; both readers |
 
 A law that judges answers outside the model view, such as result classes, bindings and messages,

@@ -1,8 +1,8 @@
 # Subdomain and State Atom Specification
 
-This paper specifies the state level of the PGC architecture: the subdomain, which owns state,
-and the State Atom, the unit of persistent data. It builds on RI-2's object types and link types,
-and lists each change RI-2 needs.
+This paper specifies the PGC architecture's state level: the subdomain, which owns state, and the
+State Atom, the unit of persistent data. It builds on RI-2's object and link types and lists the
+changes that RI-2 needs.
 
 ## Contents
 
@@ -33,16 +33,16 @@ and lists each change RI-2 needs.
 | Declared read | A record type an atom reads, listed in its intent |
 | Projection | A record type that copies another subdomain's or domain's facts. It is never authoritative |
 
-**A PGC subdomain is both halves of the domain-driven design pair.** It covers one part of the
-business problem, as a DDD subdomain does. It also owns the model and records for that part, as a
-DDD bounded context does. PGC keeps one name for the pair.
+**A PGC subdomain covers both halves of the domain-driven design pair.** It addresses one part of
+the business problem, as a DDD subdomain does. It also owns the model and records for that part,
+as a DDD bounded context does. PGC uses one name for both roles.
 
 ## 2. The subdomain
 
 ### 2.1 Declaration
 
-A new kind declares each subdomain: `subdomain`, code `DPSD`, in the domain policy lane. Its category is
-definitional, so object types, link types and workflows may reference it (rule GO-5).
+A new kind declares each subdomain: `subdomain`, code `DPSD`, in the domain policy lane. Because
+it is definitional, object types, link types, and workflows may reference it (rule GO-5).
 
 | Field | Required | Holds |
 |---|---|---|
@@ -64,8 +64,7 @@ each subdomain's members.
 
 ### 2.3 Default
 
-A domain with no subdomain question answered has one subdomain, named after the domain. Every RI-2 domain
-today is that case. Its artifacts gain one field, and nothing else changes.
+When ledger answer B-7 is empty, the generator supplies one subdomain named after the domain. WebWallet explicitly names two subdomains, Identity and Wallet.
 
 ## 3. Subdomain laws
 
@@ -75,17 +74,17 @@ today is that case. Its artifacts gain one field, and nothing else changes.
 | M2 | A workflow's `affects` names only record types of its own subdomain | The workflow contract |
 | M3 | A link type's two ends are object types of the link's own subdomain | The link type contract |
 | M4 | Each transition's `by` names an operation whose workflow is in the record type's subdomain | The object type contract |
-| M5 | A workflow's `reads` names every record type its run reads | The workflow contract, then the runtime |
+| M5 | A workflow declares every record type it reads through `affects` or `reads` | The workflow contract, then the runtime |
 | M6 | A term has one meaning in its subdomain | The subdomain contract |
 
 **M2 makes the subdomain a transaction boundary.** A run writes only its own subdomain's types, so each
 commit stays inside one subdomain.
 
-**M3 removes cross-subdomain cascades.** A link may remove or refuse on its ends. If its ends sat in two
-subdomains, one subdomain's run would change the other. A relation across subdomains is a reference field
-instead (section 4.3).
+**M3 prevents cross-subdomain cascades.** A link may be removed or refused at either end. If the
+ends belonged to different subdomains, a run in one subdomain would change the other. Use a reference
+field for a relation across subdomains (section 4.3).
 
-**M4 ties write authority to ownership.** One atom owns each transition, and that atom belongs to the
+**M4 ties write authority to ownership.** One atom owns each transition, and it belongs to the
 record type's subdomain.
 
 ## 4. The State Atom
@@ -103,7 +102,7 @@ The laws S1 to S4 and S7 keep judging the record type unchanged.
 
 ### 4.2 Identity
 
-A State Atom's identity is its record type's identity plus its own identifying value:
+A State Atom's identity combines its record type's identity with its own identifying value:
 
 ```
 <namespace>::<CODE>_<NAME>/<record id>
@@ -111,7 +110,7 @@ nhc.identity::DPOT_PERSON/8f21c0…
 ```
 
 - The identity is independent of storage, region and provider.
-- It is stable across revisions.
+- The identity stays stable across revisions.
 - An address grants no access.
 
 ### 4.3 References
@@ -129,7 +128,7 @@ user: {type: reference, of: web_wallet::DPOT_USER}
 ### 4.4 Revision and history
 
 - Each committed change gives the State Atom a new revision number.
-- The run record already holds each change, with its authority. History is the current record plus
+- The run record already holds each change and its authority. History consists of the current record and
   the run records.
 - A record type declares whether its store keeps only the current revision or every revision.
   `append_only_log` keeps every revision. `mutable_record` keeps the current one.
@@ -158,8 +157,7 @@ them.
 | Another subdomain, same domain | A declared read. The inspector lists it as a dependency |
 | Another domain | A projection only |
 
-**Every read is declared.** The intent's `reads` lists each record type the run reads. The runtime
-grants those reads and refuses any other.
+**Every read is declared.** The runtime lets a workflow read types it changes under `affects` and additional types it lists in `reads`. It refuses other reads.
 
 **A projection is a record type of the reading subdomain.** It declares:
 
@@ -192,14 +190,14 @@ are cut wrong. Merge or recut them.
 ### 7.2 The problem
 
 Many runs execute at once. Two runs may read the same State Atom, decide, and write it. Without a
-rule, the second write loses the first: a lost update. The platform keeps every State Atom coherent
-while it runs atoms in parallel, through three layers. The first layer alone guarantees
-correctness. The other two make it cheap.
+rule, the second write can lose the first as a lost update. The platform keeps each State Atom
+coherent while it runs atoms in parallel through three layers. The first layer guarantees
+correctness. The other two improve efficiency.
 
 ### 7.3 Layer 1: the revision check at commit
 
-- A run records the revision of every State Atom it reads.
-- At commit, the store checks that each of those revisions is still current, and writes the new
+- A run records the revision of every State Atom that it reads.
+- At commit, the store verifies that each revision is still current and writes the new
   revisions in the same transaction.
 - When any revision has moved on, the store refuses the commit. The platform runs the atom again,
   from its inputs, on the current records.
@@ -283,7 +281,7 @@ wallet subdomain on it.
 
 | Subdomain | Record types | Atoms |
 |---|---|---|
-| identity | user, email fingerprint, issued handle | register new user, accept user, reject user, list users |
+| identity | user, email fingerprint, issued handle, claims, holds handle | register new user, accept user, reject user, forget user, list users |
 | wallet | eth account | create wallet |
 
 **How the cut shows:**
@@ -292,13 +290,13 @@ wallet subdomain on it.
   No link crosses the cut, as M3 requires.
 - `user` is unique within the service. That keeps "a user holds at most one account".
 - Create wallet declares `reads: [web_wallet::DPOT_USER]`, to check that the user is accepted.
-- Users and accounts are never removed, so no refusal cascades across the cut.
+- Forget user erases names and email and moves the User to `forgotten`. The account reference still identifies that record.
 
 **What this example proves:**
 
 - M3 forces a cross-subdomain relation into a reference.
 - Uniqueness replaces the link's cardinality.
-- One declared read is the only dependency between the subdomains.
+- The Wallet workflow declares its read separately from its subscription to `USER_ACCEPTED`. Rule `WW-101` authorizes the event path.
 
 ## 10. What RI-2 holds, and what comes next
 

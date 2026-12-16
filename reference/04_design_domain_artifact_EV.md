@@ -1,16 +1,16 @@
 # EV_ — Event Contract of a Domain Atom
 
-EV_ declares the one fact a DA reports. Each successful run emits one instance of it.
+EV_ declares the one fact that a DA reports. Each successful run emits one instance.
 
 ## 1. Three records
 
 | Record | What it is | Who writes it |
 |---|---|---|
-| EV_ contract | The event's name, meaning and carried values | The designer, once per DA |
-| Event instance | One occurrence, immutable | The run, on success |
-| Delivery record | One delivery or processing attempt | The platform, per receiver |
+| EV_ contract | The event's name, meaning, and carried values | The designer, once per DA |
+| Event instance | One immutable occurrence | The run, on success |
+| Delivery record | One delivery or processing attempt | The platform, for each receiver |
 
-Keep the three apart. A delivery never changes the instance.
+Keep these three records separate. A delivery never changes the instance.
 
 ## 2. Principles
 
@@ -24,14 +24,14 @@ Keep the three apart. A delivery never changes the instance.
 
 ## 3. The EV_ contract
 
-RI-2's `DBEV` (D69). The contract holds only what is specific to the event.
+RI-2 calls this contract `DBEV` (D69). It holds only the details specific to the event.
 
 | Field | Holds |
 |---|---|
 | `event` | The event's name, as a word |
 | `meaning` | One sentence: the fact it reports |
-| `carries` | Each carried record, as a reference to its object type, with the fields it brings along in `with` |
-| `subject` | The carried record the fact is about. Its identity is the partition key (section 7.1) |
+| `carries` | Each carried record, as a reference to its object type, with its carried fields in `with` |
+| `subject` | The carried record that the fact concerns. Its identity is the partition key (section 7.1) |
 
 The platform declares the envelope once, for every event. EV_ never restates it. The event carries
 no version: a change to it arrives in a new snapshot, and the envelope names the snapshot that wrote
@@ -40,6 +40,7 @@ each instance (D36).
 - **V1: an event that carries a record names its subject.**
 - **V2: an event carries only records its workflow changes,** each as a reference to an object type.
 - **V3: an event carries only fields its record types declare.**
+- **V4: an event never carries a field that an operation erases.**
 
 ## 4. The envelope
 
@@ -56,13 +57,14 @@ adds these fields to every event a log entry announces:
 
 - Each carried record keeps the fields its event names, as they stand at commit. These are the only
   values a log entry holds, and a ledger law keeps personal data out of them.
-- An automated chain may have no initiating actor. Its authority basis is still recorded.
-- Timestamps from different machines give no total order. Order needs a declared scope and sequence.
+- An automated chain may have no initiating actor. It must still record an authority basis.
+- Timestamps from different machines do not provide a total order. Ordering needs a declared scope
+  and sequence.
 - `check_envelopes.py` holds every logged event to the declaration.
 
 ## 5. Receiving an event
 
-A receiver needs two separate permissions:
+A receiver requires two separate permissions:
 
 | Permission | Given by | When |
 |---|---|---|
@@ -78,10 +80,10 @@ The platform gives these guarantees. Domain artifacts declare none of them.
 
 | # | Guarantee | Rule |
 |---|---|---|
-| E1 | Outbox | The trail entry commits in the same transaction as the run's records. An event exists exactly when its run committed |
-| E2 | At least once | The platform delivers each event at least once. A receiver drops a repeat by event identity, so each event takes effect once |
-| E3 | Order per record | Events about one record arrive in commit order within its subdomain. No order holds across records, subdomains or domains |
-| E4 | Bounded failure | The platform retries a failing delivery a bounded number of times, then parks it for the operator. A parked event holds only the later events about its own record (section 7.4) |
+| E1 | Outbox | The trail entry commits in the same transaction as the run's records. A workflow emits its event exactly when its run commits successfully |
+| E2 | At least once | The platform delivers each event at least once. A receiver drops a repeated delivery by event identity, so each event takes effect once |
+| E3 | Order per record | Events about one record arrive in commit order within its subdomain. No order exists across records, subdomains, or domains |
+| E4 | Bounded failure | The platform retries a failing delivery a bounded number of times, then parks it for the operator. A parked event blocks only later events about its own record (section 7.4) |
 | E5 | Retention | The trail keeps an event until every cursor has passed it. Then the record type's retention class applies |
 
 **E1 keeps events and state in step.** A crash between commit and publish loses nothing, and a
@@ -111,7 +113,7 @@ both.
 
 ### 7.1 The partition key
 
-- Each EV_ contract names its `subject`: the carried record the fact is about.
+- Each EV_ contract that carries records names its `subject`: the carried record the fact is about.
 - The platform takes the subject's identity as the instance's partition key.
 - An event that carries no record takes its own `event_id` as its key, since no order applies.
 - The platform hashes the key into one of a fixed number of partitions. Its behavior lane declares
@@ -176,10 +178,10 @@ nodes unchanged, and slice 4 only raises the number and places the partitions.
 
 | Part | RI-2 holds | Next |
 |---|---|---|
-| Contract | `DBEV` holds `event`, `meaning`, `subject` and typed `carries`, under laws V1 to V3 (D69) | Nothing |
+| Contract | `DBEV` holds `event`, `meaning`, `subject` and typed `carries`, under laws V1 to V4 (D69) | Nothing |
 | One event per DA | Law E1: each workflow announces exactly one event | Nothing |
 | Envelope | `PLATFORM_EVIDENCE` declares it. The runtime fills it on every logged event, with carried fields copied at commit. An event a run started by another event names that event as its cause, and keeps its actor and correlation. `check_envelopes.py` checks it (D72, D80) | Nothing |
-| Receiving | An event path names its standing policy, a row of its own domain's constitution, under law T3. The runtime evaluates the policy on each delivery, and the run record names the decision (D75, D80) | Across domains, under the federation manifest (slice 3) |
+| Receiving | An event path names its standing policy, a row of its own domain's constitution, under law T3. The runtime records the decision for each run (D75, D80). The federation manifest governs cross-domain subscriptions | Nothing |
 | Delivery records | The listener commits one per attempt, with the run's records and its cursor. A repeat drops by its key, a stop at the bound parks the event, and the operator releases it. A join or a deadline that finds its record elsewhere settles as `not_taken` (D78, D79, D83, D85) | Retention, E5 (slice 4) |
 | Time events | The platform scheduler raises them into the trail, each in an entry of its own and keyed by its record, and the listener delivers them like events (D85) | Nothing |
 | Parallel listening | `subject` names the partition key. The listener keeps one cursor per atom and partition, and `PBLS` declares one partition (D77) | Slice 4 raises the number and places the partitions |
@@ -193,7 +195,7 @@ nodes unchanged, and slice 4 only raises the number and places the partitions.
 5. Delivery never changes the instance.
 6. Retries and replays keep the event's identity.
 7. No global order is assumed. Events about one record arrive in commit order.
-8. An event exists exactly when its run committed.
+8. A workflow emits its event exactly when its run commits successfully.
 9. A parked event holds only the later events about its own record. Events about other records
    flow on.
 10. A run started by an event commits its records, its trail entry, its delivery record and its

@@ -438,7 +438,8 @@ def rich(op: dict, states: dict) -> bool:
     thing = states.get(op.get("thing"))
     return bool(op.get("finds") or op.get("filters") or op.get("shows") or len(created) > 1
                 or any(v in states for v in (op.get("refuses") or {}).values())
-                or (thing is not None and lifecycle_field(thing)))
+                or (thing is not None and lifecycle_field(thing))
+                or any((a or {}).get("erases") for a in affects.values() if isinstance(a, dict)))
 
 
 def body(op: dict, states: dict, links: dict, account: str | None, logs: set, computed: list[str] = ()) -> str:
@@ -748,11 +749,18 @@ def rich_body(op, states, links, done, inputs, affects, state_named, unique_chec
         a = affects.get(t) or refuse(f"O-1 {name}: a change of {t!r} says in `affects` how {t!r} changes")
         lines = finds_checks() + identity_checks(f'req.get({rs(word(t))}).s()') + [u for u in [unique_checks(t, f'req.get({rs(word(t))}).s()')] if u]
         to = a.get("to") if a.get("from") != a.get("to") else None
+        erases = [word(f) for f in a.get("erases") or []]
         lines.append(f"""    let reply = call(m(&[("id", req.get({rs(word(t))}).clone()), ("op", t("update")), ("record", {record_of(t, to)}), ("type", t({rs(word(t))}))]));
     match outcome(&reply) {{
-        "updated" => ({rs(done)}, m(&[])),
+        "updated" => {"{}" if erases else f"({rs(done)}, m(&[]))"},
         {unexpected('o')}
-    }}""")
+    }}""" + ("" if not erases else f"""
+    // the fields the change erases leave the record (O-1 `erases`)
+    let erased = call(m(&[("fields", J::L(vec![{", ".join(f"t({rs(f)})" for f in erases)}])), ("id", req.get({rs(word(t))}).clone()), ("op", t("erase")), ("type", t({rs(word(t))}))]));
+    match outcome(&erased) {{
+        "erased" => ({rs(done)}, m(&[])),
+        {unexpected('o')}
+    }}"""))
         return head + "\n" + "\n".join(lines) + "\n}"
     refuse(f"O-1 {name}: does {does!r}, which no store side effect does")
 
