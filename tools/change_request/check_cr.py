@@ -390,7 +390,11 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     message; every other case passes every rule, and shows its outcome's B-6 sentence when it has one.
 
     D-47, fix d: then RI-2's coverage law, over the cases RI-2 runs (`feeds O-5`). Each rule, and each
-    authorization, refuses some case and passes another, and removing it changes some case."""
+    authorization, refuses some case and passes another, and removing it changes some case.
+
+    An authorization's `guard` (design 3b) runs after its `when`, over the caller and each record the
+    request names as `@RN-<n>`: the record that case's request made, with the inputs of each later case
+    in `after` that names it again. A caller named as an actor calls under that actor's sample name."""
     cl = load("ri2_condition_language", ri2 / "pgc-ri2-transformation" / "tools" / "lib" / "condition_language.py")
 
     def value(expr, env):
@@ -401,6 +405,24 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     auth = {a.get("operation"): a for a in answers.get("B-5") or []}
     says = {b.get("operation"): b.get("says") or {} for b in answers.get("B-6") or []}
     adds = {b.get("operation"): b.get("adds") or {} for b in answers.get("B-6") or []}
+    samples = {b["value"].get("actor"): str(b["value"].get("sample_name", b["value"].get("actor")))
+               for b in blocks if b["prefix"] == "AC"}
+    made = {b["id"]: b["value"] for b in blocks if b["prefix"] == "RN"}
+
+    def caller_of(v) -> str:
+        c = "" if v.get("caller") is None else str(v.get("caller"))
+        return samples.get(c, c)
+
+    def record_of(v, ref: str) -> dict:
+        """The record `@RN-<n>` names: what RN-<n>'s request made, changed by each later case in `after`."""
+        rid = ref[1:]
+        rec = {word(k): str(x) for k, x in ((made.get(rid) or {}).get("request") or {}).items()}
+        order = v.get("after") or []
+        for e in order[order.index(rid) + 1:] if rid in order else []:
+            req = (made.get(e) or {}).get("request") or {}
+            if ref in [str(x) for x in req.values()]:
+                rec |= {word(k): str(x) for k, x in req.items() if str(x) != ref}
+        return rec
     rules = [ru for ru in blocks if ru["prefix"] == "RU" and "O-2" in ru["feeds"]]  # in O-2 order, the RU ids
 
     def entries_of(v) -> dict:
@@ -425,9 +447,13 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
             return "passes", None  # RI-2 runs it against a planted defect (ledger_to_run_cases.py, check 5)
         entries = entries_of(v)
         a = auth.get(v["when"])
-        if a and drop != "the authorization" and not cl.truth(
-                value(a.get("when", "true"), {"admitted": {}, "actor": {"name": "" if v.get("caller") is None else str(v.get("caller"))}})):
+        actor = {"name": caller_of(v)}
+        if a and drop != "the authorization" and not cl.truth(value(a.get("when", "true"), {"admitted": {}, "actor": actor})):
             return "the authorization", a.get("refuses_with")
+        if a and a.get("guard") and drop != "the authorization":
+            records = {word(k): record_of(v, str(x)) for k, x in (v.get("request") or {}).items() if str(x).startswith("@")}
+            if not cl.truth(value(a["guard"], {"admitted": {}, "actor": actor, **records})):
+                return "the authorization", a.get("refuses_with")
         for ru in rules:
             r = ru["value"]
             if r.get("applies_to") == v["when"] and ru["id"] != drop and not cl.truth(value(r.get("holds"), {"admitted": {}, **entries})):
