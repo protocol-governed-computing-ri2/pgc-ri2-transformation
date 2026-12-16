@@ -26,9 +26,10 @@ stop. Earlier entries live in the history of this repository.
 
 ### Build & Test Status
 
-**PASSING.** `conform.sh` passes 23 of 24 checks. The 24th, "every regenerated file equals its
-committed bytes", lists only this sweep's uncommitted authored files, and passes once they are
-committed. Measures: defect detection 7 of 7, mutation detection 10 of 10, and 0 unplanned escapes.
+**PASSING.** `conform.sh --clean` rebuilt the workspace from what people write and passed 23 of 24
+checks. The 24th, "every regenerated file equals its committed bytes", found one change: the
+execute bit on `conform.sh` itself. Every generated file came back byte for byte. With the file mode
+committed, every check passes. The scenario's records are in `data/web_contacts/`. Measures: defect detection 7 of 7, mutation detection 10 of 10, and 0 unplanned escapes.
 Law coverage is 4 of 47, because the old domains that planted most law defects are frozen.
 
 ### Open Issues
@@ -43,7 +44,8 @@ Law coverage is 4 of 47, because the old domains that planted most law defects a
 
 ### Next Session Should Start With
 
-Run `conform.sh --clean` twice. Then plan slice 2, the conformance federation.
+An outside expert reviews instance 7 as it stands: the code, the workflows and the design. Plan
+slice 2, the conformance federation, once the review's findings are triaged.
 
 ## SOTU Handoff — 2026-12-16 · slice 1 sweeps 1 and 2: web_contacts runs on the state workflows
 
