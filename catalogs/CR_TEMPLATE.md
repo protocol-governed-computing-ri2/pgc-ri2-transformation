@@ -3,7 +3,7 @@
 > Copy this file to `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`, and replace each hint
 > with your answer. Then the worker, in order (D-56): numbers every line with `number_lines.py`; clarifies
 > the lines with you in `Clarify` tables, until you sign; and writes the package as YAML blocks under
-> the lines they rest on (`CR_FORMAT.md`).
+> the lines they rest on (design 4b).
 
 | Domain | Change | Workflow | Answered by | Confirmed by |
 | --- | --- | --- | --- | --- |

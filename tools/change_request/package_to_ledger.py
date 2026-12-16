@@ -68,7 +68,7 @@ C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_wit
 
 
 class FormatError(Exception):
-    """The package breaks a rule of CR_FORMAT.md."""
+    """The package breaks a rule of design 4b."""
 
 
 def load_ledger_module(transformation: Path):

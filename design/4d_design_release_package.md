@@ -1,7 +1,7 @@
-# The release package
+# Design 4d — The Release Package
 
 A release package carries one domain release as a single folder. A person uses the inspector and
-a conforming runtime to verify, inspect, and run it. This note defines the package contents, root
+a conforming runtime to verify, inspect, and run it. This document defines the package contents, root
 member names, build process, and verifier checks.
 
 ## 1. What the package holds
@@ -24,10 +24,10 @@ people read** (D63).
   package holds all six, so the domain runs without files outside the folder. Each sits in the folder
   its name gives (D42), such as `snapshots/local_unsigned.0/web_mail/releases/0/binding/`, and
   `snapshots/names.json` binds each name to its identity. As in the store, each artifact and
-  component sits once, in its system's folder, under the release that first sealed it (D43, D61). The head, the binding seal, is the snapshot that
+  component sits once, in its governed unit's folder, under the release that first sealed it (D43, D61). The head, the binding seal, is the snapshot that
   runs. The others prove how the head was reached.
-- **`requirements/`** holds the files that the domain's dossier manifest lists, byte for byte: its
-  ledgers, decision log, problem statement and change requests (D62). Beside them sit the manifest,
+- **`requirements/`** holds the files that the domain's dossier index lists, byte for byte: its
+  ledgers, decision log, problem statement and change requests (D62). Beside them sits the index,
   cut at the release's change request, and the ledger template the ledger answers.
 - **`verification/`** holds the domain's run cases and its derivation record, so anyone can rerun
   every case against the head. A run case that plants a defective component needs that component, so
@@ -37,22 +37,23 @@ people read** (D63).
 
 - **`attestations/`** holds one attestation per runtime, named by the SHA-256 of its binary
   (P6). It names the head the runtime ran, the run record by its determinative digest, and the
-  record's result, such as `19_of_19_pass`. A runtime digest never enters the snapshot, because one
+  record's result, such as `19_of_19_pass`. A runtime digest stays outside the snapshot, because one
   snapshot runs on many runtimes.
 
 **The requirements stand at the release's change request.** A release for change request `n`
-holds the manifest files for each change request through `n`, plus the manifest's other files byte
+holds the index's files for each change request through `n`, plus the index's other files byte
 for byte. It also holds the decision log as it stood at `n`. The log only grows, so it ends with
-the last entry at or before change request `n`. Later change requests do not change the release's
-identity.
+the last entry at or before change request `n`. The release's identity stays fixed as later change
+requests arrive.
 
-**The package holds no reading views.** `inspect --release <package> --view <identity>...` prints
+**The inspector draws reading views on demand.** `inspect --release <package> --view <identity>...` prints
 the view of each artifact of the head, written from its leaf, as `tools/lanes/draw_reading_views.py`
 writes it from the same block.
 
-**The package leaves out operational records, provider copies and credentials (RP9).** The builder
-copies nothing from `data/` and no secrets file. It also skips any file whose name starts with a
-dot, such as a Finder file. Acceptance and the verifier ignore those too.
+**The package holds only what people wrote and machines produced (RP9).** Operational records,
+provider copies and credentials stay outside it: the builder copies only from the dossier, the store
+and the evidence, and skips any file whose name starts with a dot, such as a Finder file. Acceptance
+and the verifier skip the same files.
 
 ## 2. The package root
 
@@ -62,7 +63,7 @@ the snapshot format fixes:
 | Field | Holds |
 |---|---|
 | `format` | `pgc-ri2-release-v0` |
-| `system` | the domain's namespace, such as `web_mail` |
+| `domain` | the domain's namespace, such as `web_mail` |
 | `name` | the release name, the head's name without its part, such as `web_mail.0@local_unsigned.0` |
 | `predecessor` | the previous release's identity, or `none` for the first |
 | `predecessor_head` | the predecessor's head, only in a later release. The release's own chain passes through it |
@@ -92,8 +93,8 @@ python3 -I tools/build.py domain <domain folder> --platform <platform folder> --
 The build knows each record it caused, because construction and the checks print each one's digest.
 It hands them to `tools/release/snapshot_to_package.py`, with the head, and the predecessor release when it
 builds a change request (`--change`, `--predecessor`). The builder walks the chain from the head
-through each root's `baseline`. Every other file follows from the domain's name. It reads no folder
-it was not given, and writes `release.json` last.
+through each root's `baseline`. Every other file follows from the domain's name. It reads only the
+folders it was given, and writes `release.json` last.
 
 ## 4. The verifier
 
@@ -104,7 +105,7 @@ in order:
    canonical.
 2. **Members.** Each listed member exists, and its digest matches. An evidence member is digested
    on its determinative part.
-3. **Totality.** The folder holds no file the root leaves out.
+3. **Totality.** The folder holds exactly the files the root lists.
 4. **Snapshots.** Each snapshot the package's `names.json` lists passes acceptance checks 1 to 5.
    The root's `name` is the head's name without its part. The chain from `head` reaches each
    snapshot the package holds, and only those.
@@ -119,7 +120,7 @@ in order:
    first release. The predecessor releases the same domain, and its head is the one this release
    names. So altering any past release breaks every release after it (P5).
 
-The verifier refuses at the first failure and names the check and the member. It writes nothing.
+The verifier refuses at the first failure and names the check and the member. It only reads.
 
 **A public copy may withhold the decision logs (RP12).** A decision log holds people's names and
 their own words. `tools/release/package_to_public_copy.py` copies a package and removes each

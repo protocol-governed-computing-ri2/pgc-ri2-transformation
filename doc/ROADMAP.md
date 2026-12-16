@@ -136,7 +136,7 @@ RI-2 has already settled eight ideas:
 
 ## 5. Domain atoms: the slices
 
-This section turns the architecture (`../reference/01_architecture_pgc_federated_systems.md`) and the state specification (`../reference/03_spec_subdomain_and_state_atom.md`) into
+This section turns the architecture (`../design/2a_design_systems_subsystems_and_federations.md`) and the state specification (`../design/2b_design_domains_and_subdomains.md`, `../design/3b_design_state_workflows_and_records.md`) into
 slices RI-2 can build.
 
 ### 5.1 Decision
@@ -166,9 +166,9 @@ slices RI-2 can build.
 | Work | Detail |
 |---|---|
 | Subdomain kind | `DPSD`, and a `subdomain` field on object types, link types and workflows |
-| Subdomain laws | M1 to M6 (`../reference/03_spec_subdomain_and_state_atom.md`) |
+| Subdomain laws | M1 to M6 (`../design/2b_design_domains_and_subdomains.md`) |
 | Declared reads | `reads` in the intent; runtime read grant |
-| Reference fields | A field may reference a State Atom of a named record type |
+| Reference fields | A field may reference a record of a named record type |
 | One event per atom | Law E1 enforces D-77 at the ledger and at construction (D64). Every domain announces one event per workflow |
 | Owned members | A rule refuses a contract that two workflows step through |
 | Atom view | The inspector shows atoms by subdomain, with cross-subdomain reads |
@@ -183,15 +183,15 @@ slices RI-2 can build.
 
 Slice 2 lands in three steps. Each step builds on the one before and ends with the regression
 passing. Step 2a shapes the contracts every later step needs. Steps 2b and 2c add the machinery.
-All three steps are done (`../reference/DESIGN.md`, D68 to D87).
+All three steps are done (`../design/DESIGN.md`, D68 to D87).
 
 ##### 2a — the event's shape
 
 | Work | Detail |
 |---|---|
-| Envelope | The platform declares it once. Trail entries and run records carry it (`../reference/04_design_domain_artifact_EV.md`, section 4) |
+| Envelope | The platform declares it once. Trail entries and run records carry it (`../design/3c_design_events.md`, section 4) |
 | EV_ fields | `meaning` and `subject`. `carries` is typed: a carried record names its record type (S8) |
-| TI_ paths | `paths`, with today's ingress moved under it as `command`. Every run behaves as before (`../reference/05_design_domain_artifact_TI_TE.md`) |
+| TI_ paths | `paths`, with today's ingress moved under it as `command`. Every run behaves as before (`../design/3d_design_transports.md`) |
 | Outbox | The trail entry commits with the run's records (E1) |
 
 **Done when:**
@@ -205,7 +205,7 @@ All three steps are done (`../reference/DESIGN.md`, D68 to D87).
 |---|---|
 | Event path | `event`, `authorized_by` and an explicit input map. Construction refuses a gap |
 | Standing policy | The rule in the receiving domain's constitution that authorizes the action |
-| Listener | One cursor per listening atom and partition, with one partition, run by the platform scheduler (paper 04, section 7) |
+| Listener | One cursor per listening atom and partition, with one partition, run by the platform scheduler (design 3c §7) |
 | Delivery records | One per attempt. A run commits its records, trail entry, delivery record and cursor together |
 | Parking | A bounded retry, then the operator. A parked event holds only the later events about its own record |
 | Proving case | One atom's event starts another atom in the same domain |
@@ -238,7 +238,7 @@ scheduler estimates read its budgets.
 
 | Work | Detail |
 |---|---|
-| Fuel budget | Each domain binding declares the most fuel one run of its component may use. The runtime reads it in place of today's global `--fuel` (`../reference/03_spec_subdomain_and_state_atom.md`, section 7.7) |
+| Fuel budget | Each domain binding declares the most fuel one run of its component may use. The runtime reads it in place of today's global `--fuel` (`../design/2b_design_domains_and_subdomains.md`, section 7.7) |
 | Budget from the ledger | The developer proposes a budget from measured runs, and the component check proves every run case fits it |
 | Profile | The inspector reports, per workflow and step, the fuel used against the budget: median, 95th percentile and maximum, from the run records |
 | Platform rate | The platform measures its fuel per millisecond and records it in the evidence |
@@ -250,7 +250,7 @@ scheduler estimates read its budgets.
 
 #### Host-credited fuel — done
 
-A run earns its fuel from the data it is handed, and D71's margin is gone (`../reference/DESIGN.md`,
+A run earns its fuel from the data it is handed, and D71's margin is gone (`../design/DESIGN.md`,
 D88 and D89).
 
 | Work | Detail |
@@ -265,7 +265,7 @@ Bounded pages wait in section 5.4.
 #### Slice 3 — federation — done
 
 `regression_suite` composes RI-2's six domains as one federation, linked where a link makes sense
-(`../reference/DESIGN.md`, D90 to D98).
+(`../design/DESIGN.md`, D90 to D98).
 
 | Work | Detail |
 |---|---|
@@ -283,7 +283,7 @@ in section 5.4. The NHC-OS newborn trace waits for them.
 
 #### Slice 3g — the federation, tightened — done
 
-Three rules the standard's proposed Changes 14, 17 and 18 name now hold (`../reference/DESIGN.md`,
+Three rules the standard's proposed Changes 14, 17 and 18 name now hold (`../design/DESIGN.md`,
 D99 to D103).
 
 | Work | Detail |
@@ -316,13 +316,13 @@ commit. It has no concurrency control.
 | Work | Detail |
 |---|---|
 | Subdomain stores | One store per subdomain, behind the platform's store class. A commit writes only what changed |
-| Revision check | The store refuses a commit when a revision its run read has moved on, and the platform runs the atom again, within a bound (paper 03, section 7.3) |
-| Routing by key | Each run goes to a partition by the State Atom it changes, or by a unique value it creates. One writer per key, parallel across keys (paper 03, section 7.4) |
-| Leases | A run across partitions waits behind a lease sized from its fuel budget. A hint only (paper 03, section 7.5) |
-| Idempotent creates | A create returns the State Atom its request key already made (paper 03, section 7.6) |
+| Revision check | The store refuses a commit when a revision its run read has moved on, and the platform runs the atom again, within a bound (design 3b §7.1) |
+| Routing by key | Each run goes to a partition by the record it changes, or by a unique value it creates. One writer per key, parallel across keys (design 3b §7.2) |
+| Leases | A run across partitions waits behind a lease sized from its fuel budget. A hint only (design 3b §7.3) |
+| Idempotent creates | A create returns the record its request key already made (design 3b §7.4) |
 | Conflict check | Construction reports pairs of atoms that write the same record type, so the designer sees the hot spots |
 | Workers | A pool of workers runs atoms from sealed snapshots, placed by the placement binding |
-| Listener at scale | More than one partition, placed across workers. No domain artifact changes (paper 04, section 7.6) |
+| Listener at scale | More than one partition, placed across workers. No domain artifact changes (design 3c §7.6) |
 | Joins and deadlines at scale | The state a join or a deadline reads at delivery joins the run's revision set, so the revision check covers it. An event a join waits on names the joined record as its `subject`, so its deliveries share a partition and meet in order. If profiling shows designers miss it, a law makes it a rule |
 | Accelerated capabilities | A platform capability backed by a GPU. It declares its determinism as bit-exact or within a stated tolerance |
 | Measures | Throughput, commit latency and queue depth for each subdomain, in the evidence |

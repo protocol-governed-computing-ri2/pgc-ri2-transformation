@@ -1,4 +1,4 @@
-# CR Format
+# Design 4b — Change Requests
 
 Every change follows this format. The owner accepted it in D-20 and revised it in D-56, D-58 and
 D-68. `web_wallet`'s `dossier/change_requests/cr_0/` is the reference change.
@@ -24,8 +24,8 @@ The package must project into RI-2's ledger with no judgment, so the format star
 reads: `catalogs/DOMAIN_LEDGER_TEMPLATE.md`, `catalogs/DOMAIN_LEDGER_LAWS.md` and
 `tools/ledger/check_ledger.py`.
 
-- **RI-2's ledger asks 28 questions,** grouped by kind: P (problem), B (boundary), O (operations),
-  C (capabilities), M (asked by the machine), T (terms) and X (open items). Each answer is a YAML
+- **RI-2's domain ledger groups its questions by kind:** P (problem), B (boundary), O (operations),
+  C (records and components), M (asked by the machine), T (terms) and X (open items). Each answer is a YAML
   list, and names only the fields its question asks.
 - **The YAML is RI-2's subset:** block mappings and lists, flow `[...]` and `{...}`, quoted strings,
   `>-` folded text, `~`, whole numbers, `true` and `false`. Keys may contain spaces, and hold no
@@ -38,7 +38,7 @@ reads: `catalogs/DOMAIN_LEDGER_TEMPLATE.md`, `catalogs/DOMAIN_LEDGER_LAWS.md` an
 ## 2. The CR and its elements
 
 **Every line has a number.** `number_lines.py` writes `Q<n>.<m>` at the start of each paragraph, list item
-and table row under a question, and never changes one (D-56). A `Clarify` table under a line holds a
+and table row under a question, and each line keeps its number for good (D-56). A `Clarify` table under a line holds a
 worker's proposal or question until the owner answers it in place (D-63).
 
 **Every element is one entry of a YAML block, under the line it rests on** (D-68). A block may hold
@@ -73,15 +73,15 @@ RC-3:
 | `since` | The change that added it, `CR_<n>` |
 | `value` | Its answer, in the shape `CR_SCHEMA.md` gives for its kind |
 
-An element's id never changes, and the format never reuses a retired id. The owner writes the prose
-around the blocks. No normative statement sits outside a block.
+An element keeps its id for good, and a retired id stays retired. The owner writes the prose around
+the blocks, and every normative statement sits in a block.
 
 **A later CR holds only what it changes** (D57). For `n` above 0, `CR_<n>` gives each new element
 a new id and `since: CR_<n>`. To change an element, restate the whole element under its id and keep
 its `since` unchanged. An omitted element stays unchanged. Its `from` field names lines in the CR
 that holds it. The tools prefix each line with that CR, as in `CR_1:Q4.2`. They compose `CR_0`
-through `CR_<n>` in order and merge elements by id into the full package. Nobody edits or signs the
-full package. The owner signs each CR and reads it beside the full package.
+through `CR_<n>` in order and merge elements by id into the full package. The tools alone write the
+full package. The owner signs each CR, and reads it beside the full package.
 
 ## 3. Kinds and ids
 
@@ -100,24 +100,24 @@ full package. The owner signs each CR and reads it beside the full package.
 | `WF-n` | workflow card | O-1, B-5, B-6, P-3 |
 | `CP-n` | computation | C-2 |
 | `EF-n` | effect written out and never read back | C-3 |
-| `OS-n` | outside system reached | C-6 |
+| `OS-n` | outside service reached | C-6 |
 | `RQ-n` | request record | C-5 |
 | `RU-n` | rule | O-2, or `[]` for a rule RI-2 cannot hold yet |
 | `VL-n` | value or decision table | O-3, or `[]` |
 | `RN-n` | run case | O-5 |
-| `BD-n` | binding: where each capability runs on the platform | M-1 |
+| `BD-n` | binding: where each component runs on the platform | M-1 |
 
 ## 4. Rules of form
 
 `check_cr.py` enforces each rule but the last two.
 
-- **A workflow announces exactly one event, on success** (D-77). The event carries no personal
-  details; the activity trail keeps the audit.
+- **A workflow announces exactly one event, on success** (D-77). The event carries only fields that
+  stay for the record's whole life, and the activity trail keeps the audit.
 - **A workflow's success outcome takes its event's name.**
 - **An event's `heard_by` names exactly the workflows its `LS` elements start.** An `LS` element
   names the workflow's operation and the event, fills each input from what the event carries, and
-  gives the `reason` the domain lets the event start it. The event grants no authority: the `LS`
-  element is the standing policy.
+  gives the `reason` the domain lets the event start it. The `LS` element is the standing
+  policy that authorizes the run.
 - **A deadline names a workflow card and a record.** A `DL` element names the workflow's operation,
   the record, the state it waits in and the seconds `after`, and gives the `reason`. The workflow
   changes that record, and the run takes only the record that waited.
@@ -140,7 +140,7 @@ full package. The owner signs each CR and reads it beside the full package.
 - **A block that rests on the owner's own answer carries `decision`** (D-57). The worker's own words
   take `accepted default`.
 - **Each kind's fields and values are in `CR_SCHEMA.md`,** which `template_to_schema.py` draws from
-  RI-2. A worker reads the schema, never RI-2.
+  RI-2. A worker reads the schema alone.
 
 ## 5. From the package to RI-2's questions
 
@@ -216,7 +216,7 @@ workflow builds on the snapshot that the earlier ones leave. The rules rest on D
 - workflows connect only through events;
 - genesis is the DNP and its genesis workflow together.
 
-Each rule has an id, `MR-n`, and the id never changes.
+Each rule has an id, `MR-n`, and keeps it for good.
 
 
 ### 9.1 What one workflow needs from another

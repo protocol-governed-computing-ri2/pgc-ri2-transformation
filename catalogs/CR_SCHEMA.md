@@ -1,22 +1,22 @@
 # CR Schema
 
 > Drawn by `template_to_schema.py` from RI-2. Do not edit: run it again when RI-2 changes. An analyst writes a
-> package from the CR, `CR_FORMAT.md` and this schema, and never reads RI-2
+> package from the CR, design 4b and this schema, and never reads RI-2
 > (D-33).
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `1b465e62aa191d5b` |
-| `catalogs/DOMAIN_LEDGER_LAWS.md` | `2d73cbe144cdaf61` |
-| `reference/CONDITION_LANGUAGE.md` | `c9497610714b9118` |
-| `reference/DESIGN.md` | `5edf5d282d592628` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `87a0297300ce2522` |
+| `catalogs/DOMAIN_LEDGER_LAWS.md` | `c5aff7a1d54e9b61` |
+| `design/4c_design_condition_language.md` | `7ad61e00437a6b1c` |
+| `design/DESIGN.md` | `c5d4ccd73fc9d388` |
 | `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `29997aa4a9e85476` |
 | `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `1a8dd2711e24a155` |
 | `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `e92dddb7ba5b022a` |
-| `tools/lib/ledger.py` | `c22b69604fe3e4d5` |
-| `tools/lib/model_view.py` | `fbfdc97698c133b8` |
-| `tools/lanes/ledger_to_run_cases.py` | `3c2aecdc0685c7f5` |
-| `tools/lanes/ledger_to_behavior.py` | `a2a7fa5d5fa6513a` |
+| `tools/lib/ledger.py` | `cb19e4dfc69de5a2` |
+| `tools/lib/model_view.py` | `7d9ea8df7b10cd35` |
+| `tools/lanes/ledger_to_run_cases.py` | `04180de012eb86f0` |
+| `tools/lanes/ledger_to_behavior.py` | `c13dd58ed18f1e28` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `0b5eec2ec8e18a1e` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
 | `KIND_CONTRACT/PPKC_WORKFLOW.md` | `ac213273459667d4` |
@@ -331,7 +331,7 @@ Facts no closed list states. Each names the RI-2 file it comes from.
 | What a refusal is called | A request that the authorization or a rule stops ends in the outcome `refused`, and shows the rule's `refuses_with`. So every operation with a rule declares `refused`, and a run case a rule stops says `then: refused`. An outcome whose name starts with `refused` is a failure; every other outcome is a success. An outcome that `refuses` a value already in use starts `refused, `. | `tools/lanes/ledger_to_run_cases.py`, `tools/lanes/ledger_to_behavior.py` |
 | Computations | A C-2 `value` is a list of the values it gives, and `types` gives each one's type. `by` names the computation. An operation's `works_out` names a C-2 `by`; its `ends` names each C-2 outcome once, with at least one `goes on`; and every C-2 `from` entry is one of the operation's inputs. | `tools/lib/ledger.py`, `tools/lib/model_view.py` |
 | Changes an operation makes | An O-1 `affects` entry for a record gives `change`, and `to`, with `from` once the record exists. An entry for a link gives `change` and `link`. | `tools/lib/ledger.py` |
-| Time | No run reads a clock: each log entry carries its position in the log. A time enters only through a side effect that declares it `captures` the clock. | `reference/DESIGN.md` D23, `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` |
+| Time | No run reads a clock: each log entry carries its position in the log. A time enters only through a side effect that declares it `captures` the clock. | `design/DESIGN.md` D23, `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` |
 | Who may call | Every authorization gives `when` and `refuses_with`, the message a caller it refuses sees. Its `when` reads only `actor.name`, the name the platform gives the caller. A `when` of `true` refuses no case, so the coverage law fails; `actor.name != ''` admits every caller the platform names. | `tools/lanes/ledger_to_behavior.py`, `tools/lanes/ledger_to_run_cases.py` |
 | Every check is shown | RI-2's coverage law: over the run cases that feed O-5, each rule and each authorization refuses some case and passes another, and removing it changes some case. `check_cr.py` applies it. | `tools/lanes/ledger_to_run_cases.py` |
 | Run cases that start from records | RI-2 runs each case from an empty store. A case that starts from records names, in `after`, the run cases whose requests make them, in order, and each ends in its operation's one success outcome. The actor block names, in `sample_name`, the person who calls in run cases. Both keys stay in the package: `package_to_ledger.py` restates the cases as the requests RI-2 runs. | `tools/lanes/ledger_to_run_cases.py` |
@@ -359,17 +359,17 @@ Rules (`holds`, `when`) are written in RI-2's condition language. Its subset:
 ### The pattern subset
 
 **`matches` searches the text for the pattern, as RE2 does.** A pattern matches anywhere in the
-text, unless `^` anchors its start and `$` its end. It holds:
+text unless `^` anchors its start or `$` anchors its end. It holds:
 
 | Part | Means |
 |---|---|
 | A character | That character |
 | `.` | Any character but a new line |
 | `[a-z0-9]`, `[^0-9]` | One character in, or not in, the listed characters and ranges |
-| `*`, `+`, `?` after a part | Zero or more, one or more, zero or one of it |
+| `*`, `+`, `?` after a part | Zero or more, one or more, or zero or one of it |
 
-Every pattern the subset accepts is valid RE2 with the same meaning. Any other syntax, such as
-groups, alternation, counts in braces or a backslash, faults. Both readers implement the subset
+Every pattern in the subset is valid RE2 and keeps the same meaning. Other syntax, such as
+groups, alternation, counts in braces, or a backslash, faults. Both readers implement the subset
 themselves, with no regular expression library, so they cannot drift apart.
 
 `matches` takes text on both sides. Anything else faults.

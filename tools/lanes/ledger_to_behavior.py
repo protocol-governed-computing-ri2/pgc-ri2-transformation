@@ -155,7 +155,7 @@ OUTSIDE_TYPES = {"text": {"required": True, "holds": "text"}, "yes or no": {"req
 
 
 def event(ev: dict, ident, prov: dict) -> dict:
-    """One event of O-4 (paper 04, section 3). Each carried record is a reference to its object type,
+    """One event of O-4 (design 3c §3). Each carried record is a reference to its object type,
     with the fields O-4 says it brings along. One carried record is the event's subject; with several,
     O-4 names it. The event carries no version: a change to it arrives in a new snapshot (D36)."""
     carried = ev.get("carries") or []

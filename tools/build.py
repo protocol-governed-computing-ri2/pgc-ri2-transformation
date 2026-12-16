@@ -52,7 +52,7 @@ door (C14). Then it builds in seven stages:
    the dossier, the run cases, the derivation record, and the record of each
    seal, check and run, into `<dir>/<release identity>/`.
 
-**A change request builds on the release before it** (P5, `reference/DOSSIER_PROCESS.md` §6). With
+**A change request builds on the release before it** (P5, `design/4a_design_dossier_process.md` §6). With
 `--change dossier/CR_<n>_DIFF_<NAME>.md` and `--predecessor <release folder>`, the build applies the
 change to `dossier/CR_<n-1>_FULL_…` with `diff_to_ledger.py`, and writes `dossier/CR_<n>_FULL_…`,
 which nobody edits. It works from that ledger. The change names its baseline, and the predecessor

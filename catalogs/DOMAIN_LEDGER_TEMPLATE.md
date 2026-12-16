@@ -3,7 +3,7 @@
 identity: `platform::DOMAIN_LEDGER_TEMPLATE`
 
 This template holds every question a domain ledger asks. The process that answers it is
-`doc/DOSSIER_PROCESS.md`. The machine starts each new ledger as a copy of it, as
+`design/4a_design_dossier_process.md`. The machine starts each new ledger as a copy of it, as
 `CR_0_FULL_DOMAIN_LEDGER_<DOMAIN>.md`, and fills in only the domain's name and identity. So every ledger asks the same
 questions in the same order, whoever answers them. The domain owner answers each question by
 replacing its `~` with an answer. A machine reads the answers and writes both domain lanes. Nobody
@@ -141,7 +141,7 @@ fields: `subdomain`; `purpose`, one sentence: the part of the business it covers
 ```
 
 ### B-8 · federations · Which federations may compose the domain?
-`many` · seeds the domain profile · traces `2b` §10, `6c` §7, paper 01 §7.1
+`many` · seeds the domain profile · traces `2b` §10, `6c` §7, design 2a §7.2
 fields: `federation`, the federation's name; `reason`, why the domain's authority lets it compose the domain. A federation's manifest may list the domain only when its sealed profile names that federation. `[]` means none may
 ```yaml
 ~

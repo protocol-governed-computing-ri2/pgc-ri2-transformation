@@ -686,7 +686,7 @@ def run(cr_file: Path, ri2: Path, out: Path) -> int:
     r += [f"| `{l}` | {len(ids)}: {', '.join(ids)} |" for l, ids in sorted(labels.items())]
     r += ["", "Every `accepted default` and `popular choice` is the analyst's proposal that the owner "
           "confirmed. The owner reviews them here.", "",
-          "## Package-only blocks", "", "RI-2 has no question for these yet (`CR_FORMAT.md`).", ""]
+          "## Package-only blocks", "", "RI-2 has no question for these yet (design 4b).", ""]
     r += [f"- {b['id']}, {b['title']}" for b in only] or ["None."]
     r += ["", "## The extension test", ""] + extension
     r += ["", "## The projection", ""] + projection

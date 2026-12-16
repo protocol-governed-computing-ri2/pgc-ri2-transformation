@@ -32,7 +32,7 @@ def word(s) -> str:
 
 def subdomain_of(ns: str, name: str | None = None) -> str:
     """The identity of a subdomain. A domain whose ledger names no subdomains (B-7) has one, named
-    after the domain (paper 03, section 2.3)."""
+    after the domain (design 2b §2.3)."""
     return f"{ns}::DPSD_{word(name or ns).upper()}"
 
 

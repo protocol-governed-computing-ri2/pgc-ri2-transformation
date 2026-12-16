@@ -1,5 +1,5 @@
-"""Check that every record a domain's store keeps carries its State Atom envelope (paper 03, section 4.5),
-and every event its log announces carries the envelope the platform declares (paper 04, section 4).
+"""Check that every record a domain's store keeps carries its record envelope (design 3b §2.3),
+and every event its log announces carries the envelope the platform declares (design 3c §4).
 
     python3 -I tools/evidence/check_envelopes.py <records.json> <namespace> <snapshot identity> <platform evidence .yaml>
 
@@ -22,7 +22,7 @@ the same type and identifier. The check holds when:
 - each time event the scheduler raised sits in an entry of its own, with its `at`. Its identity is the
   digest of its record type, of the namespace, its record, state, entry time and seconds;
 - no two events share an `event_id`;
-- the listener's part (paper 04, section 7) names only events the log holds and workflows of the
+- the listener's part (design 3c §7) names only events the log holds and workflows of the
   namespace, each delivery's outcome is one the listener writes, and each cursor stands within the log.
 
 It prints one line per problem and `<n> records, <m> problems`, and exits 1 when any problem shows.

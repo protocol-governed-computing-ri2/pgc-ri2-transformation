@@ -1,4 +1,4 @@
-"""Build a domain's release package (P3, `reference/RELEASE_PACKAGE.md`).
+"""Build a domain's release package (P3, `design/4d_design_release_package.md`).
 
     python3 -I tools/release/snapshot_to_package.py <domain folder> --head <snapshot> --snapshots <dir>
         --evidence <dir> --records <record>... --template <domain ledger template>

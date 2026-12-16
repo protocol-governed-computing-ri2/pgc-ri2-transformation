@@ -1,5 +1,5 @@
 """The ledger library: it reads a platform or domain ledger, its template and its decision log
-(`reference/DOSSIER_PROCESS.md`), checks them, and applies and rebases a change request. Two commands use
+(`design/4a_design_dossier_process.md`), checks them, and applies and rebases a change request. Two commands use
 it: `ledger/check_ledger.py` (check, next, digest, view, rebase) and `ledger/diff_to_ledger.py`.
 
 `check` reads the three files and reports every finding, then the ledger's state:
@@ -580,7 +580,7 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for n in re.findall(r"(?<![.\w])([A-Za-z_]\w*)\.matches\(", str(i.get("holds", ""))):
             if n in types and types[n] != "text":
                 found.append(("types", "O-2", f"the rule calls matches() on {n!r}, whose type is {types[n]!r}, not text"))
-        # each pattern lies in the subset both readers evaluate (`reference/CONDITION_LANGUAGE.md`)
+        # each pattern lies in the subset both readers evaluate (`design/4c_design_condition_language.md`)
         import condition_language
         for p in re.findall(r"\.matches\('((?:[^'\\]|\\.)*)'\)", str(i.get("holds", ""))):
             try:
@@ -747,7 +747,7 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                 if (c, f) in erased:
                     found.append(("references", "O-4", f"{i.get('event')!r} carries {c!r}'s {f!r}, which an operation erases, and no event may carry it (V4)"))
     # listeners (O-6): an event another operation announces starts an operation, which takes each
-    # input from what the event carries. The answer is the domain's standing policy (paper 05, 2.2)
+    # input from what the event carries. The answer is the domain's standing policy (design 3d §2.2)
     events_by = {e.get("event"): e for e in answer("O-4") if isinstance(e, dict)}
     seen_listeners = set()
     for i in answer("O-6"):
