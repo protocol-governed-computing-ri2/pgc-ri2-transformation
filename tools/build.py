@@ -637,7 +637,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     out = stage(7, "the derivation record", [sys.executable, "-I", TOOLS / "evidence" / "registry_to_derivation.py", *lt, "registry", *base,
                                              verification / f"DERIVATION_{name}.json", "--cases", run_cases,
                                              *(["--requests", requests] if keeps_records else []),
-                                             "--checks", *checks, "--runs", run], folder, "ledger")
+                                             *(["--checks", *checks] if checks else []), "--runs", run], folder, "ledger")
     verdict = [line for line in out.splitlines() if line.endswith(("is complete", "is not complete"))]
     print(verdict[-1] if verdict else "derivation gives no verdict")
     if change is not None:

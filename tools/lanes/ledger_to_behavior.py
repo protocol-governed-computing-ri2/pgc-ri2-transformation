@@ -320,6 +320,15 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
     step = {"state": plain(f"platform::PBSW_{call}"), "record_type": plain(f"{ns}::DPOT_{word(thing).upper()}"),
             "guard": guard, "erases": erases or None, "inputs": inputs,
             "on": [{"outcome": o, "next": n} for o, n in routes]}
+    # a read shows only the fields its O-1 answer makes visible, and a query at most so many records
+    if call == "READ_RECORD":
+        if op.get("visible") is None:
+            return f"O-1 {op['operation']}: a {op['does']} names no visible fields", {}
+        step["visible"] = [plain(word(f)) for f in op["visible"]]
+        if op["does"] == "query":
+            if not isinstance(op.get("at_most"), int) or op["at_most"] < 1:
+                return f"O-1 {op['operation']}: a query names no whole number at_most", {}
+            step["at_most"] = op["at_most"]
     return step, ({} if deletes else STATE_GIVES[op["does"]])
 
 

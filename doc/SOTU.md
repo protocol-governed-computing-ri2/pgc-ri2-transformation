@@ -3,6 +3,64 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
+## SOTU Handoff — 2026-12-16 · slice 1 sweeps 1 and 2: web_contacts runs on the state workflows
+
+### Changes Made
+
+1. **Sweep 1 sealed `web_contacts` on the eight state workflows.** The `PBSW` kind and its eight
+   artifacts sit in the shared platform registry, so every platform's genesis lists them. The
+   `store_records` component, contract and binding are gone. Construction checks each state step
+   (S1 to S8). The generators write one state step for each change, and a check step when rules exist.
+2. **The runtime runs state steps.** `CREATE_RECORD`, `READ_RECORD`, `UPDATE_RECORD` and
+   `DELETE_RECORD` run natively against the record store. A guard refuses with the authorization's
+   message, and the run record lists each state call as a step. A domain with no component binds
+   nothing, and its behavior seal runs.
+3. **A commit takes the store's lock and checks the store's revision** (decision 8). A run that loses
+   runs again, up to three attempts, and then ends `unavailable`. The check covers the whole store.
+   Uniqueness at commit compares text as the state workflows do: ignoring case and outer spaces.
+4. **Request identity.** `run --request <id>` binds the identity to the caller, operation and input
+   at commit. A retry returns the committed outcome and changes nothing. Other input under the same
+   identity is refused by `<ingress>#request_identity`.
+5. **Readiness.** The new `ready` command calls `CREATE_RECORD_TYPE` for each sealed record type in an
+   empty store. A run refuses a store that readiness has not established, or one that holds a type
+   as another release declared it. The run cases, the scenario and the SW cases run readiness first.
+6. **The contacts view.** An object type may declare `key` (C-1, kind contract rule S9). After each
+   commit, the runtime writes one view per subdomain that owns a keyed type:
+   `data/web_contacts/contacts.json`, keyed by registration email in lower case.
+7. **No component reaches a record.** The host no longer provides `pgc.record` or `pgc.store_records`.
+8. **Verification.** `SCENARIO_WEB_CONTACTS.json` registers all six cast members and runs every
+   operation. `STATE_CASES_WEB_CONTACTS.json` holds SW-01 to SW-11, run by the new
+   `run-state-cases`. A race runs a second request just before the first commits.
+9. **A read shows only what its O-1 answer makes visible.** O-1 gains `visible`, the fields a read or
+   a query shows, and `at_most`, the most records a query shows, in the order they were created.
+   Each read step carries both, and construction refuses a read that names no visible fields (S9).
+   A view and a list show names, email addresses, the wallet choice and the stage. They never show
+   the KYC grounds or the wallet address. A list shows at most 100 contacts. Verify shows no field,
+   so it answers only whether the person is registered.
+
+### Build & Test Status
+
+**PASSING.**
+- `build.py domain pgc-ri2-conformance/web_contacts` finishes: 26 of 26 run cases pass, and the
+  derivation record matches.
+- The build defects pass, 7 of 7: the clean copy, plus S2, S3, S4, S5, S8 and S9.
+- The scenario reaches 6 of 6 operations and 8 of 14 outcomes.
+- `run-state-cases` passes 11 of 11. SW-11 lists 101 contacts and sees 100. SW-07 and SW-08 are proved elsewhere, by a runtime test and by
+  build defect S2.
+- The execution tests pass: 4, 12 and 45. Both genesis proposals check clean, with 0 refused.
+
+### Open Issues
+
+- The host still holds the dead store door: `Door`, `run_store`, `check-store` and the checks'
+  `store_sets`. The same holds for the storage generator code in `ledger_to_components.py`.
+- Construction's YAML reader does not unescape `\"`.
+- `CR_SCHEMA.md` lacks `clarified`, `guard`, `copies`, `adds` and `key`. It joins the design batch.
+- The registration email is stored as entered. Only the view lowers its case.
+
+### Next Session Should Start With
+
+Begin sweep 3 with `TEST_CR_1`.
+
 ## SOTU Handoff — 2026-12-16 · slice 1 opens: web_contacts CR_0 projects to its ledger
 
 ### Changes Made

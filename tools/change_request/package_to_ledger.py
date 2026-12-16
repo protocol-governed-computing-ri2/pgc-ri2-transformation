@@ -348,11 +348,12 @@ def word(s) -> str:
 
 
 def quoted(v) -> str:
-    return json.dumps(str(v), ensure_ascii=False)
+    """A request value as the reader gives it back: a yes or no value stays one, and any other is text."""
+    return ("true" if v else "false") if isinstance(v, bool) else json.dumps(str(v), ensure_ascii=False)
 
 
 def flow(d: dict) -> str:
-    return "{" + ", ".join(f"{k}: {quoted(ref(v))}" for k, v in d.items()) + "}"
+    return "{" + ", ".join(f"{k}: {quoted(v if isinstance(v, bool) else ref(v))}" for k, v in d.items()) + "}"
 
 
 REF = re.compile(r"@(RN-\d+)")
@@ -400,11 +401,12 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
                 # and each input that is a field of the record takes the value the request gives
                 st = states.get(thing, {})
                 life = [f for f, d in (st.get("fields") or {}).items() if isinstance(d, dict) and d.get("role") == "lifecycle"]
-                if not life and a["to"] in ((st.get("lifecycle") or {}).get("final") or []):
-                    # a record that keeps no lifecycle field leaves the store when it reaches a final state
+                if a["to"] in ((st.get("lifecycle") or {}).get("final") or []):
+                    # a record leaves the store when it reaches a final state: DELETE_RECORD removes it (D104)
                     out.append(f"{{type: {word(thing)}, change: removed}}")
                     continue
-                held = [f"{word(life[0])}: {word(a['to'])}"] if life else []
+                # the lifecycle field changes only when the transition leaves its state
+                held = [f"{word(life[0])}: {word(a['to'])}"] if life and a["to"] != a["from"] else []
                 held += [f"{word(k)}: {quoted(val)}" for k, val in (b["value"].get("request") or {}).items()
                          if k in (st.get("fields") or {}) and k not in (op.get("finds") or {})]
                 out.append(f"{{type: {word(thing)}, change: updated, record: {{{', '.join(held)}}}}}")

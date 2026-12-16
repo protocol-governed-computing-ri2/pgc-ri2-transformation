@@ -240,7 +240,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         return out
 
     def words(entries: dict) -> dict:
-        return {word(k): str(v) for k, v in (entries or {}).items()}
+        return {word(k): v if isinstance(v, bool) else str(v) for k, v in (entries or {}).items()}
 
     findings, run_cases, results = [], [], {}
     gates: dict[str, dict] = {}
@@ -264,6 +264,10 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         if sorted(request) != sorted(ledger_request):
             findings.append(f"case {n}: the restated request names {sorted(request)}, and the case names {sorted(ledger_request)}")
         for k, v in ledger_request.items():
+            if isinstance(v, bool):
+                if request.get(k) != v:
+                    findings.append(f"case {n}: the restated request gives {k} {request.get(k)!r}, and the case gives {v!r}")
+                continue
             v = re.sub(r"@RN-(\d+)", lambda m: "@" + word("RN-" + m.group(1)), v)
             if "identifier" not in v and request.get(k) != v:
                 findings.append(f"case {n}: the restated request gives {k} {request.get(k)!r}, and the case gives {v!r}")
@@ -283,8 +287,8 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                 owner[g["as"]] = g["caller"]
                 records[g["as"]] = dict(ginputs)
             for k, v in ginputs.items():
-                if v.startswith("@") and v[1:] in records:
-                    records[v[1:]] |= {k2: v2 for k2, v2 in ginputs.items() if not v2.startswith("@")}
+                if isinstance(v, str) and v.startswith("@") and v[1:] in records:
+                    records[v[1:]] |= {k2: v2 for k2, v2 in ginputs.items() if not str(v2).startswith("@")}
             took(g["operation"], n)
             step = {"caller": g["caller"], "public_name": gb["public"], "request": ginputs, "expect": gb["done"]}
             if g.get("as"):

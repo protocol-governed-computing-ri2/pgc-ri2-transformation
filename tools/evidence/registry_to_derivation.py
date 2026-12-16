@@ -245,7 +245,8 @@ def main(argv: list[str]) -> int:
             print("refused: tools/lanes/ledger_to_models.py refused the ledger")
             return 1
         for tool in ("tools/lanes/ledger_to_policy.py", "tools/lanes/ledger_to_behavior.py"):
-            extra = ["--checks", *checks] if tool == "tools/lanes/ledger_to_behavior.py" and checks else []
+            extra = ((["--checks", *checks] if checks else ["--before-checks"])
+                     if tool == "tools/lanes/ledger_to_behavior.py" else [])
             code, said = quiet(GENERATORS[tool].main, [tool, str(template), str(led), str(dec), str(scratch),
                                                        argv[5], argv[6], *extra], baseline)
             if code != 0:

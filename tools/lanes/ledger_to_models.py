@@ -83,6 +83,9 @@ def object_type(st: dict, ns: str, prov: dict, sub: str, erased: dict | None = N
     # how two identities compare, written only when it is not `exactly`, so the runtime can check it
     if st.get("same_when", "exactly") != "exactly":
         dec["same_when"] = word(st["same_when"])
+    # the field that keys the view of the record type people read; the platform writes the view
+    if st.get("key") is not None:
+        dec["key"] = word(st["key"])
     fields = []
     for name, f in (st.get("fields") or {}).items():
         if not isinstance(f, dict):
