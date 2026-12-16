@@ -39,15 +39,14 @@ much fuel each component's runs used against the fuel each run earned.
 
 A platform capability serves a platform workflow. A domain declares its own capabilities, including
 those that write the stores it uses (Architecture §15). A platform capability may also be a door: the
-one way a domain's own side effect reaches something the platform keeps. The mutable record class
-implies the door to a domain's records, as mutating external effects imply the door to the outside
-world. Keyed hashing implies the door to the domain's secret. Every other store class implies no platform capability.
+one way a domain's own side effect reaches something the platform keeps. The eight state workflows,
+not a door, reach a domain's records (D104), so the mutable record class implies no capability.
+Mutating external effects imply the door to the outside world. Keyed hashing implies the door to the domain's secret. Every other store class implies no platform capability.
 
 | When | Implies | Needs |
 |---|---|---|
 | A-8 · days: a number | `platform::PBCT_EVIDENCE_EXPIRY_DUE` | — |
 | A-8 · days: a number | `platform::PBCS_EXPIRE_EVIDENCE` | — |
-| C3-1 · mutable record | `platform::PBCS_STORE_RECORDS` | C3-3 · one transaction per execution |
 | C4-1 · yes | `platform::PBCS_RECORD_ATTEMPT` | B-8 · crash-recovery or crash-recovery with partitions |
 | C6-1 · observing | `platform::PBCS_OBSERVE_EXTERNAL` | — |
 | C6-1 · mutating | `platform::PBCS_MUTATE_EXTERNAL` | C6-2 · intent, receipt and reconcile |
