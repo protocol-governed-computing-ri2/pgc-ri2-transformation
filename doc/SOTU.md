@@ -3,62 +3,59 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-11 · instance 5 ready to cut
+## SOTU Handoff — 2026-12-15 · slice 3g, the federation tightened, done; instance 6 ready to cut
 
 ### Changes Made
 
-All on `dev/5`. Instance 5, event-driven subdomain execution, is ready to cut. Slice 2 and
-host-credited fuel are complete. A run now earns its fuel from the data it is handed, and D71's margin
-of 64 is gone. `reference/` records it in D88 and D89 and in paper 03, section 7.7. The working plan
-is deleted.
+All on `dev/6`. Slice 3g is complete, and `regression_suite` is now a federation in the standard's
+terms. `reference/` records it in D99 to D103, and the roadmap marks the slice done. The working
+plan is deleted.
 
-1. **The binding.** `DERB` declares `base`, `per_record` and `per_byte` in place of `budget`. Law B1
-   requires a base of at least one and rates of at least zero. `PBBG` loses `margin`, and the platform
-   ledger loses question C10-2. Collatz plants five binding defects.
-2. **The host and the runtime.** A run starts with `base` plus `per_byte` for each request byte.
-   Each store reply adds `per_record` for each record and `per_byte` for each byte, up to the node's
-   ceiling. A loop that calls no host function stops at what it started with. Each run record keeps
-   a step's `credit` beside its `fuel`.
-3. **The component check measures the costs.** It runs each input set again three times: with each
-   listed record handed back eight times, with each input eight times as long, and with each text
-   the store hands back eight times as long. Each run keeps its outcome, fuel, records and bytes.
-4. **The build works out the costs.** Each rate is the steepest rise a measuring run shows that keeps
-   its set's outcome, as though that rate alone paid for it. The base is the dearest measured run.
-5. **The profile.** `PBRO_PROFILE` gives each binding's costs and its peak: the most any run used of
-   the fuel it earned. The inspector's Profile page shows it.
-6. **The roadmap** marks host-credited fuel done, and parks bounded pages.
-7. **The release documents.** `process/RUNBOOK.md` is current: `web_shop` builds directly, §6 reads
-   the fuel profile, §7b builds web_wallet's three CRs, §7c runs events, joins, deadlines and
-   scenarios, and §11 cuts instance 5. `INSTANCES.md` holds instance 5's entry, with every snapshot
-   identity and component digest.
+1. **Manifest versions (D99, F5).** The federation's change `n` seals manifest version `n` on
+   version `n-1`, and version 0 seals on the genesis. Construction refuses any other baseline.
+   `build.py federation` builds each change in order, and `--version` is gone.
+2. **Each member accepts the federation (D100, F6).** The domain ledger asks B-8, and the profile
+   carries the answer in `federations`. Construction refuses a manifest a member has not accepted.
+   collatz_conjecture `CR_2` and web_mail `CR_5` accept `regression_suite`. address_book and
+   book_library accept it in `CR_0`.
+3. **Domain authorities (D101, D102).** B-2 `authority` generates the domain's own `DPAU`.
+   web_wallet `CR_4` and web_shop `CR_2` make each an authority. Construction counts three
+   authorities among the members, so `regression_suite` composes a federation.
+4. **An erasable value never crosses (D103, P1, V4).** A change names the fields it erases, and no
+   event may carry one. The store's `erase` drops them. web_wallet's `forget_user` erases a user's
+   names and email address, and publishes `user forgotten`.
+5. **The regression and the runbook.** The regression checks F5, F6, the authorities and the
+   erasure. Its stale expectations now match slice 3g. The runbook gains section 7d, the federation,
+   and every repository loop names `pgc-ri2-federations`. `.github/INSTANCES.md` holds instance 6,
+   with every identity a clean rebuild gives.
 
 ### Build & Test Status
 
-**PASSING, apart from two git checks.** `regression.sh --clean` passed 775 of 777 on genesis
-`54710b16…`. The two failures compare the regenerated seeds with git `HEAD`, and pass once the seeds
-are committed. Law coverage is 39 of 39, defect detection 490 of 490, and mutation detection 60 of 60.
-The host passes 4 unit tests and the runtime 41.
+**PASSING.** `regression.sh --clean` passed 891 of 891, twice. Law coverage is 47 of 47, defect
+detection 504 of 504, mutation detection 63 of 63, and no defect escapes unplanned. The genesis is
+`480366bb84a4…`.
 
 ### Open Issues
 
-- **A binding whose measuring runs all change outcome earns no rate,** so its credit is the dearest
-  measured run. `sign_in`, `add_contact_to_group` and `retire_physical_copy` peak at 100%. Their cost
-  does not grow with the data they are handed, so the peak is exact, with no headroom.
-- **Collatz's transform earns 114,320 fuel per byte,** since a longer number takes more steps. Its
-  own step budget bounds it.
-- **Bounded pages wait,** so one request's total work has no ceiling beyond the node's.
-- **A join over two steps in either order** needs an operation that may move a record from one of
-  several states.
+- **No subscriber acts on a member's forgetting.** web_shop could retire a customer when the wallet
+  forgets the user. A find reads a record only by its store id, and the event carries the wallet's id.
+  That waits for a find by a record's identity fields.
+- **No published event carries a name or an email address.** web_mail sends a notice in place of an
+  introduction, which waits for consent.
+- **The shop records customers, and no rule reads them.** That waits for a projection's freshness
+  bound.
 
 ### Architectural Concerns
 
-- **The store's guard checks for outside changes when a run opens the store, not when it commits.**
-  Slice 4's revision check replaces it.
-- **Federation's open questions** (paper 01 §14) come before slice 3.
+- **State and domain atoms need a new approach.** Three drafts start it: `draft_06_design_state_atom.md`,
+  `draft_software_system_model_and_mathematical_foundation.md` and
+  `draft_pgc_conformance_requirements.md`. They sit outside the repository, in `~/Desktop/dev:7/`,
+  and return to `doc/` on `dev/7`. Instance 6 leaves them out.
+- **Namespaces, service contracts, consent and placement binding** wait in the roadmap's section
+  5.4, each with the need that brings it.
+- **Members on different platforms** stay paper 01's open question 6.
 
 ### Next Session Should Start With
 
-Check that instance 5 is cut: `main` carries `instance-5` in every repository, and development is on
-`dev/6`. Then ask the user whether federation's open questions (paper 01 §14) come next, before
-slice 3.
-
+Bring the three drafts back into `doc/` on `dev/7`. Then plan the new approach to state and domain
+atoms from them, as a working plan in `doc/`, before any code changes.

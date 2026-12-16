@@ -5,7 +5,9 @@
 It checks the ledger first (tools/ledger/check_ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-policy/:
 
-- DOMAIN_PROFILE/DPNP_<DOMAIN>.yaml, from P-1, P-2, B-1, B-2 and B-3, and from C-5 the request log it asks the platform to keep;
+- DOMAIN_PROFILE/DPNP_<DOMAIN>.yaml, from P-1, P-2, B-1, B-2, B-3 and B-8, and from C-5 the request log it asks the platform to keep;
+- DOMAIN_AUTHORITY/DPAU_<DOMAIN>.yaml, from B-2, for a domain that claims authority. The domains
+  authority constitutes it, and every artifact the ledger generates answers to it;
 - DOMAIN_CONSTITUTION/DPCN_<DOMAIN>.yaml, one row and one condition per rule of O-2, then one row
   per standing policy of O-6 and O-7, which authorizes one operation on one event or deadline. It restates
   O-2 by digest, so a change elsewhere in the ledger leaves it as it is. Each row is the rule in
@@ -85,10 +87,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     led_id = re.search(r"identity: `([^`]+)`", led.read_text()).group(1)
     owner = a["B-1"]["owner"]
     claim = a["B-2"]
-    if "concern" not in claim:
-        print("refused: only a domain that is a concern is generated so far")
-        return 1
-    authority = claim["concern"]["of"]
+    authority = ledger.authority_of(claim, domain)
     prefix = ledger.requirement_prefix(domain)
     if not re.fullmatch(r"[A-Z]{2,3}", prefix):
         print(f"refused: the prefix {prefix!r} from {domain!r} is not two or three letters")
@@ -108,18 +107,48 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if len(records) > 1:
         print("refused: C-5 names more than one request record, and the platform keeps one request log per domain")
         return 1
+    # the federations the domain's authority lets compose it (B-8), each by its word, so the domain
+    # seals before any manifest that lists it (F6)
+    if a.get("B-8") is None:
+        print("refused: B-8 is not answered. Answer `[]` when no federation may compose the domain")
+        return 1
+    federations = [plain(word(f["federation"])) for f in a["B-8"]]
+    if len(set(federations)) != len(federations):
+        print("refused: B-8 names one federation twice")
+        return 1
     dec = {"domain": plain(domain), "change": plain(a["P-1"]["change"]), "subjects": text(a["P-2"]["statement"]),
-           "authority_claim": {"concern_of": plain(authority)},
+           "authority_claim": ({"concern_of": plain(authority)} if "concern" in claim
+                               else {"authority": "claimed", "basis": text(claim["authority"]["basis"])}),
            "depends_on": [{"domain": plain(d["domain"]), "surface": plain(d["surface"])} for d in deps],
+           "federations": federations,
            "kinds_proposed": []}
     if records:
         dec["request_log"] = {"reviewed_by": plain(word(records[0]["reviewed_by"])), "removed_by": text(records[0]["removed_by"])}
-    dec["provenance"] = trace("P-1", "P-2", "B-1", "B-2", "B-3", *(["C-5"] if records else []))
+    dec["provenance"] = trace("P-1", "P-2", "B-1", "B-2", "B-3", "B-8", *(["C-5"] if records else []))
     written.append((base / "DOMAIN_PROFILE" / f"DPNP_{name}.yaml", envelope(dpnp, "domain_profile", authority, profile, owner), dec))
+
+    # the domain's own authority, when it claims one (B-2, DP-3): the domains authority constitutes it,
+    # and it decides every change to the domain's policy and behavior, and which federations compose it
+    if "authority" in claim:
+        dpau = f"{ns}::DPAU_{name}"
+        dau = {"who": plain(domain), "constituted_by": "platform::PPAU_DOMAINS",
+               "jurisdiction": {"subjects": ["domain_profile", "domain_constitution", "actor", "workflow", "capability_contract",
+                                             "domain_capability_transform", "domain_capability_side_effect", "domain_event",
+                                             "domain_execution_runtime_binding", "transport_ingress", "transport_egress",
+                                             "subdomain", "object_type", "link_type"],
+                                "decisions": ["accept_domain_policy_change", "accept_domain_behavior_change", "accept_federation"]},
+               "provenance": trace("B-2")}
+        # the platform profile governs it, as it governs the profile, so the authority stands before
+        # anything that answers to it
+        written.append((base / "DOMAIN_AUTHORITY" / f"DPAU_{name}.yaml",
+                        envelope(dpau, "domain_authority", "platform::PPAU_DOMAINS", profile, owner), dau))
 
     # the domain constitution: one row and one condition per rule
     dpcn = f"{ns}::DPCN_{name}"
     rows, conds = [], []
+    if len(a["O-2"] or []) > 100:
+        print(f"refused: O-2 holds {len(a['O-2'])} rules, and the rules number only from 1 to 100, below the standing policies")
+        return 1
     for n, rule in enumerate(a["O-2"] or [], 1):
         op = rule["applies_to"]
         cond = f"{word(op)}_rule_{n}"
@@ -127,8 +156,8 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
                      "refuses_when": plain(cond), "evidence": "observational"})
         conds.append({"condition": plain(cond), "over": "request", "operation": plain(word(op)),
                       "check": text(rule["holds"]), "says": text("'" + rule["refuses_with"] + "'")})
-    # each standing policy of O-6: a row that authorizes one operation on one event, numbered after
-    # the rules. Its condition over the event, when it gives one, decides each delivery
+    # each standing policy of O-6: a row that authorizes one operation on one event, numbered in its
+    # own band past the rules. Its condition over the event, when it gives one, decides each delivery
     listens, waits = a.get("O-6") or [], a.get("O-7") or []
     for pol, requirement in ledger.standing_policies(a):
         op = word(pol["operation"])
@@ -140,6 +169,9 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         ev = word(pol["event"])
         row = {"requirement": plain(requirement), "title": text(f"{pol['operation']} on {pol['event']}"), "checked": "execution",
                "evidence": "observational", "reason": text(pol["reason"]), "authorizes": {"operation": plain(op), "on_event": plain(ev)}}
+        if pol.get("from") is not None:
+            row["title"] = text(f"{pol['operation']} on {pol['event']} from {pol['from']}")
+            row["authorizes"]["from"] = plain(pol["from"])
         if "holds" in pol:
             cond = f"{op}_on_{ev}"
             row["refuses_when"] = plain(cond)

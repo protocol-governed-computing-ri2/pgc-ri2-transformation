@@ -4,7 +4,9 @@
 
 A **Domain Atom (DA)** is the smallest independently governed unit of business behavior in a domain.
 
-A DA expresses one elemental business capability through one domain behavior workflow (`DBWF`). It provides a stable unit for defining, designing, constructing, admitting, executing, inspecting, changing, and retiring that capability.
+A DA expresses one elemental business capability through one domain behavior workflow (`DBWF`). It
+provides a stable unit for defining, designing, constructing, admitting, executing, inspecting,
+changing, and retiring that capability.
 
 DAs compose a subdomain's behavior. Subdomains compose a domain. Domains compose a federation. A DA owns behavior. Its subdomain owns the state it changes.
 
@@ -18,29 +20,35 @@ A `DBWF` is the explicit workflow that expresses the intended business behavior 
 
 It is the primary means by which a forward-deployed business analyst communicates an elemental business capability to the software analyst and, ultimately, to the construction process.
 
-The workflow retains its identity through design, construction, execution, evidence, change, and retirement.
+The workflow keeps its identity through design, construction, execution, evidence, change, and retirement.
 
 ### 2.2 Domain Atom (`DA`)
 
 A DA is the governed business capability represented by exactly one `DBWF`.
 
-A DA is atomic in the business and governance sense: it cannot be divided into independently governed business capabilities without changing or losing the elemental intent it represents.
+A DA is atomic for business and governance: it cannot divide into independently governed business
+capabilities without changing or losing the elemental intent it represents.
 
-This does **not** prohibit internal technical decomposition, parallel execution, asynchronous processing, or implementation through multiple lower-level components. Those are implementation choices and do not create additional business atoms by themselves.
+This does **not** prohibit internal technical decomposition, parallel execution, asynchronous
+processing, or implementation through multiple lower-level components. These implementation choices
+do not create additional business atoms.
 
-The analogy to a function in functional programming is useful only at the level of encapsulation and composability. A DA is not necessarily a pure function: it may read or change state, emit events, produce evidence, and cause governed side effects.
+The analogy to a function in functional programming applies only to encapsulation and
+composability. A DA is not necessarily a pure function: it may read or change state, emit events,
+produce evidence, and cause governed side effects.
 
 ### 2.3 State Atom (`SA`)
 
 An SA is one record of a record type its subdomain declares. Its identity is independent of storage.
 
-A DA owns no SA. Its subdomain owns the record types. A DA declares the record types it reads (`reads`) and the transitions it takes (`affects`). Paper 03 specifies subdomains and SAs.
+A DA owns no SA. Its subdomain owns the record types. A DA declares its changes in `affects` and any additional record types it reads in `reads`. Paper 03 specifies subdomains and SAs.
 
 ### 2.4 External Actor (`AC`)
 
-An `AC` is an external actor that may initiate or invoke a DA when authorized.
+An `AC` is an external actor that may start or invoke a DA when authorized.
 
-An AC is not part of the DA. It may represent a human or a machine-based actor, subject to the identity and authorization semantics defined by PGC.
+An AC is not part of the DA. It may represent a human or a machine actor, subject to the identity
+and authorization semantics that PGC defines.
 
 The AC that initiates an action, the DA that performs the business behavior, and the policy or authority that permits the action are distinct concepts and must remain distinguishable in execution evidence.
 
@@ -89,7 +97,7 @@ A workflow may be decomposed internally for implementation or execution. Such de
 
 ## 5. Invocation and activation
 
-A DA may be activated through either of two declared paths.
+The ingress declares one or more activation paths. A command, an event or a deadline can start a run.
 
 ### 5.1 Direct invocation
 
@@ -115,11 +123,19 @@ An event reports that something happened. It is not a command, does not itself g
 
 Event-driven activation does not remove the need to authorize the resulting business action. The receiving DA must establish its own authority to perform that action under the applicable policy or an explicitly declared delegation.
 
+### 5.3 Deadline activation
+
+The platform scheduler raises a time event when a record has waited in a declared state for the specified interval. The listener checks that the same wait still applies. The receiving domain’s standing policy authorizes the action. The run records the time event as its cause.
+
 ## 6. Authorization and audit
 
-The authorization model must avoid **ambient authority**: a DA must not gain permission merely because it can receive an event, can address another component, shares a runtime, or is present in a composition.
+The authorization model must avoid **ambient authority**. A DA must not gain permission merely
+because it can receive an event, address another component, share a runtime, or appear in a
+composition.
 
-The governing composition must make the applicable authority explicit and inspectable. At execution, the system must be able to determine why the requested business action was permitted and identify the authority basis used.
+The governing composition must make the applicable authority explicit and inspectable. At execution,
+the system must determine why the requested business action was permitted and identify the authority
+basis it used.
 
 Three questions must remain separate:
 
@@ -127,11 +143,15 @@ Three questions must remain separate:
 2. **Who may receive the trigger?** — the DA's admitted event-subscription permission, where activation is event-driven.
 3. **What authorizes the business action?** — the applicable policy or explicitly declared delegation evaluated for that action.
 
-For a direct invocation, authorization must cover the initiating AC and the requested action.
+For direct invocation, authorization must cover the initiating AC and the requested action.
 
-For event-driven activation, admission-time authorization establishes which DA may receive and process which event. Execution-time authorization establishes whether that DA may perform the resulting business action in the current circumstances. The event producer, event itself, subscription, or causal history does not independently confer that authority.
+Admission establishes which DA may receive and process each event for event-driven activation.
+Execution authorization establishes whether that DA may perform the resulting business action under
+the current circumstances. The event producer, event, subscription, or causal history does not
+independently grant that authority.
 
-An automated action may be authorized by an explicitly bound standing policy even when no human AC initiated that particular downstream action. Where authority is delegated, the delegation must be explicit, scoped, and verifiable.
+An automated action may use an explicitly bound standing policy even when no human AC initiates
+that downstream action. Any delegated authority must be explicit, scoped, and verifiable.
 
 Every consequential authorization decision must produce inspectable evidence sufficient to identify:
 
@@ -144,9 +164,11 @@ Every consequential authorization decision must produce inspectable evidence suf
 - the authorization decision; and
 - the causal references needed to connect the execution to its trigger.
 
-The evidence must distinguish the initiating actor, the executing DA, and the authority that permitted the action. These roles must not be collapsed into one identity.
+The evidence must distinguish the initiating actor, the executing DA, and the authority that
+permitted the action. It must not collapse these roles into one identity.
 
-**Invariant:** No business action executes merely because an event arrived. Every consequential action executes under explicit authority, and the authorization basis is independently inspectable.
+**Invariant:** No business action executes merely because an event arrived. Every consequential
+action executes under explicit authority, and the authorization basis remains independently inspectable.
 
 ## 7. Events and commands
 
@@ -180,15 +202,23 @@ The physical database, file, message broker, memory layout, or other storage and
 
 ## 9. Concurrency and execution
 
-A DA is a business and governance unit, not a single execution thread or a globally locked process.
+A DA is a business and governance unit. It is not a single execution thread or a globally locked process.
 
-The same DA declaration may support multiple concurrent execution instances. Its implementation may use parallelism, asynchronous processing, queues, workers, or GPU execution where the declared behavior and constraints permit.
+One DA declaration may support multiple concurrent execution instances. The implementation may use
+parallelism, asynchronous processing, queues, workers, or GPU execution when the declared behavior
+and constraints allow it.
 
-Concurrency controls must preserve the DA's business invariants. Where state conflicts are possible, the applicable contracts must define the required consistency, serialization, locking, or conflict-resolution behavior.
+Concurrency controls must preserve the DA's business invariants. When state conflicts are possible,
+the applicable contracts must define consistency, serialization, locking, or conflict-resolution
+requirements.
 
-A global workflow lock should not be assumed as the default. Locking must be scoped to the state and invariant that require protection. Deadlock prevention and recovery belong to the execution and platform design, subject to declared constraints.
+Do not assume a global workflow lock. Scope each lock to the state and invariant that need
+protection. Execution and platform design must provide deadlock prevention and recovery, subject to
+the declared constraints.
 
-Operational controls such as enabled, disabled, restricted rollout, or test-only execution are composition or deployment controls. They do not alter the intrinsic identity of the DA and do not replace authorization.
+Operational controls, such as enabled, disabled, restricted rollout, or test-only execution, are
+composition or deployment controls. They do not change the DA's intrinsic identity or replace
+authorization.
 
 ## 10. Cross-DA coordination
 
@@ -253,10 +283,10 @@ The following invariants summarize the model:
 - **DA-01 — One workflow:** Every DA has exactly one defining `DBWF`.
 - **DA-02 — One elemental intent:** Every DA represents one independently governable business capability.
 - **DA-03 — Stable identity:** The DA retains its identity across its lifecycle unless a governed replacement is declared.
-- **DA-04 — Composition:** DAs compose subdomains, subdomains compose domains, domains compose federations. Each member has one parent.
+- **DA-04 — Composition:** Each DA belongs to one subdomain and each subdomain to one domain. Federations reference domain snapshots.
 - **DA-05 — External actors:** ACs are external to DAs and invoke them only under explicit authorization.
 - **DA-06 — External runtime binding:** RB is external to the DA and is supplied through governed composition and placement.
-- **DA-07 — Declared activation:** Direct and event-driven activation paths are explicitly declared.
+- **DA-07 — Declared activation:** The ingress declares each command, event and deadline path.
 - **DA-08 — Events confer no authority:** An event is a report of occurrence, not a grant of authority or a disguised command.
 - **DA-09 — Explicit action authority:** Every consequential business action has an explicit, inspectable authorization basis.
 - **DA-10 — No ambient authority:** Presence, reachability, subscription, or causal history alone does not grant permission.
@@ -278,7 +308,7 @@ A practical sequence is:
 1. **`web_wallet`** — built as an identity subdomain and a wallet subdomain. It tests subdomain ownership, declared reads and references.
 2. **`web_mail` or `book_library`** — test event activation: one DA's event starts another DA.
 3. **Cross-domain reuse** — reuse a DA in more than one composition and verify that policy, authorization, state access, event subscriptions, and runtime bindings remain composition-specific.
-4. **NHCOS newborn slice** — test whether the model handles real multi-domain dependencies, actor authorization, policy-authorized automation, event-driven activation, and auditable consequences.
+4. **NHC-OS newborn slice** — test whether the model handles real multi-domain dependencies, actor authorization, policy-authorized automation, event-driven activation, and auditable consequences.
 
 The experiment should preserve existing PGC-RI2 guarantees, including lifecycle discipline, relationship and cardinality constraints, uniqueness, all-or-nothing changes where required, identity, and evidence.
 
@@ -315,31 +345,30 @@ its outcomes.
 
 ### 15.2 The merged WF_
 
-The `intent` section holds exactly the fields the IN_ declared today:
+The workflow records the following declarations in `intent`.
 
 | Field | Required | What it holds |
 |---|---|---|
 | `operation` | Yes | The operation's name, as a word |
 | `inputs` | Yes | Each input the caller supplies, in the field language. An optional input states `when_empty`, the value a run takes when the entry is empty |
+| `key` | For changes to an existing record | The input that identifies the record to change |
+| `reads` | For additional reads | Record types the operation reads beyond those in `affects` |
 | `affects` | No | Each object type or link type the operation changes. An object type names its change of state by `to`. A link type says whether the operation `adds` or `ends` it. The runtime grants a run exactly these changes, and commits the whole set as one atomic change |
 | `works_out` | No | The computation the operation runs before it changes anything: `from`, the inputs it reads, and `gives`, the fields it works out |
 
 The WF_ also names its `ingress` and `egress`. The behavior fields stay as they are: `outcomes`,
 `steps` and `announces`. One `provenance`
-block lists every ledger answer behind the intent and the behavior. In the example below, the
-IN_ cited O-1 and C-2 and the WF_ cited only O-1, so the merged block cites both. B-7, the
-subdomain answer, adds a third.
+block lists every ledger answer behind the intent and the behavior.
 
-Example, the merged WF_ of web_wallet's create-wallet atom:
+The WebWallet workflow below reads a User in Identity and creates an account in Wallet.
 
 ```yaml
 envelope:
   identity: web_wallet::DBWF_CREATE_WALLET
   kind: workflow
   governance:
-    authority: platform::PPAU_DOMAINS
-    governed_by:
-      - web_wallet::DPNP_WEB_WALLET
+    authority: web_wallet::DPAU_WEB_WALLET
+    governed_by: [web_wallet::DPNP_WEB_WALLET]
     proposed_by: domain_designer
     accepted_by: [web_wallet_domain_owner]
 declaration:
@@ -347,11 +376,11 @@ declaration:
   intent:
     operation: create_wallet
     inputs:
-      user: {required: true, holds: text}
-      public_key: {required: true, holds: text}
-    affects:
-      - {target: web_wallet::DPOT_ETH_ACCOUNT, change: "created", to: active}
+      public_key: {holds: text, required: true}
+      user: {holds: reference, of: web_wallet::DPOT_USER, required: true}
     reads: [web_wallet::DPOT_USER]
+    affects:
+      - {target: web_wallet::DPOT_ETH_ACCOUNT, change: created, to: active}
     works_out: {from: [public_key], gives: [address, key]}
   ingress: web_wallet::DBTI_CREATE_WALLET
   egress: web_wallet::DBTE_CREATE_WALLET
@@ -392,10 +421,8 @@ declaration:
   - **K4:** an optional input states its value when empty.
 - **A step input from `request` names a field of the workflow's own `intent.inputs`** (EX-7).
 - **The naming rule moves into the WF_.** `DBWF_<NAME>` names `DBTI_<NAME>` and `DBTE_<NAME>`,
-  and first steps through `DBCC_CHECK_<NAME>`.
-- **The WF_ names its TI_ and its TE_.** Today each TI_ and TE_ names the IN_. After the merge,
-  the reference runs from the WF_, because an operational artifact may refer to a contractual one
-  and a contractual one may not refer back. A reader then finds a whole atom from its WF_.
+  and declares its first step explicitly.
+- **The WF_ names its TI_ and its TE_.** The operational workflow references its contracts. The contracts never refer back to the workflow. A reader can find the whole atom from its WF_.
 - **The runtime reads `affects` from the WF_** to grant a run its changes.
 - **The platform drops the intent kind:** its kind contract, its vocabulary entry and its `DBIN`
   code.
@@ -427,6 +454,6 @@ The workflow names every member:
 
 The members serve this DA alone.
 
-An Actor's command or another DA's event activates the DA. Its `TI_` declares each path and who authorizes the action. The DA owns behavior, not state. It changes only its subdomain's record types, through the transitions it owns.
+An actor's command, another DA's event or a scheduler deadline can activate the DA. Its `TI_` declares each path and who authorizes the action. The DA owns behavior, not state. It changes only its subdomain's record types, through the transitions it owns.
 
 Actors (`AC_`) and bindings (`RB_`) sit outside the DA.

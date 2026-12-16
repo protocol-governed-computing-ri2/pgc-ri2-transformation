@@ -2,7 +2,7 @@
 
 This document sets out the design of RI-2, a reference realization of the Open PGC Standard, with
 every decision and its reason.
-RI-2 writes its code in Rust by default, and builds each capability as a component by
+RI-2 writes its code in Rust by default and builds each capability as a component by
 default (D22).
 
 RI-2 builds the human side first. People write down what the platform must do and what must hold.
@@ -12,31 +12,32 @@ Only then does RI-2 build the machines that compile and run what they wrote.
 
 ## Principles
 
-Six principles govern every part of this architecture. A design choice that breaks one of them is
+Six principles govern this architecture. A design choice that breaks one of them is
 wrong, whatever it gains.
 
 **Principle 1 — Three sets, kept apart.** All content falls into exactly one of three sets.
 
 | Set | Holds | Owner |
 |---|---|---|
-| **Authored set** | The behavior of record, for the platform and for every business domain, and the policy that judges it: profiles, constitutions and domain policy. Each lane writes its part in its own family (The Spine) | People |
+| **Authored set** | The recorded behavior for the platform and each business domain, plus the policy that judges it: profiles, constitutions and domain policy. Each lane writes its part in its own family (The Spine) | People |
 | **Implementation** | The code behind each declared capability, built as components by default (D22) | People, following the declarations |
 | **Produced set** | The snapshot, its projections, and the evidence of every decision | Machines. Nobody edits it |
 
 **Principle 2 — People can read the authored set, and a person accepts it.** Every authored
-artifact is readable and reviewable. The authored set is the one official statement of what the
-system does and what must hold. A machine may draft authored content, but a person accepts it at a
-declared gate before it joins the set. Machine-drafted content records where it came from.
+artifact is readable and reviewable. The authored set is the official statement of what the system
+does and what it must enforce. A machine may draft authored content, but a person must accept it at
+a declared gate before it enters the set. Machine-drafted content records its source.
 
 **Principle 3 — Nobody owns the produced set.** Construction builds the snapshot and its projections
-from the authored set. Every activity that decides something writes evidence. Nobody edits produced
-content. To change it, a person changes the authored set and the machines build again. The same
+from the authored set. Every activity that makes a decision writes evidence. Nobody edits produced
+content. To change it, a person changes the authored set and the machines rebuild it. The same
 authored set always gives the same results.
 
 **Principle 4 — Behavior and policy stay fully apart from implementation.** An authored artifact
-says what must happen and what must hold, and holds no code. It names its implementation by the
-digest of the component's bytes. The implementation carries out a declared capability and decides
-nothing on its own: a declaration holds every value or constant that can change an outcome.
+states what must happen and what must hold, but contains no code. It identifies the implementation
+by the digest of the component's bytes. The implementation carries out a declared capability and
+makes no decision by itself: each declaration holds every value or constant that can change an
+outcome.
 
 **Principle 5 — Rules come from the closure.** Policy, or governed state that an authorized
 transition wrote, supplies every rule and every rule parameter. A requester never supplies one
@@ -77,14 +78,14 @@ MACHINE SIDE — mechanized and worker-neutral
 
 ### Rules of the spine
 
-1. **One engine, four lanes.** Each lane declares its own registers and rule sets. All four run on
-   one transformation engine over one shared semantic model. The lanes are not separate compilers,
-   so refusal and evidence work the same way in each.
-2. **One lane, one family.** Each lane has a closed family of artifact kinds, and each kind belongs
+1. **One engine, four lanes.** Each lane declares its own registers and rule sets. All four use
+   one transformation engine and one shared semantic model. The lanes are not separate compilers,
+   so they handle refusal and evidence the same way.
+2. **One lane, one family.** Each lane has a closed family of artifact kinds. Each kind belongs
    to exactly one lane. A kind shared by two lanes would mix their concerns.
 3. **One format.** Every lane writes Markdown files with YAML machine blocks. These files form the
-   authored set, and the machine side reads nothing else.
-4. **Policy judges behavior.** A behavior lane produces the proposal, the `π` of
+   authored set. The machine side reads nothing else.
+4. **Policy judges behavior.** A behavior lane produces proposal `π` of
    `determine(S, π, C)`. A policy lane produces the closure `C` that judges it. The policy lane
    seals before the behavior it judges.
 5. **Domain policy narrows platform policy.** It never widens it.
@@ -152,10 +153,11 @@ artifact is what a person accepts. Slice 1's dossier is `pgc-ri2-platforms/local
 
 ### The snapshot
 
-The snapshot is a Merkle tree. The root lists members, one per system, and each member lists its
-policy, behavior and binding parts, each with its own digest. Each leaf is one authored artifact,
-one projection or one component component, and the projections sit beside the members. An execution runtime binding (`PERB` or `DERB`, D41) names its component's digest, and construction keeps that component
-as a component leaf, so the snapshot holds everything that runs (D25, RP1). The root describes the snapshot itself, and the digest of the root is the snapshot's
+The snapshot is a Merkle tree. The root lists one member per system. Each member lists its policy,
+behavior and binding parts with separate digests. Each leaf holds one authored artifact, one
+projection or one component. The projections sit beside the members. An execution runtime binding
+(`PERB` or `DERB`, D41) names its component's digest. Construction keeps that component as a
+leaf, so the snapshot holds everything that runs (D25, RP1). The root describes the snapshot itself, and the root digest is the snapshot's
 identity. So the identity covers every part of the snapshot, including its self-description.
 
 Every node in the tree carries two things:
@@ -297,6 +299,20 @@ compile and run it.**
 | D87 | **`web_shop` proves waiting.** A unit carries its order's stage. Shipping joins on the pick, and an order left unpaid for an hour cancels itself and puts its unit back on the shelf. It pays before it picks, since an operation moves a record from one state; it keeps units, since a generated component does no arithmetic; and it prices in pence, since the canonical form refuses text that reads as a decimal | Instance 5 |
 | D88 | **A run earns its fuel from the data it is handed.** Each binding declares `base`, `per_record` and `per_byte`. A run starts with `base` plus `per_byte` for each byte of its request. Each store reply adds `per_record` for each record and `per_byte` for each byte it hands back. The node's ceiling caps the total. A loop that calls no host function stops at what it started with (B1) | Instance 5 |
 | D89 | **The component check measures the costs, and the build works them out.** The check runs each input set again three times: handed each listed record eight times; with each text input and each list eight times as long; and with each text the store hands back eight times as long. A text grows by its first character repeated before it, so names, addresses and numbers stay valid. The build takes each rate as the steepest rise over the runs that keep their set's outcome, as though that rate alone paid for it. A real record holds more structure than a test record, so a list's rise counts toward both rates. The base is the dearest run the check measured, and at least what any measuring run used beyond the rates. The run cases then run on these costs. A run that exhausts its credit is a defect, so the platform's `BUDGET` declares no margin | Instance 5 |
+| D90 | **A federation is a fifth lane, federation policy (`FP`).** Two kinds hold it: `FPNP`, the profile, which names the federation, its steward and the platform whose policy judges it; and `FPMF`, the manifest, which names each member by its domain, its release and the identity of its sealed binding. Their contracts sit in the shared policy registry and seal in each genesis. A new authority, `PPAU_FEDERATIONS`, governs both. The federation owns only what composes, so it holds no domain policy, no behavior and no code | Instance 6 |
+| D91 | **A manifest points to its members and copies nothing (laws F1 and F2).** Construction looks up each member's binding in the store, as it reads a baseline. The store must hold that identity under the member's release name, the seal must pass acceptance, and its release must stand on the platform release the manifest seals against (F1). Each domain appears once per version (F2) | Instance 6 |
+| D92 | **A federation seals a fourth part, `manifest`, outside every platform.** `regression_suite.0@local_unsigned.0:manifest` names the federation's release and the platform whose policy judged it, and sits in `snapshots/federations/regression_suite/releases/0/manifest/`. A snapshot is complete, and runs, only when each member holds exactly the three runnable parts, so a manifest never runs | Instance 6 |
+| D93 | **A federation has a dossier of its own, in `pgc-ri2-federations`.** Its ledger answers `FEDERATION_LEDGER_TEMPLATE`: F-1 names the federation, and F-2 lists each member by release. `ledger_to_federation.py` looks up each release's binding in the store, so nobody copies a digest. `build.py federation` checks, generates, seals and accepts, on members the store already holds. The inspector's Members page lists each member. The first federation, `regression_suite`, composes RI-2's six domains | Instance 6 |
+| D94 | **A member hears another member's event only through the manifest (laws F3 and F4).** A domain marks an O-4 event `published` when other members may subscribe to it. A subscriber answers O-6 with `from`, the publisher's domain. The machine writes a `member_event` path in its ingress and a row of its own constitution that names `from`. The manifest lists each subscription as publisher, event and subscriber. Construction reads both sealed bindings from the store: the publisher must publish the event, a member event path of the subscriber must take it, and each field the path takes must be one the event carries (F3). Each member event path must be listed (F4). An input of a member event path may take a fixed text, `value`, in place of a carried field | Instance 6 |
+| D95 | **The relay copies a subscribed event into the subscriber's trail, and the subscriber's listener does the rest.** `relay <manifest snapshot> --data <dir>` reads the manifest only from its sealed, accepted snapshot. For each subscription it appends each event the publisher's trail holds to the subscriber's trail, as `relayed_event` in an entry of its own, as the scheduler adds a time event (D85). It skips an event the trail holds already, by its `event_id`. The listener then delivers it like any event, and the subscriber's own constitution authorizes the run. The relayed event keeps the fields it carries, so the subscriber's trail holds them (KISS: no consent step yet) | Instance 6 |
+| D96 | **Each question numbers its own constitution rows.** Rules of O-2 take requirements 1 to 100, standing policies of O-6 start at 101, and those of O-7 at 201. A change request that adds a rule, a listener or a deadline then leaves every other row's requirement as it was. Sealed behavior names each row by requirement, so a row that moved would break a behavior the change does not touch | Instance 6 |
+| D97 | **A member joins or leaves through a manifest version.** A member joins when a version lists it, and leaves when a later one does not. Each version passes F1 to F6 on its own, and the earlier versions stay in the store, accepted. The generator refuses a version whose subscription names a member it no longer lists. D99 says how each version is numbered and what it seals on | Instance 6 |
+| D98 | **A federation's scenario tells one story across its members.** `SCENARIO_<FEDERATION>.json` sits in the federation's `verification/`, and its people come from the cast, `CAST.json`. `run_federation_scenario.py` runs each step on the binding the manifest names, then relays once and delivers to each subscriber. Each step names its outcome and each delivery the relay causes. The runner writes `SCENARIO_REPORT.md` into `data/federations/<federation>/`, which must start empty | Instance 6 |
+| D99 | **The federation's change number is its manifest version, and each version seals on the one before it (law F5).** `CR_<n>` of the federation's ledger seals `<federation>.<n>@<platform>.0:manifest`, as a domain's `CR_<n>` seals its release `n`. Version 0 seals on the genesis. Version `n` seals on version `n-1`'s manifest, which its diff names as its baseline, so the seal's root names the version it replaces. Construction refuses any other baseline. `build.py federation` builds each change in order, and `--version` is gone | Instance 6 |
+| D100 | **Each member accepts the federation (law F6).** The domain ledger asks B-8: which federations may compose the domain. The profile carries the answer in `federations`, each by its word, so the domain seals before any manifest that lists it. Construction refuses a manifest whose member's sealed profile does not name the manifest's federation | Instance 6 |
+| D101 | **A domain may be an authority of its own.** B-2 `authority`, with its basis, generates the domain authority, `DPAU`. The domains authority constitutes it, and the platform profile governs it, so it stands before anything that answers to it. Every other artifact the ledger generates names it as its authority. The envelope's `authority` may name an `authority` or a `domain_authority`. `web_wallet` and `web_shop` are authorities | Instance 6 |
+| D102 | **Construction counts a manifest's authorities.** Each member answers to its own domain authority, or to the authority it is a concern of. Members under one authority make a composition. Members under two or more, each of which accepts, make a federation. `regression_suite` answers to three: the domains authority, `web_wallet`'s and `web_shop`'s | Instance 6 |
+| D103 | **An erasable value never crosses (laws P1 and V4).** O-1 `affects` names in `erases` the fields a change erases from its record, each an optional attribute. The object type marks each such field `erased_by` its operation. No event may carry one. The trail keeps every event, and the relay copies events into other members' trails, so a value that can be erased stays in its record. The store's `erase` command drops the fields, and the runtime grants it as an update. `web_wallet`'s `forget user` erases a user's names and email address, and publishes `user forgotten`. The public key stays, since the wallet's account keeps it and derives its address from it | Instance 6 |
 
 ### 2a. Decisions from PGSpec-RI1
 
@@ -464,16 +480,15 @@ platform lanes exists (TR-11). Five domains run on `local_unsigned`:
 
 ### 9. Why one contract
 
-The Semantic Model treats transformation, construction and execution as one schema,
-`determine(S, π, C) → Δ`, applied to three subjects (`1b` §10). If each activity recorded its
-decisions in its own shape, a checker would need to learn one format per activity, and an activity
-that recorded nothing would leave nothing to check. So RI-2 builds one contract before any activity
-exists.
+The Semantic Model treats transformation, construction and execution as one schema:
+`determine(S, π, C) → Δ`. It applies this schema to three subjects (`1b` §10). Separate record
+formats would force each checker to learn each activity. An activity that recorded nothing would
+leave no facts to check. RI-2 therefore defines one contract before any activity exists.
 
 ### 10. The contract
 
-The **determination contract** defines the record every activity returns and the class of every
-field. It holds no policy and decides nothing.
+The **determination contract** defines the record every activity returns and the class of each
+field. It holds no policy and makes no decision.
 
 ```text
 DeterminationRecord = {
@@ -501,8 +516,9 @@ DeterminationRecord = {
 | Execution | The claimed profile of the snapshot that runs | The digest of the interaction: the operation, the caller and the request | `<request digest>@<snapshot>` |
 | Derivation (Part V) | The authored registers | The generated artifact field | The ledger |
 
-`governing_ref` names an artifact identity, because the record shape (`PPCN_EVIDENCE_ATTESTATION_PROVENANCE`) says so.
-A snapshot's identity is a digest, a different form of identity (EV-15), so `input_ref` carries the
+`governing_ref` names an artifact identity, as the record shape
+(`PPCN_EVIDENCE_ATTESTATION_PROVENANCE`) requires. A snapshot's identity is a digest, a different
+form of identity (EV-15), so `input_ref` carries the
 snapshot. The execution record's `closure` lists every artifact the run read its rules or steps
 from, each with its authority. Its `environment_readings` name the condition evaluator by the
 digest of its source.
@@ -546,8 +562,8 @@ its components. Execution reads the plan and works nothing out.
 
 ### 13. The domain family
 
-The **domain family** is the nine kinds the domain behavior lane writes. People read and review
-them, and construction compiles them. Each kind is the authoritative statement of one part of a
+The **domain family** contains the nine kinds that the domain behavior lane writes. People read
+and review them, and construction compiles them. Each kind authoritatively defines one part of a
 domain's behavior.
 
 | Code | Kind | What it states |
@@ -556,7 +572,7 @@ domain's behavior.
 | `DBWF` | Workflow | What an actor may ask for and the input it must supply (its intent), the order of capability contracts, and where each outcome goes |
 | `DBCC` | Capability contract | One capability's inputs, steps and declared outcomes |
 | `DBCT` | Capability transform | A deterministic computation a contract calls |
-| `DBCS` | Capability side effect | A change to something outside the computation, such as a store, that a contract calls. Each domain owns its own (§15) |
+| `DBCS` | Capability side effect | A change outside the computation, such as a store, that a contract calls. Each domain owns its own (§15) |
 | `DBEV` | Event | A governed fact a workflow announces |
 | `DBTI` | Transport ingress | How a request comes in through the interaction boundary |
 | `DBTE` | Transport egress | How a result goes out through the interaction boundary |
@@ -783,6 +799,7 @@ domain behavior. Every name starts with `pgc-ri2-`.
 | `pgc-ri2-snapshot` | Machine builders | How artifacts become a snapshot and how anyone reads one, in three crates. The format crate holds the canonical form, the digest, the layout and acceptance checks 1 to 5, with `SPECIFICATION.md` fixing each byte for byte. The inspector answers the snapshot's declared reads on the command line and in a local web page. The conditions crate holds the one evaluator that construction and the runtime share (D25). It holds no snapshot |
 | `pgc-ri2-construction` | Machine builders | Admission, resolution, rule checking, sealing and acceptance |
 | `pgc-ri2-execution` | Machine builders | From slice 3: the WebAssembly host, the component checks that run each component against its contract before an execution runtime binding names it (D20), the runtime that runs a sealed snapshot's workflows through the interaction boundary and writes evidence, and the web edge that offers each operation in a browser |
+| `pgc-ri2-federations` | A federation's steward | One folder per federation: its ledger and decision log, its generated profile and manifest, its proposals, and its planted defects. It holds no domain's artifacts and no code (D93) |
 | `pgc-ri2-conformance` | Machine builders | Later: the independent checker of standard conformance (D10), run over a declared set of domains. It holds no content: each platform and domain keeps its own cases |
 | `.github` | Everyone | Only what applies to every repository: the architecture, the runbook and the regression |
 

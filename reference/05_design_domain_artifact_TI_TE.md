@@ -1,6 +1,6 @@
 # TI_ and TE_ — Transport Ingress and Egress of a Domain Atom
 
-TI_ declares how a run starts. TE_ declares what a run returns. Neither persists data.
+TI_ declares how a run starts. TE_ declares what a run returns. Neither artifact persists data.
 
 ## 1. Roles
 
@@ -15,9 +15,9 @@ TI_ declares how a run starts. TE_ declares what a run returns. Neither persists
 
 ## 2. TI_ — activation paths
 
-A TI_ declares one or more paths. Each path holds one `command`, one `event` or one `deadline`, and a
-TI_ holds at most one command path (law T1). Each path fills every required input of the intent, and
-names no input the intent lacks (T1).
+A TI_ declares one or more paths. Each path holds one `command`, one `event`, or one `deadline`.
+A TI_ holds at most one command path (law T1). Each path fills every required intent input and
+names no input absent from the intent (T1).
 
 ### 2.1 Command path
 
@@ -27,28 +27,26 @@ An actor asks for the action. RI-2's ingress holds it as `paths[].command` (D73)
 |---|---|
 | `operation_identity` | The public name a caller uses |
 | `authorization` | The actor rule, its refusal message, and the caller's account and owned records |
-| `normalization` | How each entry the caller sent becomes an input |
+| `normalization` | How the caller's entries become inputs |
 
 ### 2.2 Event path
 
-Another DA's event starts the run. RI-2 starts runs from `event`, `authorized_by` and `inputs` (D75,
-D78). Slice 2c adds `correlate` and `when`.
+An event path names the event, the standing policy and the input mappings. A join may also specify `when`. For a workflow that advances a waiting record, the input named by `intent.key` supplies the correlation (section 3.2).
 
 | Field | Holds |
 |---|---|
 | `event` | The event that starts the run |
-| `authorized_by` | The standing policy that authorizes the action: a constitution of the run's own domain, and the requirement of the row that authorizes this operation on this event (law T3) |
-| `inputs` | For each input, `carried`, a record the event carries, and optionally `field`, one of the fields the event carries with it. Without `field`, the input takes the record's identity (law T2) |
-| `correlate` | The waiting record the run advances, and the carried value that holds its identity. Optional (section 3.2) |
+| `authorized_by` | The standing policy that authorizes the action: a constitution of the run's own domain and the row requirement that authorizes this operation on this event (law T3) |
+| `inputs` | For each input, `carried` identifies a record that the event carries. The optional `field` names one carried field. Without `field`, the input takes the record's identity (law T2) |
 | `when` | A condition the path holds the event to before it starts a run. Optional (section 3.3) |
 
 Rules:
 
 - Every required input is mapped, and no input the intent lacks. Construction refuses a gap (T1).
-- An input comes only from what the event carries (T2).
+- An input comes only from the event's carried values (T2).
 - No mapping is inferred from matching names.
-- The event grants no authority. `authorized_by` does.
-- The run processes each event once, by event identity.
+- The event grants no authority. The receiver evaluates the standing policy named by `authorized_by`.
+- The listener uses the receiving workflow and event identity to prevent repeated delivery from committing the same action twice.
 
 ### 2.3 Example
 
@@ -81,13 +79,12 @@ Time starts the run. A record has stayed in one state for a declared time.
 | `authorized_by` | The standing policy that authorizes the action |
 | `inputs` | For each input, `from: record`, the identity of the record that waited |
 
-Law D1 holds a deadline path to a state of its record type's lifecycle that is not final, a time
-above none, and a workflow whose `key` takes that record type.
+Law D1 requires a deadline path to use a nonfinal state in the record type's lifecycle, a positive
+time, and a workflow whose `key` accepts that record type.
 
 ## 3. Waiting for other events
 
-An atom never blocks. Each run is short and ends with one outcome. A domain that waits keeps the
-wait as the state of a record.
+An atom never blocks. Each run is short and ends with one outcome. A domain that waits keeps the wait as the state of a record.
 
 ### 3.1 The waiting record
 
@@ -111,7 +108,7 @@ wait as the state of a record.
 A process that waits for several events uses one atom per event. Each atom moves the waiting record
 one step, and announces an event that carries it (E1).
 
-- The atom that continues the process listens for each of those events. Each event path holds
+- The atom that continues the process listens for each event. Each event path holds
   `when: {carried, in}`: the carried record, and the states that end the wait.
 - The listener reads the record's state from the store at delivery. In a listed state, it starts the
   run. In any other, it settles the delivery as `not_taken`, with a delivery record and no run.
@@ -125,7 +122,7 @@ one step, and announces an event that carries it (E1).
 
 ### 3.4 Deadlines
 
-- The platform scheduler is the only part that reads the clock. After each request, it looks at
+- The platform scheduler is the only component that reads the clock. After each request, it checks
   each deadline path. For each record that has stood in the path's state for its seconds, it raises
   a time event into the trail, in an entry of its own.
 - The time that matters is when the record entered the state: the time of the trail entry that last
@@ -222,10 +219,7 @@ Each run records:
 - the authority basis and its decision;
 - the input digest, the outcome and the transitions made.
 
-RI-2's run record holds these for a command and for an event: its `trigger` names the path, a run an
-event started names that event as its `cause`, and the standing policy's decision is among its rules.
-The log's event envelope names the run, the snapshot, the actor and the cause (D72, D73, D80). Slice
-2c adds the correlated record and the time event.
+The run's `trigger` identifies the command, event or deadline path. For an event or deadline, `cause` identifies the triggering event. The run records the standing policy decision. The event envelope names the run, snapshot, actor and cause (D72, D73, D80, D85).
 
 ## 8. What RI-2 holds, and what comes next
 

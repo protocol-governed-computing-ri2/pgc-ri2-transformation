@@ -311,6 +311,7 @@ question to fix. Construction applies the same conditions again.
 | V1 | An event that carries a record names one of its carried records as its subject | `PPKC_DOMAIN_EVENT` |
 | V2 | An event carries only references to record types its workflow changes | `PPKC_DOMAIN_EVENT`; `PPKC_WORKFLOW` |
 | V3 | A carried field belongs to its record type | `PPKC_DOMAIN_EVENT` |
+| V4 | An event carries no field that an operation erases, so no trail and no other member holds an erasable value | `PPKC_DOMAIN_EVENT`; the ledger checker |
 | T1 | Each ingress path is one command or one event, at most one is a command, and each path fills its workflow's intent | `PPKC_TRANSPORT_INGRESS`; `PPKC_WORKFLOW` |
 | T2 | An event path takes only the records and fields its event carries | `PPKC_TRANSPORT_INGRESS` |
 | T3 | A row of the workflow's own constitution authorizes its operation on each event its ingress starts on | `PPKC_WORKFLOW`; `PPKC_TRANSPORT_INGRESS`; `PPKC_DOMAIN_CONSTITUTION` |
@@ -318,6 +319,13 @@ question to fix. Construction applies the same conditions again.
 | W1 | A join waits on a record its event carries, in states of that record's lifecycle, of a type the workflow reads or changes | `PPKC_WORKFLOW` |
 | D1 | A deadline waits in a state its record can leave, for a positive time, and its key takes the record | `PPKC_WORKFLOW` |
 | B1 | A binding gives its component the fuel a run earns: a positive base, and costs per record and per request byte of at least zero | `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` |
+| F1 | Each member of a federation manifest is a sealed domain binding the store holds under its release name, that passes acceptance, on the manifest's platform | `PPKC_FEDERATION_MANIFEST`; construction, through the store |
+| F2 | Each domain appears once in a manifest version | `PPKC_FEDERATION_MANIFEST` |
+| F3 | Each subscription joins an event its publisher's sealed binding publishes to a member event path of its subscriber that takes it, and each field that path takes is one the event carries | `PPKC_FEDERATION_MANIFEST`; construction, through the store |
+| F4 | Each member event path of a member is listed as a subscription in the manifest | `PPKC_FEDERATION_MANIFEST`; construction, through the store |
+| F5 | Each manifest version seals on the version before it, and version 0 on its platform's genesis | `PPKC_FEDERATION_MANIFEST`; construction, through the store (SU-13) |
+| F6 | Each member's sealed profile accepts the federation its manifest composes | `PPKC_FEDERATION_MANIFEST`; `PPKC_DOMAIN_PROFILE`; construction, through the store |
+| P1 | A field an operation erases is an attribute that no record requires, of the record the operation changes | `PPKC_OBJECT_TYPE`; the ledger checker |
 | O1 | Each field of a kind contract has a position, numbered 1 to n among its siblings | `PPKC_KIND_CONTRACT`; both readers |
 
 A law that judges answers outside the model view, such as result classes, bindings and messages,
@@ -455,6 +463,7 @@ tools/
                            ledger_to_behavior.py   a domain ledger → the domain behavior lane and bindings
                            ledger_to_components.py    a domain ledger → its generated components
                            ledger_to_run_cases.py  a domain ledger → its run cases
+                           ledger_to_federation.py a federation ledger and the store → its profile and manifest
                            check_lanes.py          the reference checker
                            check_models.py         a domain's model against its kind contracts
                            check_rows.py           a constitution's rows against the standard
@@ -465,6 +474,7 @@ tools/
                            check_records.py        each record against the shape the platform defines
                            check_chain.py          a domain's chain of execution records
                            check_parity.py         the reference checker and construction, report for report
+                           run_federation_scenario.py  a federation's scenario, across its members, and its report
     release/               snapshot_to_package.py  a chain of seals → a release package
                            package_to_public_copy.py  a package → a copy with the decision logs withheld
                            package_to_tag.py       a package → a signed tag

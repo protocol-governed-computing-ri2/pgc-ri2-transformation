@@ -1,8 +1,8 @@
 # The release package
 
-A release package carries one domain's release as a single folder. A person verifies it, reads it
-and runs it with two tools: the inspector and a conforming runtime. This note fixes what the package
-holds, how its root names each member, how the build makes it, and what the verifier checks.
+A release package carries one domain release as a single folder. A person uses the inspector and
+a conforming runtime to verify, inspect, and run it. This note defines the package contents, root
+member names, build process, and verifier checks.
 
 ## 1. What the package holds
 
@@ -21,12 +21,12 @@ people read** (D63).
 
 - **`snapshots/`** holds the chain from the head back to the genesis. A domain seals three times,
   for policy, behavior and binding, on the platform's genesis, which also seals three times. The
-  package holds all six, so the domain runs with nothing outside the folder. Each sits in the folder
+  package holds all six, so the domain runs without files outside the folder. Each sits in the folder
   its name gives (D42), such as `snapshots/local_unsigned.0/web_mail/releases/0/binding/`, and
   `snapshots/names.json` binds each name to its identity. As in the store, each artifact and
   component sits once, in its system's folder, under the release that first sealed it (D43, D61). The head, the binding seal, is the snapshot that
   runs. The others prove how the head was reached.
-- **`requirements/`** holds the files the domain's dossier manifest lists, byte for byte: its
+- **`requirements/`** holds the files that the domain's dossier manifest lists, byte for byte: its
   ledgers, decision log, problem statement and change requests (D62). Beside them sit the manifest,
   cut at the release's change request, and the ledger template the ledger answers.
 - **`verification/`** holds the domain's run cases and its derivation record, so anyone can rerun
@@ -40,10 +40,11 @@ people read** (D63).
   record's result, such as `19_of_19_pass`. A runtime digest never enters the snapshot, because one
   snapshot runs on many runtimes.
 
-**The requirements stand at the release's change request.** A release of change request `n` holds
-the files the manifest lists for each change request up to `n`, its other files byte for byte, and
-the decision log as it stood at `n`. The log only grows, so it then ended with its last entry of change request `n`
-or before. So a release keeps its identity when later change requests arrive.
+**The requirements stand at the release's change request.** A release for change request `n`
+holds the manifest files for each change request through `n`, plus the manifest's other files byte
+for byte. It also holds the decision log as it stood at `n`. The log only grows, so it ends with
+the last entry at or before change request `n`. Later change requests do not change the release's
+identity.
 
 **The package holds no reading views.** `inspect --release <package> --view <identity>...` prints
 the view of each artifact of the head, written from its leaf, as `tools/lanes/draw_reading_views.py`
@@ -121,8 +122,9 @@ in order:
 The verifier refuses at the first failure and names the check and the member. It writes nothing.
 
 **A public copy may withhold the decision logs (RP12).** A decision log holds people's names and
-their own words. `tools/release/package_to_public_copy.py` copies a package, removes each requirement whose
-header declares a decision log, and lists the removed paths in `withheld.json` beside the root.
+their own words. `tools/release/package_to_public_copy.py` copies a package and removes each
+requirement whose header declares a decision log. It lists the removed paths in `withheld.json`
+beside the root.
 
 The copy keeps `release.json` byte for byte, so it keeps the release identity. The root still lists
 each withheld log by digest, so anyone holding the full package can show that a withheld log is the

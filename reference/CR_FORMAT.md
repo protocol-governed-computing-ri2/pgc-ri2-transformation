@@ -3,9 +3,9 @@
 Every change follows this format. The owner accepted it in D-20 and revised it in D-56, D-58 and
 D-68. `web_wallet`'s `dossier/change_requests/cr_0/` is the reference change.
 
-A change's specification is one document, its CR. The owner writes the prose; the
-worker numbers its lines, clarifies them with the owner, and writes the package under them as YAML
-blocks. One tool collects those blocks into one YAML package, and another projects that package into
+A change has one specification document: its CR. The owner writes the prose. The worker numbers
+the lines, resolves unclear points with the owner, and writes each YAML block under the relevant
+lines. One tool collects the blocks into a YAML package. Another tool projects the package into
 RI-2's domain ledger. RI-2 builds from the ledger.
 
 ```text
@@ -24,13 +24,13 @@ The package must project into RI-2's ledger with no judgment, so the format star
 reads: `catalogs/DOMAIN_LEDGER_TEMPLATE.md`, `catalogs/DOMAIN_LEDGER_LAWS.md` and
 `tools/ledger/check_ledger.py`.
 
-- **RI-2's ledger asks 24 questions,** grouped by kind: P (problem), B (boundary), O (operations),
+- **RI-2's ledger asks 28 questions,** grouped by kind: P (problem), B (boundary), O (operations),
   C (capabilities), M (asked by the machine), T (terms) and X (open items). Each answer is a YAML
   list, and names only the fields its question asks.
 - **The YAML is RI-2's subset:** block mappings and lists, flow `[...]` and `{...}`, quoted strings,
   `>-` folded text, `~`, whole numbers, `true` and `false`. Keys may contain spaces, and hold no
   apostrophe, quote mark, colon, `#`, bracket or brace. The tools read it with RI-2's own reader.
-- **The decision log holds one entry for each answer item,** matched by its digest, with an origin
+- **The decision log holds one entry for each answer item,** keyed by its digest, with an origin
   and who confirmed it. A list answer also gets one entry for the whole list, since RI-2's profile
   cites B-3 and C-5 whole; an empty list gets only that one.
 - **The laws judge answers across questions,** and the kind contracts judge each artifact.
@@ -73,21 +73,21 @@ RC-3:
 | `since` | The change that added it, `CR_<n>` |
 | `value` | Its answer, in the shape `CR_SCHEMA.md` gives for its kind |
 
-An element's id never changes, and a retired id is never reused. The prose around the blocks is the
-owner's; nothing normative sits outside a block.
+An element's id never changes, and the format never reuses a retired id. The owner writes the prose
+around the blocks. No normative statement sits outside a block.
 
-**A later CR holds only what it changes** (D57). `CR_<n>`, for `n` above 0, gives a new element a
-new id and `since: CR_<n>`. To change an element, it restates the element whole under its id, with
-its `since` unchanged. An element it leaves out stays as it was. Its `from` names lines of the CR
-that holds it, and the tools write each one with that CR, as in `CR_1:Q4.2`. The tools compose
-`CR_0` to `CR_<n>` in order, by id, into the full package. Nobody edits or signs the full package:
-the owner signs each CR, and reads the change beside the full package.
+**A later CR holds only what it changes** (D57). For `n` above 0, `CR_<n>` gives each new element
+a new id and `since: CR_<n>`. To change an element, restate the whole element under its id and keep
+its `since` unchanged. An omitted element stays unchanged. Its `from` field names lines in the CR
+that holds it. The tools prefix each line with that CR, as in `CR_1:Q4.2`. They compose `CR_0`
+through `CR_<n>` in order and merge elements by id into the full package. Nobody edits or signs the
+full package. The owner signs each CR and reads it beside the full package.
 
 ## 3. Kinds and ids
 
 | Id | Kind | Feeds |
 | --- | --- | --- |
-| `DN-n` | domain profile answer | P-1, P-2, P-4, P-5, B-1, B-2, B-3, or `[]` |
+| `DN-n` | domain profile answer | P-1, P-2, P-4, P-5, B-1, B-2, B-3, B-8, or `[]` |
 | `AC-n` | actor | B-4 |
 | `TM-n` | term | T-1 |
 | `SD-n` | subdomain: a part of the domain that owns its own records | B-7. Each `RC`, `LK` and `WF` then names its `subdomain` |
@@ -174,7 +174,7 @@ An element with `feeds: []` stays normative in the package, and the check report
 | --- | --- |
 | Clocks, such as the confirmation period and the retention period | RI-2 adds time |
 | Change governance, privacy and evidence decisions | The standard's `v2` names them |
-| A field's `changes` and `erased_when` | A later change needs RI-2 to enforce them |
+| A field's `changes` and `erased_when` | A later change needs RI-2 to enforce them. A workflow states an erasure RI-2 enforces in its `affects`, as `erases` (D103) |
 | The workflow type, sister workflows, and what is saved together | Type-2 expansion is built |
 
 ## 7. Labels and the decision log

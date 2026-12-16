@@ -2,11 +2,11 @@
 
 identity: `DOSSIER_PROCESS`
 
-Every RI-2 system, platform or domain, starts from a dossier: the documents in which its owner
-says what the system must do. A designer answers one ledger, a worker helps, and a machine checks
-the answers and generates from them. The same process creates a system and changes it. Any worker
-can follow it, whether a person, a local model or a frontier model, and any worker can pick up
-where another stopped. This document changes in place, and its history lives in the repository.
+Every RI-2 system—whether a platform or a domain—starts with a dossier. The dossier contains the
+owner's statements about what the system must do. A designer answers one ledger, a worker helps,
+and a machine checks the answers and generates artifacts from them. The same process creates and
+changes a system. A person or a local or frontier model can serve as the worker and continue where
+another stopped. This document changes in place, and the repository holds its history.
 
 ---
 
@@ -59,7 +59,7 @@ one operator key
 | `value` | One answer, in the shape the `fields` line gives |
 | `one` | Exactly one of the listed `options`, or a mapping that holds exactly one of the listed `fields` |
 | `many` | A list. With `options`, listed options in their order. Without, answers in the `fields` shape. `[]` means none |
-| `open` | Needs the template does not offer, as a list, or `[]` for none |
+| `open` | Uses a value the template does not offer, as a list, or `[]` for none |
 | `~` | Not answered yet. The machine generates nothing that depends on it |
 
 | Fact | Meaning |
@@ -101,7 +101,7 @@ confirmed it, how, which worker recorded it, and the change request it belongs t
 
 ## 4. Where every idea waits
 
-A designer thinks out loud. Ideas arrive out of order, half formed, or outside anything the
+A designer thinks out loud. Ideas arrive out of order, half-formed, or outside anything the
 template asks. The process gives every idea one place to wait:
 
 | State | Where it lives | What the machine does |

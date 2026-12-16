@@ -222,6 +222,24 @@ using `PPKC_WORKFLOW_V0` while another moved to `PPKC_WORKFLOW_V1`. Under `v2`, 
 second meaning a new name and supersedes the first, or moves every user at once. RI-2 has never kept
 two meanings side by side, and whole-package re-admission favors moving everyone at once.
 
+### Changes 14 to 18 — composition across domains (to draft)
+
+**Occasioned by** RI-2's slices 3 and 3g. `regression_suite` composes six domains through sealed
+manifest versions, and three events cross between them. `v1` names federation only as a relation
+among distinct authorities, and leaves open whether it is also a governed subject (`2b` §10, `2e` §9).
+
+| Change | Documents | Rule RI-2 proposes |
+|---|---|---|
+| 14 · Composition and federation | `1a`, `2b` §7.2 and §10, `2e` §9, `6c` §7 | A **composition** joins domains through a sealed manifest. It becomes a **federation** when its members answer to distinct authorities, and each member's authority accepts the manifest. Each domain names in its own profile the federations that may compose it, so it seals before any manifest that lists it. This answers `2b` §10: federation stays a relation, and the manifest is the governed subject that records it. RI-2 holds it as F6, and counts the authorities. `regression_suite` answers to three: the domains authority, `web_wallet`'s and `web_shop`'s |
+| 15 · A published event is a declaration | `6c` §7 (DP-8), `3a` | A domain that lets other members depend on an event MUST declare it published. A subscriber MUST depend only on a published event, and only on the values it declares it carries (RI-2's F3) |
+| 16 · The manifest is the only path across | `1c`, `3a` §6.2 | An event MUST cross from one domain to another only along a subscription a sealed manifest lists. The receiving domain's own governance MUST authorize what the event starts. Reach never does (RI-2's F4 and the relay) |
+| 17 · An erasable value never crosses | `3e`, `6c`, `3a` §8 | A change MUST declare the fields it erases. An event MUST NOT carry a field a change erases. The trail keeps every event, and an event crosses into other members' trails, so this rule keeps every erasable value in its source's record. Forgetting crosses only as an event that carries an identifier. RI-2 holds it as P1 and V4 |
+| 18 · A manifest version is a snapshot with a predecessor | `4e`, Change 5 | Each manifest version MUST seal on the version it replaces, as each snapshot names its predecessor. RI-2 numbers a version by the federation's change, and refuses any other baseline (F5) |
+
+**Found while building, and left to RI-2:** a constitution row's requirement is its position, so a
+new rule renumbered rows that sealed behavior named. RI-2 bands the numbers (D96). A stable
+requirement, assigned once and never reused, would fix the cause, in the spirit of Change 1.
+
 ## Changes still to draft
 
 Changes 7 to 9 give the coherence laws S1, S3, S4 and G3 their requirement text. K2 and N1 need

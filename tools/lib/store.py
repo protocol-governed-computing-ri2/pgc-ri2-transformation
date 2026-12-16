@@ -7,7 +7,8 @@ inside it:
 
     <store>/names.json                                     each name, bound to its identity
     <store>/<platform>.<n>/genesis/                        the platform's own system
-    <store>/<platform>.<n>/<domain>/                       one folder per domain, holding:
+    <store>/<platform>.<n>/<domain>/                       one folder per domain
+    <store>/federations/<federation>/                      one folder per federation; each system's folder holds:
       artifacts/<namespace>/<KIND>/<NAME>/<m>.json         each version, under the release that first sealed it
       components/<namespace>/<NAME>/<m>.wasm
       releases/<m>/<part>/root.json                        each seal: its root and its projections
@@ -30,6 +31,8 @@ from pathlib import Path
 INDEX = "names.json"
 GENESIS = "genesis"
 RELEASES = "releases"
+FEDERATIONS = "federations"
+MANIFEST = "manifest"
 
 
 def _parts(name: str) -> tuple[str, str, str]:
@@ -40,9 +43,11 @@ def _parts(name: str) -> tuple[str, str, str]:
 
 
 def system_folder(name: str) -> Path:
-    """The system a seal's name belongs to, relative to the store: `<platform>.<n>/genesis` or
-    `<platform>.<n>/<domain>`."""
-    own, platform, _ = _parts(name)
+    """The system a seal's name belongs to, relative to the store: `<platform>.<n>/genesis`,
+    `<platform>.<n>/<domain>`, or `federations/<federation>` for a manifest."""
+    own, platform, part = _parts(name)
+    if part == MANIFEST:
+        return Path(FEDERATIONS, own.rsplit(".", 1)[0])
     return Path(platform, own.rsplit(".", 1)[0]) if platform else Path(own, GENESIS)
 
 

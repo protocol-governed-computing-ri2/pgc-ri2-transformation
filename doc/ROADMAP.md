@@ -262,18 +262,36 @@ D88 and D89).
 
 Bounded pages wait in section 5.4.
 
-#### Slice 3 — federation
+#### Slice 3 — federation — done
+
+`regression_suite` composes RI-2's six domains as one federation, linked where a link makes sense
+(`../reference/DESIGN.md`, D90 to D98).
 
 | Work | Detail |
 |---|---|
-| Namespaces | `<owner>.<domain>`, with an owner registry |
-| Manifest | A sealed composition over domain snapshots |
-| Service contracts | An interface many domains implement |
-| Projections | Record types fed by another domain's events, with a freshness bound |
-| Consent | A consent domain, consent projections, the stale-consent policy |
-| Placement binding | Where an atom's runs execute |
-| Store layout | One folder per domain. Federations outside platforms |
-| Proving case | The NHC-OS newborn enrollment trace (`../reference/01_architecture_pgc_federated_systems.md`, section 10) |
+| Federation lane | `FP`, with a profile and a manifest, in `pgc-ri2-federations`. A manifest seals as a fourth part, outside every platform |
+| Members | A manifest points to each member's sealed binding in the store, and copies nothing (F1, F2) |
+| Subscriptions | A publisher marks an event `published`. A subscriber declares a member event path in its own ledger. The manifest lists each pair, and construction checks it in both bindings (F3, F4) |
+| Relay | The platform's `relay` copies each subscribed event into the subscriber's trail. The subscriber's own constitution authorizes the run |
+| Projection | web_shop records each user the wallet accepts as a customer, from the wallet's event |
+| Join and leave | Each manifest version lists its members. Earlier versions stay accepted |
+| Scenario | The cast tells one story across the members, replayed into `data/federations/regression_suite/` |
+| Stable rows | Each question numbers its own constitution rows, so a change never moves a row sealed behavior names |
+
+Namespaces, service contracts, a projection's freshness bound, consent and placement binding wait
+in section 5.4. The NHC-OS newborn trace waits for them.
+
+#### Slice 3g — the federation, tightened — done
+
+Three rules the standard's proposed Changes 14, 17 and 18 name now hold (`../reference/DESIGN.md`,
+D99 to D103).
+
+| Work | Detail |
+|---|---|
+| Versions | The federation's change `n` seals manifest version `n`, on version `n-1`. Construction refuses any other baseline (F5) |
+| Acceptance | B-8 names the federations that may compose a domain. Construction refuses a manifest a member has not accepted (F6) |
+| Authorities | B-2 `authority` generates the domain's own `DPAU`. `web_wallet` and `web_shop` are authorities, so `regression_suite` answers to three authorities and is a federation |
+| Erasure | A change names the fields it erases (P1). No event may carry one (V4), so no trail and no other member holds an erasable value. `web_wallet` forgets a user's names and email address |
 
 #### Slice 4 — runtime scaling
 
@@ -349,6 +367,13 @@ WebAssembly Component Model is called an atom package, never a component.
 | Fuel as a time slice: the runtime pauses a run when its slice ends and resumes it later, as an operating system scheduler does | Profile data from host-credited fuel showing that parallel load needs fairness the credit cannot give |
 | A budget method the platform declares in `PBBG`, such as `margin`, `credited` or `time_slice`, so the inspector's profile compares methods over the same domain | Profile data showing that the method in use misjudges real runs |
 | Bounded pages: each query reads at most one page of a size the platform declares, and answers whether more exist | A domain that needs a ceiling on one request's total work |
+| Namespaces `<owner>.<domain>`, with an owner registry | Two members that share a domain name |
+| Service contracts and assignment records: an interface many domains implement, and the record that picks one | A second notifier, or an NHC-OS case with competing providers |
+| A projection's freshness bound, and a rule that reads the projection | A rule that must refuse on a stale or missing projection, such as ordering only as a known customer |
+| Consent: a consent domain, consent projections, the stale-consent policy | A published event that would carry a name or an address, such as an introduction to a new contact |
+| Placement binding: where an atom's runs execute | Slice 4's runtime scaling |
+| A subscriber that acts on a member's forgetting, such as `web_shop` retiring a customer when the wallet forgets the user. `finds` reads a record only by its store id, and the event carries the publisher's id | A find by a record's identity fields |
+| Members on different platforms, and a relay between them | Paper 01, open question 6 |
 
 ### 5.5 Rules that hold throughout
 

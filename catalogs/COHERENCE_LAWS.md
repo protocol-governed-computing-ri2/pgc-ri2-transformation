@@ -44,6 +44,7 @@ laws:
   - {law: V1, rule: "An event that carries a record names one of its carried records as its subject", stops_at: construction}
   - {law: V2, rule: "An event carries only references to record types its workflow changes", stops_at: construction}
   - {law: V3, rule: "A carried field belongs to its record type", stops_at: construction}
+  - {law: V4, rule: "An event carries no field that an operation erases, so no trail and no other member holds an erasable value", stops_at: ledger}
   - {law: T1, rule: "Each ingress path is one command or one event, at most one is a command, and each path fills its workflow's intent", stops_at: construction}
   - {law: T2, rule: "An event path takes only the records and fields its event carries", stops_at: construction}
   - {law: T3, rule: "A row of the workflow's own constitution authorizes its operation on each event its ingress starts on", stops_at: construction}
@@ -51,5 +52,12 @@ laws:
   - {law: W1, rule: "A join waits on a record its event carries, in states of that record's lifecycle, of a type the workflow reads or changes", stops_at: construction}
   - {law: D1, rule: "A deadline waits in a state its record can leave, for a positive time, and its key takes the record", stops_at: construction}
   - {law: B1, rule: "A binding gives its component the fuel a run earns: a positive base, and costs per record and per request byte of at least zero", stops_at: construction}
+  - {law: F1, rule: "Each member of a federation manifest is a sealed domain binding the store holds under its release name, that passes acceptance, on the manifest's platform", stops_at: construction}
+  - {law: F2, rule: "Each domain appears once in a manifest version", stops_at: construction}
+  - {law: F3, rule: "Each subscription joins an event its publisher's sealed binding publishes to a member event path of its subscriber that takes it, and each field that path takes is one the event carries", stops_at: construction}
+  - {law: F4, rule: "Each member event path of a member is listed as a subscription in the manifest", stops_at: construction}
+  - {law: F5, rule: "Each manifest version seals on the version before it, and version 0 on its platform's genesis", stops_at: construction}
+  - {law: F6, rule: "Each member's sealed profile accepts the federation its manifest composes", stops_at: construction}
+  - {law: P1, rule: "A field an operation erases is an attribute that no record requires, of the record the operation changes", stops_at: ledger}
   - {law: O1, rule: "Each field of a kind contract has a position, numbered 1 to n among its siblings", stops_at: construction}
 ```

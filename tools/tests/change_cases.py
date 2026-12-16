@@ -3,7 +3,9 @@ baseline, and check that construction admits or refuses it as each case says.
 
     python3 -I tools/tests/change_cases.py <construct> <registry> <snapshots> <baseline> <cases.json>
 
-The case file belongs to the domain. It names the proposal (`proposal`, `profile`, `proposed_by`),
+The case file belongs to the domain or the federation. It names the proposal (`proposal`, `profile`,
+`proposed_by`, and `name`, the release it proposes, `change.0` unless given; a case may name
+another release in `release`),
 the lane folder the change lists (`lists`), and any kind folders it leaves out (`leaves_out`). Each
 case lists steps (`tools/tests/plant.py`) whose files start with `registry/`, and names `null` for a
 change construction must admit, or a text its refusal must hold. Construction judges each change
@@ -43,7 +45,7 @@ def main(argv: list[str]) -> int:
                            if f.parent.name not in spec.get("leaves_out", []))
             proposal = root / "proposal.yaml"
             drafted = subprocess.run([sys.executable, "-I", str(HERE.parent / "proposal" / "registry_to_proposal.py"), "registry", spec["proposal"], spec["profile"],
-                                      spec["proposed_by"], str(proposal), "--name", "change.0", "--baseline", baseline, *files],
+                                      spec["proposed_by"], str(proposal), "--name", case.get("release", spec.get("name", "change.0")), "--baseline", baseline, *files],
                                      cwd=root, capture_output=True, text=True)
             if drafted.returncode != 0:
                 said, code = drafted.stdout + drafted.stderr, 1

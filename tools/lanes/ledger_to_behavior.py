@@ -170,7 +170,10 @@ def event(ev: dict, ident, prov: dict) -> dict:
         dec["meaning"] = text(ev["meaning"])
     if ev.get("subject") or len(carried) == 1:
         dec["subject"] = plain(word(ev.get("subject") or carried[0]))
-    dec |= {"carries": carries, "provenance": prov}
+    dec["carries"] = carries
+    if ev.get("published") == "yes":
+        dec["published"] = True
+    dec["provenance"] = prov
     return dec
 
 
@@ -250,7 +253,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
     a = {qid: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for qid, v in qs.items()}
     led_id = re.search(r"identity: `([^`]+)`", led.read_text()).group(1)
     ns = a["P-1"]["name"]
-    authority, profile, owner = a["B-2"]["concern"]["of"], f"{ns}::DPNP_{ns.upper()}", word(a["B-1"]["owner"])
+    authority, profile, owner = ledger.authority_of(a["B-2"], ns), f"{ns}::DPNP_{ns.upper()}", word(a["B-1"]["owner"])
     identifies = baseline.declaration(baseline.only("interaction_binding"))["actor_identity"]
     # a record identified by a keyed address needs the platform's keyed-hash door (D49)
     for st in a.get("C-1") or []:
@@ -314,7 +317,15 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         # constitution row that authorizes it, and takes each input from what the event carries
         listens = [(pol, req) for pol, req in ledger.standing_policies(a) if pol["operation"] == name]
         by = lambda req: {"constitution": plain(f"{ns}::DPCN_{ns.upper()}"), "requirement": plain(req)}
-        event_paths = [{"event": {
+        def member_input(m: dict) -> dict:
+            if "value" in m:
+                return {"input": plain(word(m["input"])), "value": text(m["value"])}
+            return {"input": plain(word(m["input"])), "carried": plain(word(m["carried"])),
+                    **({"field": plain(word(m["field"]))} if m.get("field") is not None else {})}
+        event_paths = [{"member_event": {
+            "from": plain(pol["from"]), "event": plain(word(pol["event"])), "authorized_by": by(req),
+            "inputs": [member_input(m) for m in pol["inputs"]]}}
+            if pol.get("from") is not None else {"event": {
             "event": plain(ident("DBEV", pol["event"])),
             "authorized_by": by(req),
             "inputs": [{"input": plain(word(m["input"])), "carried": plain(word(m["carried"])),
@@ -522,7 +533,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         return refuse("O-6 answers a listener, and a domain that keeps no state has one operation, so no event of another starts it")
     led_id = re.search(r"identity: `([^`]+)`", led.read_text()).group(1)
     ns = a["P-1"]["name"]
-    authority = a["B-2"]["concern"]["of"]
+    authority = ledger.authority_of(a["B-2"], ns)
     profile = f"{ns}::DPNP_{ns.upper()}"
     owner = word(a["B-1"]["owner"])
     identifies = baseline.declaration(baseline.only("interaction_binding"))["actor_identity"]
