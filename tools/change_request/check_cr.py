@@ -400,17 +400,30 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     ops = {o["operation"]: o for o in answers.get("O-1") or []}
     auth = {a.get("operation"): a for a in answers.get("B-5") or []}
     says = {b.get("operation"): b.get("says") or {} for b in answers.get("B-6") or []}
+    adds = {b.get("operation"): b.get("adds") or {} for b in answers.get("B-6") or []}
     rules = [ru for ru in blocks if ru["prefix"] == "RU" and "O-2" in ru["feeds"]]  # in O-2 order, the RU ids
+
+    def entries_of(v) -> dict:
+        """A case's request as the run sees it: each input of its operation, empty ones filled."""
+        inputs = ops[v["when"]].get("inputs") or {}
+        empty = {word(k): str(d["when_empty"]) for k, d in inputs.items() if isinstance(d, dict) and d.get("when_empty") is not None}
+        request = {word(k): str(x) for k, x in (v.get("request") or {}).items()}
+        return {word(k): request.get(word(k), "") or empty.get(word(k), "") for k in inputs}
+
+    def said(v, then):
+        """The sentence B-6 says for a success outcome, with the words `adds` gives when its condition holds."""
+        base = says.get(v["when"], {}).get(then)
+        extra = adds.get(v["when"], {}).get(then)
+        if base is not None and isinstance(extra, dict) and cl.truth(value(extra.get("when"), {"admitted": {}, **entries_of(v)})):
+            return f"{base} {extra.get('words')}"
+        return base
 
     def stop(v, drop=None):
         """Where a case's request stops, in the runtime's order, or ("passes", None)."""
         outside = {o.get("operation") for o in answers.get("C-6") or []}
         if v.get("given") and not answers.get("C-1") and v["when"] not in outside:
             return "passes", None  # RI-2 runs it against a planted defect (ledger_to_run_cases.py, check 5)
-        inputs = ops[v["when"]].get("inputs") or {}
-        empty = {word(k): str(d["when_empty"]) for k, d in inputs.items() if isinstance(d, dict) and d.get("when_empty") is not None}
-        request = {word(k): str(x) for k, x in (v.get("request") or {}).items()}
-        entries = {word(k): request.get(word(k), "") or empty.get(word(k), "") for k in inputs}
+        entries = entries_of(v)
         a = auth.get(v["when"])
         if a and drop != "the authorization" and not cl.truth(
                 value(a.get("when", "true"), {"admitted": {}, "actor": {"name": "" if v.get("caller") is None else str(v.get("caller"))}})):
@@ -431,8 +444,8 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
                 return f"{stopped} stops it with {message!r}, and the case shows {shown!r} under `shows.message`"
         elif stopped != "passes":
             return f"it ends in `{then}`, and {stopped} stops it first, with {message!r}"
-        elif "message" in (v.get("shows") or {}) and says.get(v["when"], {}).get(then) not in (None, shown):
-            return f"`{then}` says {says[v['when']][then]!r} (B-6), and the case shows {shown!r}"
+        elif "message" in (v.get("shows") or {}) and said(v, then) not in (None, shown):
+            return f"`{then}` says {said(v, then)!r} (B-6), and the case shows {shown!r}"
         return None
 
     lines = ["| Case | Outcome | Stopped by | Agrees |", "| --- | --- | --- | --- |"]

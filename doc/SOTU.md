@@ -23,10 +23,11 @@ stop. Earlier entries live in the history of this repository.
 4. **The pipeline produced the ledger, decision log, case requests, manifest and diagrams.**
    `CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` answers 28 of 28 questions, and `check_ledger.py`
    reports no finding.
-5. **The domain ledger template gained three fields,** each driven by this CR: P-2 `clarified`, the
+5. **The domain ledger template gained four fields,** each driven by this CR: P-2 `clarified`, the
    Q&A behind the statement; B-5 `guard`, the condition over the caller and the record that a state
-   workflow checks; and `copies` in an O-1 `affects`, such as the registration email copied from the
-   current email.
+   workflow checks; `copies` in an O-1 `affects`, such as the registration email copied from the
+   current email; and B-6 `adds`, the words a success message gains when a condition holds, such as
+   S5's "We will send another email after a wallet is set up." `check_cr.py` reads `adds`.
 6. **`web_contacts` keeps one CR.** The slice plan now proves the record type workflows with two test
    change requests on a copy that the suite keeps.
 7. **The cast.** `pgc-ri2-conformance/cast/CAST.json` holds the six people every case and scenario
@@ -39,7 +40,7 @@ stop. Earlier entries live in the history of this repository.
 
 ### Build & Test Status
 
-**PARTIAL.** `number_lines.py --check` passes, with 146 lines. `check_ledger.py` passes, with 0
+**PARTIAL.** `number_lines.py --check` passes, with 147 lines. `check_ledger.py` passes, with 0
 findings. `check_cr.py` reports 1 problem and 6 notices. The problem: RN-11, a person viewing
 another's contact, ends in `refused`, but the old run-case checker knows no guard, so it sees every
 rule pass. Nothing else ran.
@@ -50,7 +51,7 @@ rule pass. Nothing else ran.
   `guard`, and `check_cr.py` then passes. The owner signs `CR_0` after that.
 - **The verify read names its caller `member domain`.** Slice 2's federation names each member,
   and the rule then lists them.
-- **`CR_SCHEMA.md` is stale** against the template's three new fields. Regenerate it with
+- **`CR_SCHEMA.md` is stale** against the template's four new fields. Regenerate it with
   `template_to_schema.py` in the design batch.
 - **The lane generators still speak the old model:** account ownership, storage components and
   bindings. Sweep 1 rewrites them for state workflow steps.
