@@ -3,59 +3,62 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-15 · dev/7 opens: the design set rewritten for state workflows
+## SOTU Handoff — 2026-12-15 · slice 1 opens: web_contacts CR_0 projects to its ledger
 
 ### Changes Made
 
-Instance 6 is cut, tagged and pushed in all eight repositories, and development continues on
-`dev/7`. This session rewrote the design and changed no code. Nothing on `dev/7` is committed yet.
-
-1. **`reference/` became `design/`,** the canonical home of the design. Twelve numbered design
-   documents replace papers `00` to `05` and the four format documents: 1a model and foundation, 1b
-   terms, 2a systems, subsystems and federations, 2b domains and subdomains, 3a atomic workflows, 3b
-   state workflows and records, 3c events, 3d transports, and 4a to 4d the process and formats.
-   `design/README.md` lists them, says when each changes, and gives the reading order: 1b, 1a, 2a.
-   A citation says "design 2a §7". A bare label such as `6c` §7 names the standard.
-2. **New terms (design 1b).** The atomic workflow replaces the Domain Atom. Eight platform state
-   workflows (`PBSW`, `CREATE_RECORD` to `DELETE_RECORD_TYPE`) alone read and change records. A
-   record replaces the State Atom as a stored instance. A subsystem is the stakeholder's grouping of
-   domains, one per domain, outside governance. A federation is true when its members answer to
-   two or more authorities that each accept it, and otherwise a composition. Governed unit,
-   dossier index, component contract, guard, request identity and effect journal are new names.
-3. **D104 in `DESIGN.md`.** The eight state workflows take the place of 43 per-workflow storage
-   components, about 11,900 lines of Rust. Rules leave code. The burden of correct storage moves
-   upstream to one verified platform code base. Spine rule 8 and §15 now say so, and Part IV lists
-   every kind code.
-4. **Clean-up.** Every live reference to the old folder, files and papers points at the design
-   documents: CLAUDE.md, the `.github` documents and regression script, each repository's
-   `ARCHITECTURE.md`, the catalogs, tool docstrings and code comments. `template_to_schema.py`
-   reads the new paths, and `CR_SCHEMA.md` was regenerated.
+1. **The experts' review is in.** Design 1a and 1b take their patches, with the worker's amendments.
+2. **The roadmap starts again at slice 1.** `doc/ROADMAP.md` has three slices: the state workflows
+   proven by `web_contacts`, the conformance federation, and runtime scaling. `doc/SLICE_1_PLAN.md`
+   replaces `SLICE_4_PLAN.md` and holds the slice in three sweeps: declare, run, and change and close.
+3. **`web_contacts` `CR_0` is written.** It lives in
+   `pgc-ri2-conformance/web_contacts/dossier/change_requests/cr_0/`. The CR keeps the owner's
+   requirements word for word as lines Q2.1 to Q2.12. The worker, as the owner's proxy, answered
+   every clarification. Each `Clarify` table keeps the question and the lines that answer it. The
+   domain has one record type, the contact, with every field defined up front, including the KYC
+   grounds and the wallet address that slice 2 sets. It has six workflows: register, view, list,
+   change email, forget and remove.
+4. **The pipeline produced the ledger, decision log, case requests, manifest and diagrams.**
+   `CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` answers 28 of 28 questions, and `check_ledger.py`
+   reports no finding.
+5. **The domain ledger template gained three fields,** each driven by this CR: P-2 `clarified`, the
+   Q&A behind the statement; B-5 `guard`, the condition over the caller and the record that a state
+   workflow checks; and `copies` in an O-1 `affects`, such as the registration email copied from the
+   current email.
+6. **`web_contacts` keeps one CR.** The slice plan now proves the record type workflows with two test
+   change requests on a copy that the suite keeps.
+7. **The new repository has no git yet.** `pgc-ri2-conformance/` holds `web_contacts/` and a
+   `.gitignore`.
 
 ### Build & Test Status
 
-**NOT RUN, by decision.** The old regression is retired. The conformance suite in
-`pgc-ri2-conformance` becomes the regression as it grows. Every changed Python tool compiles. Rust
-changes are comments only.
+**PARTIAL.** `number_lines.py --check` passes, with 133 lines. `check_ledger.py` passes, with 0
+findings. `check_cr.py` reports 1 problem and 6 notices. The problem: RN-10, a person viewing
+another's contact, ends in `refused`, but the old run-case checker knows no guard, so it sees every
+rule pass. Nothing else ran.
 
 ### Open Issues
 
-- **The drafts are deleted.** Design 1a and 3b absorbed the foundation and state workflow drafts.
-  The conformance requirements are written afresh when `pgc-ri2-conformance` starts.
-- **Each repository's `ARCHITECTURE.md` still describes instance 6's code,** including "atom" in
-  names such as the inspector's Atoms page. Each changes as a slice changes its code.
-- **Frozen, as decided:** `pgc-ri2-domains`, `pgc-ri2-federations` and `.github/INSTANCES.md` keep
-  their old words. Design 1b §9 maps each retired name.
+- **RN-10 waits on the guard.** Sweep 1 teaches the run-case checker and construction the B-5
+  `guard`, and `check_cr.py` then passes. The owner signs `CR_0` after that.
+- **`CR_SCHEMA.md` is stale** against the template's three new fields. Regenerate it with
+  `template_to_schema.py` in the design batch.
+- **The lane generators still speak the old model:** account ownership, storage components and
+  bindings. Sweep 1 rewrites them for state workflow steps.
 
 ### Architectural Concerns
 
-- **Open questions the design documents name:** the syntax of a state workflow call (design 3b
-  §15); whether a read-only run announces an event (design 3a §13); where a system declares its
-  subsystems and their expected capabilities (design 2b §8); retrying after an outside effect
-  (design 3b §15).
-- **Fuel for state workflows.** If they run natively in the runtime, their cost needs a declared
-  model in place of measured fuel.
+- **Wallet address (Q6.11).** web_wallet knows a person only by a pseudonymous address, as on
+  Ethereum. Only web_contacts links a contact to its address, and web_wallet never reads
+  web_contacts. Slice 2 decides how the address is made, using a key and never personal details,
+  and which event carries it to web_wallet.
+- **Lifecycles grow with later CRs.** Construction refuses a stage that no workflow reaches, so the
+  KYC stages arrive with slice 2's KYC workflows, while their fields already exist.
+- **Open design questions:** the syntax of a state workflow call (design 3b §15), where a system
+  declares its subsystems (design 2b §8), and retrying after an outside effect (design 3b §15).
 
 ### Next Session Should Start With
 
-Take in the experts' review of `pgc-ri2-transformation/design/`. Then plan the first slice: the state workflows in the
-runtime under one domain, with `pgc-ri2-conformance` started alongside it.
+Begin sweep 1 of `doc/SLICE_1_PLAN.md`: add the B-5 `guard` to the run-case checker, so that
+`check_cr.py` passes on `web_contacts` `CR_0`. Then write the `PBSW` kind and the eight state
+workflow artifacts in `pgc-ri2-platforms`.

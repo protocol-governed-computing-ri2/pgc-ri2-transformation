@@ -21,19 +21,21 @@ and commits it in every repository it touched.
 | 7 | **An atomic workflow may have no component.** `web_contacts` needs none: each of its steps is a state workflow call |
 | 8 | **A commit takes the store's lock, checks every revision its run read, and writes.** That is the revision check at commit (design 3b §7.1). Partitions and leases wait for slice 3 |
 | 9 | **Every successful run announces one event, a read included.** The rule stays as it is, and design 3a §13 closes |
-| 10 | **`web_contacts` is specified by signed change requests,** as slice 2's rehosted members are. The designer answers `CR_0`, `CR_1` and `CR_2` in one session at the start |
+| 10 | **`web_contacts` is specified by one signed change request, `CR_0`,** as slice 2's members are. `CR_0` defines every field the domain needs up front, so the domain needs no later change in slice 1. Two test change requests, on a copy of `web_contacts` that the suite keeps, prove the record type state workflows |
 
 ## Sweep 1 — declare
 
 **Goal:** `web_contacts` generates, seals and is refused on each planted defect. Nothing runs yet.
 
-**The designer's session.** The owner answers `web_contacts`' three change requests through a worker:
+**`CR_0`.** `pgc-ri2-conformance/web_contacts/dossier/change_requests/cr_0/CR_0_REQUEST_WEB_CONTACTS.md`
+holds the owner's requirements word for word, and the worker's clarifications as the owner's proxy.
+It registers, views, lists, changes the current email of, forgets and removes a contact. Its
+package projects to the ledger, and `check_cr.py` reports one problem: RN-10 needs the ownership
+guard, which this sweep teaches the run-case checker. The owner signs `CR_0` once it passes.
 
-| CR | What it adds |
-|---|---|
-| `CR_0` | Register, view, list, change email, forget and remove a contact. A contact holds a first name, optional middle and last names, a current email address, and a registration email that copies the current one at registration and stays fixed. The current email address is unique |
-| `CR_1` | An optional field on the contact, so the release migrates every existing contact |
-| `CR_2` | The retirement of one record type, so the release removes it from active use |
+**Two test change requests.** The suite keeps them beside its copy of `web_contacts`: `TEST_CR_1`
+adds an optional field, so its release migrates every contact, and `TEST_CR_2` retires a record
+type. Neither belongs to the domain's own history.
 
 **`pgc-ri2-conformance`.** A new repository on `dev/7`, with `web_contacts/` in the five folders
 (`dossier/`, `registry/`, `implementation/`, `construction_proposals/`, `verification/`), its
@@ -91,8 +93,8 @@ and cases SW-01 to SW-11 pass.
 **Goal:** the record type state workflows run through releases, the suite stands alone as the
 regression, and the design records what the slice decided.
 
-- `CR_1` and `CR_2` build on the release before each. Their releases call `UPDATE_RECORD_TYPE` with
-  its migration, and `DELETE_RECORD_TYPE`.
+- `TEST_CR_1` and `TEST_CR_2` build on the release before each. Their releases call
+  `UPDATE_RECORD_TYPE` with its migration, and `DELETE_RECORD_TYPE`.
 - `pgc-ri2-conformance/conform.sh` builds everything from a clean slate, runs every case, and reports
   each count and the four measures: law coverage, defect detection, mutation detection and
   unplanned escapes. `.github/process/regression.sh` retires.
@@ -118,7 +120,7 @@ regression, and the design records what the slice decided.
 | SW-09 | Forgetting erases the named fields, keeps the identity, and the event carries none of them |
 | SW-10 | Changing the current email address keeps the registration email |
 | SW-11 | A list returns only permitted fields, within its bound, and changes no record |
-| SW-12 | `CR_1`'s release migrates every existing contact, and `CR_2`'s retires its record type |
+| SW-12 | `TEST_CR_1`'s release migrates every existing contact, and `TEST_CR_2`'s retires its record type |
 | SW-13 | Construction refuses each planted defect of sweep 1's four checks |
 
 Each of the eight state workflows has at least one passing case and one refusing case among them.
