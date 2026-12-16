@@ -29,9 +29,12 @@ and commits it in every repository it touched.
 
 **`CR_0`.** `pgc-ri2-conformance/web_contacts/dossier/change_requests/cr_0/CR_0_REQUEST_WEB_CONTACTS.md`
 holds the owner's requirements word for word, and the worker's clarifications as the owner's proxy.
-It registers, views, lists, changes the current email of, forgets and removes a contact. Its
-package projects to the ledger, and `check_cr.py` reports one problem: RN-10 needs the ownership
-guard, which this sweep teaches the run-case checker. The owner signs `CR_0` once it passes.
+It registers, views, lists, changes the current email of and forgets a contact, and it lets another
+member verify that a caller is registered. The registration email is the contact's key: unique and
+never changing. Forget deletes the contact. Its examples draw their people from the shared cast,
+`pgc-ri2-conformance/cast/CAST.json`. Its package projects to the ledger, and `check_cr.py`
+reports one problem: RN-11 needs the ownership guard, which this sweep teaches the run-case checker.
+The owner signs `CR_0` once it passes.
 
 **Two test change requests.** The suite keeps them beside its copy of `web_contacts`: `TEST_CR_1`
 adds an optional field, so its release migrates every contact, and `TEST_CR_2` retires a record
@@ -83,6 +86,8 @@ design 3b.
 - **Readiness.** A new command establishes each sealed record type in an empty store before the
   first request.
 - The run record lists each state workflow call as a step.
+- **The contacts view.** After each commit, the runtime writes `data/web_contacts/contacts.json`:
+  every registered contact, keyed by registration email. The record store stays the truth.
 - The host keeps the store away from components: no component reaches a record.
 
 **Checkpoint 2:** `web_contacts`' run cases and its scenario pass, each operation runs end to end,
@@ -117,7 +122,7 @@ regression, and the design records what the slice decided.
 | SW-06 | A request identity reused with other input is refused |
 | SW-07 | A component that tries to reach a record is refused, and the attempt is recorded |
 | SW-08 | A run that requests a record type change is refused |
-| SW-09 | Forgetting erases the named fields, keeps the identity, and the event carries none of them |
+| SW-09 | Forgetting deletes the contact, frees its addresses, and the event carries no personal field |
 | SW-10 | Changing the current email address keeps the registration email |
 | SW-11 | A list returns only permitted fields, within its bound, and changes no record |
 | SW-12 | `TEST_CR_1`'s release migrates every existing contact, and `TEST_CR_2`'s retires its record type |

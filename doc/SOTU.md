@@ -3,7 +3,7 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-15 · slice 1 opens: web_contacts CR_0 projects to its ledger
+## SOTU Handoff — 2026-12-16 · slice 1 opens: web_contacts CR_0 projects to its ledger
 
 ### Changes Made
 
@@ -16,8 +16,10 @@ stop. Earlier entries live in the history of this repository.
    requirements word for word as lines Q2.1 to Q2.12. The worker, as the owner's proxy, answered
    every clarification. Each `Clarify` table keeps the question and the lines that answer it. The
    domain has one record type, the contact, with every field defined up front, including the KYC
-   grounds and the wallet address that slice 2 sets. It has six workflows: register, view, list,
-   change email, forget and remove.
+   grounds and the wallet address that slice 2 sets. The registration email is the contact's key:
+   unique and never changing. It has six workflows: register, view, list, change email, forget
+   (which deletes the contact and frees its addresses), and verify, which every other member calls
+   before it serves a caller. So web_contacts is the single source of people for the federation.
 4. **The pipeline produced the ledger, decision log, case requests, manifest and diagrams.**
    `CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` answers 28 of 28 questions, and `check_ledger.py`
    reports no finding.
@@ -27,20 +29,27 @@ stop. Earlier entries live in the history of this repository.
    current email.
 6. **`web_contacts` keeps one CR.** The slice plan now proves the record type workflows with two test
    change requests on a copy that the suite keeps.
-7. **The new repository has no git yet.** `pgc-ri2-conformance/` holds `web_contacts/` and a
-   `.gitignore`.
+7. **The cast.** `pgc-ri2-conformance/cast/CAST.json` holds the six people every case and scenario
+   draws on: Bachi Peachy, Bhash Ganti (the contacts administrator), Bachi, Gomer Adams, Isha Adams
+   and Liam Adams. `CR_0`'s 26 run cases use them.
+8. **The contacts view.** After each commit, the runtime will write
+   `data/web_contacts/contacts.json`, keyed by registration email, for people to read (sweep 2).
+9. **The name "change request" stays.** The standard's realization map drives a change request
+   through governed transformation, so the CR is the input and transformation is the process.
 
 ### Build & Test Status
 
-**PARTIAL.** `number_lines.py --check` passes, with 133 lines. `check_ledger.py` passes, with 0
-findings. `check_cr.py` reports 1 problem and 6 notices. The problem: RN-10, a person viewing
+**PARTIAL.** `number_lines.py --check` passes, with 146 lines. `check_ledger.py` passes, with 0
+findings. `check_cr.py` reports 1 problem and 6 notices. The problem: RN-11, a person viewing
 another's contact, ends in `refused`, but the old run-case checker knows no guard, so it sees every
 rule pass. Nothing else ran.
 
 ### Open Issues
 
-- **RN-10 waits on the guard.** Sweep 1 teaches the run-case checker and construction the B-5
+- **RN-11 waits on the guard.** Sweep 1 teaches the run-case checker and construction the B-5
   `guard`, and `check_cr.py` then passes. The owner signs `CR_0` after that.
+- **The verify read names its caller `member domain`.** Slice 2's federation names each member,
+  and the rule then lists them.
 - **`CR_SCHEMA.md` is stale** against the template's three new fields. Regenerate it with
   `template_to_schema.py` in the design batch.
 - **The lane generators still speak the old model:** account ownership, storage components and
