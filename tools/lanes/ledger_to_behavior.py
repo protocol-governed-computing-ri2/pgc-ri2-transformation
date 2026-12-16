@@ -106,7 +106,7 @@ def intent_section(op: dict, a: dict, ns: str) -> tuple[dict, list[tuple[str, ob
     for k, v in op["inputs"].items():
         inputs[word(k)] = given(k, v, states, ns)
         if v.get("when_empty") is not None:
-            inputs[word(k)]["when_empty"] = text(str(v["when_empty"]))
+            inputs[word(k)]["when_empty"] = v["when_empty"] if isinstance(v["when_empty"], bool) else text(str(v["when_empty"]))
     intent = {"operation": plain(word(op["operation"])), "inputs": defs(inputs)}
     if model_view.key(op, states) is not None:
         intent["key"] = plain(model_view.key(op, states))
@@ -117,6 +117,8 @@ def intent_section(op: dict, a: dict, ns: str) -> tuple[dict, list[tuple[str, ob
             code = "DPLT" if name in links else "DPOT"
             one = {"target": plain(f"{ns}::{code}_{word(name).upper()}"), "change": text(change["change"])}
             one |= {end: plain(word(change[end])) for end in ("from", "to") if change.get(end) is not None}
+            if change.get("erases"):
+                one["erases"] = [plain(word(f)) for f in change["erases"]]
             if name in links:
                 if change.get("link") not in ("adds", "ends"):
                     raise SystemExit(f"refused: O-1 {op['operation']}: a change to the link {name!r} must say `link: adds` or `link: ends`")
@@ -233,6 +235,93 @@ def passing_checks(checks: list[str], baseline: Baseline) -> dict[str, list[tupl
                 raise CheckRecords(f"{path.name} measures no fuel, so {det['governing_ref']} earns none")
             passing.setdefault(det["governing_ref"], []).append((det["subject_ref"], ledger.digest(det), costs_of(runs)))
     return passing
+
+
+def adds_of(pub: dict, outcome: str) -> dict:
+    """The words an outcome's sentence gains when a condition over the inputs holds (B-6 `adds`)."""
+    extra = (pub.get("adds") or {}).get(outcome)
+    return {"adds": {"when": text(extra["when"]), "words": text(extra["words"])}} if extra else {}
+
+
+# the state workflow each O-1 `does` calls, and what its outcome gives the egress (design 3b §3.2)
+STATE_CALL = {"create": "CREATE_RECORD", "read": "READ_RECORD", "query": "READ_RECORD", "change": "UPDATE_RECORD"}
+STATE_GIVES = {"create": {"id": field("text")}, "read": {"record": field("mapping")},
+               "query": {"records": field("list", of="mapping")}, "change": {}}
+
+
+def guard_of(cel: str | None):
+    """A B-5 `guard` in the structured form a workflow step holds (contract rule S5). Each
+    alternative tests the caller's name, or a field of the record against the caller. Any other
+    condition is refused, so a guard never grows into general logic."""
+    if not cel:
+        return None
+    alternatives = []
+    for term in str(cel).split("||"):
+        t = term.strip()
+        m = re.fullmatch(r"actor\.name == '([^']+)'", t)
+        if m:
+            alternatives.append({"caller_is": text(m.group(1))})
+            continue
+        m = re.fullmatch(r"\w+\.(\w+) == actor\.name", t)
+        if m:
+            alternatives.append({"field": plain(m.group(1)), "equals": "caller"})
+            continue
+        return f"the guard {cel!r} tests {t!r}, and a guard tests only the caller's name or a field against the caller"
+    return alternatives
+
+
+def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
+    """One operation's state step, and the outputs its egress normalizes. A change whose `to` is a
+    final state deletes the record; any other change updates it. Every outcome the state workflow
+    can give is routed: success to the operation's one success outcome, a value in use to the outcome
+    that `refuses` it, a missing or out-of-state record to what `finds` says, and the rest to
+    `refused`."""
+    thing = op["thing"]
+    if thing not in states:
+        return f"O-1 {op['operation']}: it acts on {thing!r}, which C-1 does not declare", {}
+    st = states[thing]
+    fields = {word(f) for f in st["fields"]}
+    affect = (op.get("affects") or {}).get(thing) or {}
+    call = STATE_CALL.get(op["does"])
+    if call is None:
+        return f"O-1 {op['operation']}: `does: {op['does']}` calls no state workflow", {}
+    deletes = op["does"] == "change" and affect.get("to") in (st.get("lifecycle") or {}).get("final", [])
+    if deletes:
+        call = "DELETE_RECORD"
+    if affect.get("sets"):
+        return f"O-1 {op['operation']}: `sets` waits for a state step that writes fixed values", {}
+    success = [o for o in acts if not o.startswith(("refused", "no change"))]
+    if len(success) != 1:
+        return f"O-1 {op['operation']}: a state step ends in one success outcome, not {success}", {}
+    if "refused" not in op["outcomes"]:
+        return f"O-1 {op['operation']}: a state step routes its refusals to `refused`, which the operation does not declare", {}
+    ok, refused = plain(word(success[0])), "refused"
+    in_use = next(iter(op.get("refuses") or {}), None)
+    finds = next(iter((op.get("finds") or {}).values()), {}) or {}
+    end = lambda o: {"end": plain(word(o))}
+    inputs = []
+    if op["does"] in ("create", "change") and not deletes:
+        inputs = [{"input": plain(word(k)), "from": "request", "field": plain(word(k))} for k in op["inputs"] if word(k) in fields]
+        inputs += [{"input": plain(word(dst)), "from": "request", "field": plain(word(src))} for dst, src in (affect.get("copies") or {}).items()]
+    if op["does"] == "query":
+        inputs = [{"input": plain(word(f)), "from": "request", "field": plain(word(i))} for f, i in ((op.get("filters") or {}).get("match") or {}).items()]
+    routes = {"CREATE_RECORD": [("created", end(ok)), ("duplicate", end(in_use or refused)), ("refused", end(refused))],
+              "READ_RECORD": [("found", end(ok)), ("listed", end(ok)),
+                              ("not_found", end(ok if op["does"] == "query" else finds.get("missing", refused))), ("refused", end(refused))],
+              "UPDATE_RECORD": [("updated", end(ok)), ("not_found", end(finds.get("missing", refused))),
+                                ("out_of_state", end(finds.get("out_of_state", refused))), ("duplicate", end(in_use or refused)),
+                                ("conflict", end(refused)), ("refused", end(refused))],
+              "DELETE_RECORD": [("deleted", end(ok)), ("not_found", end(finds.get("missing", refused))),
+                                ("out_of_state", end(finds.get("out_of_state", refused))), ("conflict", end(refused)), ("refused", end(refused))]}[call]
+    guard = guard_of(auth.get("guard"))
+    if isinstance(guard, str):
+        return f"B-5 {op['operation']}: {guard}", {}
+    erases = [plain(word(f)) for f in affect.get("erases") or []] if call == "UPDATE_RECORD" else []
+    step = {"state": plain(f"platform::PBSW_{call}"), "record_type": plain(f"{ns}::DPOT_{word(thing).upper()}"),
+            "guard": guard, "erases": erases or None, "inputs": inputs,
+            "on": [{"outcome": o, "next": n} for o, n in routes]}
+    return step, ({} if deletes else STATE_GIVES[op["does"]])
+
 
 
 def lane(argv: list[str], baseline: Baseline | None = None) -> int:
@@ -385,29 +474,12 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
                 "determinism": {"captures": ["outside"]}, "idempotent": bool(request["repeats_safely"]),
                 "imports": [plain(door["serves"])], "provenance": trace(("O-1", op), ("C-6", o6))}))
         else:
-            # a create gives the new record's identifier; the account's own stays with the platform
-            creates_account = op["does"] == "create" and states.get(op["thing"], {}) and any(st.get("object_owner") == op["thing"] for st in states.values())
-            outputs = {"create": {} if creates_account else {"id": field("text")},
-                       "read": {word(f): field("text") for f, d in states.get(op["thing"], {}).get("fields", {}).items()
-                                if word(f) != word(states.get(op["thing"], {}).get("object_owner", ""))},
-                       "query": {"records": field("list", of="mapping")}}.get(op["does"], {})
-            # a create of several records gives each other one's identifier under its state; a read
-            # gives each link it shows as a list of the records it joins
-            if op["does"] == "create":
-                outputs |= {word(x): field("text") for x, af in (op.get("affects") or {}).items()
-                            if x in states and x != op["thing"] and (af or {}).get("from") is None}
-            if op["does"] == "read":
-                outputs |= {word(lk): field("list", of="mapping") for lk in op.get("shows") or []}
-            rows = [outcome(o, o.startswith("refused"), {} if o.startswith(("refused", "no change")) else outputs) for o in acts]
-            files.append(("CAPABILITY_CONTRACT", dbcc, "capability_contract", {
-                "inputs": defs(act_inputs), "blocks": [plain(BLOCKS[op["does"]])], "outcomes": rows,
-                "provenance": trace(("O-1", op))}))
-            reads_only = op["does"] in ("read", "query")
-            files.append(("DOMAIN_CAPABILITY_SIDE_EFFECT", dbcs, "domain_capability_side_effect", {
-                "realizes": plain(dbcc), "inputs": defs(act_inputs), "outcomes": rows,
-                "effect": {"store": "domain_records", "access": "read" if reads_only else "read_and_write"},
-                "determinism": "deterministic", "idempotent": reads_only, "imports": ["store_records"],
-                "provenance": trace(("O-1", op), *(("C-1", states[t]) for t in (op.get("affects") or {}) if t in states))}))
+            # the action: one state workflow call (design 3b, D104). The operation reaches its records
+            # only through the platform's eight state workflows, so it holds no component of its own
+            state_step, outputs = state_action(op, auth, states, acts, ns)
+            if isinstance(state_step, str):
+                return refuse(state_step)
+            dbcc = state_step["state"]
 
         # the workflow: the rules first, when the operation has any, then the action
         steps = []
@@ -456,8 +528,14 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             fed = [{"input": plain(k), "from": plain(work) if k in computed else "request", "field": plain(k)} for k in act_inputs]
         else:
             fed = [{"input": plain(k), "from": plain(source), "field": plain(k)} for k in inputs]
-        steps.append({"contract": plain(dbcc), "inputs": fed,
-                      "on": [{"outcome": plain(word(o)), "next": {"end": plain(word(o))}} for o in acts] or None})
+        if name in outside:
+            steps.append({"contract": plain(dbcc), "inputs": fed,
+                          "on": [{"outcome": plain(word(o)), "next": {"end": plain(word(o))}} for o in acts] or None})
+        else:
+            if comp is not None:
+                state_step["inputs"] = [{"input": i["input"], "from": plain(work) if i["field"] in computed else i["from"], "field": i["field"]}
+                                        for i in state_step.get("inputs") or []] or None
+            steps.append({k: v for k, v in state_step.items() if v is not None})
         workflow = {**intent, "ingress": plain(ident("DBTI", name)), "egress": plain(ident("DBTE", name)),
                     "outcomes": [plain(word(o)) for o in op["outcomes"]], "steps": steps}
         events = sorted(ident("DBEV", e["event"]) for e in a.get("O-4") or [] if e["operation"] == name)
@@ -469,7 +547,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         # egress: each outcome's class, and what each output becomes
         files.append(("TRANSPORT_EGRESS", ident("DBTE", name), "transport_egress", {
             "operation_identity": plain(pub["public_name"]),
-            "result_classes": [{"outcome": plain(word(k)), "result_class": plain(v), **says_of(pub, k)}
+            "result_classes": [{"outcome": plain(word(k)), "result_class": plain(v), **says_of(pub, k), **adds_of(pub, k)}
                                for k, v in pub["result_classes"].items()] or None,
             "normalization": [{"output": plain(k), "to": text("the " + k.replace("_", " "))} for k in outputs],
             "provenance": trace(("B-6", pub), ("O-1", op))}))

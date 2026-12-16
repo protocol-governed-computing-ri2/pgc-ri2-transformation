@@ -150,10 +150,18 @@ def disagrees(case: dict, at: str, message: str | None, says: dict | None = None
     return None
 
 
-ACCOUNT, ON_RECORD = "account", "on_record"
+ACCOUNT, ON_RECORD, GUARD = "account", "on_record", "guard"
 # the coherence law each runtime check of a stateful domain enforces (catalogs/COHERENCE_LAWS.md)
 LAW_OF = {ACCOUNT: {"makes": "the run skips the check that the caller has an account (G1)"},
-          ON_RECORD: {"makes": "the run skips the check that the caller owns each record it names (G3)"}}
+          ON_RECORD: {"makes": "the run skips the check that the caller owns each record it names (G3)"},
+          GUARD: {"makes": "the state workflow skips its guard on the record the request names (design 3b, S5)"}}
+
+
+def guard_holds(alternatives: list, caller: str, record: dict) -> bool:
+    """Whether one alternative of a state step's guard holds: each test it names holds."""
+    return any(all([a.get("caller_is") is None or a["caller_is"] == caller,
+                    a.get("field") is None or record.get(a["field"]) == caller,
+                    a.get("in_state") is None or record.get("stage") in a["in_state"]]) for a in alternatives)
 
 
 def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, requests_path: Path) -> int:
@@ -184,6 +192,8 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         dbti = dbti_block["declaration"]
         dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
         acts = [o for o in op["outcomes"] if o != "refused" and not o.startswith(("refused", "no change"))]
+        dbwf = block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["declaration"]
+        guard = next((st["guard"] for st in dbwf["steps"] if st.get("state") and st.get("guard")), None)
         behavior[name] = {
             "ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"],
             "auth": command_path(dbti)["authorization"], "inputs": [word(k) for k in op["inputs"]], "empty": empties(op),
@@ -191,9 +201,11 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                       for c in dpcn["declaration"].get("conditions", []) if c["over"] == "request" and c["operation"] == word(name)],
             "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
             "says": {c["outcome"]: c["says"] for c in dbte["result_classes"] if c.get("says")},
+            "adds": {c["outcome"]: c["adds"] for c in dbte["result_classes"] if c.get("adds")}, "guard": guard,
             "done": word(acts[0]) if len(acts) == 1 else None}
 
-    def predict(name: str, caller: str, request: dict, signed: set, owner: dict, drop: str | None = None) -> tuple[str, str | None]:
+    def predict(name: str, caller: str, request: dict, signed: set, owner: dict, drop: str | None = None,
+                records: dict | None = None) -> tuple[str, str | None]:
         """Where a request stops, in the runtime's order, or ("passes", None)."""
         b = behavior[name]
         auth = b["auth"]
@@ -210,7 +222,22 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         for r in b["rules"]:
             if r["rule"] != drop and not cl.truth(value(r["check"], {"admitted": {}, **filled(request, b["inputs"], b["empty"])})):
                 return r["rule"], value(r["says"], {"admitted": {}})
+        # the state step's guard, on the record the request names, after the rules (design 3b, S5)
+        if b["guard"] and drop not in (AUTHORIZATION, GUARD):
+            ref = next((str(v) for v in request.values() if str(v).startswith("@")), None)
+            if not guard_holds(b["guard"], caller, (records or {}).get(ref[1:], {}) if ref else {}):
+                return f"{b['workflow']}#{GUARD}", auth["refuses_with"]
         return "passes", None
+
+    def says_for(name: str, request: dict) -> dict:
+        """Each outcome's sentence for one request, with the words `adds` gives when its condition holds."""
+        b = behavior[name]
+        out = dict(b["says"])
+        for o, extra in b["adds"].items():
+            entries = {k: {"true": True, "false": False}.get(str(v).lower(), v) for k, v in filled(request, b["inputs"], b["empty"]).items()}
+            if o in out and cl.truth(value(extra["when"], {"admitted": {}, **entries})):
+                out[o] = f"{out[o]} {extra['words']}"
+        return out
 
     def words(entries: dict) -> dict:
         return {word(k): str(v) for k, v in (entries or {}).items()}
@@ -240,28 +267,32 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             v = re.sub(r"@RN-(\d+)", lambda m: "@" + word("RN-" + m.group(1)), v)
             if "identifier" not in v and request.get(k) != v:
                 findings.append(f"case {n}: the restated request gives {k} {request.get(k)!r}, and the case gives {v!r}")
-        signed, owner, given = set(), {}, []
+        signed, owner, given, records = set(), {}, [], {}
         for g in r["given"]:
             gb = behavior.get(g["operation"])
             if gb is None or gb["done"] is None:
                 findings.append(f"case {n}: an earlier request runs {g['operation']!r}, which is no operation with one outcome that does it")
                 continue
             ginputs = words(g.get("inputs"))
-            at, _ = predict(g["operation"], g["caller"], ginputs, signed, owner)
+            at, _ = predict(g["operation"], g["caller"], ginputs, signed, owner, records=records)
             if at != "passes":
                 findings.append(f"case {n}: the earlier request {g['operation']!r} by {g['caller']} stops at {at}")
             if (gb["auth"].get("account") or {}).get("if_none") == "admit":
                 signed.add(g["caller"])
             if g.get("as"):
                 owner[g["as"]] = g["caller"]
+                records[g["as"]] = dict(ginputs)
+            for k, v in ginputs.items():
+                if v.startswith("@") and v[1:] in records:
+                    records[v[1:]] |= {k2: v2 for k2, v2 in ginputs.items() if not v2.startswith("@")}
             took(g["operation"], n)
             step = {"caller": g["caller"], "public_name": gb["public"], "request": ginputs, "expect": gb["done"]}
             if g.get("as"):
                 step["as"] = g["as"]
             given.append(step)
-        at, message = predict(name, str(r["caller"]), request, signed, owner)
-        results[n] = (name, str(r["caller"]), request, frozenset(signed), dict(owner))
-        why = disagrees(case, at, message, b["says"])
+        at, message = predict(name, str(r["caller"]), request, signed, owner, records=records)
+        results[n] = (name, str(r["caller"]), request, frozenset(signed), dict(owner), records)
+        why = disagrees(case, at, message, says_for(name, request))
         if why:
             findings.append(f"case {n}: {why}")
         if at == "passes" and word(case["then"]) == b["done"]:
@@ -289,8 +320,8 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
 
     # each rule, and each runtime check, holds in one case and refuses in another; removing it changes a case
     def again(n: int, drop: str | None) -> tuple[str, str | None]:
-        name, caller, request, signed, owner = results[n]
-        return predict(name, caller, request, set(signed), owner, drop)
+        name, caller, request, signed, owner, records = results[n]
+        return predict(name, caller, request, set(signed), owner, drop, records)
 
     coverage, planted = [], []
     labels = []
@@ -306,9 +337,11 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         labels.append((f"{ns}: the records a request names", ON_RECORD, list(results)))
     for label, drop, mine in labels:
         stops = {n: again(n, None)[0] for n in mine}
-        refused = [n for n in mine if stops[n] == label or (drop in (ACCOUNT, ON_RECORD) and stops[n].endswith(f"#{drop}"))]
+        # an authorization's guard runs at its state step, and counts as part of the authorization
+        guard_label = next((f"{b['workflow']}#{GUARD}" for b in behavior.values() if f"{b['ingress']}#{AUTHORIZATION}" == label), None)
+        refused = [n for n in mine if stops[n] in (label, guard_label) or (drop in (ACCOUNT, ON_RECORD) and stops[n].endswith(f"#{drop}"))]
         reached = [n for n in mine if n not in refused]
-        killed = [n for n in mine if disagrees(cases[n - 1], *again(n, drop), behavior[results[n][0]]["says"])]
+        killed = [n for n in mine if disagrees(cases[n - 1], *again(n, drop), says_for(results[n][0], results[n][2]))]
         if not refused:
             findings.append(f"{label}: no case refuses under it")
         if not reached:

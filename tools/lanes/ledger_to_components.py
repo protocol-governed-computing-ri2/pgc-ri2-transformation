@@ -846,8 +846,6 @@ def main(template: Path, led: Path, dec: Path, implementation: Path, inspect: Pa
     ns = ledger.header(led)["identity"].split("::")[0]
     states = {st["state"]: st for st in a["C-1"] or []}
     outside = {i["operation"]: i for i in a.get("C-6") or []}
-    if not states and not outside:
-        refuse("C-1 declares no state and C-6 no outside system, so no operation has a side effect to generate")
     links = {lk["link"]: lk for lk in a["C-4"] or []}
     owners = {st["object_owner"] for st in states.values() if st.get("object_owner")}
     account = next(iter(owners)) if len(owners) == 1 else None
@@ -855,6 +853,10 @@ def main(template: Path, led: Path, dec: Path, implementation: Path, inspect: Pa
     comps = {c["by"]: c for c in a.get("C-2") or []}
     written = 0
     for op in a["O-1"]:
+        # an operation that only keeps records needs no component: it reaches its records through
+        # the platform's eight state workflows (design 3b, D104)
+        if op["operation"] not in outside and not op.get("works_out"):
+            continue
         opw = word(op["operation"])
         component = f"{ns}::DBCS_{opw.upper()}"
         if op["operation"] in outside:

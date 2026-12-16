@@ -612,7 +612,11 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     # 6. bind
     bindings = wrote(stage(6, "the bindings", gen("ledger_to_behavior.py") + lt + ["registry"] + base + ["--checks", *checks],
                            folder, "ledger"), folder)
-    b = seal(6, "binding", s, sorted(f for f in bindings if f.startswith("registry/domain-binding/")))
+    bound = sorted(f for f in bindings if f.startswith("registry/domain-binding/"))
+    # a domain with no component binds nothing, so its behavior seal is the snapshot that runs (D104)
+    b = seal(6, "binding", s, bound) if bound else s
+    if not bound:
+        print("6. nothing to bind: the behavior seal runs")
     done(6)
 
     # 7. run, and derive

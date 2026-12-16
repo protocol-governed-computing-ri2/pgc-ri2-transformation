@@ -436,7 +436,8 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         """The sentence B-6 says for a success outcome, with the words `adds` gives when its condition holds."""
         base = says.get(v["when"], {}).get(then)
         extra = adds.get(v["when"], {}).get(then)
-        if base is not None and isinstance(extra, dict) and cl.truth(value(extra.get("when"), {"admitted": {}, **entries_of(v)})):
+        entries = {k: {"true": True, "false": False}.get(str(x).lower(), x) for k, x in entries_of(v).items()}
+        if base is not None and isinstance(extra, dict) and cl.truth(value(extra.get("when"), {"admitted": {}, **entries})):
             return f"{base} {extra.get('words')}"
         return base
 
@@ -450,14 +451,15 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         actor = {"name": caller_of(v)}
         if a and drop != "the authorization" and not cl.truth(value(a.get("when", "true"), {"admitted": {}, "actor": actor})):
             return "the authorization", a.get("refuses_with")
-        if a and a.get("guard") and drop != "the authorization":
-            records = {word(k): record_of(v, str(x)) for k, x in (v.get("request") or {}).items() if str(x).startswith("@")}
-            if not cl.truth(value(a["guard"], {"admitted": {}, "actor": actor, **records})):
-                return "the authorization", a.get("refuses_with")
         for ru in rules:
             r = ru["value"]
             if r.get("applies_to") == v["when"] and ru["id"] != drop and not cl.truth(value(r.get("holds"), {"admitted": {}, **entries})):
                 return ru["id"], r.get("refuses_with")
+        # the state step's guard, after the rules, as the runtime runs it
+        if a and a.get("guard") and drop != "the authorization":
+            records = {word(k): record_of(v, str(x)) for k, x in (v.get("request") or {}).items() if str(x).startswith("@")}
+            if not cl.truth(value(a["guard"], {"admitted": {}, "actor": actor, **records})):
+                return "the authorization", a.get("refuses_with")
         return "passes", None
 
     def wrong_of(v, stopped, message):
