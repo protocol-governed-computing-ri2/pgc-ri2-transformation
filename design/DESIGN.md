@@ -326,6 +326,16 @@ compile and run it.**
 | D109 | **A record type may name its `key`, and the platform writes a view keyed by it.** After each commit, the runtime writes one view per subdomain that owns a keyed type, such as `data/web_contacts/contacts.json`. The record store stays the truth | Slice 1 |
 | D110 | **No component reaches a record.** The host provides neither `pgc.record` nor `pgc.store_records`, so the platform's state workflows alone read and change records | Slice 1 |
 | D111 | **`pgc-ri2-conformance` holds the regression.** Its `conform.sh` builds RI-2 from what people write, runs every case, applies the suite's test change request as a release, and reports the four measures. `.github/process/regression.sh` retires | Slice 1 |
+| D112 | **Ingress checks each entry's type, and the platform normalizes declared fields.** A yes or no entry that is neither is refused before any rule runs. A field that declares `normalize: lower_case_trimmed` is stored and compared in that form, by uniqueness, guards and views alike. The store checks each stored value against its sealed type at commit | Slice 1 hardening |
+| D113 | **A record type may declare one reservation across fields** (`reserves`). A value held in any reserved field is unavailable to every other record in any of them, at staging and again at commit | Slice 1 hardening |
+| D114 | **A query enforces its filter policy, and may answer only yes or no.** `when_none: lists_nothing` returns nothing for an empty filter, `states` limits the selection, and `answers` returns only whether a record matches | Slice 1 hardening |
+| D115 | **Each run returns one public response, built from its egress.** The CLI, the web edge, the scenario and replay show only that response. A request binding keeps its plain values and never a record's content | Slice 1 hardening |
+| D116 | **A guard with no record tests only the caller** (rule S10). A create or a selection names only `caller_is` alternatives, and the runtime applies them | Slice 1 hardening |
+| D117 | **The commit is the truth.** An attempt opens its store once for readiness, the request identity and every step. A run that does not commit shows nothing it staged. Views are written under the store's lock, a failed view is written again by the next run, and the evidence folder is checked before a run starts | Slice 1 hardening |
+| D118 | **Run and event identities come from committed state.** A run's identity hashes its interaction, the snapshot and the store's commit sequence. No clock enters it | Slice 1 hardening |
+| D119 | **Only a successor release changes a record type.** Readiness refuses a release whose chain of seals does not hold the release that established the type, and refuses a migration that drops a field until a change request declares one | Slice 1 hardening |
+| D120 | **A domain build reprojects its signed CR first.** It refuses a ledger, decision log or case requests that differ from what the CR projects now | Slice 1 hardening |
+| D121 | **The measures report only what ran, and both readers share fixtures.** Law coverage counts only a defect's explicit `law`. Controls are reported apart. Mutation detection says it is predicted. The checker and construction read the same YAML fixtures and condition cases | Slice 1 hardening |
 
 ### 2a. Decisions from PGSpec-RI1
 

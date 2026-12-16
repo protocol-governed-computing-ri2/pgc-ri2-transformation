@@ -3,6 +3,70 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
+## SOTU Handoff — 2026-12-16 · slice 1 hardening: the instance 7 review's findings fixed
+
+### Changes Made
+
+The expert review (`doc/REVIEW_INSTANCE_7.md`) found seventeen defects, F1 to F17.
+`doc/SLICE_1_HARDENING_PLAN.md` answers them with decisions H1 to H15, recorded in design 3b and
+1b and as D112 to D121.
+
+1. **Contacts is safe to call.**
+   - Ingress refuses a yes or no entry that holds anything else (F2).
+   - Both email fields are stored lower case and trimmed (F15).
+   - One reservation covers both email fields (F3).
+   - Verify answers only `registered: true` or `false`, and refuses nothing for an empty address (F1).
+   - Each run returns one public response, built from its egress, so no stored field leaks (F4).
+   - A create or a selection tests its guard against the caller, and construction refuses a record
+     test there (rule S10, F9).
+   - Reads and updates give their real revisions (F12).
+2. **The commit is authoritative.**
+   - An attempt opens its store once, so two requests under one identity commit at most once (F5).
+   - A run that does not commit shows nothing it staged.
+   - Views are written under the store's lock, and a failed view is written again by the next run.
+     The evidence folder is checked before a run starts (F6).
+   - Run and event identities come from the store's commit sequence, not the clock (F10).
+   - Readiness accepts only a successor release, and refuses a migration that drops a field (F7).
+   - A retry returns the committed response's plain values (F16).
+3. **The model is better proven.**
+   - The build reprojects the signed CR and refuses a stale ledger (F11).
+   - The measures count only explicit law references, report controls apart, and call mutation
+     detection predicted (F13).
+   - The checker and construction share YAML fixtures and condition cases, and agree on the integer
+     range and the key alphabet (F14).
+   - Planted defects for S1, S7 and S10 join the others.
+   - The host's store door and `check-store` are gone.
+   - The runbook names `conform.sh` (F17).
+   - `IDENTITIES.txt` records every sealed identity, so a second clean run must seal the same ones.
+4. **State cases SW-14 to SW-22** reproduce F1, F2, F3, F15, F5, F12, F16, F6 and F10. All pass.
+
+### Build & Test Status
+
+**PASSING after commit.** `conform.sh` runs 28 checks. Every check of behavior passes. "Every
+regenerated file equals its committed bytes" lists this sweep's uncommitted files.
+- Defect detection: every planted defect refused, beside one control.
+- Mutation detection: 10 of 10, as predicted by the run-case model.
+- Law coverage is 0 of 47. No web_contacts defect names a coherence law yet, and the old count
+  was wrong.
+
+### Open Issues
+
+- **F8 is not fixed.** A workflow still calls each state workflow at most once (S6). Several creates
+  in one transaction need a per-step identity in the plan (H12).
+- **`TEST_CR_2` is not built.** Retiring a record type through construction needs a later CR that
+  removes an element.
+- `READ_RECORD_TYPE` has no runtime answer yet.
+- The manifest does not yet bind the owner's acceptance to the package digest.
+- No runtime mutant runs: mutation detection stays a prediction.
+- The storage generator code in `ledger_to_components.py` remains.
+- No web_contacts defect names a coherence law, so law coverage reads 0.
+
+### Next Session Should Start With
+
+Run `conform.sh --clean` twice. Then plan slice 2. It starts with web_contacts and web_mail under
+two authorities: registration waits in a pending stage until the notice is sent. Fold H12 and
+`TEST_CR_2` into slice 2's first sweep.
+
 ## SOTU Handoff — 2026-12-16 · slice 1 closes: releases migrate records, and conform.sh is the regression
 
 ### Changes Made

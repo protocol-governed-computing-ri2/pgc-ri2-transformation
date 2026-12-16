@@ -86,6 +86,9 @@ def object_type(st: dict, ns: str, prov: dict, sub: str, erased: dict | None = N
     # the field that keys the view of the record type people read; the platform writes the view
     if st.get("key") is not None:
         dec["key"] = word(st["key"])
+    # the fields that share one reservation (H3)
+    if st.get("reserves") is not None:
+        dec["reserves"] = words(st["reserves"])
     fields = []
     for name, f in (st.get("fields") or {}).items():
         if not isinstance(f, dict):
@@ -107,6 +110,9 @@ def object_type(st: dict, ns: str, prov: dict, sub: str, erased: dict | None = N
             field["numbered_within"] = words(f["numbered_within"])
         if name in erased:
             field["erased_by"] = word(erased[name])
+        # the form the platform stores and compares the field's values in (H2)
+        if f.get("normalize") is not None:
+            field["normalize"] = word(f["normalize"])
         fields.append(field)
     dec["fields"] = fields
     if st.get("object_owner") is not None:

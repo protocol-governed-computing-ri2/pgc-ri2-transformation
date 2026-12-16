@@ -137,7 +137,9 @@ def scalar(s: str):
         return s[1:-1]
     if s in ("true", "false"):
         return s == "true"
-    if re.fullmatch(r"-?\d+", s):
+    # a whole number: ASCII digits within the range the canonical form keeps exactly, as
+    # construction reads one; anything else stays text (H15)
+    if re.fullmatch(r"-?[0-9]+", s) and abs(int(s)) <= 2**53 - 1:
         return int(s)
     return s
 
@@ -147,7 +149,7 @@ def parse(lines: list[str], i: int = 0, indent: int = 0):
         out = []
         while i < len(lines) and lines[i].startswith(" " * indent + "- "):
             rest = lines[i][indent + 2:]
-            if re.match(r"^[A-Za-z_][\w.]*:( |$)", rest):
+            if re.match(r"^[A-Za-z_][A-Za-z0-9_.]*:( |$)", rest):
                 # A block mapping as a list item: read it as a mapping indented past the dash.
                 lines[i] = " " * (indent + 2) + rest
                 item, i = parse(lines, i, indent + 2)

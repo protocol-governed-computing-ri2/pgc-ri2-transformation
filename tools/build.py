@@ -121,6 +121,11 @@ import store as snapshot_store  # noqa: E402
 import manifest  # noqa: E402
 
 
+def requests_of(verification: Path, name: str) -> Path:
+    """The case requests a domain's CR restates its run cases as (D-47)."""
+    return verification / f"CASE_REQUESTS_{name}.md"
+
+
 class Refused(Exception):
     pass
 
@@ -496,6 +501,18 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
 
     if change is None:
         print(f"\ndomain {folder.name}")
+    # 1. the signed change request: the full ledger, the decision log and the case requests must be
+    # what the CR projects now, so a build never trusts a stale projection (H13)
+    if change is None and full is None:
+        signed_cr = next((c for c in listed(dossier, manifest.read)["changes"] if c.get("cr") == 0 and c.get("request")), None)
+        if signed_cr is not None:
+            with tempfile.TemporaryDirectory() as tmp:
+                stage(1, "the signed change request", [sys.executable, "-I", TOOLS / "change_request" / "package_to_ledger.py",
+                                                         dossier / signed_cr["request"], TOOLS.parent, tmp], folder, "ledger")
+                for f in (led, dec, requests_of(verification, name)):
+                    if f.is_file() and (Path(tmp) / f.name).read_bytes() != f.read_bytes():
+                        raise Refused(f"refused at stage 1, the signed change request: {f.name} differs from what {signed_cr['request']} projects. "
+                                      "Project the CR again with package_to_ledger.py")
     # 1. declare: the ledger, under the kind contracts the genesis admits
     proposals = platform_folder / "construction_proposals"
     genesis_proposal = (proposals / f"GENESIS_{pname}.yaml").read_text()

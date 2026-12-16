@@ -101,12 +101,14 @@ definition needed to interpret existing records and old evidence. A migration st
 its result and recover from failure before the new revision takes effect.
 
 **The platform's migration covers the safe changes.** In a new revision, each new optional field
-takes its empty value in every record: empty text, or `false` for a yes or no value. Each removed
-field leaves every record, and each migrated record gains one revision. A field that changes its
-type or becomes required needs a migration that the change request declares. Until one exists,
-`UPDATE_RECORD_TYPE` refuses the change. `DELETE_RECORD_TYPE` retires a type once no record of it
-remains. Each call names the type's current revision, and the store records the declaration it
-established.
+takes its empty value in every record: empty text, or `false` for a yes or no value. Each migrated
+record gains one revision. A field that leaves the type, changes its type or becomes required needs
+a migration that the change request declares. Until one exists, `UPDATE_RECORD_TYPE` refuses the
+change. `DELETE_RECORD_TYPE` retires a type once no record of it remains.
+
+**Only a successor release changes a record type.** The store records the release that established
+each type. A release changes or retires the type only when that release lies on its own chain of
+seals. An older release therefore cannot migrate a store back.
 
 ### 3.2 Records, in a run
 
@@ -174,10 +176,17 @@ outcomes route through the same `on` list a component step uses:
 
 A guard lists alternatives, and the step passes when one holds. An alternative tests the caller's
 name (`caller_is`), a field of the record against the caller (`field` and `equals: caller`), or the
-record's lifecycle state (`in_state`). An update may name the fields it `erases`. A read names the
-fields it shows in `visible`, and a selection names `at_most`, the most records it returns, in the
-order they were created. Construction checks each step against rules S1 to S9 of the workflow
+record's lifecycle state (`in_state`). A create or a selection has no record to test, so its guard
+tests only the caller. An update may name the fields it `erases`. A read names the fields it shows
+in `visible`, and a selection names `at_most`, the most records it returns, in the order they were
+created. A selection may also name `states`, the lifecycle states it lists, and `when_none`, what it
+lists when given no filter value. A query that names `answers` returns only whether a record
+matches, under that name. Construction checks each step against rules S1 to S10 of the workflow
 contract.
+
+**A run returns one public response.** The egress names the outputs a caller sees. The runtime
+takes them from the step that ended the run, and every client shows that response and nothing
+else.
 
 An atomic workflow calls a state workflow as a step of its run. The platform binds each call to the
 run's transaction, so every call commits with the run or with none of it.
@@ -279,6 +288,17 @@ RI-2 takes the store's lock at commit and checks the store's revision as a whole
 the run opened the store refuses its commit, so the check is stricter than one check per record the
 run read. A run takes three attempts in all. Partitions and finer checks wait for runtime scaling.
 
+**An attempt opens its store once.** Readiness, the request identity lookup and every step read the
+same opened store. The commit's revision check therefore covers the lookup too, so two requests
+under one identity commit at most once. The binding keeps the response's plain values, such as an
+identifier or an answer, and never a record's content.
+
+**The commit is the truth.** A run that does not commit shows nothing it staged. The runtime checks
+the evidence folder before the run starts. It writes the views under the store's lock, in commit
+order. A view that fails to write leaves the commit in place, and the next run writes it again. A
+run's identity comes from its interaction, the snapshot and the store's commit sequence, so no
+clock enters it.
+
 Law M2 keeps the check local: a run commits in one subdomain, so one store checks every revision in
 one transaction.
 
@@ -311,6 +331,12 @@ one transaction.
   the same value meet in order.
 - A delete is idempotent by the record's identity. A second delete finds the record already
   removed, and changes nothing.
+- A record type may declare one reservation across several fields. A value held in any of them is
+  unavailable to every other record, in any of them. A field may declare a normalization, such as
+  lower case and trimmed. The platform stores and compares the field in that form, and a guard
+  compares the caller in that form too.
+- Ingress checks each entry against its declared type before any rule runs. The store checks each
+  stored value against its sealed type at commit.
 
 ### 7.5 Two reviewers decide the same case
 

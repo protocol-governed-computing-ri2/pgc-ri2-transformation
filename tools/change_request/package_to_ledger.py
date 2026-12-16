@@ -64,7 +64,7 @@ FENCE = re.compile(r"^```yaml\n(.*?)^```", re.M | re.S)
 ID = re.compile(r"([A-Z]{2})-(\d+)")
 SOURCE = re.compile(r"Q\d+\.\d+|header")
 ELEMENT_KEYS = ("kind", "title", "from", "feeds", "label", "since", "value")
-C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_with", "numbered_within")
+C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_with", "numbered_within", "normalize")
 
 
 class FormatError(Exception):

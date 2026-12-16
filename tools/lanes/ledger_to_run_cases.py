@@ -225,7 +225,10 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         # the state step's guard, on the record the request names, after the rules (design 3b, S5)
         if b["guard"] and drop not in (AUTHORIZATION, GUARD):
             ref = next((str(v) for v in request.values() if str(v).startswith("@")), None)
-            if not guard_holds(b["guard"], caller, (records or {}).get(ref[1:], {}) if ref else {}):
+            # with no record named, as on a create or a selection, only the caller is tested; construction
+            # refuses a record test there (S10)
+            alts = b["guard"] if ref else [{k: v for k, v in a.items() if k == "caller_is"} for a in b["guard"]]
+            if not guard_holds(alts, caller, (records or {}).get(ref[1:], {}) if ref else {}):
                 return f"{b['workflow']}#{GUARD}", auth["refuses_with"]
         return "passes", None
 

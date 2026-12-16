@@ -329,6 +329,15 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
             if not isinstance(op.get("at_most"), int) or op["at_most"] < 1:
                 return f"O-1 {op['operation']}: a query names no whole number at_most", {}
             step["at_most"] = op["at_most"]
+            # the query's filter policy, and a query that answers only whether a record matches (H4)
+            filters = op.get("filters") or {}
+            if filters.get("when_none_given") is not None:
+                step["when_none"] = plain(word(filters["when_none_given"]))
+            if filters.get("states"):
+                step["states"] = [plain(word(x)) for x in filters["states"]]
+            if op.get("answers") is not None:
+                step["answers"] = plain(word(op["answers"]))
+                return step, {word(op["answers"]): field("yes_no")}
     return step, ({} if deletes else STATE_GIVES[op["does"]])
 
 

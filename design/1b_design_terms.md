@@ -71,6 +71,8 @@ one authority governs several member domains.
 | **Revision** | The identifier of a committed version of one record. A commit advances the revision of each record it changes |
 | **Selection** | An authorized, bounded set of records that `READ_RECORD` returns. Its step names the fields it shows and the most records it returns |
 | **View** | A file the platform writes beside a domain's store after each commit, for people to read, such as `contacts.json`. It keys each record by the field its record type names as `key`. The store stays the truth |
+| **Reservation** | A set of fields of one record type that share their values: a value held in any of them is unavailable to every other record, in any of them |
+| **Public response** | The outputs a run returns to its caller: those its egress names, taken from the step that ended the run |
 | **Migration** | The change a new revision of a record type makes to every existing record. The platform's own migration gives each new optional field its empty value and drops each removed field |
 | **Store class** | How a subdomain's records are kept: `mutable_record` keeps the current revision, and `append_only_log` keeps every revision |
 | **Request identity** | An identifier bound to the caller, operation and original input. A retry recovers an existing committed outcome. Conflicting reuse fails. Pending work remains distinguishable from a completed request |
