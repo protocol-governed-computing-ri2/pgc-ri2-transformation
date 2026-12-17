@@ -28,7 +28,7 @@ and commits it in every repository it touched.
 **Goal:** `web_contacts` generates, seals and is refused on each planted defect. Nothing runs yet.
 
 **`CR_0`.** `pgc-ri2-conformance/web_contacts/dossier/change_requests/cr_0/CR_0_REQUEST_WEB_CONTACTS.md`
-holds the owner's requirements word for word, and the worker's clarifications as the owner's proxy.
+holds the owner's requirements, edited for clarity with the owner's leave, and the worker's clarifications as the owner's proxy.
 It registers, views, lists, changes the current email of and forgets a contact, and it lets another
 member verify that a caller is registered. The registration email is the contact's key: unique and
 never changing. Forget deletes the contact. Its examples draw their people from the shared cast,

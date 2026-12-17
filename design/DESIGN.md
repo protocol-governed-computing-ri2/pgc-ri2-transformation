@@ -336,6 +336,7 @@ compile and run it.**
 | D119 | **Only a successor release changes a record type.** Readiness refuses a release whose chain of seals does not hold the release that established the type, and refuses a migration that drops a field until a change request declares one | Slice 1 hardening |
 | D120 | **A domain build reprojects its signed CR first.** It refuses a ledger, decision log or case requests that differ from what the CR projects now | Slice 1 hardening |
 | D121 | **The measures report only what ran, and both readers share fixtures.** Law coverage counts only a defect's explicit `law`. Controls are reported apart. Mutation detection says it is predicted. The checker and construction read the same YAML fixtures and condition cases | Slice 1 hardening |
+| D122 | **One web interface serves the whole system, drawn from the declarations.** `serve` takes every domain release, readies each store, and routes each request to the domain whose operation it names; each domain keeps its own snapshot, store and authority. A person signs in by name, taken on trust until login. Their page offers each operation whose authorization admits that name, with one typed control per declared entry, and shows the egress's message and public response. A name that may list a domain's records reads its views. The server holds no code for any one domain, and the hand-built mail page retires | Slice 1 |
 
 ### 2a. Decisions from PGSpec-RI1
 

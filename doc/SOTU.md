@@ -3,6 +3,44 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
+## SOTU Handoff — 2026-12-16 · one web interface for the whole system, and CR_0 made whole
+
+### Changes Made
+
+1. **CR_0 reads as one dossier.** It states the rules the sweeps closed: Web wallet takes only Yes
+   or No, verify answers only yes or no, and a retry repeats the first outcome with no personal
+   field. Slice 2's registration waits at a pending stage until the notice goes out. The owner's
+   requirements, Q2.1 to Q2.12, are rewritten for clarity with the owner's leave, and the worker's
+   lines use plain, active English. Example Q10.29 and case RN-27 cover a blank verify address.
+2. **Staff and members neither register nor change an email.** The web interface showed that
+   CR_0's rules let them, against Q3.2 and Q3.3. Both rules now admit people only.
+3. **One web interface serves the whole system** (D122).
+   - `serve` takes every domain release, readies each store, and routes each request to the domain
+     that owns it.
+   - A person signs in by name. Their page offers only the operations their name may call.
+   - Each form has typed controls: Web wallet is a Yes/No choice set to No, and required entries
+     are marked.
+   - Each result shows the CR's message and the public response.
+   - The administrator reads the contacts database, read-only.
+   - The server holds no code for any one domain, and the hand-built mail page is gone.
+4. **conform.sh drives the pages** as people do, in eight observations.
+
+### Build & Test Status
+
+**PASSING after commit.** `conform.sh` runs 29 checks. Every check of behavior passes, including
+the web interface. "Every regenerated file equals its committed bytes" lists this work's
+uncommitted files.
+
+### Open Issues
+
+The hardening entry's open issues stand: F8, `TEST_CR_2`, `READ_RECORD_TYPE`, the owner's digest,
+runtime mutants, the storage generator, and law coverage.
+
+### Next Session Should Start With
+
+Run `conform.sh --clean` twice. Then plan slice 2: web_mail joins the same server, and
+registration waits at a pending stage until the notice goes out.
+
 ## SOTU Handoff — 2026-12-16 · slice 1 hardening: the instance 7 review's findings fixed
 
 ### Changes Made
