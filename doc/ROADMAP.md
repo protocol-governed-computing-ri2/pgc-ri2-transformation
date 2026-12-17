@@ -89,6 +89,7 @@ Each question is answered when a slice reaches it.
 | Namespaces `<owner>.<domain>`, with an owner registry | Two members that share a domain name |
 | Several nodes, and members on different platforms | Slice 3's workers |
 | Signed releases: the package carries the operator's signatures, and the verifier checks them | A federation member on a signed platform |
+| Login with a link, which proves that a person owns their email address. Until then, sign-in by name serves the test cast only | A member that serves people outside the cast |
 | Large-object payloads, retention classes and resolvers | A member that needs them |
 | Bounded pages: a query reads at most one page of a declared size | A member that needs a ceiling on one request's work |
 | Fuel as a time slice | Profile data showing that parallel load needs it |

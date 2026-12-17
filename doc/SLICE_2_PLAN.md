@@ -4,45 +4,116 @@ The suite's members join `web_contacts` as a true federation, under at least two
 member keeps its own release, store and authority. Members trust each other only through declared
 service requests and events. People use the whole system through one web interface.
 
-The slice starts with one complete pair, `web_contacts` and `web_mail`. The pair must prove
-recovery, privacy, duplicate prevention and an upgrade before any other member joins. The instance
-7 review recommends this order, and its four strategic proposals shape the decisions below.
+The slice starts with one complete pair, `web_contacts` and `web_mail`. The pair proves recovery,
+privacy, duplicate prevention and an upgrade before any other member joins. The instance 7 review
+recommends this order, and its four strategic proposals shape the decisions below. The owner
+settles the pair's registration, retry and disclosure rules in their CRs before either seals.
 
 The slice runs in four sweeps. Each sweep ends at a checkpoint: the owner reviews what it built,
-and commits it in every repository it touched.
+and commits it in every repository it touched. Sweep 3 and the members after it start only once
+checkpoint 2 passes.
 
 ## Decisions
 
 | # | Decision |
 |---|---|
-| 1 | **Registration waits for its notice.** A registration commits the contact at the stage `awaiting notice`, with a pending service request to `web_mail`. `web_mail`'s reply starts a run that moves the contact to `registered`. A failed notice moves it to `notice failed`, which the administrator can retry |
-| 2 | **The local commit is the unit of recovery.** One commit holds the record changes, the request binding, the public response, the execution record's content and each pending outgoing request. Each outgoing request takes a stable identity from its run and its step. After a crash, the platform rebuilds what is missing from committed state, and delivers each pending request again |
-| 3 | **A receiver drops a repeated request.** `web_mail` binds each incoming request identity to its first outcome, as D107 does for a person's request. A mail provider that loses an acknowledgement leaves the send `uncertain`, and the record says so. A local commit cannot promise one outside send |
-| 4 | **Membership, identity and permission are separate.** The federation manifest says which member may call which service. Each request carries the calling member's verified name, the service, the operation and the manifest version. The receiver checks all four |
-| 5 | **A person is known to another member by an opaque reference.** `web_contacts` gives each member its own reference for a contact: a keyed hash of the contact id and the member's name. Email addresses stay inside `web_contacts`. `web_mail` asks `web_contacts` for the address through a declared read, at the moment it sends |
-| 6 | **Forget reaches every member.** Forgetting a contact announces an event. Each member that holds the contact's reference drops what it holds. A departed member receives no fresh personal data, even through a retry |
-| 7 | **Release admission is apart from store activation.** A store records which releases may read and write it. Readiness only checks and reports. Migration is its own authorized operation, with preconditions, a recorded result and a recovery procedure. An old release cannot migrate a store back |
+| 1 | **Registration waits for its notice.** A registration commits the contact at the stage `awaiting notice`, with a pending service request to `web_mail`. A successful reply from `web_mail` starts a run that moves the contact to `registered`. A failed notice moves it to `notice failed`. The administrator retries a failed notice only under the settlement rules below |
+| 2 | **The local commit is the unit of recovery.** One commit holds the record changes, the request binding, the public response, the execution record's content and each pending outgoing request. Each outgoing request takes a stable request identity from its run and its step. After a crash, the platform rebuilds what is missing from committed state, and delivers each pending request again |
+| 3 | **A receiver acts once on a repeated request.** In one commit, the receiver binds the verified sender and the request identity to the target, the operation and the canonical input. An identical retry gets the pending status or the committed reply. The receiver refuses a retry whose content changed. A mail provider that loses an acknowledgement leaves the send `uncertain`, and the record says so. A local commit cannot promise one outside send |
+| 4 | **Membership, identity and permission are separate.** The federation manifest says which member may call which service. The receiver authenticates the peer apart from the payload. It then checks the intended recipient, the service, the operation and the sealed manifest version, and applies its own policy. The caller accepts a reply only from the authorized provider, and only when it matches the pending request |
+| 5 | **A person is known to another member by an opaque reference.** `web_contacts` gives each member its own reference for a contact: a keyed hash of a contact identity that is never reused and of the receiving member's identity. `web_contacts` alone keeps the mapping. A separate interactive service lets `web_mail` resolve a pending notice's reference at send time |
+| 6 | **Forget reaches every member.** Forgetting a contact cancels its pending work, and sends each subscribed holder that holder's own reference. Each holder records completion under its retention policy. `web_contacts` tracks its own deletion apart from the acknowledgements still outstanding. A departed member receives no fresh personal data, even through a retry |
+| 7 | **Release admission is apart from store activation.** A store records which releases may read and write it. Readiness only checks and reports. An authorized activation establishes, migrates or retires record types, with preconditions, a recorded result and a recovery procedure. An old release cannot migrate a store back |
 | 8 | **Each member answers to its own authority.** `web_contacts` and `web_mail` each declare a domain authority in `B-2`, and each accepts the federation in `B-8`. Construction counts the manifest's authorities (D102) |
-| 9 | **One web interface serves every member** (D122). `serve` takes every member's release. Each member's pages come from its declarations, including `web_mail`'s inbox |
+| 9 | **One web interface serves every member** (D122). `serve` takes every member's release. Each member's pages come from its declarations, including `web_mail`'s inbox. Sign-in by name serves the test cast only: it proves the authorization decision for a given name, and leaves mailbox ownership unproven. Login with a link waits for a later slice |
 | 10 | **Each rehosted member retires its original.** `pgc-ri2-domains` and `pgc-ri2-federations` retire with the last one |
 | 11 | **A domain's new requirements come in a new CR.** The signed `CR_0` of `web_contacts` stays as slice 1 sealed it. `CR_1_REQUEST_WEB_CONTACTS` carries sweep 2's changes, and `CR_2_REQUEST_WEB_CONTACTS` carries sweep 3's. Each CR makes one release, which succeeds the one before it on a store that already holds records. Platform changes still go into the platform's `CR_0` in place, during development. A new member starts with its own `CR_0` |
-| 12 | **Each service contract declares its delivery class.** An `interactive` request keeps its caller waiting until a reply deadline. Past the deadline, the caller's run ends in an outcome the contract declares. A `queued` request is delivered at least once, retried and then parked. A deadline path settles a request that waits too long. A policy row states each class's rule, and the contract names that row. The platform's interaction binding chooses the wire, so a change of protocol changes no domain artifact. Inside one platform, the relay copies each request and reply between the members' stores. Between platforms, it sends the same envelope over HTTP |
+| 12 | **Each service contract declares its delivery class.** An `interactive` request keeps its caller waiting until a reply deadline. Past the deadline, the caller's run ends in an outcome the contract declares. A `queued` request is delivered at least once, retried and then parked. A deadline path settles a request that waits too long. A policy row states each class's rule, and the contract names that row. The platform's interaction binding chooses the wire, so a change of protocol changes no domain artifact. The local relay and the authenticated HTTP binding enforce the same contract. The stores keep only durable content |
+
+## How the pair settles each failure
+
+### Registration and verification
+
+- The first response says pending. Only a successful reply to the active notice attempt completes
+  registration.
+- Verify answers no while the notice waits, after it fails and after forget. Every other member
+  refuses personal service while registration waits.
+- The notice runs under `web_contacts`' own service authority, so sending it needs no registered
+  person. `CR_1` amends Q3.5 and Q4.23, and names the event that announces completion.
+- A pending person checks their status, or asks to be forgotten, through `web_contacts`.
+  `web_contacts` resolves their name and passes the member only that member's reference.
+- The member checks a reference under the authenticated sender's identity. A reference alone
+  grants no permission.
+
+### Address disclosure
+
+- The manifest permits one reverse call, from `web_mail` to `web_contacts`, for each active notice.
+  `web_contacts` authorizes it again on every delivery, a replay included.
+- `web_contacts` returns the address only to the send operation, and nothing stores it: no relay
+  envelope, replay cache, event, log or evidence record. The evidence keeps only the decision and
+  the correlation identities.
+- Design 2a §7.4 gains this transient reply rule.
+- A resolution timeout stops the send. A retry checks eligibility again. Forget cannot recall a
+  send already handed to the provider.
+
+### Delivery and settlement
+
+- The originating commit holds the request and its deadline. The request keeps its request
+  identity across every transport retry.
+- `web_mail` records each provider attempt before it sends. After a crash with no definite provider
+  result, it reconciles the attempt or marks it `uncertain`. The platform never resends an
+  `uncertain` attempt on its own.
+- A deadline ends the wait, and leaves delivery unproven. The administrator starts a new attempt
+  only after a confirmed non-delivery, or when the provider guarantees that one send key sends
+  once. The new attempt links to the one before it.
+- A reply and a deadline race for one transition under the revision check. A late reply is
+  recorded, and the settled attempt stays settled.
+- No run holds a store lock while it waits for another member.
+
+### Upgrades and exit
+
+- Pending work stays bound to its original contract and manifest. A successor manifest either admits
+  a compatible completion, or records a handover that keeps the request identity and the status of
+  any earlier effect.
+- A current revocation overrides an older permission.
+- A leaving member drains, cancels or hands over its pending work first (design 2a §7.6 and §7.7).
 
 ## Sweep 1 — the carry-ins
 
 **Goal:** the workflow model can express the pair, and the slice 1 gaps close.
 
-- **Several calls to one state workflow** (review F8). Each step takes its own identity in the plan.
-  A workflow may create several records in one transaction, and a failure at the last create
-  discards the earlier ones. Rule S6 retires.
+- **Several calls to one state workflow** (review F8).
+  - Each step takes its own identity in the plan, and unique step identities replace rule S6.
+  - Routes and earlier outputs name the call, even when two calls use the same contract.
+    Construction refuses a repeated step identity and an ambiguous reference.
+  - A workflow may create several records in one transaction. A failure at the last create discards
+    the earlier ones.
 - **A later CR removes an element.** `package_to_ledger.py` composes a removal. `TEST_CR_2` retires a
-  record type through construction, and readiness calls `DELETE_RECORD_TYPE`.
+  record type through construction.
+  - Activation calls `DELETE_RECORD_TYPE`, for the last type too.
+  - Activation refuses a retirement while records, dependencies or retention rules still need the
+    type.
+- **Activation takes over every write that readiness made** (decision 7, amending D108, D119 and
+  D122).
+  - Activation checks the domain, the approved predecessor and the expected store revision. It
+    publishes the new active revision only after the checks pass.
+  - An interrupted activation resumes safely, or leaves the old revision usable.
+  - Starting a server and checking readiness leave the store unchanged. The `ready` command,
+    `serve`, the scenarios and the release tests change together.
 - **`READ_RECORD_TYPE`** answers with the declaration and revision the store holds.
-- **The owner signs `CR_0`.** The manifest records the package digest the owner accepted, and the
-  build checks it.
+- **The owner signs each CR.** The dossier manifest binds the owner, the CR number and the accepted
+  package digest, and keeps the approval outside the bytes it covers. The build checks the approval
+  against the reprojected package for every CR. It refuses a missing approval, a wrong signer and a
+  changed package.
 
-**Checkpoint 1:** `conform.sh --clean` passes, with cases for several creates, a retirement through
-construction and a type read.
+**Checkpoint 1:** `conform.sh --clean` passes, with cases that show:
+
+- repeated creates with distinct outputs;
+- a failure at the last create, which leaves no earlier write, reservation or success event;
+- a type read at a known and an unknown revision;
+- a refused and a successful retirement;
+- an interrupted activation, and readiness that changes nothing;
+- each of the three approval refusals.
 
 ## Sweep 2 — the pair: web_contacts and web_mail
 
@@ -55,41 +126,62 @@ every failure the review names.
   delivery and retry, and the receiver's binding (decision 3).
 - **The delivery class** (decision 12). The notice service is `queued`. A deadline path moves a
   contact that waits too long to `notice failed`.
-- **The HTTP wire.** The relay gains an HTTP binding, which carries the same envelope between two
-  `serve` processes.
+- **The HTTP wire.** The relay carries the same envelope between two `serve` processes, over an
+  authenticated and confidential connection.
+  - Each process has its own store and its own peer credentials.
+  - A public web form cannot claim a member's identity.
+  - A local stand-in for the mail provider and a controlled clock drive the transport failures.
 - **`CR_1_REQUEST_WEB_CONTACTS`** (decision 11) states:
   - the pending stage, `awaiting notice`, and the outcome `notice failed` (decision 1);
   - the notice request to `web_mail`, and the run that its reply starts;
-  - each member's reference for a contact (decision 5);
+  - verify's answer at each stage, and the event that announces completion;
+  - each member's reference for a contact, and the address resolution service (decision 5);
   - forget reaching every member (decision 6);
   - my contact: an operation that shows a person their own contact, found by their name, so a
     person never needs to know their contact id;
   - the migration: contacts registered under release 0 stay `registered`, and `web_mail` sends them
-    no late notice.
-- **`web_contacts` release 1** seals from `CR_1` and readies the store that release 0's scenario
-  filled.
-- **The federation manifest** names the pair, their authorities and the notice service
-  (decisions 4 and 8).
+    no late notice;
+  - login waits for a later slice, amending Q4.17 and Q7.5.
+- **`web_contacts` release 1** seals from `CR_1`, and activates on the store that release 0's
+  scenario filled. The test keeps release 0's sealed baseline. A rebuild of both releases on a
+  changed platform cannot show an upgrade from the original store.
+- **The federation manifest** pins:
+  - both releases, and their two accepting authorities;
+  - the notice, address resolution and verification contracts, and the direction each may be
+    called in;
+  - the forget subscriptions.
+
+  Construction checks both ends. It refuses a member that has not accepted the federation, and
+  reports one authority as a composition. SF-08 uses a successor `web_mail` release and manifest.
 - **The web interface** serves both members.
-- **The cases,** each run against the reference store, with its expected result stated first:
+- **The cases.** Each case runs against the reference store, and states its expected result before
+  it runs.
 
 | Case | Required observation |
 |---|---|
 | SF-01 | A registration commits at `awaiting notice`, `web_mail` sends one notice, and the reply moves the contact to `registered` |
-| SF-02 | The sender stops after its commit. On restart, the platform delivers the pending request once |
-| SF-03 | The receiver stops after it accepts and before it replies. A retry returns the first reply, and `web_mail` sends nothing more |
-| SF-04 | The mail provider accepts a send and loses its acknowledgement. The send is recorded as `uncertain`, and the contact moves to `notice failed` |
+| SF-02 | The sender stops after its commit. On restart, redelivery keeps the request identity, and `web_mail` accepts one request, even when it arrives twice |
+| SF-03 | The receiver stops after it accepts and before it sends. On restart it resumes the pending work. Separately, the receiver stops after it records success and before it replies. On restart it replays the success. Each run sends once |
+| SF-04 | The mail provider accepts a send and loses its acknowledgement. The send is `uncertain`, and the contact reaches `notice failed`. Neither a restart nor an administrator's retry sends again |
 | SF-05 | A member the manifest does not name calls the notice service, and `web_mail` refuses it |
-| SF-06 | `web_mail` sees no email address in any event or request: only a reference, and the address it reads at send time |
+| SF-06 | Only the authorized send resolves the address. No notice traffic, durable reply, event, log or evidence record holds it. A resolution timeout stops the send |
 | SF-07 | A person changes their email, is forgotten, and a new person registers at the same address. The new person inherits nothing |
 | SF-08 | `web_mail` upgrades while a notice is pending. The pending request completes under a compatible release, or a recorded handover decides it |
 | SF-09 | An old release of either member cannot migrate the other's store, or its own, back |
-| SF-10 | Release 1 of `web_contacts` readies release 0's store. Each existing contact keeps its stage, and none waits for a notice |
-| SF-11 | A person signs in and reads their own contact, and reads nobody else's |
+| SF-10 | Release 1 of `web_contacts` activates on release 0's store. Each existing contact keeps its stage, and none waits for a notice |
+| SF-11 | A cast name reads its own contact and nobody else's. A person who claims a service role in a web form gains no member's permission |
 | SF-12 | `web_mail` gives no reply before the notice's deadline. The deadline path moves the contact to `notice failed`, and a late reply changes nothing |
 | SF-13 | The pair runs as two `serve` processes over HTTP. SF-01 to SF-04 give the same records and outcomes as on one platform |
+| SF-14 | Construction refuses a member that has not accepted the federation. It reports one accepting authority as a composition, and two as a federation |
+| SF-15 | Identical deliveries race, and one binding wins, with one send. A reuse of the request identity with changed input is refused |
+| SF-16 | A deadline and a reply race, in both orders, and the attempt settles once. After a confirmed failure, the administrator retries, and the platform refuses the earlier attempt's late reply |
+| SF-17 | A person is forgotten while their notice waits. Address resolution and a stale replay are both refused. `web_contacts` tracks the holder's acknowledgement. A reference issued to another member cannot resolve the address |
+| SF-18 | Verify answers no while the notice waits or after it fails, and yes after it succeeds. On both transports, the receiver refuses a wrong peer, a forged reply, a wrong recipient, and a permission the current manifest revoked |
+| SF-19 | Evidence publication stops after a commit. On restart, the platform restores one determination linked to the original run, one outstanding request and no repeated effect |
 
-**Checkpoint 2:** `conform.sh --clean` passes twice, with SF-01 to SF-13.
+**Checkpoint 2:** `conform.sh --clean` passes twice, with SF-01 to SF-19. The two transports give
+the same committed business state, request identities, public outcomes and effect counts. The
+comparison leaves out timing and transport detail. A blocked HTTP or recovery case stays open.
 
 ## Sweep 3 — web_wallet
 
@@ -97,29 +189,46 @@ every failure the review names.
 pseudonymous address.
 
 - `web_wallet` moves to `pgc-ri2-conformance`, under its own authority.
-- **`CR_2_REQUEST_WEB_CONTACTS`** (decision 11) adds the KYC stages, `KYC accepted` and
-  `KYC rejected`, and sets the KYC grounds and the wallet address. The address comes from a key,
-  never from a personal detail. `web_contacts` release 2 seals from it.
-- `web_wallet` hears the address of an accepted person and nothing else, and opens the wallet.
-  `web_mail` then tells the person that their wallet is open.
-- Cases: an accepted and a rejected applicant, a wallet that never learns who owns it, and a forget
-  that leaves the wallet pointing to nobody.
+- **`CR_2_REQUEST_WEB_CONTACTS`** (decision 11):
+  - adds the KYC stages, `KYC accepted` and `KYC rejected`, and sets the KYC grounds and the wallet
+    address. The address comes from a key, never from a personal detail;
+  - keeps registration apart from KYC status;
+  - names the authorized reviewer, who holds the evidence, and the decision fields that may cross
+    into `web_contacts` (Q6.11 to Q6.14).
+
+  `web_contacts` release 2 seals from it.
+- `web_wallet` hears the address of an accepted person and nothing else, and opens the wallet. It
+  confirms the opening to `web_contacts`, which asks `web_mail` to send the notice. The wallet never
+  receives an email address or a contact id. `web_mail` never receives a wallet address or KYC
+  grounds.
+- The cases cover:
+  - an accepted and a rejected applicant;
+  - a wallet that never learns who owns it;
+  - a forget that leaves the wallet pointing to nobody;
+  - verify answering yes for a registered contact after either KYC decision;
+  - a repeated acceptance that opens one wallet;
+  - release 2 activating on release 1's filled store, with its registrations and pending notices.
 
 **Checkpoint 3:** the three members pass `conform.sh --clean`, and a person can register, pass KYC
 and see their wallet in the browser.
 
 ## Sweep 4 — the other members, and the close
 
-**Goal:** the federation holds five members, and the old repositories retire.
+**Goal:** five members run together, then one leaves through a governed exit. The old repositories
+retire once their useful coverage has moved.
 
 - `web_shop` moves to `pgc-ri2-conformance`, and serves only a registered customer.
-- `web_fun` joins, upgrades and leaves the federation. After it leaves, it receives nothing more.
+- `web_fun` joins, upgrades and leaves the federation. The federation shows five members before the
+  exit and four after it. Cases cover pending work during the exit, and refuse every new call,
+  delivery and replay after it.
 - `pgc-ri2-domains` and `pgc-ri2-federations` retire. Their useful defects and cases move to the
   suite first.
-- **The design batch.** Designs 2a, 3b, 3c and 3d take the service request, references, recovery and
-  release activation. Design 1b gains any new term. `DESIGN.md` records the slice's decisions. The
-  roadmap closes the slice, and the open questions it answered leave it.
+- **The design batch.** Designs 2a, 3b, 3c, 3d and 4b take the service request, references,
+  recovery, release activation and owner approval. Design 1b gains any new term. `DESIGN.md`
+  records the slice's decisions. The roadmap closes the slice, and the open questions it answered
+  leave it.
 - The SOTU records the slice.
 
-**Checkpoint 4:** `conform.sh --clean` passes twice, with every member, and the measures report each
-law a planted defect names.
+**Checkpoint 4:** `conform.sh --clean` passes twice, through the five-member manifest and the exit
+manifest. The report counts executed, failed and blocked cases apart. It counts only explicit law
+identities, and keeps predicted mutation coverage apart from observed results (D121).
