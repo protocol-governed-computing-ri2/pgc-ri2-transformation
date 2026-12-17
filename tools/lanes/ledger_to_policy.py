@@ -161,6 +161,17 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     listens, waits = a.get("O-6") or [], a.get("O-7") or []
     for pol, requirement in ledger.standing_policies(a):
         op = word(pol["operation"])
+        if "request" in pol or "reply" in pol:
+            # O-6: another member's request, or the reply to one the domain made, starts the operation
+            if "request" in pol:
+                on = {"on_request": plain(f"{ns}::DBSC_{word(pol['request']).upper()}"), "from": plain(pol["from"])}
+                title = f"{pol['operation']} on {pol['from']}'s request for {pol['request']}"
+            else:
+                on = {"on_reply": plain(f"{pol['from']}::DBSC_{word(pol['reply']).upper()}"), "outcome": plain(word(pol["outcome"]))}
+                title = f"{pol['operation']} on {pol['from']}'s reply {pol['outcome']} to {pol['reply']}"
+            rows.append({"requirement": plain(requirement), "title": text(title), "checked": "execution", "evidence": "observational",
+                         "reason": text(pol["reason"]), "authorizes": {"operation": plain(op), **on}})
+            continue
         if "event" not in pol:  # O-7: time starts the operation on a record that waited in a state
             rows.append({"requirement": plain(requirement), "title": text(f"{pol['operation']} on {pol['record']} {pol['state']} too long"),
                          "checked": "execution", "evidence": "observational", "reason": text(pol["reason"]),
@@ -178,6 +189,10 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
             conds.append({"condition": plain(cond), "over": "event", "operation": plain(op),
                           "check": text(pol["holds"]), "says": text("'" + pol["refuses_with"] + "'")})
         rows.append(row)
+    # each service of C-7: a row that states its delivery rule, which the service contract names
+    for sv, requirement in ledger.service_rules(a):
+        rows.append({"requirement": plain(requirement), "title": text(f"{sv['service']}: {sv['delivery']} delivery"), "checked": "execution",
+                     "evidence": "observational", "reason": text(sv["rule"])})
     if not rows:
         print("refused: the ledger states no rule, so there is no constitution to generate")
         return 1
@@ -185,7 +200,8 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
            "enforcement": rows, "conditions": conds,
            "provenance": {"ledger": led_id, "answers": [{"question": "O-2", "digest": ledger.digest(r)} for r in a["O-2"]]
                           + [{"question": "O-6", "digest": ledger.digest(r)} for r in listens]
-                          + [{"question": "O-7", "digest": ledger.digest(r)} for r in waits]}}
+                          + [{"question": "O-7", "digest": ledger.digest(r)} for r in waits]
+                          + [{"question": "C-7", "digest": ledger.digest(r)} for r in a.get("C-7") or []]}}
     written.append((base / "DOMAIN_CONSTITUTION" / f"DPCN_{name}.yaml",
                     envelope(dpcn, "domain_constitution", authority, dpnp, owner), dec))
 

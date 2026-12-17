@@ -26,7 +26,7 @@ stop. Earlier entries live in the history of this repository.
 6. **`conform.sh` is the regression.** It runs the machines, the two readers, the platforms,
    `web_contacts` (build, planted defects, 20 state cases, the scenario), the web interface, the
    `TEST_CR_1` release test, a check that people's files match their regeneration, and the measures.
-7. **Slice 2 is planned** in `doc/SLICE_2_PLAN.md`: `web_contacts` and `web_mail` first, under two
+7. **Slice 2 is planned** in `doc/SLICE_2_PLAN.md`: `web_contacts` and `web_mail_client` first, under two
    authorities, then `web_wallet`, `web_shop` and `web_fun`. The slice 1 working plans are retired.
    Their decisions live in `design/DESIGN.md`.
 
@@ -64,9 +64,20 @@ stop. Earlier entries live in the history of this repository.
   Workflows gain `requests` and rule Q1. Ingresses gain `service` and `reply` paths. Constitution
   rows authorize on a request or a reply (T3). The federation manifest gains `requests`. Both
   platform ledgers admit DBSC in A-2.
-- **Stage 2 adds the ledger's questions and the generators,** with `web_mail`'s `CR_0`, the first
-  domain to use them. No domain declares a service contract yet, so the new conditions have run on
-  no artifact.
+- **The ledger asks for the service request.** The domain template gains C-7, the services a
+  domain serves. O-6 lets a request or a reply start an operation, and O-1 names the requests an
+  operation makes. The CR gains the `SV` block. The generators write the service contract, the
+  workflow's requests, the service and reply paths, and their constitution rows. No domain uses
+  them yet, so the new conditions have run on no artifact. Stage 3 uses them first.
+
+### Sweep 2, stage 2: web_mail_client's inbox
+
+- **`web_mail_client` moves to `pgc-ri2-conformance`,** inbox only (the owner's decision). Its draft `CR_0`
+  merges the earlier `web_mail`'s CR_0 to CR_2: list, open, mark and send, with each event's meaning.
+  The notices for the address book and the shop, and the old federation, stay behind. The draft
+  checks clean, and a scratch build passes 34 of 34 run cases on the stand-in mail server.
+- **The owner reviews and approves the draft.** Until then, `conform.sh`'s `web_mail_client` build refuses
+  it for want of approval.
 
 ### Build & Test Status
 
@@ -87,5 +98,5 @@ its committed bytes" lists this sweep's uncommitted files.
 
 ### Next Session Should Start With
 
-Run `conform.sh --clean` twice. Then start stage 2 of sweep 2 in `doc/SLICE_2_PLAN.md`: the domain
-ledger's questions for the service request, its generators, and `web_mail`'s `CR_0`.
+Approve `web_mail_client`'s `CR_0`, then run `conform.sh --clean` twice. Then start stage 3 of sweep 2 in
+`doc/SLICE_2_PLAN.md`: the interactive request, `web_mail_client`'s `CR_1` and `web_contacts`' `CR_1`.

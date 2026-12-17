@@ -6,17 +6,17 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `3bffb3173b7a4938` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `48676426a0b28479` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `c5aff7a1d54e9b61` |
 | `design/4c_design_condition_language.md` | `7ad61e00437a6b1c` |
 | `design/DESIGN.md` | `b9b21782468ab554` |
 | `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `29997aa4a9e85476` |
 | `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `1a8dd2711e24a155` |
 | `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `e92dddb7ba5b022a` |
-| `tools/lib/ledger.py` | `cb19e4dfc69de5a2` |
+| `tools/lib/ledger.py` | `1e5e80961a7af1ee` |
 | `tools/lib/model_view.py` | `7d9ea8df7b10cd35` |
 | `tools/lanes/ledger_to_run_cases.py` | `01a734131196f593` |
-| `tools/lanes/ledger_to_behavior.py` | `9e4f451baefd44fb` |
+| `tools/lanes/ledger_to_behavior.py` | `0ff96b4f11ecda90` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `0e8b18c31fa99111` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
 | `KIND_CONTRACT/PPKC_WORKFLOW.md` | `b42c3e16e4e9782e` |
@@ -25,6 +25,7 @@
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `ef1bc0f7294c54b8` |
 | `KIND_CONTRACT/PPKC_DOMAIN_EVENT.md` | `5aa48e03a0a3f851` |
 | `KIND_CONTRACT/PPKC_TRANSPORT_EGRESS.md` | `29445d206926daf4` |
+| `KIND_CONTRACT/PPKC_SERVICE_CONTRACT.md` | `caefa212812616eb` |
 
 ## 1. Each block kind, and the RI-2 answers it gives
 
@@ -89,7 +90,7 @@ listed answers.
 ### LS
 
 - **O-6 · listens** · `many`: Which operation does an event start?
-  - fields: `operation`, the O-1 operation the event starts; `event`, an O-4 event another operation announces, or with `from` an event another member of a federation publishes; `from`, that member's domain; `inputs`, one for each input of the operation the event fills, each with `input`, `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier, or `value`, a fixed text in place of `carried`; `when`, for a join, the `carried` state and the lifecycle states it must stand `in` for the event to start the operation; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the event start the operation. The event grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
+  - fields: `operation`, the O-1 operation the event starts; `event`, an O-4 event another operation announces, or with `from` an event another member of a federation publishes; `from`, that member's domain; `inputs`, one for each input of the operation the event fills, each with `input`, `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier, or `value`, a fixed text in place of `carried`; `when`, for a join, the `carried` state and the lifecycle states it must stand `in` for the event to start the operation; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the event start the operation. In place of `event`, an answer may name `request`, a C-7 service the domain serves, with `from`, the member whose requests start the operation: each input then names `field`, one of the fields the service takes. Or it may name `reply`, the C-7 service of the member `from` that the domain asked, with `outcome`, the reply's outcome: each input then names `about`, which takes the record the request was about, or `field`, one of the fields the reply gives; and `when` names only `in`, the lifecycle states that record must stand in. The event, request or reply grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
 
 ### DL
 
@@ -99,7 +100,7 @@ listed answers.
 ### WF
 
 - **O-1 · operation** · `many`: What does the domain do when asked?
-  - fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on, which in a domain that remembers state is one C-1 state, one C-4 link or the C-5 record; `subdomain`, the B-7 subdomain it belongs to; `creates`; `may_change`; `keeps`; `inputs` as name and type, and for an optional input `when_empty`, the value it takes when left empty; `outcomes`; `refuses`, each outcome that reports a value already used, and what it names: a C-1 field of `thing`; a C-1 state the operation affects, whose identity the value already holds; or a one to one C-4 link the operation adds, which the found record already has; `finds`, each input that names a record by its identifier, with `missing`, the outcome when no record has it, and `out_of_state`, the outcome when the record is not in the `from` state of `affects`, or, for a record the operation does not change, in none of the states `in` lists; `works_out`, the C-2 computation the operation runs before it changes anything; `filters`, for a query: `match`, each input and the field it matches; `same_when`; `states`, the lifecycle states it lists; and `when_none_given`, either lists nothing or lists every record; `shows`, for a read, each C-4 link whose records it shows beside the record; `visible`, for a read or a query, the C-1 fields of `thing` it shows, and no other; `at_most`, for a query, the most records it shows, in the order they were created; `answers`, for a query, the name under which it answers only whether a record matches, and nothing else; `ends`, each capability outcome and the operation outcome it ends with, or `goes on` for an outcome of `works_out` after which the operation continues; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change`, and for a state the `from` and `to` lifecycle states, `sets`, the fixed values a created record takes, `copies`, each field a created record takes from one of the operation's inputs, and `erases`, the fields of the changed record it erases, each an optional attribute that no O-4 event carries; and for a link `link`: adds or ends. The whole set commits as one atomic change
+  - fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on, which in a domain that remembers state is one C-1 state, one C-4 link or the C-5 record; `subdomain`, the B-7 subdomain it belongs to; `creates`; `may_change`; `keeps`; `inputs` as name and type, and for an optional input `when_empty`, the value it takes when left empty; `outcomes`; `refuses`, each outcome that reports a value already used, and what it names: a C-1 field of `thing`; a C-1 state the operation affects, whose identity the value already holds; or a one to one C-4 link the operation adds, which the found record already has; `finds`, each input that names a record by its identifier, with `missing`, the outcome when no record has it, and `out_of_state`, the outcome when the record is not in the `from` state of `affects`, or, for a record the operation does not change, in none of the states `in` lists; `works_out`, the C-2 computation the operation runs before it changes anything; `filters`, for a query: `match`, each input and the field it matches; `same_when`; `states`, the lifecycle states it lists; and `when_none_given`, either lists nothing or lists every record; `shows`, for a read, each C-4 link whose records it shows beside the record; `visible`, for a read or a query, the C-1 fields of `thing` it shows, and no other; `at_most`, for a query, the most records it shows, in the order they were created; `answers`, for a query, the name under which it answers only whether a record matches, and nothing else; `ends`, each capability outcome and the operation outcome it ends with, or `goes on` for an outcome of `works_out` after which the operation continues; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change`, and for a state the `from` and `to` lifecycle states, `sets`, the fixed values a created record takes, `copies`, each field a created record takes from one of the operation's inputs, and `erases`, the fields of the changed record it erases, each an optional attribute that no O-4 event carries; and for a link `link`: adds or ends. The whole set commits as one atomic change; `requests`, each service request the operation makes when it ends in `on`, one of its outcomes: `from`, the member that serves it; `service`, the C-7 service there; `about`, the C-1 state the operation affects that the request is about; and `takes`, each field the service takes and where it comes from: one of the operation's inputs, or `reference`, the member's own reference for the record. The request commits with the run
 - **B-5 · authorization** · `many`: Which actors may call each operation, and when?
   - fields: `operation`, `actors`, `when` in CEL; `on_record`, the inputs that name a record the caller's account must own; `guard` in CEL, over the caller and the record the operation names, which the state workflow checks (design 3b); `refuses_with`, `keeps`, `checked`, `reason`
 - **B-6 · public_operation** · `many`: Which operations are offered from outside?
@@ -121,6 +122,11 @@ listed answers.
 
 - **C-6 · outside** · `many`: Which outside system does an operation reach, and what does it ask there?
   - fields: `operation`; `reaches`, an outside system the platform offers, such as a mail server; `asks`, what the operation asks of it, one of list, open, mark or send; `answers`, each answer the system gives and the operation outcome it ends with; `gives`, each output of the answer, with its `type` and what it `means`
+
+### SV
+
+- **C-7 · serves** · `many`: Which requests does the domain serve for other members?
+  - fields: `service`, a word, named once in the domain; `takes`, each field a request holds, with its `type`; a field named `reference` holds the caller's own reference for the record its request is about; `replies`, each reply outcome, with the fields it `gives`, each with its `type`; `delivery`, `queued`, delivered at least once, retried and then parked, or `interactive`, which keeps its caller waiting; `reply_within`, a whole number of seconds a caller waits for a reply; `rule`, one sentence for the delivery class's rule, which the machine writes as a row of the domain constitution; `reason`, why the domain serves the request. An O-6 answer names which operation each request starts
 
 ### RQ
 
@@ -474,3 +480,9 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - V2: … carries … , which references no object type in `of`
 - V3: … carries fields of … that its object type does not declare
 - V4: … carries a field of … that an operation erases, and no event may carry one
+
+**PPKC_SERVICE_CONTRACT**
+
+- R1: … gives its caller no positive time to wait
+- R2: … names a rule that is no row of its own domain constitution
+- R3: … gives two replies one outcome

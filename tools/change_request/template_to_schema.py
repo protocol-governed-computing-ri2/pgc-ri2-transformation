@@ -22,12 +22,12 @@ from pathlib import Path
 FEEDS = {  # package kind -> the RI-2 questions its blocks feed (design 4b §3, §5)
     "DN": ["P-1", "P-2", "P-4", "P-5", "B-1", "B-2", "B-3", "B-8"],
     "AC": ["B-4"], "TM": ["T-1"], "SD": ["B-7"], "RC": ["C-1"], "LC": ["C-1"], "LK": ["C-4"], "EV": ["O-4"], "LS": ["O-6"], "DL": ["O-7"],
-    "WF": ["O-1", "B-5", "B-6", "P-3"], "CP": ["C-2"], "EF": ["C-3"], "OS": ["C-6"], "RQ": ["C-5"],
+    "WF": ["O-1", "B-5", "B-6", "P-3"], "CP": ["C-2"], "EF": ["C-3"], "OS": ["C-6"], "SV": ["C-7"], "RQ": ["C-5"],
     "RU": ["O-2"], "VL": ["O-3"], "RN": ["O-5"], "BD": ["M-1"],
 }
 CONTRACTS = ("PPKC_OBJECT_TYPE", "PPKC_LINK_TYPE", "PPKC_WORKFLOW", "PPKC_CAPABILITY_CONTRACT",
              "PPKC_DOMAIN_CAPABILITY_TRANSFORM", "PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT", "PPKC_DOMAIN_EVENT",
-             "PPKC_TRANSPORT_EGRESS")
+             "PPKC_TRANSPORT_EGRESS", "PPKC_SERVICE_CONTRACT")
 # Each closed list a package answer must use: (where in the package, contract, key, how the package
 # spells it). The values are drawn from the kind contract, so a change in RI-2 shows here (D-36, fix a).
 CLOSED = [

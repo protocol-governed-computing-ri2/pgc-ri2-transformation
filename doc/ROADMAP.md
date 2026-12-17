@@ -35,17 +35,17 @@ and one web interface now serves every domain release (D122).
 
 The suite's other members join `web_contacts` as a true federation, under at least two authorities.
 The working plan is `SLICE_2_PLAN.md`. It starts with one complete pair, `web_contacts` and
-`web_mail`, before any other member joins.
+`web_mail_client`, before any other member joins.
 
 | Member | Starts from | Responsibility |
 |---|---|---|
 | `web_contacts` | Slice 1 | Registers people and keeps their contact details |
-| `web_mail` | `pgc-ri2-domains/web_mail` | Mailbox access, and the notices other members ask it to send |
+| `web_mail_client` | `pgc-ri2-domains/web_mail` | Mailbox access, and the notices other members ask it to send |
 | `web_wallet` | `pgc-ri2-domains/web_wallet` | Reviews wallet applicants and opens accounts |
 | `web_shop` | `pgc-ri2-domains/web_shop` | Inventory and orders for registered customers |
 | `web_fun` | `collatz_conjecture`, or a book activity | An independent member that joins, upgrades and leaves |
 
-The slice brings the service request: a registration asks `web_mail` to send a notice, and needs
+The slice brings the service request: a registration asks `web_mail_client` to send a notice, and needs
 its reply. It answers how members identify a person, and which interactions take a service request
 and which an event. Each rehosted member retires its original, and `pgc-ri2-domains` and
 `pgc-ri2-federations` retire with the last.
@@ -90,6 +90,7 @@ Each question is answered when a slice reaches it.
 | Several nodes, and members on different platforms | Slice 3's workers |
 | Signed releases: the package carries the operator's signatures, and the verifier checks them | A federation member on a signed platform |
 | Login with a link, which proves that a person owns their email address. Until then, sign-in by name serves the test cast only | A member that serves people outside the cast |
+| `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |
 | Large-object payloads, retention classes and resolvers | A member that needs them |
 | Bounded pages: a query reads at most one page of a declared size | A member that needs a ceiling on one request's work |
 | Fuel as a time slice | Profile data showing that parallel load needs it |

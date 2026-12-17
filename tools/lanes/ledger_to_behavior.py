@@ -474,7 +474,18 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
                 return {"input": plain(word(m["input"])), "value": text(m["value"])}
             return {"input": plain(word(m["input"])), "carried": plain(word(m["carried"])),
                     **({"field": plain(word(m["field"]))} if m.get("field") is not None else {})}
-        event_paths = [{"member_event": {
+        def service_input(m: dict) -> dict:
+            if m.get("about") is True:
+                return {"input": plain(word(m["input"])), "from": "about"}
+            return {"input": plain(word(m["input"])), "field": plain(word(m["field"]))}
+        event_paths = [{"service": {
+            "contract": plain(ident("DBSC", pol["request"])), "authorized_by": by(req),
+            "inputs": [service_input(m) for m in pol.get("inputs") or []]}}
+            if "request" in pol else {"reply": {
+            "contract": plain(f"{pol['from']}::DBSC_{word(pol['reply']).upper()}"), "outcome": plain(word(pol["outcome"])), "authorized_by": by(req),
+            "inputs": [service_input(m) for m in pol["inputs"]],
+            **({"when": {"in": [plain(word(s_)) for s_ in pol["when"]["in"]]}} if pol.get("when") is not None else {})}}
+            if "reply" in pol else {"member_event": {
             "from": plain(pol["from"]), "event": plain(word(pol["event"])), "authorized_by": by(req),
             "inputs": [member_input(m) for m in pol["inputs"]]}}
             if pol.get("from") is not None else {"event": {
@@ -493,7 +504,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
                 "operation_identity": plain(pub["public_name"]), "authorization": authorization,
                 "normalization": [{"input": plain(word(k)), "from": text(v.get("means", k))} for k, v in op["inputs"].items()]}}]
                 + event_paths,
-            "provenance": trace(("B-5", auth), ("B-6", pub), ("O-1", op), *[("O-6" if "event" in pol else "O-7", pol) for pol, _ in listens])}))
+            "provenance": trace(("B-5", auth), ("B-6", pub), ("O-1", op), *[("O-7" if "record" in pol else "O-6", pol) for pol, _ in listens])}))
 
         # the computation the operation works out first (O-1 `works_out`, C-2), whose values the
         # action takes beside the operation's inputs. Its outcomes that end the operation never
@@ -604,6 +615,12 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         steps = named_steps(steps)
         workflow = {**intent, "ingress": plain(ident("DBTI", name)), "egress": plain(ident("DBTE", name)),
                     "outcomes": [plain(word(o)) for o in op["outcomes"]], "steps": steps}
+        # the service requests the operation makes, each under another member's contract (design 2a §7.4)
+        if op.get("requests"):
+            workflow["requests"] = [{"contract": plain(f"{r['from']}::DBSC_{word(r['service']).upper()}"), "on": plain(word(r["on"])),
+                                     "about": plain(word(r["about"])),
+                                     "takes": {plain(word(f)): plain("reference" if src == "reference" else word(src)) for f, src in r["takes"].items()}}
+                                    for r in op["requests"]]
         events = sorted(ident("DBEV", e["event"]) for e in a.get("O-4") or [] if e["operation"] == name)
         if events:
             workflow["announces"] = [plain(e) for e in events]
@@ -617,6 +634,16 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
                                for k, v in pub["result_classes"].items()] or None,
             "normalization": [{"output": plain(k), "to": text("the " + k.replace("_", " "))} for k in outputs],
             "provenance": trace(("B-6", pub), ("O-1", op))}))
+
+    # services: one contract per C-7 answer, which names the constitution row that states its rule
+    for sv, req in ledger.service_rules(a):
+        files.append(("SERVICE_CONTRACT", ident("DBSC", sv["service"]), "service_contract", {
+            "service": plain(word(sv["service"])), "delivery": plain(sv["delivery"]), "reply_within": sv["reply_within"],
+            "rule": {"constitution": plain(f"{ns}::DPCN_{ns.upper()}"), "requirement": plain(req)},
+            "takes": {plain(word(f)): field(d["type"]) for f, d in sv["takes"].items()},
+            "replies": [{"outcome": plain(word(o)), "gives": {plain(word(f)): field(d["type"]) for f, d in (r.get("gives") or {}).items()}}
+                        for o, r in sv["replies"].items()],
+            "provenance": trace(("C-7", sv))}))
 
     # events: one per O-4 answer, carrying the identifier of each state it names. Its operation's
     # workflow names it in `announces`, since an event may refer only to definitional artifacts

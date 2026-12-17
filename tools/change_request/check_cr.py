@@ -39,7 +39,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-PREFIXES = ("DN", "AC", "TM", "SD", "RC", "LK", "LC", "EV", "LS", "DL", "WF", "CP", "EF", "OS", "RQ", "RU", "VL", "RN", "BD")
+PREFIXES = ("DN", "AC", "TM", "SD", "RC", "LK", "LC", "EV", "LS", "DL", "WF", "CP", "EF", "OS", "SV", "RQ", "RU", "VL", "RN", "BD")
 
 
 def load(name: str, path: Path):
