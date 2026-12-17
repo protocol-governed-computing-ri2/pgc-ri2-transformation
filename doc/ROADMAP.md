@@ -23,17 +23,19 @@ target. `../design/DESIGN.md` records every decision already made, `SOTU.md` the
 ### Slice 1 — the eight state workflows, proven by web_contacts
 
 The platform gains its eight state workflows, and every record operation goes through them. A new
-domain, `web_contacts`, exercises each one, in the new repository `pgc-ri2-conformance`. The working
-plan is `SLICE_1_PLAN.md`.
+domain, `web_contacts`, exercises each one, in the new repository `pgc-ri2-conformance`.
 
 The slice is closed. `web_contacts` runs every operation through the state workflows, with no
 component. A commit checks the store's revision under its lock, a request identity makes a retry
 safe, and a release readies, migrates or retires each record type. `conform.sh` is RI-2's regression
-(D105 to D111).
+(D105 to D111). The instance 7 review (`REVIEW_INSTANCE_7.md`) hardened the slice (D112 to D121),
+and one web interface now serves every domain release (D122).
 
 ### Slice 2 — the conformance federation
 
 The suite's other members join `web_contacts` as a true federation, under at least two authorities.
+The working plan is `SLICE_2_PLAN.md`. It starts with one complete pair, `web_contacts` and
+`web_mail`, before any other member joins.
 
 | Member | Starts from | Responsibility |
 |---|---|---|
