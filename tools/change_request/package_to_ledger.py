@@ -1,6 +1,8 @@
 """Project a specification package into RI-2's domain ledger and decision log (D-17, D-58).
 
     python3 -I package_to_ledger.py <CR> <RI-2 transformation> [<out>] [--baseline <identity>]
+    python3 -I package_to_ledger.py <CR> <RI-2 transformation> --digest
+    python3 -I package_to_ledger.py <CR> <RI-2 transformation> --approve <owner>
 
 <CR> is a CR file, `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. A tool refuses
 a file whose name disagrees with its folder `cr_<n>` or with the domain its DN-1 declares. The CR holds the package: every YAML block
@@ -13,7 +15,8 @@ as requests (D-47), into its `verification/`. Given <out>, it writes all three t
 
 A later CR holds only what it changes (D57). The tool composes the full package from `CR_0` to
 `CR_<n>`, in order, by id. An element with a new id adds it, with `since: CR_<n>`. An element with
-an earlier id replaces that element's whole value and keeps its `since`. The tool qualifies each line
+an earlier id replaces that element's whole value and keeps its `since`. An element with an earlier
+id and the value `removed` takes that element out of the package. The tool qualifies each line
 a later CR's element rests on with its CR, such as `CR_1:Q4.2`. For `CR_<n>`, `n` above 0, it also:
 - checks that the committed `CR_<n-1>_FULL_…` answers what `CR_0` to `CR_<n-1>` compose to;
 - writes `CR_<n>_DIFF_<DOMAIN>.md`, each question whose answer changed, on that ledger and on the
@@ -38,6 +41,11 @@ Every answer is written back and read again, and must come out equal. The decisi
 entry for each item RI-2 confirms, with the origin that the block's label maps to. A list answer
 gets one more entry for the list as a whole, since RI-2 cites some lists whole; an empty list gets
 only that one.
+
+`--digest` prints the digest of the package the CR composes to, and writes nothing. `--approve`
+records the owner's approval of that package in the dossier's manifest: who approved it, and the
+digest. The approval stays outside the CR, so the bytes it covers never change by approving them.
+The build checks each CR's approval against the package its request composes to now.
 
 It exits 0 when it writes both files, 1 when the package breaks a rule of the format, and 3 on a
 defect of its own.
@@ -179,8 +187,9 @@ def request_of(home: Path, k: int, n: int) -> str:
 def compose(cr: Path, ledger, upto: int | None = None) -> list[dict]:
     """The full package at `CR_<upto>`, `CR_<n>` unless given (D57): the elements of `CR_0` to that
     change, in order, by id. A later CR's element with a new id adds it, with `since` naming that CR.
-    One with an earlier id replaces that element's whole value and keeps its `since`. Each line a
-    later CR's element rests on is qualified with its CR, so `CR_0`'s package stays as it was."""
+    One with an earlier id replaces that element's whole value and keeps its `since`, and one whose
+    value is `removed` takes that element out. Each line a later CR's element rests on is qualified
+    with its CR, so `CR_0`'s package stays as it was."""
     n = change_of(cr)
     upto = n if upto is None else upto
     name = CR_FILE.fullmatch(cr.name).group(2)
@@ -200,6 +209,14 @@ def compose(cr: Path, ledger, upto: int | None = None) -> list[dict]:
                     raise FormatError(f"{f.name}: {b['id']} is new in CR_{k}, so it gives `since: CR_{k}`")
                 b["lines"] = [f"CR_{k}:{x}" for x in b["lines"]]
                 b["from"] = ", ".join(b["lines"])
+                # a removal names an element an earlier CR holds, and takes it out of the package
+                if b["value"] == "removed":
+                    if b["id"] not in held:
+                        raise FormatError(f"{f.name}: {b['id']} removes an element no earlier CR holds")
+                    del held[b["id"]]
+                    continue
+            elif b["value"] == "removed":
+                raise FormatError(f"{f.name}: {b['id']} removes an element, and CR_0 has nothing to remove")
             held[b["id"]] = b
     return sorted(held.values(), key=lambda b: (b["prefix"], b["num"]))
 
@@ -208,6 +225,13 @@ def package_value(blocks: list[dict]) -> dict:
     """The single YAML package (D-58): every element, in id order."""
     return {b["id"]: {"kind": b["kind"], "title": b["title"], "from": b["lines"], "feeds": b["feeds"],
                       "label": b["label"], "since": f"CR_{b['since']}", "value": b["value"]} for b in blocks}
+
+
+def package_digest(blocks: list[dict]) -> str:
+    """The package's identity: the digest `check_cr.py` prints in its report, and the one the owner
+    approves. The SHA-256 of each element's id, feeds, lines, label, origin and value, as canonical JSON."""
+    data = [[b["id"], b["feeds"], b["from"], b["label"], b["since"], b["value"]] for b in blocks]
+    return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
 def shape_problems(b: dict) -> list[str]:
@@ -717,8 +741,35 @@ def run(cr_file: Path, transformation: Path, out: Path | None = None, baseline: 
     return 0
 
 
+def approve(cr_file: Path, transformation: Path, by: str | None) -> int:
+    """Print the package's digest; with `by`, record the owner's approval of it in the manifest."""
+    digest = package_digest(compose(cr_file, load_ledger_module(transformation)))
+    print(f"package {digest}")
+    if by is not None:
+        dossier, n = placed(cr_file)[0], change_of(cr_file)
+        m = manifest_module()
+        entries = m.read(dossier)["changes"]
+        if n >= len(entries) or (dossier / entries[n].get("request", "")).resolve() != cr_file.resolve():
+            raise FormatError(f"the manifest lists no request {cr_file.name} for CR_{n}: project it first")
+        entry = dict(entries[n])
+        entry["approval"] = {"by": by, "package": digest}
+        listed = m.read(dossier)
+        written = m.record(dossier, listed["system"], listed["decisions"], entry)
+        print(f"wrote {written.name}: {by} approves change request {n}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     a = list(argv[1:])
+    if len(a) in (3, 4) and a[2] in ("--digest", "--approve"):
+        if (a[2] == "--digest") != (len(a) == 3):
+            print(__doc__.split("\n\n")[1])
+            return 2
+        try:
+            return approve(Path(a[0]).resolve(), Path(a[1]).expanduser().resolve(), a[3] if len(a) == 4 else None)
+        except FormatError as e:
+            print(f"refused: {e}")
+            return 1
     baseline = None
     if "--baseline" in a:
         i = a.index("--baseline")

@@ -3,7 +3,7 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-16 · slice 1 closed; slice 2 planned
+## SOTU Handoff — 2026-12-17 · slice 2 sweep 1: step identities, activation, retirement, approval
 
 ### Where RI-2 stands
 
@@ -30,31 +30,44 @@ stop. Earlier entries live in the history of this repository.
    authorities, then `web_wallet`, `web_shop` and `web_fun`. The slice 1 working plans are retired.
    Their decisions live in `design/DESIGN.md`.
 
+### Sweep 1 of `doc/SLICE_2_PLAN.md`
+
+1. **Each step has its own identity (review F8).** A workflow step names `step`, a word, and each route
+   and input names a step by it. Rule S6 now refuses a repeated identity and a route to no step. A
+   workflow may call one state workflow several times: a create of several states makes one step
+   each. A run that ends in a declining outcome keeps none of its record changes, so a later create
+   that finds its value in use leaves nothing behind. The execution record names each step and its
+   contract.
+2. **Activation replaces the writes readiness made (decision 7).** `ready` only checks and reports,
+   with the store's revision. `activate` checks the domain, the release before and the approved
+   revision, validates the whole store, and commits once. An interrupted activation leaves the old
+   release serving. `serve` changes no store, and refuses one that activation has not readied.
+3. **`READ_RECORD_TYPE` answers** with the definition and revision the store holds (`ready --type`).
+4. **A later CR removes an element** with the value `removed`. `TEST_CR_1` adds a phone field and a
+   note; `TEST_CR_2` removes the note, and release 2 retires its record type, the last one of its
+   kind. A note left in the store holds the retirement back.
+5. **The owner approves each CR.** The manifest records the owner and the package digest that
+   `check_cr.py` prints. The build refuses a missing approval, a wrong signer and a changed package.
+   CR_0's approval was recorded at digest `00580435…` for the sweep to run; the owner confirms it.
+
 ### Build & Test Status
 
-**PASSING at the last run.** `conform.sh` ran 29 checks before the web interface's commit, and every
-check of behavior passed. The one failure listed the uncommitted files, which are now committed.
-
-- Defect detection: every planted defect refused, beside one control.
-- Mutation detection: 10 of 10, as predicted by the run-case model.
-- Law coverage: 0 of 47, since no `web_contacts` defect names a coherence law.
+**PASSING before commit.** `conform.sh` runs 46 checks, and 45 pass. "Every regenerated file equals
+its committed bytes" lists this sweep's uncommitted files.
+- Defect detection: 11 of 11 planted defects refused, beside one control. The two new S6 plants
+  refuse with S6's own message.
+- Runtime tests: 49, including several creates in one run and activation at the approved revision.
+- Law coverage: 0 of 47.
 
 ### Open Issues
 
-Slice 2's first sweep takes each of these:
-
-- A workflow calls each state workflow at most once (rule S6, review F8).
-- No later CR can remove an element, so `TEST_CR_2` cannot retire a record type through construction.
-- `READ_RECORD_TYPE` has no runtime answer.
-- The manifest does not bind the owner's acceptance to the package digest.
-
-Later sweeps take these:
-
-- A person has no read that shows their own contact. `web_contacts` `CR_1` adds it in sweep 2.
+- The owner confirms CR_0's approval, or records it again with `package_to_ledger.py --approve`.
+- No record type declares a retention rule, so retirement checks only records and dependencies.
 - No runtime mutant runs, so mutation detection stays a prediction.
 - The storage generator code in `ledger_to_components.py` remains.
+- The design batch for sweep 1 waits for sweep 4: designs 3a, 3b and 4b, and `DESIGN.md`.
 
 ### Next Session Should Start With
 
-Run `conform.sh --clean` twice. Then start sweep 1 of `doc/SLICE_2_PLAN.md`: give each step its own
-identity in the plan, so a workflow can create several records in one transaction.
+Run `conform.sh --clean` twice. Then start sweep 2 of `doc/SLICE_2_PLAN.md`: `web_mail`'s `CR_0`, and
+the service request in the commit.

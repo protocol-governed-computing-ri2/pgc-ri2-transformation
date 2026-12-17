@@ -513,6 +513,26 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
                     if f.is_file() and (Path(tmp) / f.name).read_bytes() != f.read_bytes():
                         raise Refused(f"refused at stage 1, the signed change request: {f.name} differs from what {signed_cr['request']} projects. "
                                       "Project the CR again with package_to_ledger.py")
+    # 1. the owner's approval: each signed change request up to this release carries the approval of
+    # the ledger's owner, of the package its request composes to now
+    if full is None:
+        owner = word(str((answers.get("B-1") or {}).get("owner", "")).removeprefix("the "))
+        for c in listed(dossier, manifest.read)["changes"][:number + 1]:
+            if not c.get("request"):
+                continue
+            a = c.get("approval")
+            if not a:
+                raise Refused(f"refused at stage 1, the owner's approval: change request {c['cr']} carries no approval. "
+                              f"The owner approves it: package_to_ledger.py {c['request']} <transformation> --approve <owner>")
+            if word(str(a["by"]).removeprefix("the ")) != owner:
+                raise Refused(f"refused at stage 1, the owner's approval: change request {c['cr']} is approved by {a['by']}, "
+                              f"and the ledger's owner is {owner}")
+            said = call(1, "the owner's approval", [sys.executable, "-I", TOOLS / "change_request" / "package_to_ledger.py",
+                                                     dossier / c["request"], TOOLS.parent, "--digest"], folder, environment()).stdout
+            now = re.search(r"^package ([0-9a-f]{64})$", said, re.M)
+            if not now or now.group(1) != a["package"]:
+                raise Refused(f"refused at stage 1, the owner's approval: the owner approved package {a['package'][:12]}… of change request "
+                              f"{c['cr']}, and {c['request']} now composes to {now.group(1)[:12] if now else 'nothing'}…")
     # 1. declare: the ledger, under the kind contracts the genesis admits
     proposals = platform_folder / "construction_proposals"
     genesis_proposal = (proposals / f"GENESIS_{pname}.yaml").read_text()

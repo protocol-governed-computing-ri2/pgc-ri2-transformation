@@ -6,7 +6,8 @@
 a file whose name disagrees with its folder `cr_<n>` or with the domain its DN-1 declares. The tool collects every element of every
 YAML block in the CR and writes them, in id order, to `package.yaml` beside it. A later CR holds only
 what it changes, so for `CR_<n>` the tool composes `CR_0` to `CR_<n>` by id into the full package
-(D57). Nobody edits or signs the full package; the owner signs the CR. It
+(D57). Nobody edits the full package. The owner approves it by its digest, which `check_cr.py`
+prints and `package_to_ledger.py --approve` records in the dossier's manifest. It
 writes with RI-2's own reader rules, reads the file back, and refuses it unless both readings agree.
 It makes no choice: the same CR always gives the same bytes. Git ignores `package.yaml`; the
 CR is the source. The package's identity is its digest, which `check_cr.py` also prints.

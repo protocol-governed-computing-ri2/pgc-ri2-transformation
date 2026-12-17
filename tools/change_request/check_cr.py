@@ -611,7 +611,8 @@ def projection_against(project_mod, cr_file: Path, ri2: Path, out: Path, rep: Re
     want = {"cr": cr, "request": cr_file.resolve().relative_to(dossier.resolve()).as_posix(), "ledger": led.name}
     if cr:
         want["diff"] = f"CR_{cr}_DIFF_{name}.md"
-    if listed and entry != want:
+    # the owner's approval sits beside the projection's entry, and the build checks it
+    if listed and {k: v for k, v in (entry or {}).items() if k != "approval"} != want:
         rep.problem("projection", f"the manifest lists CR_{cr} as {entry}, and the projection gives {want}: run package_to_ledger.py")
     later = cr + 1 < len(listed)
     ledger = project_mod.load_ledger_module(transformation)

@@ -30,6 +30,7 @@ manifest does not list. Uses only the Python standard library.
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -73,9 +74,14 @@ def read(dossier: Path) -> dict:
             raise ManifestError(f"{p.name}: change request {k} names no full ledger")
         if (k > 0) != bool(c.get("diff")):
             raise ManifestError(f"{p.name}: change request {k} " + ("names no diff" if k else "names a diff, and the first has none"))
-        unknown = set(c) - {"cr", *ROLES}
+        unknown = set(c) - {"cr", "approval", *ROLES}
         if unknown:
-            raise ManifestError(f"{p.name}: change request {k} names {', '.join(sorted(unknown))}, which is none of {', '.join(ROLES)}")
+            raise ManifestError(f"{p.name}: change request {k} names {', '.join(sorted(unknown))}, which is none of {', '.join(ROLES)}, approval")
+        # the owner's approval of the request's package: who approved it, and the digest of the package
+        # the request composes to. It stays here, outside the bytes it covers
+        a = c.get("approval")
+        if a is not None and (not isinstance(a, dict) or set(a) != {"by", "package"} or not re.fullmatch(r"[0-9a-f]{64}", str(a["package"]))):
+            raise ManifestError(f"{p.name}: change request {k} gives an approval that is not `by` and `package`, a digest")
     m["also"] = m.get("also") or []
     m["changes"] = changes
     return m
@@ -134,6 +140,8 @@ def render(m: dict) -> str:
     for c in m["changes"]:
         out.append(f"  - cr: {c['cr']}")
         out += [f"    {r}: {c[r]}" for r in ROLES if c.get(r)]
+        if c.get("approval"):
+            out += ["    approval:", f"      by: {c['approval']['by']}", f"      package: {c['approval']['package']}"]
     return "\n".join(out) + "\n"
 
 
@@ -148,6 +156,10 @@ def record(dossier: Path, system: str, decisions: str, entry: dict) -> Path:
         m = {"system": system, "decisions": decisions, "also": [], "changes": []}
     n = entry["cr"]
     clean = {"cr": n, **{r: entry[r] for r in ROLES if entry.get(r)}}
+    # a projection keeps the owner's approval; the build checks it against the package again
+    kept = entry.get("approval") or (m["changes"][n].get("approval") if n < len(m["changes"]) else None)
+    if kept:
+        clean["approval"] = kept
     if n < len(m["changes"]):
         m["changes"][n] = clean
     elif n == len(m["changes"]):
