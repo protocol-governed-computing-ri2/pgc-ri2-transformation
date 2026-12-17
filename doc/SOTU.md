@@ -50,6 +50,24 @@ stop. Earlier entries live in the history of this repository.
    `check_cr.py` prints. The build refuses a missing approval, a wrong signer and a changed package.
    CR_0's approval was recorded at digest `00580435…` for the sweep to run; the owner confirms it.
 
+### Sweep 2, stage 1: the service request
+
+- **The runtime carries a queued request end to end.** A caller's commit writes the request into
+  its trail. The relay carries it to the provider without the record it is about, and names the
+  sender. The provider's `service` path acts on it once, and its commit writes the reply. The relay
+  carries the reply back, and the caller's `reply` path settles the record. A `reference` is the
+  provider's own keyed hash of the record. A changed request under one identity never reaches the
+  provider. The test `a_service_request_crosses_once_and_its_reply_settles_the_record` proves it.
+- **An update that moves only a record's state is a change.** The store tracks each record an
+  update reaches, so the state moves, the envelope stamps and the events announce.
+- **The platform admits the service contract, `DBSC`.** The kind contract states rules R1 to R3.
+  Workflows gain `requests` and rule Q1. Ingresses gain `service` and `reply` paths. Constitution
+  rows authorize on a request or a reply (T3). The federation manifest gains `requests`. Both
+  platform ledgers admit DBSC in A-2.
+- **Stage 2 adds the ledger's questions and the generators,** with `web_mail`'s `CR_0`, the first
+  domain to use them. No domain declares a service contract yet, so the new conditions have run on
+  no artifact.
+
 ### Build & Test Status
 
 **PASSING before commit.** `conform.sh` runs 46 checks, and 45 pass. "Every regenerated file equals
@@ -69,5 +87,5 @@ its committed bytes" lists this sweep's uncommitted files.
 
 ### Next Session Should Start With
 
-Run `conform.sh --clean` twice. Then start sweep 2 of `doc/SLICE_2_PLAN.md`: `web_mail`'s `CR_0`, and
-the service request in the commit.
+Run `conform.sh --clean` twice. Then start stage 2 of sweep 2 in `doc/SLICE_2_PLAN.md`: the domain
+ledger's questions for the service request, its generators, and `web_mail`'s `CR_0`.

@@ -9,17 +9,17 @@
 | `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `3bffb3173b7a4938` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `c5aff7a1d54e9b61` |
 | `design/4c_design_condition_language.md` | `7ad61e00437a6b1c` |
-| `design/DESIGN.md` | `ab474f234beb7864` |
+| `design/DESIGN.md` | `b9b21782468ab554` |
 | `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `29997aa4a9e85476` |
 | `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `1a8dd2711e24a155` |
 | `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `e92dddb7ba5b022a` |
 | `tools/lib/ledger.py` | `cb19e4dfc69de5a2` |
 | `tools/lib/model_view.py` | `7d9ea8df7b10cd35` |
 | `tools/lanes/ledger_to_run_cases.py` | `01a734131196f593` |
-| `tools/lanes/ledger_to_behavior.py` | `50b54cf3d206448c` |
+| `tools/lanes/ledger_to_behavior.py` | `9e4f451baefd44fb` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `0e8b18c31fa99111` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
-| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `7c723949e62c8d1d` |
+| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `b42c3e16e4e9782e` |
 | `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `10cf30fc28adf3fa` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `94f4fcbe6f05250f` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `ef1bc0f7294c54b8` |
@@ -421,7 +421,8 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - S3: … reads … record_type … , which its intent neither affects nor reads
 - S4: … erases a field of … record_type … that its intent does not erase
 - S5: a guard of … tests something other than the caller, a field of … record_type … against the caller, or its state
-- S6: … calls a state workflow twice
+- S6: … gives two steps one identity, or names a step request
+- S6: … routes … outcome … to … next … , which is none of its steps
 - S8: … calls … , whose verb does not take the transition its intent declares on … record_type
 - S7: … gives … state … an input that is no field of … , or that resolves to nothing
 - S9: … calls … , and only a read names the fields it shows and how many
@@ -454,6 +455,7 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - W1: … joins on a record its event does not carry, a state its lifecycle lacks, or a record type it neither reads nor changes
 - D1: … waits in a state its record type lacks or cannot leave, for no time, or without its key taking the record
 - K4: optional input … states no when_empty value
+- Q1: … requests … on … about … , and rests on an outcome, a record type or an input it does not have
 
 **PPKC_DOMAIN_CAPABILITY_TRANSFORM**
 

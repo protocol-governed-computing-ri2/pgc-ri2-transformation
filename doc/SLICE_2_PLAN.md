@@ -120,8 +120,20 @@ checkpoint 2 passes.
 **Goal:** a registration sends its notice through `web_mail`, across two authorities, and survives
 every failure the review names.
 
-- **`web_mail` moves to `pgc-ri2-conformance`.** A new `CR_0` states its service: send a notice
-  on request, and the owner's inbox. Its people come from the cast.
+The sweep runs in six stages. Each stage ends with `conform.sh --clean` passing:
+
+1. **The service request in the platform:** the service contract, the request step, the provider's
+   service path and its binding, the reply path, and delivery through the relay on one platform.
+2. **`web_mail`'s `CR_0`**, drafted for the owner's review.
+3. **`web_contacts`' `CR_1`**, drafted for the owner's review.
+4. **The pair's federation manifest**, which construction checks at both ends.
+5. **The recovery and privacy cases.**
+6. **The HTTP wire** between two `serve` processes.
+
+- **`web_mail` moves to `pgc-ri2-conformance`.** A new `CR_0` states its service: the owner's Gmail
+  inbox, as the old client offered it (list, open, mark and send, with an app password), and a
+  notice sent on request. Its people come from the cast. The run cases use the local stand-in mail
+  server, and live Gmail stays a manual smoke test.
 - **The service request.** The platform gains outgoing requests in the commit (decision 2), their
   delivery and retry, and the receiver's binding (decision 3).
 - **The delivery class** (decision 12). The notice service is `queued`. A deadline path moves a
@@ -182,6 +194,52 @@ every failure the review names.
 **Checkpoint 2:** `conform.sh --clean` passes twice, with SF-01 to SF-19. The two transports give
 the same committed business state, request identities, public outcomes and effect counts. The
 comparison leaves out timing and transport detail. A blocked HTTP or recovery case stays open.
+
+### Stage 1: how the service request works
+
+The service request reuses the event machinery: the trail is the outbox, the relay carries entries
+between members under the sealed manifest, and the listener delivers them. A request differs from an
+event in three ways. It goes to one provider, it carries no record of the caller's, and it expects
+a reply.
+
+- **The service contract** is a new kind of the provider's behavior lane, `DBSC`. One contract
+  states one request: the fields it `takes`, each reply outcome and the fields it `gives`, its
+  delivery class (`queued` or `interactive`), and how many seconds its caller waits for a reply.
+  A row of the provider's constitution states the class's rule, and the contract names that row
+  (decision 12).
+- **The caller asks in its commit.** A workflow names the requests it makes: the contract, the
+  outcome that makes it, the record the request is about, and where each field it takes comes from.
+  When the run ends in that outcome, the platform writes a request entry into the caller's trail, in
+  the run's commit. The request identity is the digest of the run and the contract. The entry keeps
+  the record the request is about. That record never leaves the caller's store.
+- **A reference stands in for the record.** A contract may take `reference`. The platform fills it
+  with a keyed hash of the record's identity and the provider's name, under the caller's domain
+  secret, so each member gets its own reference, and only the caller can resolve it (decision 5).
+- **The relay carries the request.** For each request the manifest permits, it copies the caller's
+  request entries into the provider's trail, without the record, and names the caller as the
+  sender. It carries each reply back the same way. It skips an entry the other trail holds already.
+- **The provider takes it on a service path.** A provider's ingress gains a `service` path, which
+  names the contract and the row of its constitution that authorizes the run. The listener delivers
+  each relayed request once. The provider binds the sender and the request identity to the request's
+  canonical input and its first outcome. An identical repeat gets the bound reply, and changed input
+  under the same identity is refused (decision 3).
+- **The platform writes the reply.** When the provider's run commits, the platform adds a reply
+  entry to the provider's trail: the request identity, the outcome, and only the fields the
+  contract's reply gives.
+- **The caller takes the reply on a reply path.** A caller's ingress gains a `reply` path, which
+  names the contract, the reply outcome and the row that authorizes the run. The listener finds the
+  record the request was about in the caller's own request entry, and starts the run with that
+  record as its key. A join's `when` holds the record to the waiting state, so a reply that arrives
+  after a deadline moved the record on settles as `not_taken`, and changes nothing.
+- **A deadline needs nothing new.** The caller's deadline path waits on the waiting state, as it
+  waits on any state today.
+- **The ledger asks for each part.** The domain template gains a question for the services a domain
+  offers, and O-1 and B-5 gain the requests an operation makes and the reply paths. The federation
+  template gains the permitted requests. The generators, the kind contracts, construction, the plan
+  and the runtime follow from those answers.
+
+Stage 1 proves the request inside one runtime, with a pair of small test domains in the runtime's
+tests, before `web_mail` and `web_contacts` use it in stages 2 and 3.
 
 ## Sweep 3 — web_wallet
 
