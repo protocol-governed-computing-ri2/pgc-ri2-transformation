@@ -26,6 +26,7 @@ and commits it in every repository it touched.
 | 9 | **One web interface serves every member** (D122). `serve` takes every member's release. Each member's pages come from its declarations, including `web_mail`'s inbox |
 | 10 | **Each rehosted member retires its original.** `pgc-ri2-domains` and `pgc-ri2-federations` retire with the last one |
 | 11 | **A domain's new requirements come in a new CR.** The signed `CR_0` of `web_contacts` stays as slice 1 sealed it. `CR_1_REQUEST_WEB_CONTACTS` carries sweep 2's changes, and `CR_2_REQUEST_WEB_CONTACTS` carries sweep 3's. Each CR makes one release, which succeeds the one before it on a store that already holds records. Platform changes still go into the platform's `CR_0` in place, during development. A new member starts with its own `CR_0` |
+| 12 | **Each service contract declares its delivery class.** An `interactive` request keeps its caller waiting until a reply deadline. Past the deadline, the caller's run ends in an outcome the contract declares. A `queued` request is delivered at least once, retried and then parked. A deadline path settles a request that waits too long. A policy row states each class's rule, and the contract names that row. The platform's interaction binding chooses the wire, so a change of protocol changes no domain artifact. Inside one platform, the relay copies each request and reply between the members' stores. Between platforms, it sends the same envelope over HTTP |
 
 ## Sweep 1 — the carry-ins
 
@@ -52,6 +53,10 @@ every failure the review names.
   on request, and the owner's inbox. Its people come from the cast.
 - **The service request.** The platform gains outgoing requests in the commit (decision 2), their
   delivery and retry, and the receiver's binding (decision 3).
+- **The delivery class** (decision 12). The notice service is `queued`. A deadline path moves a
+  contact that waits too long to `notice failed`.
+- **The HTTP wire.** The relay gains an HTTP binding, which carries the same envelope between two
+  `serve` processes.
 - **`CR_1_REQUEST_WEB_CONTACTS`** (decision 11) states:
   - the pending stage, `awaiting notice`, and the outcome `notice failed` (decision 1);
   - the notice request to `web_mail`, and the run that its reply starts;
@@ -81,8 +86,10 @@ every failure the review names.
 | SF-09 | An old release of either member cannot migrate the other's store, or its own, back |
 | SF-10 | Release 1 of `web_contacts` readies release 0's store. Each existing contact keeps its stage, and none waits for a notice |
 | SF-11 | A person signs in and reads their own contact, and reads nobody else's |
+| SF-12 | `web_mail` gives no reply before the notice's deadline. The deadline path moves the contact to `notice failed`, and a late reply changes nothing |
+| SF-13 | The pair runs as two `serve` processes over HTTP. SF-01 to SF-04 give the same records and outcomes as on one platform |
 
-**Checkpoint 2:** `conform.sh --clean` passes twice, with SF-01 to SF-11.
+**Checkpoint 2:** `conform.sh --clean` passes twice, with SF-01 to SF-13.
 
 ## Sweep 3 — web_wallet
 
