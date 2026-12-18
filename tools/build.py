@@ -58,8 +58,10 @@ change to `dossier/CR_<n-1>_FULL_…` with `diff_to_ledger.py`, and writes `doss
 which nobody edits. It works from that ledger. The change names its baseline, and the predecessor
 release must release the same domain with that snapshot as its head. The policy then seals on that
 head, and each of the three proposals lists only the artifacts whose canonical form differs from
-the snapshot it builds on. An artifact of the domain that the ledger no longer gives goes in the
-behavior proposal's `removes`. A lane with nothing to change or remove seals nothing. The package
+the snapshot it builds on. A change to the policy may refuse the predecessor's behavior, so a policy
+proposal that changes anything also removes every behavior and binding artifact of the domain, and
+the behavior proposal lists them all again. Any other artifact of the domain that the ledger no
+longer gives goes in the behavior proposal's `removes`. A lane with nothing to change or remove seals nothing. The package
 names the predecessor release.
 
 **Every change equals a build from scratch** (D57). Before it packages a change, the build seals
@@ -589,10 +591,18 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         held = leaves_of(json.loads((where(snaps, start) / "root.json").read_text()))
         gone = sorted(l["name"] for l in held if l["type"] == "artifact" and l["name"].startswith(f"{folder.name}::") and l["name"] not in made)
 
+    # a change to the policy may refuse the predecessor's behavior, which the head still holds. So the
+    # policy proposal removes every behavior and binding artifact of the domain, and the behavior
+    # proposal lists them all again. Policy never names behavior (GO-5), so nothing refers to what goes
+    reset: list[str] = []
+    if change is not None and changed_from(where(snaps, start), folder, policy):
+        reset = sorted(l["name"] for l in held if l["type"] == "artifact" and l["name"].startswith(f"{folder.name}::")
+                       and not l["name"].split("::", 1)[1].startswith("DP"))
+
     # 3 and 4: policy on the genesis, or on the predecessor's head, then behavior on the policy
-    p = seal(3, "policy", start, policy)
+    p = seal(3, "policy", start, policy, reset)
     done(3)
-    s = seal(4, "behavior", p, behavior, gone)
+    s = seal(4, "behavior", p, behavior, [g for g in gone if g not in reset])
     # once sealed, a removed artifact's generated file goes too: nothing generates it any more
     kinds = {l["name"]: l["kind"] for l in leaves_of(json.loads((where(snaps, start) / "root.json").read_text())) if l["type"] == "artifact"} if gone else {}
     for ident in gone:

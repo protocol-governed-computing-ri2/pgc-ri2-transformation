@@ -148,10 +148,31 @@ stop. Earlier entries live in the history of this repository.
   approves it. Q9.8 of the draft records that the platform's mail door writes the address into
   `intents_and_receipts`.
 
+### Sweep 2, stage 3, step 3: web_contacts' CR_1
+
+- **web_contacts' draft `CR_1`** sits in `web_contacts/dossier/change_requests/cr_1/`, with its
+  diagrams. Registration now waits for its notice: a new contact stands at awaiting notice, and
+  web_contacts asks web_mail_client for the notice under its own reference. The reply completes the
+  registration, fails it, or leaves it uncertain. The administrator retries a failed notice and
+  confirms an uncertain one. `give address` answers web_mail_client's interactive request only
+  while the notice waits. Verify answers yes only for a registered contact.
+- **The draft checks with 0 problems.** In a copy, release 1 builds on release 0, its 43 run cases
+  pass, and a build from scratch gives the same executable snapshot. `conform.sh` runs that chain.
+- **web_mail_client's draft `CR_1` agrees with it.** Its ask reads `current email`, and it ends
+  with no address on `refused, notice not pending`. Its chain still passes.
+- **The work fixed five gaps** (D125):
+  - a policy change removes the domain's behavior and binding in its policy proposal, and the
+    behavior proposal lists them again, so the predecessor's behavior never meets the new policy;
+  - a workflow's `requests.takes` is a list of `field` and `from`;
+  - a read of one record may name `states` (S9);
+  - the provider resolves a `reference` input, and a read gives each visible field flat;
+  - the run-case checker counts a request's provider in the log as vocabulary.
+- **The release test drops the real draft** from its copy before it writes `TEST_CR_1`.
+
 ### Build & Test Status
 
-**PASSING.** The owner ran `conform.sh` after the wallet work and the O-6 template change, and it
-passed.
+**PASSING, apart from uncommitted files.** `conform.sh` ran 62 checks after step 3: 61 passed,
+and the last listed the uncommitted files.
 - Defect detection: 13 of 13 planted defects refused, beside one control. The S1 and S11 plants
   refuse with their own rules' messages.
 - Runtime tests: 51, including the interactive request end to end.
@@ -171,6 +192,9 @@ passed.
 - The platform's mail door writes each send's request, address included, into
   `intents_and_receipts` (web_mail_client `CR_1` Q9.8). It must keep a digest there before stage 5's
   privacy cases.
+- web_contacts' `CR_1` Q9.6 to Q9.9 wait for the owner: forgetting a contact whose notice is not
+  settled (an affects `from` names one stage), "my contact" (a query the caller's name binds), the
+  pending wording at registration, and the address service's answers.
 - `serve` and `run` hold no asker yet, so outside the runtime's tests an ask step ends in
   `no_reply`. The federation manifest's permits feed one in stage 4.
 
@@ -184,16 +208,16 @@ This handoff suits a Sonnet session. The work is mechanical and stops before any
    edit. Commits are the owner's, and their messages carry no co-author line.
 2. **web_mail_client's release chain is in `conform.sh`.** In a copy, `CR_0` packages release 0,
    the draft `CR_1` projects onto it and checks clean, a stand-in approval lets it build, and release
-   1 matches a build from scratch. The regression passed 55 of 56 checks, the last listing
-   uncommitted files. When the owner approves `CR_1` in the live dossier, the plain
+   1 matches a build from scratch. web_contacts' draft `CR_1` has the same chain. The regression
+   passed 61 of 62 checks, the last listing uncommitted files. When the owner approves `CR_1` in the live dossier, the plain
    "web_mail_client builds" check must give way to the chain.
 3. **Run `bash pgc-ri2-conformance/conform.sh`.** Every check should pass except "every regenerated
    file equals its committed bytes", which lists uncommitted files. Then ask the owner to commit, and
    run `conform.sh --clean` twice.
-4. **Update this SOTU, and stop.** The owner reviews `web_mail_client`'s `CR_1` (its Q9.6 to Q9.8).
-   Step 3, `web_contacts`' `CR_1`, carries the slice's open design (references, the `address`
-   service, the pending stage, forget reaching every member, the migration). Leave it for an Opus
-   session.
+4. **Update this SOTU, and stop.** The owner reviews both drafts: `web_mail_client`'s `CR_1` (Q9.6
+   to Q9.8) and `web_contacts`' `CR_1` (Q9.6 to Q9.9). When the owner approves them, each live
+   dossier projects its `CR_1`, and its plain build check gives way to its chain. Stage 4, the
+   federation manifest that lets the two members call each other, is Opus work.
 
 **Rules for this work.** Read the workspace `CLAUDE.md` first: plain active prose, diagnose and plan
 before a multi-file change. Edit no tracked file while `conform.sh` runs. Leave the generators in

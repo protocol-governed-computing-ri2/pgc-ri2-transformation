@@ -275,6 +275,19 @@ def step_name(identity: str) -> str:
     return plain(identity.split("::")[-1].split("_", 1)[-1].lower())
 
 
+def egress_outputs(a: dict, name: str, outputs) -> list:
+    """The outputs an operation's egress normalizes: its action's, and for an operation an interactive
+    request starts, each field the service's replies give, which a read gives beside its record."""
+    out = [word(k) for k in outputs]
+    services = {sv["service"]: sv for sv in a.get("C-7") or []}
+    for ls in a.get("O-6") or []:
+        sv = services.get(ls.get("request")) if isinstance(ls, dict) and ls.get("operation") == name else None
+        if sv is not None and sv.get("delivery") == "interactive":
+            for reply in (sv.get("replies") or {}).values():
+                out += [word(k) for k in (reply.get("gives") or {}) if word(k) not in out]
+    return out
+
+
 # the outcome an ask step gives when no reply arrives in time (S11)
 NO_REPLY = "no_reply"
 
@@ -373,6 +386,9 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
         if op.get("visible") is None:
             return f"O-1 {op['operation']}: a {op['does']} names no visible fields", {}
         step["visible"] = [plain(word(f)) for f in op["visible"]]
+        # a read of one record finds it only in the states its O-1 answer lists in `finds`
+        if op["does"] == "read" and finds.get("in"):
+            step["states"] = [plain(word(x)) for x in finds["in"]]
         if op["does"] == "query":
             if not isinstance(op.get("at_most"), int) or op["at_most"] < 1:
                 return f"O-1 {op['operation']}: a query names no whole number at_most", {}
@@ -647,7 +663,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         if op.get("requests"):
             workflow["requests"] = [{"contract": plain(f"{r['from']}::DBSC_{word(r['service']).upper()}"), "on": plain(word(r["on"])),
                                      "about": plain(word(r["about"])),
-                                     "takes": {plain(word(f)): plain("reference" if src == "reference" else word(src)) for f, src in r["takes"].items()}}
+                                     "takes": [{"field": plain(word(f)), "from": plain("reference" if src == "reference" else word(src))} for f, src in r["takes"].items()]}
                                     for r in op["requests"]]
         events = sorted(ident("DBEV", e["event"]) for e in a.get("O-4") or [] if e["operation"] == name)
         if events:
@@ -660,7 +676,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             "operation_identity": plain(pub["public_name"]),
             "result_classes": [{"outcome": plain(word(k)), "result_class": plain(v), **says_of(pub, k), **adds_of(pub, k)}
                                for k, v in pub["result_classes"].items()] or None,
-            "normalization": [{"output": plain(k), "to": text("the " + k.replace("_", " "))} for k in outputs],
+            "normalization": [{"output": plain(k), "to": text("the " + k.replace("_", " "))} for k in egress_outputs(a, name, outputs)],
             "provenance": trace(("B-6", pub), ("O-1", op))}))
 
     # services: one contract per C-7 answer, which names the constitution row that states its rule
