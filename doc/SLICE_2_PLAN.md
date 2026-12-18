@@ -246,29 +246,49 @@ tests, before `web_mail_client` and `web_contacts` use it in stages 2 and 3.
 
 ## Sweep 3 — web_wallet
 
-**Goal:** a person who asks for a wallet passes KYC and gets one, known to `web_wallet` only by a
-pseudonymous address.
+**Goal:** a person who asks for a wallet passes KYC and gets one. `web_wallet` knows them only by a
+User_ID, and `web_contacts` never learns the User_ID or the wallet address
+(`doc/WALLET_IDENTITY_REQUIREMENT.md`).
 
-- `web_wallet` moves to `pgc-ri2-conformance`, under its own authority.
+- `web_wallet` moves to `pgc-ri2-conformance`, under its own authority, with a new `CR_0`. Its
+  original in `pgc-ri2-domains` stays frozen until that repository retires (decision 10).
+- **`CR_0_REQUEST_WEB_WALLET`** builds two subdomains:
+  - **Identity** hears each enrollment and gives the person a random, opaque, immutable User_ID.
+    It alone keeps the link between the User_ID and `web_contacts`' reference for `web_wallet`
+    (decision 5). It resolves a signed-in person to their User_ID through an authorized workflow,
+    and deletes the link when the person is forgotten (decision 6);
+  - **Wallet** opens wallets under a User_ID, and one User_ID may hold several addresses. Each
+    address comes from a key, never from a personal detail. A Wallet workflow may read a User_ID
+    to check that it exists, and never reads the link.
 - **`CR_2_REQUEST_WEB_CONTACTS`** (decision 11):
-  - adds the KYC stages, `KYC accepted` and `KYC rejected`, and sets the KYC grounds and the wallet
-    address. The address comes from a key, never from a personal detail;
-  - keeps registration apart from KYC status. KYC belongs to `web_contacts`, since it concerns the
-    contact, not the wallet;
-  - names the authorized reviewer, who holds the evidence, and the decision fields that may cross
-    into `web_contacts` (Q6.11 to Q6.14).
+  - adds the KYC stages, `KYC accepted` and `KYC rejected`, and the KYC grounds. KYC belongs to
+    `web_contacts`, since it concerns the contact, not the wallet;
+  - keeps registration apart from KYC status, and keeps the KYC evidence with the authorized
+    reviewer;
+  - publishes the enrollment when KYC accepts a person who asked for a wallet. The event carries
+    `web_contacts`' reference for `web_wallet` and nothing else;
+  - amends Q6.11 and Q6.14: `web_contacts` keeps no wallet address and no link to one. Identity
+    keeps the link.
 
   `web_contacts` release 2 seals from it.
-- `web_wallet` hears the address of an accepted person and nothing else, and opens the wallet. It
-  confirms the opening to `web_contacts`, which asks `web_mail_client` to send the notice. The wallet never
-  receives an email address or a contact id. `web_mail_client` never receives a wallet address or KYC
-  grounds.
+- Identity tells `web_contacts` that a wallet opened, under the same reference. `web_contacts`
+  then asks `web_mail_client` to send the notice.
+- Each member sees only its own identifiers:
+  - `web_wallet` never receives a name, an email address, the contact id or KYC evidence;
+  - Wallet never sees `web_contacts`' reference;
+  - `web_contacts` never receives a User_ID or a wallet address;
+  - `web_mail_client` never receives a User_ID, a wallet address or KYC grounds.
+- RI-2 enforces this separation for every run through declared reads. The platform's three
+  confidentiality gaps, in the store, the inspector's standing and the execution traces, go to the
+  platform ledger. Sweep 3 proceeds without them.
 - The cases cover:
   - an accepted and a rejected applicant;
+  - a repeated enrollment that keeps one User_ID and opens one wallet;
+  - a second address under one User_ID;
+  - a signed-in person resolved to their User_ID, and a person with none refused;
   - a wallet that never learns who owns it;
-  - a forget that leaves the wallet pointing to nobody;
+  - a forget that deletes the link and leaves the wallet pointing to nobody;
   - verify answering yes for a registered contact after either KYC decision;
-  - a repeated acceptance that opens one wallet;
   - release 2 activating on release 1's filled store, with its registrations and pending notices.
 
 **Checkpoint 3:** the three members pass `conform.sh --clean`, and a person can register, pass KYC

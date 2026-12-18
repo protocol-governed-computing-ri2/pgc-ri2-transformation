@@ -11,6 +11,9 @@ registry, owned by the Identity subdomain of `web_wallet`, links the two.
 | Contact_ID | `web_contacts` | General-purpose identification of a person | `web_contacts`, and Identity at enrollment, resolution and forget |
 | User_ID | `web_wallet.Identity` | Secured financial identity of a wallet user | Identity and Wallet |
 
+Identity receives the Contact_ID only as `web_contacts`' reference for `web_wallet`: an opaque
+value that no other member shares. `web_contacts` alone maps that reference back to the contact.
+
 ## 2. Requirements
 
 - A wallet user is a registered `web_contacts` contact who asks for a wallet and passes KYC.
@@ -62,8 +65,8 @@ now point to nobody. A person who returns registers as a new contact and gets a 
 
 - One subdomain owns each record type. Identity owns the link, and Wallet owns the addresses.
 - Each atomic workflow declares every read, and every event subscription names its authorization.
-- Only Identity's own workflows read the link. No Wallet workflow declares a read of an Identity
-  record type.
+- Only Identity's own workflows read the link. A Wallet workflow may read a User_ID to check that
+  it exists, and never reads the link.
 - No workflow holds ambient authority, and no run reads another subdomain's state without a
   declared read.
 - Events and public responses carry the Contact_ID and the User_ID only as sections 4 and 5 state,
