@@ -3,7 +3,7 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-17 · slice 2 sweep 1: step identities, activation, retirement, approval; web_wallet's identity drafted
+## SOTU Handoff — 2026-12-17 · slice 2 stage 3: the interactive request, both CR_1s approved
 
 ### Where RI-2 stands
 
@@ -76,8 +76,7 @@ stop. Earlier entries live in the history of this repository.
   merges the earlier `web_mail`'s CR_0 to CR_2: list, open, mark and send, with each event's meaning.
   The notices for the address book and the shop, and the old federation, stay behind. The draft
   checks clean, and a scratch build passes 34 of 34 run cases on the stand-in mail server.
-- **The owner reviews and approves the draft.** Until then, `conform.sh`'s `web_mail_client` build refuses
-  it for want of approval.
+- **The owner approved `CR_0`,** and `conform.sh` builds it as release 0.
 
 ### Sweep 3, drafted early: web_wallet's identity
 
@@ -138,28 +137,39 @@ stop. Earlier entries live in the history of this repository.
 - **The first service build fixed four stage 1 gaps** (D124): a service contract is contractual; a
   constitution row names a request by its service word; ingress rule T1 and the workflow's path rule
   count `service` and `reply` paths; the runtime's plan check admits an ask step.
-- **web_mail_client's draft `CR_1`** sits in `web_mail_client/dossier/change_requests/cr_1/`, with
+- **web_mail_client's `CR_1`** sits in `web_mail_client/dossier/change_requests/cr_1/`, with
   the notice's `INPUT_SETS.json`. web_contacts asks for a notice under its reference; web_mail_client
   asks web_contacts for the address, sends the notice, and replies with the outcome alone. It checks
   with 0 problems. In a copy, release 1 builds on release 0, its run cases pass, and a build from
   scratch gives the same executable snapshot.
-- **The draft stays unprojected in the live dossier.** A domain with a `CR_1` builds only as a
-  chain, so `conform.sh` needs a release 0 and release 1 section for web_mail_client before the owner
-  approves it. Q9.8 of the draft records that the platform's mail door writes the address into
-  `intents_and_receipts`.
+- **The owner approved `CR_1`,** and the live dossier projects it. Q9.8 records that the platform's
+  mail door writes the address into `intents_and_receipts`.
 
-### Sweep 2, stage 3, step 3: web_contacts' CR_1
+### Sweep 2, stage 3, step 3: web_contacts' CR_1, and both CR_1s approved
 
-- **web_contacts' draft `CR_1`** sits in `web_contacts/dossier/change_requests/cr_1/`, with its
+- **web_contacts' `CR_1`** sits in `web_contacts/dossier/change_requests/cr_1/`, with its
   diagrams. Registration now waits for its notice: a new contact stands at awaiting notice, and
   web_contacts asks web_mail_client for the notice under its own reference. The reply completes the
   registration, fails it, or leaves it uncertain. The administrator retries a failed notice and
   confirms an uncertain one. `give address` answers web_mail_client's interactive request only
   while the notice waits. Verify answers yes only for a registered contact.
-- **The draft checks with 0 problems.** In a copy, release 1 builds on release 0, its 43 run cases
-  pass, and a build from scratch gives the same executable snapshot. `conform.sh` runs that chain.
-- **web_mail_client's draft `CR_1` agrees with it.** Its ask reads `current email`, and it ends
-  with no address on `refused, notice not pending`. Its chain still passes.
+- **The owner approved `CR_1` of web_contacts and of web_mail_client.** Each live dossier projects
+  its `CR_1`, and both are committed.
+- **Q9 is settled for web_contacts (KISS).** Forgetting a contact whose notice is not settled, and
+  "my contact", stay out of scope (Q9.5, Q9.6). The first response keeps "Thank you for
+  registering." (Q9.7). The address service answers `address given` with `current email`,
+  `refused, notice not pending` or `refused` (Q9.8). Nothing stays undecided. web_mail_client's
+  `CR_1` states the same answers (its Q9.5). Its Q9.7 (the notice's subject and text, the owner) and
+  Q9.8 (the platform mail door, the platform architect) stay open.
+- **`conform.sh` builds each domain as a release chain.** `cr0_copy` copies the dossier with `CR_0`
+  alone and empties the copy's `registry/` and `construction_proposals/`, so the build regenerates
+  them. That copy builds as release 0. The live dossier then builds as release 1, with
+  `build.py --change dossier/CR_1_DIFF_<X>.md --predecessor <release 0>`. Every check of `CR_0`'s
+  rules runs on release 0 or its copy: the planted defects, the stale and approval copies, the state
+  cases, the scenario, the web interface and the `TEST_CR_1` and `TEST_CR_2` release test.
+- **`conform.sh` prints one line per section and the final count.** A failed check prints its
+  command, what it wanted and its whole output, and the run goes on. `--verbose` restores a line per
+  check. The scratch folder's `checks.log` keeps every line.
 - **The work fixed five gaps** (D125):
   - a policy change removes the domain's behavior and binding in its policy proposal, and the
     behavior proposal lists them again, so the predecessor's behavior never meets the new policy;
@@ -167,16 +177,14 @@ stop. Earlier entries live in the history of this repository.
   - a read of one record may name `states` (S9);
   - the provider resolves a `reference` input, and a read gives each visible field flat;
   - the run-case checker counts a request's provider in the log as vocabulary.
-- **The release test drops the real draft** from its copy before it writes `TEST_CR_1`.
+- **The release test drops the real `CR_1`** from its copy before it writes `TEST_CR_1`.
 
 ### Build & Test Status
 
-**PASSING, apart from uncommitted files.** `conform.sh` ran 62 checks after step 3: 61 passed,
-and the last listed the uncommitted files.
-- Defect detection: 13 of 13 planted defects refused, beside one control. The S1 and S11 plants
-  refuse with their own rules' messages.
-- Runtime tests: 51, including the interactive request end to end.
-- Law coverage: 0 of 47.
+`conform.sh --clean` ran twice, and 57 of 57 checks passed both times.
+- Defect detection: 13 of 13 planted defects refused.
+- Mutation detection: 16 of 16 removed rules noticed.
+- Runtime tests: 51.
 
 ### Open Issues
 
@@ -192,36 +200,23 @@ and the last listed the uncommitted files.
 - The platform's mail door writes each send's request, address included, into
   `intents_and_receipts` (web_mail_client `CR_1` Q9.8). It must keep a digest there before stage 5's
   privacy cases.
-- web_contacts' `CR_1` Q9.6 to Q9.9 wait for the owner: forgetting a contact whose notice is not
-  settled (an affects `from` names one stage), "my contact" (a query the caller's name binds), the
-  pending wording at registration, and the address service's answers.
+- web_mail_client's `CR_1` Q9.7 waits for the owner: the notice's subject and text.
 - `serve` and `run` hold no asker yet, so outside the runtime's tests an ask step ends in
   `no_reply`. The federation manifest's permits feed one in stage 4.
 
 ### Next Session Should Start With
 
-This handoff suits a Sonnet session. The work is mechanical and stops before any design.
+1. **Check that every `pgc-ri2-*` repository is committed.** Run `git -C <repo> status --short` in
+   each.
+2. **Build stage 4,** the federation manifest that lets web_contacts and web_mail_client call each
+   other. It feeds `serve` and `run` an asker, since an ask step outside the runtime's tests ends in
+   `no_reply` today. This is Opus work.
+3. **The owner reviews web_mail_client's `CR_1` Q9.7.**
 
-1. **Check what is committed.** Steps 1 and 2 touched five repositories: `pgc-ri2-platforms`,
-   `pgc-ri2-construction`, `pgc-ri2-execution`, `pgc-ri2-conformance` and `pgc-ri2-transformation`.
-   Run `git status --short` in each. If anything is uncommitted, ask the owner to commit it before you
-   edit. Commits are the owner's, and their messages carry no co-author line.
-2. **web_mail_client's release chain is in `conform.sh`.** In a copy, `CR_0` packages release 0,
-   the draft `CR_1` projects onto it and checks clean, a stand-in approval lets it build, and release
-   1 matches a build from scratch. web_contacts' draft `CR_1` has the same chain. The regression
-   passed 61 of 62 checks, the last listing uncommitted files. When the owner approves `CR_1` in the live dossier, the plain
-   "web_mail_client builds" check must give way to the chain.
-3. **Run `bash pgc-ri2-conformance/conform.sh`.** Every check should pass except "every regenerated
-   file equals its committed bytes", which lists uncommitted files. Then ask the owner to commit, and
-   run `conform.sh --clean` twice.
-4. **Update this SOTU, and stop.** The owner reviews both drafts: `web_mail_client`'s `CR_1` (Q9.6
-   to Q9.8) and `web_contacts`' `CR_1` (Q9.6 to Q9.9). When the owner approves them, each live
-   dossier projects its `CR_1`, and its plain build check gives way to its chain. Stage 4, the
-   federation manifest that lets the two members call each other, is Opus work.
-
-**Rules for this work.** Read the workspace `CLAUDE.md` first: plain active prose, diagnose and plan
-before a multi-file change. Edit no tracked file while `conform.sh` runs. Leave the generators in
-`tools/lanes/`, `catalogs/DOMAIN_LEDGER_TEMPLATE.md` and the kind contracts alone: any edit there
-moves every derivation record and reseals the genesis. Leave `web_mail_client`'s live manifest at
-`CR_0` until the owner approves `CR_1`: the plain build accepts only a dossier its `CR_0` projects.
-web_wallet's `CR_0` waits for sweep 3 and the owner's answers.
+**Rules for this work.** The owner runs `conform.sh` and other full test runs in the workspace and
+pastes back the result. Claude makes the changes and gives the commands. Sonnet subagents do
+mechanical work: regeneration, `conform.sh` wiring and the SOTU. Opus keeps CR design, kind contract
+rules and refusal diagnosis. Read the workspace `CLAUDE.md` first. Edit no tracked file while
+`conform.sh` runs. An edit to a generator in `tools/lanes/`, to `DOMAIN_LEDGER_TEMPLATE.md` or to
+`DOMAIN_LEDGER_LAWS.md` moves every derivation record. Commits are the owner's, with no co-author
+line. web_wallet's `CR_0` waits for sweep 3 and the owner's answers.
