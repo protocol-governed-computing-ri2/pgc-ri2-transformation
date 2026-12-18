@@ -246,6 +246,21 @@ listener then delivers it like one of its own events, under its own standing pol
   follows that record.
 - A **service request** carries a request identity. A retry with the same identity returns the
   original reply, so the receiver acts once.
+- **Each contract declares its delivery class.** A queued request commits with the caller's run.
+  The relay carries it to the provider, and carries the reply back to the caller's reply path, which
+  starts a run of its own.
+- **An interactive request is a step of the caller's run.** The step names the contract in `ask`.
+  The platform runs the provider's service path at once, under the manifest's permit and the
+  provider's own constitution, and hands the reply's fields to the steps after the ask. When no
+  reply arrives within the contract's `reply_within`, the step ends in `no_reply`, which the
+  workflow routes like any outcome. A member the provider's constitution does not authorize gets no
+  reply.
+- **The provider's constitution names each request by its service word,** as it names an event by
+  its word. The row also names the member that may ask, in `from`.
+- **An interactive reply stays in the run that asked.** No trail, relay envelope, request binding,
+  public response, event, log or evidence record keeps its fields. The provider's run keeps only
+  its outcome and decisions. A member therefore reads another member's personal field, such as an
+  address, at the moment it acts on it, and keeps nothing.
 
 ### 7.5 Erasure across members
 

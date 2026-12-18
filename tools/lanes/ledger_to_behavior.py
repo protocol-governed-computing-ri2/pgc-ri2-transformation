@@ -275,6 +275,10 @@ def step_name(identity: str) -> str:
     return plain(identity.split("::")[-1].split("_", 1)[-1].lower())
 
 
+# the outcome an ask step gives when no reply arrives in time (S11)
+NO_REPLY = "no_reply"
+
+
 def named_steps(steps: list[dict]) -> list[dict]:
     """Each step names its own identity, and each route and input names a step by it (S6). A state step
     already names its identity; a contract step takes its contract's name, and every reference to that
@@ -519,6 +523,19 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             stopped = {to for to in (op.get("ends") or {}).values() if to != "goes on"}
             act_inputs = inputs | computed
 
+        # the interactive request the operation makes before it acts (O-1 `asks`, design 2a §7.4):
+        # its reply fields fill the action's inputs they name `as`, in place of the inputs it takes
+        ask = op.get("asks")
+        action_inputs, asked_as = inputs, {}
+        if ask is not None:
+            if comp is not None or name not in outside:
+                return refuse(f"O-1 {name}: this generator joins an ask only to an outside action, with nothing worked out")
+            asked_as = {word(g["as"]): word(f) for f, g in ask["gives"].items()}
+            taken = {word(src) for src in ask["takes"].values()}
+            action_inputs = {k: v for k, v in inputs.items() if k not in taken} | {word(g["as"]): field(g["type"]) for g in ask["gives"].values()}
+            # an outcome only the ask ends with never reaches the action; one the action also gives stays its own
+            stopped |= {to for to in ask["ends"].values() if to != "goes on"} - set((outside[name].get("answers") or {}).values())
+
         # the action: the operation's side effect, and its outcomes
         acts = [o for o in op["outcomes"] if o != "refused" and o not in stopped]
         if name in outside:
@@ -539,10 +556,10 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
                 return refuse(f"C-6 {name}: no answer ends with {missing}")
             rows = [outcome(o, o not in succeeds, outputs if o == shown_when else {}) for o in acts]
             files.append(("CAPABILITY_CONTRACT", dbcc, "capability_contract", {
-                "inputs": defs(inputs), "blocks": [plain(request["blocks"])], "outcomes": rows,
+                "inputs": defs(action_inputs), "blocks": [plain(request["blocks"])], "outcomes": rows,
                 "provenance": trace(("O-1", op), ("C-6", o6))}))
             files.append(("DOMAIN_CAPABILITY_SIDE_EFFECT", dbcs, "domain_capability_side_effect", {
-                "realizes": plain(dbcc), "inputs": defs(inputs), "outcomes": rows,
+                "realizes": plain(dbcc), "inputs": defs(action_inputs), "outcomes": rows,
                 "effect": {"external": "observing" if door["serves"] == "observe_external" else "mutating",
                            "reaches": plain(ledger.REACHES[o6["reaches"]]), "asks": plain(o6["asks"])},
                 "determinism": {"captures": ["outside"]}, "idempotent": bool(request["repeats_safely"]),
@@ -569,6 +586,15 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
                           "inputs": [{"input": plain(k), "from": "request", "field": plain(k)} for k in inputs] or None,
                           "on": [{"outcome": "passed", "next": plain(dbcc)}, {"outcome": "refused", "next": {"end": "refused"}}]})
             source = check
+        if ask is not None:
+            ask_step = plain(f"ask_{word(ask['service'])}")
+            if steps and steps[-1]["on"][0]["next"] == plain(dbcc):
+                steps[-1]["on"][0]["next"] = ask_step
+            steps.append({"step": ask_step, "ask": plain(f"{ask['from']}::DBSC_{word(ask['service']).upper()}"),
+                          "gives": {plain(word(f)): field(g["type"]) for f, g in ask["gives"].items()},
+                          "inputs": [{"input": plain(word(f)), "from": plain(source), "field": plain(word(src))} for f, src in ask["takes"].items()],
+                          "on": [{"outcome": plain(NO_REPLY if o == "no reply" else word(o)), "next": plain(dbcc) if to == "goes on" else {"end": plain(word(to))}}
+                                 for o, to in ask["ends"].items()]})
         if comp is not None:
             dbct, work = ident("DBCT", comp["by"]), ident("DBCC", comp["by"])
             rows = [outcome(o, to != "goes on", computed if to == "goes on" else {}) for o, to in op["ends"].items()]
@@ -602,7 +628,9 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             # the computation, the step that routes to it (EX-7)
             fed = [{"input": plain(k), "from": plain(work) if k in computed else "request", "field": plain(k)} for k in act_inputs]
         else:
-            fed = [{"input": plain(k), "from": plain(source), "field": plain(k)} for k in inputs]
+            # an input a reply field fills comes from the ask step; every other one from the check or the request
+            fed = [{"input": plain(k), "from": ask_step, "field": plain(asked_as[k])} if k in asked_as else {"input": plain(k), "from": plain(source), "field": plain(k)}
+                   for k in action_inputs]
         if name in outside:
             steps.append({"contract": plain(dbcc), "inputs": fed,
                           "on": [{"outcome": plain(word(o)), "next": {"end": plain(word(o))}} for o in acts] or None})

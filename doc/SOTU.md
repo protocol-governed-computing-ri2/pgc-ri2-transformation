@@ -3,7 +3,7 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-17 · slice 2 sweep 1: step identities, activation, retirement, approval
+## SOTU Handoff — 2026-12-17 · slice 2 sweep 1: step identities, activation, retirement, approval; web_wallet's identity drafted
 
 ### Where RI-2 stands
 
@@ -79,13 +79,82 @@ stop. Earlier entries live in the history of this repository.
 - **The owner reviews and approves the draft.** Until then, `conform.sh`'s `web_mail_client` build refuses
   it for want of approval.
 
+### Sweep 3, drafted early: web_wallet's identity
+
+- **The owner set a wallet identity requirement** (`doc/WALLET_IDENTITY_REQUIREMENT.md`). web_contacts
+  knows who a person is by the Contact_ID. web_wallet knows them only by a User_ID. The identity
+  subdomain of web_wallet alone links the two, and receives the Contact_ID only as web_contacts'
+  reference for web_wallet (decision 5).
+- **Identity stays a subdomain for now.** RI-2 keeps every run inside its declared reads. Storage,
+  inspection standing and traces are shared across the platform, so the platform ledger closes those
+  three gaps for every domain alike. Identity becomes a domain when a second domain needs it, and then
+  gives each domain its own User_ID.
+- **Sweep 3 of `doc/SLICE_2_PLAN.md` follows the requirement.** KYC stays in web_contacts.
+  web_contacts' `CR_2` publishes the enrollment and amends Q6.11 and Q6.14, so web_contacts keeps no
+  wallet address.
+- **web_wallet's draft `CR_0` sits in `pgc-ri2-conformance/web_wallet/`.** It checks with 0 problems.
+  - Identity enrolls a person from web_contacts' `enroll` request, and deletes the enrollment from its
+    `forget` request, which ends the link.
+  - Wallet opens the first wallet when a user is enrolled, and the wallet operator opens more and
+    lists them. A wallet workflow reads a User_ID only to check that it exists, and never reads the link.
+  - Q9.8 to Q9.12 hold five choices for the owner, each with a proposed answer.
+  - The original in `pgc-ri2-domains` stays frozen until that repository retires.
+- **The domain template's O-6 names `request`, `reply`, `outcome` and `about` in its first
+  sentence.** The projection had dropped them, so no request could start an operation. The schema
+  and the three conformance ledgers are regenerated. web_contacts' and web_mail_client's derivation
+  records moved only their template and ledger digests, and their approvals still hold.
+- **`REVIEW_INSTANCE_7.md` retires.** D112 to D121 answer it, and `doc/SLICE_2_PLAN.md` carries its
+  strategic proposals.
+
+### Sweep 2, stage 3, step 1: the interactive request
+
+- **A workflow step may `ask` another member's interactive service** (D123, design 2a §7.4). The
+  step names the contract and the reply fields it uses in `gives`. Rule S1 now counts `ask` as a
+  third kind of step. Rule S11 makes an ask step name `gives` and route `no_reply`. EX-7 lets a later
+  step take a field the ask gives.
+- **Construction compiles an ask step** with the contract's identity as text, since the caller's
+  snapshot does not hold another member's contract.
+- **The runtime asks through `Places.ask`.** `asker` admits only what a permit names, and `answer`
+  runs the provider's service path under the provider's own constitution. No asker, no permit, no
+  authorizing row, a stop or a late reply each end the step in `no_reply`. Nobody may wait on a
+  queued contract.
+- **The reply stays in the run that asked.** No public response, trail, request binding or
+  evidence record keeps its fields. The test
+  `an_interactive_request_answers_the_asking_run_and_leaves_no_trace` proves it.
+- **web_contacts plants two new defects,** S1 and S11, and construction refuses each by its rule.
+- **Both genesis snapshots reseal** on the new kind contracts. The conformance proposals, bindings,
+  derivation records and `IDENTITIES.txt` follow. `conform.sh` passed 48 of 49 checks before
+  commit; the last check lists these uncommitted files.
+
+### Sweep 2, stage 3, step 2: the ask in the ledger, and web_mail_client's CR_1
+
+- **The domain template asks for O-1 `asks`** (D124): the service an operation asks before it acts,
+  the input each field it takes comes from, each reply field it uses `as` an input of the action,
+  and where each reply outcome and `no reply` lead. `requests` and `asks` now sit in O-1's first
+  sentence, so a projection keeps them. The ledger checker refuses an ask with no `no reply`, no
+  way to go on, or an outcome the operation lacks.
+- **The generator writes the ask step** between the check and an outside action, and fills the
+  action's inputs from the reply. It joins an ask only to an outside action for now.
+- **The first service build fixed four stage 1 gaps** (D124): a service contract is contractual; a
+  constitution row names a request by its service word; ingress rule T1 and the workflow's path rule
+  count `service` and `reply` paths; the runtime's plan check admits an ask step.
+- **web_mail_client's draft `CR_1`** sits in `web_mail_client/dossier/change_requests/cr_1/`, with
+  the notice's `INPUT_SETS.json`. web_contacts asks for a notice under its reference; web_mail_client
+  asks web_contacts for the address, sends the notice, and replies with the outcome alone. It checks
+  with 0 problems. In a copy, release 1 builds on release 0, its run cases pass, and a build from
+  scratch gives the same executable snapshot.
+- **The draft stays unprojected in the live dossier.** A domain with a `CR_1` builds only as a
+  chain, so `conform.sh` needs a release 0 and release 1 section for web_mail_client before the owner
+  approves it. Q9.8 of the draft records that the platform's mail door writes the address into
+  `intents_and_receipts`.
+
 ### Build & Test Status
 
-**PASSING before commit.** `conform.sh` runs 46 checks, and 45 pass. "Every regenerated file equals
-its committed bytes" lists this sweep's uncommitted files.
-- Defect detection: 11 of 11 planted defects refused, beside one control. The two new S6 plants
-  refuse with S6's own message.
-- Runtime tests: 49, including several creates in one run and activation at the approved revision.
+**PASSING.** The owner ran `conform.sh` after the wallet work and the O-6 template change, and it
+passed.
+- Defect detection: 13 of 13 planted defects refused, beside one control. The S1 and S11 plants
+  refuse with their own rules' messages.
+- Runtime tests: 51, including the interactive request end to end.
 - Law coverage: 0 of 47.
 
 ### Open Issues
@@ -95,8 +164,40 @@ its committed bytes" lists this sweep's uncommitted files.
 - No runtime mutant runs, so mutation detection stays a prediction.
 - The storage generator code in `ledger_to_components.py` remains.
 - The design batch for sweep 1 waits for sweep 4: designs 3a, 3b and 4b, and `DESIGN.md`.
+- web_wallet's `CR_0` waits for the owner's answers to Q9.8 to Q9.12 and for approval. Until then,
+  the build refuses it. Its request listeners rest on stage 3's service request work.
+- The platform ledger owes the three confidentiality gaps: a store kept apart by record type,
+  standing per record type, and traces that keep an identifier's keyed digest.
+- The platform's mail door writes each send's request, address included, into
+  `intents_and_receipts` (web_mail_client `CR_1` Q9.8). It must keep a digest there before stage 5's
+  privacy cases.
+- `serve` and `run` hold no asker yet, so outside the runtime's tests an ask step ends in
+  `no_reply`. The federation manifest's permits feed one in stage 4.
 
 ### Next Session Should Start With
 
-Approve `web_mail_client`'s `CR_0`, then run `conform.sh --clean` twice. Then start stage 3 of sweep 2 in
-`doc/SLICE_2_PLAN.md`: the interactive request, `web_mail_client`'s `CR_1` and `web_contacts`' `CR_1`.
+This handoff suits a Sonnet session. The work is mechanical and stops before any design.
+
+1. **Check what is committed.** Steps 1 and 2 touched five repositories: `pgc-ri2-platforms`,
+   `pgc-ri2-construction`, `pgc-ri2-execution`, `pgc-ri2-conformance` and `pgc-ri2-transformation`.
+   Run `git status --short` in each. If anything is uncommitted, ask the owner to commit it before you
+   edit. Commits are the owner's, and their messages carry no co-author line.
+2. **web_mail_client's release chain is in `conform.sh`.** In a copy, `CR_0` packages release 0,
+   the draft `CR_1` projects onto it and checks clean, a stand-in approval lets it build, and release
+   1 matches a build from scratch. The regression passed 55 of 56 checks, the last listing
+   uncommitted files. When the owner approves `CR_1` in the live dossier, the plain
+   "web_mail_client builds" check must give way to the chain.
+3. **Run `bash pgc-ri2-conformance/conform.sh`.** Every check should pass except "every regenerated
+   file equals its committed bytes", which lists uncommitted files. Then ask the owner to commit, and
+   run `conform.sh --clean` twice.
+4. **Update this SOTU, and stop.** The owner reviews `web_mail_client`'s `CR_1` (its Q9.6 to Q9.8).
+   Step 3, `web_contacts`' `CR_1`, carries the slice's open design (references, the `address`
+   service, the pending stage, forget reaching every member, the migration). Leave it for an Opus
+   session.
+
+**Rules for this work.** Read the workspace `CLAUDE.md` first: plain active prose, diagnose and plan
+before a multi-file change. Edit no tracked file while `conform.sh` runs. Leave the generators in
+`tools/lanes/`, `catalogs/DOMAIN_LEDGER_TEMPLATE.md` and the kind contracts alone: any edit there
+moves every derivation record and reseals the genesis. Leave `web_mail_client`'s live manifest at
+`CR_0` until the owner approves `CR_1`: the plain build accepts only a dossier its `CR_0` projects.
+web_wallet's `CR_0` waits for sweep 3 and the owner's answers.

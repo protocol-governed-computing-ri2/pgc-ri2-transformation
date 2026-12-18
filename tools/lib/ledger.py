@@ -796,6 +796,32 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             for f, src in (r["takes"] or {}).items():
                 if src != "reference" and src not in (op.get("inputs") or {}):
                     found.append(("references", "O-1", f"{name!r} gives {r['service']!r} its {f!r} from {src!r}, which is no input and not `reference`"))
+    # interactive requests (O-1 `asks`): another member's service, asked before the operation acts;
+    # each reply outcome and `no reply` goes on or ends the operation, and each reply field fills an input of the action
+    for name, op in operations.items():
+        ask = op.get("asks")
+        if ask is None:
+            continue
+        if not isinstance(ask, dict) or set(ask) != {"from", "service", "takes", "gives", "ends"}:
+            found.append(("shape", "O-1", f"{name!r}: `asks` names `from`, `service`, `takes`, `gives` and `ends`"))
+            continue
+        if ask["from"] == own_name:
+            found.append(("references", "O-1", f"{name!r} asks {ask['service']!r} of its own domain; a request goes to another member"))
+        if op.get("works_out"):
+            found.append(("references", "O-1", f"{name!r} both asks and works out a value; an operation does one before it acts"))
+        for f, src in (ask["takes"] or {}).items():
+            if src not in (op.get("inputs") or {}):
+                found.append(("references", "O-1", f"{name!r} gives {ask['service']!r} its {f!r} from {src!r}, which is no input"))
+        if not isinstance(ask["gives"], dict) or not all(isinstance(g, dict) and g.get("type") == "text" and isinstance(g.get("as"), str) for g in ask["gives"].values()):
+            found.append(("shape", "O-1", f"{name!r}: each field `asks` gives names its `type`, text, and `as`, the action's input it fills"))
+        ends = ask["ends"] if isinstance(ask["ends"], dict) else {}
+        if "no reply" not in ends:
+            found.append(("references", "O-1", f"{name!r} asks {ask['service']!r}, and says nothing of `no reply`"))
+        if not any(to == "goes on" for to in ends.values()):
+            found.append(("references", "O-1", f"{name!r} asks {ask['service']!r}, and no reply lets it go on"))
+        for o, to in ends.items():
+            if to != "goes on" and to not in (op.get("outcomes") or []):
+                found.append(("references", "O-1", f"{name!r} ends {o!r} of {ask['service']!r} with {to!r}, which is none of its outcomes"))
     for i in answer("O-6"):
         if not isinstance(i, dict):
             continue

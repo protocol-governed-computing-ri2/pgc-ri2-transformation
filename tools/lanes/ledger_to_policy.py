@@ -164,7 +164,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         if "request" in pol or "reply" in pol:
             # O-6: another member's request, or the reply to one the domain made, starts the operation
             if "request" in pol:
-                on = {"on_request": plain(f"{ns}::DBSC_{word(pol['request']).upper()}"), "from": plain(pol["from"])}
+                on = {"on_request": plain(word(pol["request"])), "from": plain(pol["from"])}
                 title = f"{pol['operation']} on {pol['from']}'s request for {pol['request']}"
             else:
                 on = {"on_reply": plain(f"{pol['from']}::DBSC_{word(pol['reply']).upper()}"), "outcome": plain(word(pol["outcome"]))}
