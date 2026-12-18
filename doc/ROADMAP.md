@@ -28,7 +28,7 @@ domain, `web_contacts`, exercises each one, in the new repository `pgc-ri2-confo
 The slice is closed. `web_contacts` runs every operation through the state workflows, with no
 component. A commit checks the store's revision under its lock, a request identity makes a retry
 safe, and a release readies, migrates or retires each record type. `conform.sh` is RI-2's regression
-(D105 to D111). The instance 7 review (`REVIEW_INSTANCE_7.md`) hardened the slice (D112 to D121),
+(D105 to D111). The instance 7 review hardened the slice (D112 to D121),
 and one web interface now serves every domain release (D122).
 
 ### Slice 2 — the conformance federation

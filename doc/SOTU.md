@@ -13,7 +13,7 @@ stop. Earlier entries live in the history of this repository.
    - A commit checks the store's revision under its lock.
    - A request identity makes a retry safe: the retry returns the first outcome.
    - A release readies, migrates or retires each record type, and accepts only a successor release.
-3. **The instance 7 review is answered** (`doc/REVIEW_INSTANCE_7.md`, D112 to D121).
+3. **The instance 7 review is answered** (D112 to D121).
    - Contacts stores both email fields lower case and trimmed, under one reservation.
    - Verify answers only yes or no.
    - Each run returns one public response, built from its egress, so no stored field leaks.
