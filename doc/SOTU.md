@@ -219,15 +219,16 @@ stop. Earlier entries live in the history of this repository.
 - **Construction checks each domain artifact's acceptor** (D130). CA-13's condition, renamed
   `principal_without_standing`, admits a domain artifact only when `accepted_by` names
   `<domain>_domain_owner`. The condition language gains `identity_namespace` in both readers, and
-  web_contacts plants a build defect for the rule. The genesis checks clean with the rule; the owner
-  has not yet run `conform.sh` on it.
+  web_contacts plants a build defect for the rule. The owner's first run refused that defect, and
+  failed only at the stale `CR_1` baselines. Both `CR_1` diffs were then rebased onto the resealed
+  genesis, and both approvals hold.
 
 ### Build & Test Status
 
-PASSING through D129: `conform.sh --clean` passed 63 of 63 checks. D130 is uncommitted and not yet
-run: both readers agree on 62 condition cases, construction's tests pass, and the genesis checks
-clean. The constitution change reseals the genesis, so both `CR_1` diffs need a rebase on the first
-run, as after D129.
+PASSING through D129: `conform.sh --clean` passed 63 of 63 checks. PARTIAL on D130: the first run
+passed 54 of 63. Both `CR_1` builds failed on their stale baselines, as predicted, and the federation
+checks after them failed in turn. Both readers agree on 62 condition cases, and construction's tests
+pass. Both diffs are now rebased, and `check_cr.py` finds 0 problems in either CR.
 - The pair's cases: 12 cases, 0 failed, 1 open (SF-03's second half).
 - Defect detection: 33 of 33 planted defects refused. Mutation detection: 16 of 16 removed rules
   noticed.
@@ -273,9 +274,8 @@ run, as after D129.
 
 ### Next Session Should Start With
 
-1. **The owner runs `bash pgc-ri2-conformance/conform.sh --clean`.** The first run fails at both
-   `CR_1` builds: Claude rebases both diffs onto the resealed genesis with `check_ledger.py rebase`,
-   and the owner runs again. Expect 63 of 63 checks, with 34 of 34 planted defects refused: the new
+1. **The owner runs `bash pgc-ri2-conformance/conform.sh --clean` again.** Both `CR_1` diffs now
+   build on the resealed genesis. Expect 63 of 63 checks, with 34 of 34 planted defects refused: the new
    CA-13 build defect joins web_contacts' planted defects. Then the owner commits and pushes.
 2. **The owner decides what stays for later:**
    - forget reaching every member, a CR amendment (SF-07 and SF-17)
