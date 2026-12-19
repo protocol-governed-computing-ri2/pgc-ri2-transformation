@@ -9,17 +9,16 @@
 | `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `921a4960f152a592` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `c5aff7a1d54e9b61` |
 | `design/4c_design_condition_language.md` | `7ad61e00437a6b1c` |
-| `design/DESIGN.md` | `cc7ff842466fa959` |
-| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `29997aa4a9e85476` |
-| `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `1a8dd2711e24a155` |
-| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `e92dddb7ba5b022a` |
+| `design/DESIGN.md` | `04ac65394d25c536` |
+| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `832dd51acad23ebf` |
+| `pgc-ri2-conformance/web_wallet/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_WALLET.md` | `5f1dd9a15bc9052a` |
 | `tools/lib/ledger.py` | `a74e132e9e099231` |
 | `tools/lib/model_view.py` | `7d9ea8df7b10cd35` |
 | `tools/lanes/ledger_to_run_cases.py` | `01a734131196f593` |
-| `tools/lanes/ledger_to_behavior.py` | `0c5fd011369b9bcd` |
+| `tools/lanes/ledger_to_behavior.py` | `e40315d5e32f27a3` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `0e8b18c31fa99111` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
-| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `5b40a2638335dfbb` |
+| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `1c82d48d4a21059d` |
 | `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `10cf30fc28adf3fa` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `94f4fcbe6f05250f` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `ef1bc0f7294c54b8` |
@@ -183,146 +182,159 @@ Each list is drawn from the kind contract named. Use one of its values, spelled 
 
 A worked example of each shape, drawn from a domain ledger RI-2 builds. Write the same shape.
 
-- **O-1 `inputs`**, an operation's inputs, each with `type` and `required`. From `address_book`:
+- **O-1 `inputs`**, an operation's inputs, each with `type` and `required`. From `web_contacts`:
 
   ```yaml
   inputs:
-    contact name:
+    first name:
       type: text
       required: true
-      means: the contact's name
-    email address:
+      means: the person's first name
+    middle name:
+      type: text
+      required: false
+      when_empty: ""
+      means: the person's middle name
+    last name:
+      type: text
+      required: false
+      when_empty: ""
+      means: the person's last name
+    current email:
       type: text
       required: true
-      means: the contact's email address
+      means: the email address the person registers from
+    web wallet:
+      type: yes_no
+      required: false
+      when_empty: false
+      means: true when the person wants a wallet
   ```
 
-- **O-1 `affects`**, a record an operation changes. From `address_book`:
-
-  ```yaml
-  affects:
-    account:
-      change: created at the first sign-in only
-      to: open
-  ```
-
-- **O-1 `affects`**, a link an operation changes, with `change` and `link`. From `address_book`:
+- **O-1 `affects`**, a record an operation changes. From `web_contacts`:
 
   ```yaml
   affects:
     contact:
-      change: removed
-      from: active
-      to: removed
-    group membership:
-      change: ends every link of the contact
-      link: ends
+      change: created
+      to: registered
+      copies:
+        registration email: current email
   ```
 
-- **O-1 `refuses`**, an outcome that refuses a value already in use, and what it names. From `address_book`:
+- **O-1 `affects`**, a link an operation changes, with `change` and `link`. From `web_wallet`:
+
+  ```yaml
+  affects:
+    user:
+      change: created
+      to: active
+    enrollment:
+      change: created
+      to: enrolled
+    enrolled as:
+      change: adds the user to its enrollment
+      link: adds
+  ```
+
+- **O-1 `refuses`**, an outcome that refuses a value already in use, and what it names. From `web_contacts`:
 
   ```yaml
   refuses:
-    refused, email address already used: email address
+    refused, email already registered: current email
   ```
 
-- **O-1 `ends`**, how a computation's outcomes end the operation. From `collatz_conjecture`:
+- **O-1 `ends`**, how a computation's outcomes end the operation: no RI-2 ledger answers it yet.
+
+- **O-5 `given`**, a run case's starting state. From `web_contacts`:
 
   ```yaml
-  ends:
-    reaches 1: append the run, then sequence computed
-    step budget runs out: stopped by the step budget
-    loop detected: stopped by a loop
-    number too large: stopped, number too large
+  given: no contacts
   ```
 
-- **O-5 `given`**, a run case's starting state. From `address_book`:
-
-  ```yaml
-  given: no account for the sign-in name ann
-  ```
-
-- **O-5 `request`**, a run case's request. From `address_book`:
+- **O-5 `request`**, a run case's request. From `web_contacts`:
 
   ```yaml
   request:
-    contact name: Carol
-    email address: carol@example.org
+    first name: Bachi
+    last name: Peachy
+    current email: fakepeachy@gmail.com
+    web wallet: true
   ```
 
-- **O-5 `shows`**, what a run case shows; a refused case shows its rule's message under `message`. From `address_book`:
+- **O-5 `shows`**, what a run case shows; a refused case shows its rule's message under `message`. From `web_contacts`:
 
   ```yaml
   shows:
-    message: Name and email address are required.
+    message: Thank you for registering. We will send another email after a wallet is set up.
   ```
 
-- **B-5 `when`**, an authorization's condition. From `address_book`:
+- **B-5 `when`**, an authorization's condition. From `web_contacts`:
 
   ```yaml
-  when: actor.name != ''
+  when: actor.name != '' && actor.name != 'contacts administrator' && actor.name != 'member domain'
   ```
 
-- **B-6 `result_classes`**, each outcome's result class. From `address_book`:
+- **B-6 `result_classes`**, each outcome's result class. From `web_contacts`:
 
   ```yaml
   result_classes:
-    signed in: accepted
+    contact registered: accepted
+    refused, email already registered: refused
     refused: refused
   ```
 
-- **B-6 `says`**, the sentence an outcome shows. From `address_book`:
+- **B-6 `says`**, the sentence an outcome shows. From `web_contacts`:
 
   ```yaml
   says:
-    refused, email address already used: Another contact already uses this email address.
+    contact registered: Thank you for registering.
+    refused, email already registered: This email address is already registered. Please log in.
   ```
 
-- **B-2**, whether the domain is an authority, or a concern of one. From `address_book`:
+- **B-2**, whether the domain is an authority, or a concern of one. From `web_contacts`:
 
   ```yaml
   concern:
     of: platform::PPAU_DOMAINS
   ```
 
-- **C-1 `identity`**, a record's identity, assigned by the service. From `address_book`:
+- **C-1 `identity`**, a record's identity, assigned by the service. From `web_contacts`:
 
   ```yaml
-  identity: an identifier the service assigns at the first sign-in
+  identity: an identifier the service assigns at registration; it never changes
   ```
 
-- **C-1 `identity`**, a record's identity, as a list of its fields. From `book_library`:
+- **C-1 `identity`**, a record's identity, as a list of its fields. From `web_wallet`:
 
   ```yaml
   identity:
-    - title
-    - author
+    - contact reference
   ```
 
-- **C-1 `lifecycle`**, a lifecycle; a creation transition leaves `from` out. From `address_book`:
+- **C-1 `lifecycle`**, a lifecycle; a creation transition leaves `from` out. From `web_contacts`:
 
   ```yaml
   lifecycle:
     states:
-      - open
+      - registered
+      - deleted
     initial:
-      - open
+      - registered
     final:
-      - open
+      - deleted
     transitions:
-      - to: open
-        by: sign in
+      - to: registered
+        by: register contact
+      - from: registered
+        to: registered
+        by: change contact email
+      - from: registered
+        to: deleted
+        by: forget contact
   ```
 
-- **C-2 `value`**, the values a computation gives. From `collatz_conjecture`:
-
-  ```yaml
-  value:
-    - start
-    - step budget
-    - sequence
-    - largest value
-  ```
+- **C-2 `value`**, the values a computation gives: no RI-2 ledger answers it yet.
 
 ## 3. How RI-2 reads the answers
 

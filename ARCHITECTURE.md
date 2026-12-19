@@ -396,14 +396,14 @@ answers it read, each by question and digest.
 
 ## 8. Try it: ask a ledger where it stands
 
-From a domain folder, check the address_book ledger under its laws:
+From a domain folder, check the web_contacts ledger under its laws:
 
 ```sh
-cd ~/protocol-governed-computing-ri2/pgc-ri2-domains/address_book
+cd ~/protocol-governed-computing-ri2/pgc-ri2-conformance/web_contacts
 T=../../pgc-ri2-transformation
 K=../../pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
 python3 -I $T/tools/ledger/check_ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE.md \
-  dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md dossier/DOMAIN_DECISIONS_ADDRESS_BOOK.md \
+  dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md dossier/DOMAIN_DECISIONS_WEB_CONTACTS.md \
   --laws $K/PPKC_OBJECT_TYPE.md $K/PPKC_LINK_TYPE.md $K/PPKC_WORKFLOW.md $T/catalogs/DOMAIN_LEDGER_LAWS.md
 ```
 

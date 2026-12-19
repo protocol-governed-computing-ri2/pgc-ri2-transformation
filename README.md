@@ -71,7 +71,7 @@ generate again.
 |---|---|
 | `pgc-ri2-transformation` | ledgers and lanes → artifacts |
 | `pgc-ri2-platforms` | every platform |
-| `pgc-ri2-domains` | every domain |
+| `pgc-ri2-conformance` | the regression, every domain and the federation |
 | `pgc-ri2-construction` | proposal → sealed snapshot |
 | `pgc-ri2-snapshot` | the snapshot format, the inspector and the condition language |
 | `pgc-ri2-execution` | sealed snapshot → governed runs |

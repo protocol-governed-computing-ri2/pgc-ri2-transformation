@@ -145,11 +145,11 @@ SHAPES = [
 
 
 def shape_examples(ledger, project, domains: Path) -> tuple[list[str], list[Path]]:
-    """One worked example of each answer shape, from the domain ledgers RI-2 builds."""
+    """One worked example of each answer shape, from the domain ledgers the regression builds."""
     # each domain's full ledgers, in the order its dossier's manifest lists them (D62)
     manifest = load("ri2_manifest", Path(__file__).resolve().parent.parent / "lib" / "manifest.py")
     ledgers = [d / "dossier" / c["ledger"] for d in sorted(p.parent.parent for p in domains.glob("*/dossier/MANIFEST_*.yaml"))
-               for c in manifest.read(d / "dossier")["changes"]]
+               for c in manifest.read(d / "dossier")["changes"] if "_DOMAIN_LEDGER_" in c["ledger"]]
     read = {p: ledger.questions(p) for p in ledgers}
     lines, used = [], []
     for qid, key, what, test in SHAPES:
@@ -200,7 +200,7 @@ def run(ri2: Path, out: Path) -> int:
         raise ValueError("model_view.unique_scope no longer reads `the service` and the owner field; template_to_schema.py needs mending")
     unique = "`the service` for `service`; for `owner`, the name of the record's `object_owner` field"
     project = load("package_to_ledger", Path(__file__).resolve().parent / "package_to_ledger.py")
-    examples, used = shape_examples(ledger, project, ri2 / "pgc-ri2-domains")
+    examples, used = shape_examples(ledger, project, ri2 / "pgc-ri2-conformance")
     cond = cond_path.read_text()
 
     r = ["# CR Schema", "",
@@ -212,7 +212,7 @@ def run(ri2: Path, out: Path) -> int:
          f"| `catalogs/DOMAIN_LEDGER_LAWS.md` | `{digest(laws_path)}` |",
          f"| `design/4c_design_condition_language.md` | `{digest(cond_path)}` |",
          f"| `design/DESIGN.md` | `{digest(tr / 'design' / 'DESIGN.md')}` |"]
-    r += [f"| `pgc-ri2-domains/{p.relative_to(ri2 / 'pgc-ri2-domains')}` | `{digest(p)}` |" for p in used]
+    r += [f"| `pgc-ri2-conformance/{p.relative_to(ri2 / 'pgc-ri2-conformance')}` | `{digest(p)}` |" for p in used]
     r += [f"| `tools/{p}` | `{digest(tr / 'tools' / p)}` |" for p in
           ("lib/ledger.py", "lib/model_view.py", "lanes/ledger_to_run_cases.py", "lanes/ledger_to_behavior.py")]
     r += [f"| `KIND_CONTRACT/{c}.md` | `{digest(kc / f'{c}.md')}` |" for c in CONTRACTS if (kc / f"{c}.md").is_file()]

@@ -3,7 +3,7 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-18 · slice 2 stage 5: the pair's recovery and privacy cases
+## SOTU Handoff — 2026-12-18 · slice 2 stage 5 closed; the legacy repositories retire
 
 ### Where RI-2 stands
 
@@ -178,18 +178,32 @@ stop. Earlier entries live in the history of this repository.
   `build.py` builds the platform under the store's platform lock, since each domain build builds its
   platform first.
 
+### The cleanup (D128)
+
+- **The legacy repositories retire.** Every live system lives in `pgc-ri2-conformance`. The
+  workspace docs, `CLAUDE.md`'s repository table and the repositories' READMEs and architectures
+  stop naming `pgc-ri2-domains` and `pgc-ri2-federations` as live. Both remotes hold every commit.
+  The owner deletes the two local folders and archives the GitHub repositories.
+- **`template_to_schema.py` reads the conformance domains.** `catalogs/CR_SCHEMA.md` is regenerated,
+  and both `CR_1` approvals still hold (packages `d76ebca8…` and `88b11705…`).
+- **`ledger_to_components.py` drops its storage code** (891 lines to 181). It writes a component only
+  for an operation that reaches an outside system. web_mail_client's five crates regenerate byte for
+  byte, and web_contacts gets none.
+
 ### Build & Test Status
 
-Stage 4 passed 62 of 62 checks, and the owner committed. Stage 5 is uncommitted, and the owner has not
-run `conform.sh` on it. The scratch run of the cases gave 12 cases, 0 failed, 1 open. The runtime has
-52 unit tests.
+PASSING. `conform.sh --clean` passed 63 of 63 checks in 103s, in streams, and every repository on
+`dev/7` is committed except the two legacy ones below.
+- The pair's cases: 12 cases, 0 failed, 1 open (SF-03's second half).
+- Defect detection: 33 of 33 planted defects refused. Mutation detection: 16 of 16 removed rules
+  noticed.
+- Unit tests: runtime 52, snapshot format 9 (one binds 16 names at once), construction 2.
 
 ### Open Issues
 
 - The owner confirms CR_0's approval, or records it again with `package_to_ledger.py --approve`.
 - No record type declares a retention rule, so retirement checks only records and dependencies.
 - No runtime mutant runs, so mutation detection stays a prediction.
-- The storage generator code in `ledger_to_components.py` remains.
 - The design batch for sweep 1 waits for sweep 4: designs 3a, 3b and 4b, and `DESIGN.md`.
 - web_wallet's `CR_0` waits for the owner's answers to Q9.8 to Q9.12 and for approval. Until then,
   the build refuses it. Its request listeners rest on stage 3's service request work.
@@ -208,13 +222,20 @@ run `conform.sh` on it. The scratch run of the cases gave 12 cases, 0 failed, 1 
   - SF-13 and the HTTP half of SF-18: stage 6, the HTTP link.
   - SF-18's "a permission the current manifest revoked": this needs a second manifest version.
 - web_mail_client's `CR_1` Q9.7 waits for the owner: the notice's subject and text.
-- `pgc-ri2-federations/regression_suite` still uses `binding` and lacks F-4, so it no longer builds.
-  It retires with that repository (decision 10).
+- Sweeps 3 and 4 rehost web_shop and web_wallet's originals from the archived `pgc-ri2-domains`
+  on GitHub.
+- `pgc-ri2-execution/ARCHITECTURE.md` §7 still walks through collatz_conjecture in
+  `pgc-ri2-domains`. It needs a walkthrough on a conformance domain.
+- The ledger example in `pgc-ri2-transformation/ARCHITECTURE.md` names `--laws` paths under
+  `pgc-ri2-platforms/registry/` that no longer exist.
+- `.github/process/ri2_sloc.py` stops with `ZeroDivisionError` on its last line: it counts `.md`
+  files in each `registry/`, and the registries now hold `.yaml`.
+- `catalogs/CR_SCHEMA.md` has no worked example for a computation's `ends` and `value`.
 
 ### Next Session Should Start With
 
-1. **The owner runs `bash pgc-ri2-conformance/conform.sh --clean` twice** and commits the files the
-   last check lists.
+1. **The owner runs `bash pgc-ri2-conformance/conform.sh --clean`** after the cleanup commits and
+   the legacy folders' removal, and expects 63 of 63.
 2. **The owner decides what stays for later:**
    - forget reaching every member, a CR amendment (SF-07 and SF-17)
    - the successor web_mail_client release (SF-08 and SF-09)
