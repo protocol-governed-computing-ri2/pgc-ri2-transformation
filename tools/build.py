@@ -849,6 +849,10 @@ def federation(folder: Path, workspace: Path, into: Path) -> str:
                                     "--components", workspace / "component_cache"], folder, "construction")
         sealed_id = sealed(out, 3, "the seal")
         stage(3, "acceptance", [construct, "--accept", where(snaps, sealed_id)], folder, "construction")
+        # construction counts the members' authorities: one makes a composition, two or more a federation
+        for line in out.splitlines():
+            if " composes its members under " in line:
+                print(line.strip())
         print(f"manifest {sealed_id}")
         print(f"named {release}:manifest")
         done(3)

@@ -201,7 +201,7 @@ decides what each of them allows.
 
 Each manifest version lists:
 
-- each member domain and the identity of its sealed release;
+- each member domain and the `seal` of its release: the identity of its binding, or of its behavior when the release binds no component;
 - each published event and each service contract, by the snapshot that seals it;
 - each subscription and each permitted service request;
 - each service contract's implementers;
@@ -261,6 +261,13 @@ listener then delivers it like one of its own events, under its own standing pol
   public response, event, log or evidence record keeps its fields. The provider's run keeps only
   its outcome and decisions. A member therefore reads another member's personal field, such as an
   address, at the moment it acts on it, and keeps nothing.
+- **The manifest's `requests` list each permitted request** as a `caller` and a service `contract`.
+  Construction checks both ends. F7 joins each permitted request to a caller whose workflow
+  requests or asks the contract, and to a provider that holds the contract and an ingress service
+  path for it. F8 refuses a member whose workflow requests or asks a contract the manifest does not
+  permit it. The runtime builds its asker from the sealed manifest: `run`, `deliver` and `serve`
+  take it as `--federation`, refuse a caller release the manifest does not pin, and open each
+  provider by its seal.
 
 ### 7.5 Erasure across members
 

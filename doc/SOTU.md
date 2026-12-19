@@ -3,7 +3,7 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-17 · slice 2 stage 3: the interactive request, both CR_1s approved
+## SOTU Handoff — 2026-12-18 · slice 2 stage 4: the pair's federation manifest
 
 ### Where RI-2 stands
 
@@ -105,86 +105,69 @@ stop. Earlier entries live in the history of this repository.
 - **`REVIEW_INSTANCE_7.md` retires.** D112 to D121 answer it, and `doc/SLICE_2_PLAN.md` carries its
   strategic proposals.
 
-### Sweep 2, stage 3, step 1: the interactive request
+### Sweep 2, stage 3: the interactive request
 
-- **A workflow step may `ask` another member's interactive service** (D123, design 2a §7.4). The
-  step names the contract and the reply fields it uses in `gives`. Rule S1 now counts `ask` as a
-  third kind of step. Rule S11 makes an ask step name `gives` and route `no_reply`. EX-7 lets a later
-  step take a field the ask gives.
-- **Construction compiles an ask step** with the contract's identity as text, since the caller's
-  snapshot does not hold another member's contract.
-- **The runtime asks through `Places.ask`.** `asker` admits only what a permit names, and `answer`
-  runs the provider's service path under the provider's own constitution. No asker, no permit, no
-  authorizing row, a stop or a late reply each end the step in `no_reply`. Nobody may wait on a
-  queued contract.
-- **The reply stays in the run that asked.** No public response, trail, request binding or
-  evidence record keeps its fields. The test
-  `an_interactive_request_answers_the_asking_run_and_leaves_no_trace` proves it.
-- **web_contacts plants two new defects,** S1 and S11, and construction refuses each by its rule.
-- **Both genesis snapshots reseal** on the new kind contracts. The conformance proposals, bindings,
-  derivation records and `IDENTITIES.txt` follow. `conform.sh` passed 48 of 49 checks before
-  commit; the last check lists these uncommitted files.
+- **A workflow step may `ask` another member's interactive service** (D123, design 2a §7.4). Rules
+  S1, S11 and EX-7 cover it. Construction compiles an ask step with the contract's identity as text.
+  The runtime asks through `Places.ask`, and the reply stays in the run that asked.
+- **The domain template asks for O-1 `asks`** (D124). The generator writes the ask step between the
+  check and an outside action, and the first service build fixed four stage 1 gaps.
+- **Both `CR_1`s were approved in stage 3.** web_contacts waits for its notice before a contact
+  registers, and web_mail_client asks web_contacts for the address, sends the notice and replies
+  with the outcome alone. Q9 is settled for web_contacts, and web_mail_client keeps Q9.7 and Q9.8 open.
+- **`conform.sh` builds each domain as a release chain** (release 0 from a `CR_0` copy, release 1
+  from the live dossier), prints one line per section, and repaired five gaps (D125).
 
-### Sweep 2, stage 3, step 2: the ask in the ledger, and web_mail_client's CR_1
+### Sweep 2, stage 4: the federation manifest
 
-- **The domain template asks for O-1 `asks`** (D124): the service an operation asks before it acts,
-  the input each field it takes comes from, each reply field it uses `as` an input of the action,
-  and where each reply outcome and `no reply` lead. `requests` and `asks` now sit in O-1's first
-  sentence, so a projection keeps them. The ledger checker refuses an ask with no `no reply`, no
-  way to go on, or an outcome the operation lacks.
-- **The generator writes the ask step** between the check and an outside action, and fills the
-  action's inputs from the reply. It joins an ask only to an outside action for now.
-- **The first service build fixed four stage 1 gaps** (D124): a service contract is contractual; a
-  constitution row names a request by its service word; ingress rule T1 and the workflow's path rule
-  count `service` and `reply` paths; the runtime's plan check admits an ask step.
-- **web_mail_client's `CR_1`** sits in `web_mail_client/dossier/change_requests/cr_1/`, with
-  the notice's `INPUT_SETS.json`. web_contacts asks for a notice under its reference; web_mail_client
-  asks web_contacts for the address, sends the notice, and replies with the outcome alone. It checks
-  with 0 problems. In a copy, release 1 builds on release 0, its run cases pass, and a build from
-  scratch gives the same executable snapshot.
-- **The owner approved `CR_1`,** and the live dossier projects it. Q9.8 records that the platform's
-  mail door writes the address into `intents_and_receipts`.
-
-### Sweep 2, stage 3, step 3: web_contacts' CR_1, and both CR_1s approved
-
-- **web_contacts' `CR_1`** sits in `web_contacts/dossier/change_requests/cr_1/`, with its
-  diagrams. Registration now waits for its notice: a new contact stands at awaiting notice, and
-  web_contacts asks web_mail_client for the notice under its own reference. The reply completes the
-  registration, fails it, or leaves it uncertain. The administrator retries a failed notice and
-  confirms an uncertain one. `give address` answers web_mail_client's interactive request only
-  while the notice waits. Verify answers yes only for a registered contact.
-- **The owner approved `CR_1` of web_contacts and of web_mail_client.** Each live dossier projects
-  its `CR_1`, and both are committed.
-- **Q9 is settled for web_contacts (KISS).** Forgetting a contact whose notice is not settled, and
-  "my contact", stay out of scope (Q9.5, Q9.6). The first response keeps "Thank you for
-  registering." (Q9.7). The address service answers `address given` with `current email`,
-  `refused, notice not pending` or `refused` (Q9.8). Nothing stays undecided. web_mail_client's
-  `CR_1` states the same answers (its Q9.5). Its Q9.7 (the notice's subject and text, the owner) and
-  Q9.8 (the platform mail door, the platform architect) stay open.
-- **`conform.sh` builds each domain as a release chain.** `cr0_copy` copies the dossier with `CR_0`
-  alone and empties the copy's `registry/` and `construction_proposals/`, so the build regenerates
-  them. That copy builds as release 0. The live dossier then builds as release 1, with
-  `build.py --change dossier/CR_1_DIFF_<X>.md --predecessor <release 0>`. Every check of `CR_0`'s
-  rules runs on release 0 or its copy: the planted defects, the stale and approval copies, the state
-  cases, the scenario, the web interface and the `TEST_CR_1` and `TEST_CR_2` release test.
-- **`conform.sh` prints one line per section and the final count.** A failed check prints its
-  command, what it wanted and its whole output, and the run goes on. `--verbose` restores a line per
-  check. The scratch folder's `checks.log` keeps every line.
-- **The work fixed five gaps** (D125):
-  - a policy change removes the domain's behavior and binding in its policy proposal, and the
-    behavior proposal lists them again, so the predecessor's behavior never meets the new policy;
-  - a workflow's `requests.takes` is a list of `field` and `from`;
-  - a read of one record may name `states` (S9);
-  - the provider resolves a `reference` input, and a read gives each visible field flat;
-  - the run-case checker counts a request's provider in the log as vocabulary.
-- **The release test drops the real `CR_1`** from its copy before it writes `TEST_CR_1`.
+- **The manifest permits each request and feeds the asker** (D126). The federation ledger asks F-4
+  `requests`: caller, provider and service. The manifest lists each as a `caller` and a service
+  `contract`, written `<provider>::DBSC_<SERVICE>`. `ledger_to_federation.py` writes them and looks
+  up each member's `seal`.
+- **The kind contract `PPKC_FEDERATION_MANIFEST` renames the member field `binding` to `seal`.** The
+  seal is the release's binding, or its behavior when the release binds no component (D104). It
+  gains two laws:
+  - F7 joins each permitted request to a caller whose workflow requests or asks the contract, and to
+    a provider that holds the contract as a service contract and an ingress service path for it.
+  - F8 refuses a member whose workflow requests or asks a contract the manifest does not permit.
+- **Construction checks F7 and F8** in `check.rs`, and F1 accepts a behavior seal when no binding
+  seal exists. `tools/build.py federation` prints construction's line: "composes its members under
+  N authorities, so it is a federation|composition".
+- **The runtime builds the asker from the manifest.** `federated(manifest, callers, data, evidence,
+  fuel)` in `listener.rs` refuses a caller release the manifest does not pin ("the federation
+  manifest pins no member whose seal is ...") and opens each provider from the manifest's own store
+  by its seal. `run`, `deliver` and `serve` take `--federation <manifest snapshot>`. Without it,
+  every ask step ends in `no_reply`. The inspector's Members page shows the Seal column and the
+  requests table.
+- **`run_federation_scenario.py` drives a federation.** It activates each member's store first,
+  passes `--federation` to `run` and `deliver`, and delivers to callers and providers alike. It
+  repeats relay and deliver up to five rounds, until nothing new arrives. A step may name `domain`
+  when the public name starts with another word.
+- **The federation `conformance` joins `pgc-ri2-conformance`.** Its dossier holds
+  `MANIFEST_CONFORMANCE.yaml`, `CR_0_FULL_FEDERATION_LEDGER_CONFORMANCE.md` and
+  `FEDERATION_DECISIONS_CONFORMANCE.md`.
+  - `SCENARIO_CONFORMANCE.json`: Bachi registers, web_mail_client sends the notice after asking
+    web_contacts for the address, the reply completes the registration, and a member domain
+    verifies.
+  - `FEDERATION_DEFECTS.json` plants 8 cases: the generated manifest (admitted), F1, F5, F6 (SF-14),
+    two F7 and two F8.
+  - Members are web_contacts.1 and web_mail_client.1 at `local_unsigned.0`. web_contacts may ask
+    `web_mail_client::DBSC_NOTICE` (queued). web_mail_client may ask `web_contacts::DBSC_ADDRESS`
+    (interactive).
+- **Both `CR_1`s gain a Q2 section.** Each domain becomes an authority (DN-4, B-2, decision 8) and
+  accepts the `conformance` federation (B-8). Both were reprojected, so the owner's approvals no
+  longer match the package digests: web_contacts `d76ebca8…`, web_mail_client `88b11705…`. The owner
+  approves both again before `conform.sh` passes.
+- **`conform.sh` gains the section "the conformance federation".** It runs the ledger check, seals
+  the manifest under 2 authorities (SF-14), plants the federation defects through
+  `tools/tests/change_cases.py`, checks that `run` refuses an unpinned release, and runs
+  `federation_probe` (a stand-in mail server, `run_federation_scenario` and `serve --federation`).
 
 ### Build & Test Status
 
-`conform.sh --clean` ran twice, and 57 of 57 checks passed both times.
-- Defect detection: 13 of 13 planted defects refused.
-- Mutation detection: 16 of 16 removed rules noticed.
-- Runtime tests: 51.
+The machines build and their unit tests pass: construction 2, snapshot 10, execution runtime 51, and
+the other crates. `conform.sh` has not run since stage 4. The owner runs it after approving both
+`CR_1`s. The new section's checks, "the conformance federation", are the next failures to look at.
 
 ### Open Issues
 
@@ -201,17 +184,19 @@ stop. Earlier entries live in the history of this repository.
   `intents_and_receipts` (web_mail_client `CR_1` Q9.8). It must keep a digest there before stage 5's
   privacy cases.
 - web_mail_client's `CR_1` Q9.7 waits for the owner: the notice's subject and text.
-- `serve` and `run` hold no asker yet, so outside the runtime's tests an ask step ends in
-  `no_reply`. The federation manifest's permits feed one in stage 4.
+- `pgc-ri2-federations/regression_suite` still uses `binding` and lacks F-4, so it no longer builds.
+  It retires with that repository (decision 10).
 
 ### Next Session Should Start With
 
-1. **Check that every `pgc-ri2-*` repository is committed.** Run `git -C <repo> status --short` in
-   each.
-2. **Build stage 4,** the federation manifest that lets web_contacts and web_mail_client call each
-   other. It feeds `serve` and `run` an asker, since an ask step outside the runtime's tests ends in
-   `no_reply` today. This is Opus work.
-3. **The owner reviews web_mail_client's `CR_1` Q9.7.**
+1. **The owner approves both `CR_1`s again.** Run, from the workspace root:
+   `python3 -I pgc-ri2-transformation/tools/change_request/package_to_ledger.py <CR> pgc-ri2-transformation --approve "<owner>"`
+   - `<CR>` = `pgc-ri2-conformance/web_contacts/dossier/change_requests/cr_1/CR_1_REQUEST_WEB_CONTACTS.md`, `<owner>` = `the web_contacts domain owner`
+   - `<CR>` = `pgc-ri2-conformance/web_mail_client/dossier/change_requests/cr_1/CR_1_REQUEST_WEB_MAIL_CLIENT.md`, `<owner>` = `the web_mail_client owner`
+2. **The owner runs `bash pgc-ri2-conformance/conform.sh --clean` twice** and commits the files the
+   last check lists.
+3. **Stage 5:** the recovery and privacy cases.
+4. **The owner reviews web_mail_client's `CR_1` Q9.7.**
 
 **Rules for this work.** The owner runs `conform.sh` and other full test runs in the workspace and
 pastes back the result. Claude makes the changes and gives the commands. Sonnet subagents do

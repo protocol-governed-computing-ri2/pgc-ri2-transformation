@@ -42,7 +42,7 @@ fields: `name`; `purpose`; `steward`, the role that proposes each manifest versi
 
 ### F-2 · members · Which domain releases does the federation compose?
 `many` · seeds `FPMF` · traces design 2a §7.1
-fields: `domain`; `release`, the release name, as `<domain>.<m>@<platform>.<n>`. The machine looks up its binding identity in the store
+fields: `domain`; `release`, the release name, as `<domain>.<m>@<platform>.<n>`. The machine looks up the identity of its executable seal in the store: its binding, or its behavior when the release binds no component
 ```yaml
 ~
 ```
@@ -50,6 +50,13 @@ fields: `domain`; `release`, the release name, as `<domain>.<m>@<platform>.<n>`.
 ### F-3 · subscriptions · Which published events does one member take from another?
 `many` · seeds `FPMF` · traces design 2a §7.1
 fields: `publisher`, a member that publishes the event; `event`, the event's word; `subscriber`, the member whose event path takes it. The relay copies each listed event, and nothing else
+```yaml
+~
+```
+
+### F-4 · requests · Which services may one member ask of another?
+`many` · seeds `FPMF` · traces design 2a §7.4
+fields: `caller`, a member whose workflow requests or asks the service; `provider`, the member that serves it; `service`, the C-7 service of the provider. The relay carries only these queued requests and their replies, and a caller asks only these interactive services
 ```yaml
 ~
 ```
