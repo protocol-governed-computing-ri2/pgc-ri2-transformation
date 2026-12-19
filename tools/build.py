@@ -356,7 +356,19 @@ def reader(workspace: Path, into: Path) -> None:
 
 def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict, list, list]:
     """Build a platform. Give its name, its genesis identity, each platform component by capability,
-    and the arguments that sign and verify its snapshots."""
+    and the arguments that sign and verify its snapshots. Builds may run at once, as conform.sh's
+    streams do, and each domain build builds its platform first. So each takes the store's platform
+    lock, and the platform's seeds, lanes, proposal, components and genesis seal build one at a time.
+    Each build writes the same bytes."""
+    import fcntl
+    (into / "snapshots").mkdir(parents=True, exist_ok=True)
+    with open(into / "snapshots" / ".platform.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return platform_locked(folder, workspace, into)
+
+
+def platform_locked(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict, list, list]:
+    """The platform build, under the store's platform lock."""
     name = folder.name.upper()
     dossier = folder / "dossier"
     led, dec = listed(dossier, lambda d: manifest.ledger_of(d, 0)), listed(dossier, manifest.decisions_of)

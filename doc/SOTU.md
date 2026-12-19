@@ -167,6 +167,17 @@ stop. Earlier entries live in the history of this repository.
 - **`conform.sh` gains one check:** "the pair's recovery and privacy cases hold, and each open case
   says why (SF-01 to SF-18)". The federation section has 6 checks, and the suite has 63.
 
+### conform.sh runs in streams
+
+- **The domains build at once.** After the platforms, web_contacts and web_mail_client build in two
+  streams. Then the conformance federation, the web interface and the release test run in three.
+  Each stream keeps its own counts, log and check outputs, and the script prints each stream's lines
+  whole, in a fixed order. `--serial` runs the streams one after another.
+- **Seals share the store safely.** Construction binds each name through `names::bind`, which takes
+  the store's lock, reads the index again and writes it whole. A test binds 16 names at once.
+  `build.py` builds the platform under the store's platform lock, since each domain build builds its
+  platform first.
+
 ### Build & Test Status
 
 Stage 4 passed 62 of 62 checks, and the owner committed. Stage 5 is uncommitted, and the owner has not
