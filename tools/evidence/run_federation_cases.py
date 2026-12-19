@@ -31,7 +31,9 @@
     `sends` is how many sends the platform's mail door has begun in the case; `requests` is how many
     service requests a member's trail holds; `restored` names a `domain` and how many execution
     records its chain holds that a start restored, each for a run no other record in the chain
-    names; `log_holds_no` lists values the platform's intents and receipts log must not hold.
+    names; `log_holds_no` lists values the platform's intents and receipts log must not hold;
+    `count` names a `domain`, a record `type` and how many records of it the store holds;
+    `store_holds_no` names a `domain` and the `values` its store must not hold.
 - **A case may stay open.** A case that names `open`, the reason it is blocked, runs like any
   other. When it misses, the runner prints what it observed and the reason, and counts no failure.
 - **Every member runs under the manifest.** `run` and `deliver` each get it, so an ask step reaches
@@ -292,6 +294,16 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
                 named = sum(1 for x in chain if x["determinative"].get("run") == r["determinative"].get("run"))
                 if not r["determinative"].get("run") or named != 1:
                     raise Missed(f"a restored record names run {r['determinative'].get('run')!r}, which {named} records of the chain name")
+        if "count" in c:
+            records = json.loads((data / c["count"]["domain"] / "records.json").read_text())["records"]
+            n = len(records.get(c["count"]["type"], {}))
+            if n != c["count"]["count"]:
+                raise Missed(f"{c['count']['domain']} holds {n} {c['count']['type']} records, and the case expects {c['count']['count']}")
+        if "store_holds_no" in c:
+            text = (data / c["store_holds_no"]["domain"] / "records.json").read_text()
+            held = [v for v in c["store_holds_no"]["values"] if v in text]
+            if held:
+                raise Missed(f"{c['store_holds_no']['domain']}'s store holds {held}")
         if "log_holds_no" in c:
             log = data / "platform" / "intents_and_receipts"
             text = log.read_text() if log.is_file() else ""
