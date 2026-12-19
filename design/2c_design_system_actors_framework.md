@@ -85,7 +85,7 @@ budget and schedule to the system owner.
 | Operations and retirement | Whether the benefits justify ongoing costs and when to expand, replace or retire a capability. |
 
 The system and subsystem owners steer the project. They accept no domain's
-artifacts: each domain owner keeps that authority (section 5).
+artifacts: each domain owner keeps that authority (section 4).
 
 ## 3. Who owns the technical plan?
 
