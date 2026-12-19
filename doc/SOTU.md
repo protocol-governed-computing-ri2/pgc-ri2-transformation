@@ -219,18 +219,21 @@ stop. Earlier entries live in the history of this repository.
 - **Construction checks each domain artifact's acceptor** (D130). CA-13's condition, renamed
   `principal_without_standing`, admits a domain artifact only when `accepted_by` names
   `<domain>_domain_owner`. The condition language gains `identity_namespace` in both readers, and
-  web_contacts plants a build defect for the rule. The owner's first run refused that defect, and
-  failed only at the stale `CR_1` baselines. Both `CR_1` diffs were then rebased onto the resealed
-  genesis, and both approvals hold.
+  web_contacts plants a build defect for the rule, and construction refuses it. Both `CR_1` diffs
+  were rebased onto the resealed genesis, and both approvals hold.
+- **Signed CRs stay as they are.** The template update kept every question title and table header,
+  so both signed CRs still check with 0 problems. Editing one would change its package digest and
+  void its approval. Each domain's next CR starts from the new template. web_wallet's draft `CR_0`
+  has no approval yet, so sweep 3 moves it to the new template before the owner answers it.
 
 ### Build & Test Status
 
-PASSING through D129: `conform.sh --clean` passed 63 of 63 checks. PARTIAL on D130: the first run
-passed 54 of 63. Both `CR_1` builds failed on their stale baselines, as predicted, and the federation
-checks after them failed in turn. Both readers agree on 62 condition cases, and construction's tests
-pass. Both diffs are now rebased, and `check_cr.py` finds 0 problems in either CR.
+PASSING: `conform.sh --clean` on D130 passed 62 of 63 checks in 104s. The last check failed only
+because the regenerated files were not yet committed. The owner committed and pushed them, and every
+repository's status is now clean, so that check passes too. Both readers agree on 62 condition
+cases.
 - The pair's cases: 12 cases, 0 failed, 1 open (SF-03's second half).
-- Defect detection: 33 of 33 planted defects refused. Mutation detection: 16 of 16 removed rules
+- Defect detection: 34 of 34 planted defects refused, beside 1 control that builds. Mutation detection: 16 of 16 removed rules
   noticed.
 - Unit tests: runtime 52, snapshot format 9 (one binds 16 names at once), construction 2.
 
@@ -274,15 +277,15 @@ pass. Both diffs are now rebased, and `check_cr.py` finds 0 problems in either C
 
 ### Next Session Should Start With
 
-1. **The owner runs `bash pgc-ri2-conformance/conform.sh --clean` again.** Both `CR_1` diffs now
-   build on the resealed genesis. Expect 63 of 63 checks, with 34 of 34 planted defects refused: the new
-   CA-13 build defect joins web_contacts' planted defects. Then the owner commits and pushes.
-2. **The owner decides what stays for later:**
+1. **Close the pair.** Claude walks the owner through each open item with a recommendation, and
+   the owner decides:
+   - the mail door's replay after a send (SF-03 and SF-19)
    - forget reaching every member, a CR amendment (SF-07 and SF-17)
    - the successor web_mail_client release (SF-08 and SF-09)
-   - the mail door's replay after a send (SF-03 and SF-19)
    - stage 6, the HTTP link
-3. **The owner reviews web_mail_client's `CR_1` Q9.7.**
+2. **Take web_mail_client to completion.** The owner reviews its `CR_1` Q9.7 on the way.
+3. **Then sweep 3, web_wallet.** Claude moves its draft `CR_0` to the new template, and the owner
+   answers Q9.8 to Q9.12.
 
 **Rules for this work.** The owner runs `conform.sh` and other full test runs in the workspace and
 pastes back the result. Claude makes the changes and gives the commands. Sonnet subagents do
