@@ -581,7 +581,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
                 return baseline
         proposal = f"construction_proposals/{name}_{kind.upper()}.yaml"
         stage(n, f"the {kind} proposal", [sys.executable, "-I", TOOLS / "proposal" / "registry_to_proposal.py"] + ["registry", f"{name}_{kind.upper()}", profile,
-              "domain_designer", proposal, "--name", release, "--baseline", baseline, *listed, *(["--removes", *removes] if removes else [])],
+              ledger.DOMAIN_PROPOSER, proposal, "--name", release, "--baseline", baseline, *listed, *(["--removes", *removes] if removes else [])],
               folder, "generator")
         out = stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--components", cache, *sign],
                     folder, "construction", proposal=folder / proposal)

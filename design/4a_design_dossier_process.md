@@ -86,7 +86,7 @@ new question starts as `~`, and the designer answers it. The machine refuses to 
 | **Designer** | A platform architect, a domain expert, an analyst or a team | Makes every decision: the purpose, the choices, the cases and the rules |
 | **Worker** | A person, a local model or a frontier model | Asks, records and translates. Points out gaps and contradictions. Leaves every decision to the designer |
 | **Machine** | RI-2's tools and construction | Checks the ledger, reports what comes next, generates, merges, and measures completeness. Keeps every answer as the designer confirmed it |
-| **Template steward** | The platform designer. When a second voice is needed, a domain designer co-signs | Resolves unplaced items (§4), and proposes template versions |
+| **Template steward** | The platform designer. When a second voice is needed, a forward-deployed business architect co-signs | Resolves unplaced items (§4), and proposes template versions |
 
 **The designer decides. The worker asks, records and translates.** The worker writes an answer
 only after the designer confirms it, and records the confirmation in the decision log. "Sounds

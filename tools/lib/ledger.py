@@ -1181,6 +1181,17 @@ def apply(ledger: Path, change: Path, out: Path) -> int:
     return 0
 
 
+# The roles a domain's generated artifacts name (design 2c). The forward-deployed business architect
+# proposes each artifact, and the domain owner accepts it. The owner's role word is always
+# `<domain>_domain_owner`, whatever words B-1 uses to name the owner.
+DOMAIN_PROPOSER = "forward_deployed_business_architect"
+
+
+def domain_owner(domain: str) -> str:
+    """The role word of a domain's owner, as every generated artifact names it."""
+    return f"{domain}_domain_owner"
+
+
 def authority_of(claim, domain: str) -> str:
     """The authority every artifact a domain's ledger generates answers to (B-2): the authority the
     domain is a concern of, or, for a domain that claims authority, its own domain authority."""

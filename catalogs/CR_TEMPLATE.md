@@ -1,140 +1,230 @@
-# `CR_<n>` · [domain name]
+# CR_<n> Problem Statement · `<domain>`
 
-> Copy this file to `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`, and replace each hint
-> with your answer. Then the worker, in order (D-56): numbers every line with `number_lines.py`; clarifies
-> the lines with you in `Clarify` tables, until you sign; and writes the package as YAML blocks under
-> the lines they rest on (design 4b).
+| Domain | Change | Workflow | Confirmed by |
+| --- | --- | --- | --- |
+| `<domain>` | `CR_<n>` — <what changes> | <workflows in scope> | <the domain owner> |
 
-| Domain | Change | Workflow | Answered by | Confirmed by |
-| --- | --- | --- | --- | --- |
-| | `CR_<n>`: what this change brings | | The subject-matter expert | The domain owner |
+| Part | Questions | Leads | Consulted |
+| --- | --- | --- | --- |
+| 1 · The domain | Q1, Q2 | <domain owner> | <subsystem architect>, <federation steward> |
+| 2 · The workflows and their records | Q3, Q4, Q5, Q6, Q8, Q10 | <business architect> | <end users>, <software administrator>, <software architect>, <privacy officer> |
+| 3 · Between domains and systems | Q7 | <software architect> | <federation steward>, <the other domain's software architect> |
+| 4 · How it runs | Q11 | <delivery platform architect> | <platform architect>, <platform operator> |
+| 5 · What waits | Q9 | <domain owner> | every lead |
 
-## How to answer
+## How to use this form
 
-- **The forward-deployed business analyst answers,** in consultation with the business staff as
-  required.
-- **Use plain business words,** as you would to a new colleague.
-- **`CR_0` creates the domain and its first workflow.** Answer every question.
-- **`CR_1` onwards adds one workflow, and holds only what it changes** (D57). Skip the questions
-  marked *[CR_0 only]*. A new element takes a new id. To change an element, restate it whole under
-  its id, with its `since` unchanged. An element the CR leaves out stays as it was.
-- **Every question gets an answer.** "None" is a good answer. Put anything not decided yet in Q9,
-  with who decides. A blank is not an answer.
-- **The analyst reviews the answers with you,** proposes what this form does not ask (such as
-  hosting, time limits, day-one lists and who approves changes), and edits the CR once you
-  agree. The CR holds only the current answers.
+Copy to `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`.
+[Design 2c](../design/2c_design_system_actors_framework.md) defines each
+role. Name the person in each role in the table above. Each part's lead writes
+its answers with the roles it consults, and the domain owner confirms them all.
+The questions keep their original numbers, so earlier changes can cite them.
 
----
+- For **CR_0**, answer every question. Write “None” where nothing applies.
+- For **a later change**, describe only what changes, and omit the unchanged
+  questions. Answer Q2 only when the change moves the domain's authority, the
+  domains it relies on, or the federations that may compose it. Design 4b
+  (MR-21) calls for one new workflow per later change. If a dossier already
+  groups workflows, cover each affected workflow.
+- Write in everyday words below each prompt. Replace sample rows and remove
+  unused tables. If several workflows are in scope, name the workflow in each
+  answer.
+- Put each unresolved decision in Q9. Remove these instructions and the quoted
+  prompts before numbering. Leave a blank line before each answer. Keep the part
+  and question headings and the table columns.
 
-## Q1 · What is the domain name? *[CR_0 only]*
+**The change request worker.** The worker runs
+`tools/change_request/number_lines.py` on the CR, and keeps each number it gives.
+The worker asks about an unclear line in a table headed `Clarify` beneath it,
+and puts the agreed answer in place. Each part's lead confirms the answers in
+that part. Once the domain owner confirms them all, the worker writes the YAML
+beneath them using [Design 4b](../design/4b_design_change_requests.md) and the
+[schema](CR_SCHEMA.md), and cites this CR's lines in `from` or uses `header`.
+A new element takes a fresh ID and the current `since`. A changed element is
+restated in full, with its original ID and `since`. Omitted elements carry
+forward. The worker runs `check_cr.py`, and reviews the report and the full
+package with the domain owner, who approves it.
 
-*One name, in lower case with underscores.*
+## Part 1 · The domain
 
-## Q2 · What is the domain for? *[CR_0 only]*
+> The domain owner answers, with the subsystem architect. The federation steward
+> advises on the federations that may compose the domain.
 
-*Who it serves, what it lets them do, and why that matters. A short paragraph.*
+## Q1 · What is the domain name?
+
+> CR_0 only. Use lower case with underscores.
+
+## Q2 · What problem does this domain solve?
+
+> Who needs it, what can they do, and why does that matter? What decisions does
+> the domain control? Is the domain an authority of its own, or does it act
+> under another authority? Name that authority. Which other domains does it
+> rely on, and what do they provide? Which federations may compose it, and why?
+
+## Part 2 · The workflows and their records
+
+> The business architect answers, with end users and the software administrator.
+> The software architect and the privacy officer answer Q6's second half.
 
 ## Q3 · Who takes part?
 
-*Each kind of person or outside system. Think of end users, the staff who run the service, and
-anyone who decides on someone else's case. From `CR_1` onwards, name only those new to the
-domain.*
+> Include people, staff and calling systems. How does the service recognize
+> each one? Which actions depend on owning a particular record? A calling
+> system is recognized by the name the platform gives it, never by a name a
+> person types.
 
-| Who | What they do | What they must never be able to do |
-| --- | --- | --- |
-| | | |
+| Who | Identified by | What they may do | What they must never do |
+| --- | --- | --- | --- |
+| | | | |
 
-## Q4 · How does the interaction start and end?
+## Q4 · What happens from start to finish?
 
-*Tell it step by step, as the user lives it: what the user gives, each check the service makes,
-what the service keeps when it succeeds, and what the user is told at each end. If something other
-than a person starts it, such as another workflow's announcement or a time of day, say what.*
+> Walk through each workflow. What starts it? Where does the user enter or see
+> information? Check permission first. Then list the checks in order, what the
+> service reads or works out, what changes together and what stays unchanged.
+
+> Give each input's type, allowed characters and limits. Explain how to handle
+> spaces, case, missing values and generated names. Say what is stored as typed.
 
 | Field | Required? | When left out | Valid when |
 | --- | --- | --- | --- |
 | | | | |
 
+> Give the exact result and message for success and each failure. Include an
+> unknown or unauthorized caller, a missing record and a record in the wrong
+> stage where applicable. If two checks fail, which message wins?
+> For a list, give the filters, order, limit and result when no filter is given.
+
 | Status | When | The sender is told |
 | --- | --- | --- |
 | | | |
 
-*If more than one status can apply, say which comes first. Include the status for a sender the
-service will not serve, such as one it cannot tell apart, and what that sender is told: the service
-checks who is asking before anything else.*
-
-*How is each entry kept: as typed, or cleaned up? When entries are compared, do spaces at either
-end and letter case count? Does an entry of spaces only count as left out? Which characters may each
-entry hold: letters from any script, digits, punctuation? May an entry, such as an email address,
-hold a space inside it? If the service builds a name or label from what the user enters, such as a
-handle, say how it treats spaces inside a name, letters from other scripts, and letter case.*
-
-**Values.** *Settings the business may change without changing the rules, such as a longest name or
-a time limit.*
+> Which settings can change without rewriting a rule? Include units.
 
 | Value | Current setting |
 | --- | --- |
 | | |
 
-## Q5 · When are two the same?
+## Q5 · When are two things the same?
 
-*What makes two users, or two of anything the service keeps, the same? Do letter case and spaces
-matter? What happens when the same request arrives twice?*
+> What identifies a person, record or request? Give two values that match and
+> two that differ. Do case and spaces matter? What happens if a value is already
+> taken? What happens if the same request arrives twice?
 
-## Q6 · What does the service keep, and what must stay private?
+## Q6 · What do we keep, show and erase?
 
-*What it keeps for good, and which items may change. Which personal details must never appear in
-an identifier, in an announcement to others, or in the record of requests? Who may see what? How
-does a record end: is it ever removed, and what happens when a person asks to be forgotten? How
-long are personal details kept after a record closes? Every request, admitted or refused, adds an
-entry to the activity trail: say what an entry holds, with no personal details. Add any word a
-reader could take two ways to the terms table. If the domain splits into parts that each keep their own
-records, such as identity and wallet, name each part and what it covers, and say which part keeps
-each record and runs each workflow.*
+> **The business architect.** Name each subdomain, what it owns and which
+> workflows it runs. For each record, give its identifier, fields, types and
+> links to other records. How many can be linked? Which fields are required,
+> fixed, changeable or erased?
+
+| Record | From stage | Workflow | To stage | What changes or disappears |
+| --- | --- | --- | --- | --- |
+| | | | | |
+
+> **The software architect, with the privacy officer.** Who can see each field?
+> What happens on closure or a request to be forgotten? Give retention times.
+> Which details must stay out of identifiers, events and logs?
+
+> **The software architect, with the software administrator.** Describe the
+> activity entry for every request, including refusals. What must be saved with
+> the change? What does the platform log before the domain runs? What else do
+> support staff need to diagnose a failure?
+
+| Trail or support record | Keeps | Leaves out | Reviewed by | Removed by and when |
+| --- | --- | --- | --- | --- |
+| | | | | |
+
+> Define words that could mean more than one thing.
 
 | Term | Meaning | Not to be confused with |
 | --- | --- | --- |
 | | | |
 
-## Q7 · Who should hear about it, and what comes next?
+## Q8 · What names do people and callers use?
 
-*When the interaction succeeds, who else learns of it? Which later workflow picks it up? List the
-workflows the business intends.*
-
-| Change | Workflow | Plan |
-| --- | --- | --- |
-| `CR_0` | | This change |
-| | | |
-
-## Q8 · What does the business call this workflow, the request, what happened, and the people?
-
-*Plain words are enough. The worker writes each one in its kind's form.*
+> Give the business names. The worker fills in the identifiers. Repeat rows as
+> needed and pair each public name with its workflow.
 
 | Kind | Name |
 | --- | --- |
 | Workflow | `DBWF_<VERB>_<THING>` |
 | Event | `DBEV_<THING>_<VERB-ED>` |
 | Actor | `DBAC_<WHO>` |
-| Public name | The name a caller uses, such as `collatz.sequence` |
-| Others | As needed by the system |
+| Public name | <name a caller uses> |
 
-## Q9 · What is out of scope, and what is not decided yet?
+## Q10 · Which examples show that the rules work?
 
-*List what is out of scope, under **Out of scope for `CR_<n>`:**, and say which later change adds
-each item. Then list what is not decided yet. A final CR has nothing left in this table.*
-
-| Question | Current answer, to confirm | Who decides | By when |
-| --- | --- | --- | --- |
-| | | | |
-
-## Q10 · Can you give examples?
-
-*At least one success and one refusal, with real values. Each becomes one of the workflow's run
-cases. Most examples run in this change. An example that needs a later change's stages may stay
-here, when the rule it shows holds from this change: name that change under **Runs in**, and it runs
-there.*
+> Use one row per case with concrete sample values. Name the caller and any
+> earlier steps needed to set up the case. Show each permission and rule passing
+> and failing. Include the message, what changed and what ran next. Use “This
+> change” or name the later change or federation needed to run the example.
 
 | Given | Request, with values | What happens | Runs in |
 | --- | --- | --- | --- |
 | | | | This change |
 
-## Q11 · Would you like to add any other information about this problem?
+## Part 3 · Between domains and systems
+
+> The software architect answers. The federation steward and the other domain's
+> software architect agree each request between domains.
+
+## Q7 · Who hears about success and what happens next?
+
+> Name the one event each workflow announces on success. Include only facts
+> that stay with the record for life. Leave out personal details. Which workflow
+> listens, what inputs does it take from the event and why may it act?
+
+| Workflow | Success event | What it carries | Listener and conditions |
+| --- | --- | --- | --- |
+| | | | |
+
+> **When domains work together**, describe each request sent or served. Who
+> calls whom? Which reference and fields travel each way? Give each reply and
+> what it starts or stops. Does the caller wait or queue the request? How long
+> can it wait? What happens on silence, repeat delivery or exhausted retries?
+> Which federation permits the request?
+
+> **When time starts work**, name the record, waiting stage, seconds to wait,
+> workflow to start and reason it may act.
+
+> **For an outside system**, what does the workflow ask it to do? Give each
+> answer and the result the caller sees. If the service writes something it
+> never reads back, say when, who removes it and what happens if writing fails.
+
+> List planned follow-up workflows and what each needs first.
+
+| Change | Workflow | Plan |
+| --- | --- | --- |
+| | | |
+
+## Part 4 · How it runs
+
+> The delivery platform architect answers, with the platform operator. The
+> platform architect decides each need the platform does not yet meet.
+
+## Q11 · What other limits or commitments apply?
+
+> What must keep working as before? Give the response times, volumes and
+> availability the domain needs, and how it recovers after a failure. Give any
+> day-one settings. If the machine asks where a capability runs or keeps its
+> data, give the capability and place. Put open decisions in Q9.
+
+## Part 5 · What waits
+
+> The domain owner answers, with every lead, and confirms the whole request.
+
+## Q9 · What is outside this change or still undecided?
+
+**Out of scope for `CR_<n>`**
+
+> List what must wait and the later change, if known. Identify any agreement
+> another domain or the federation steward must make before this work can run.
+
+**Not decided yet**
+
+> Move settled answers to the relevant question. Write “None” when all are settled.
+
+| Question | Current answer, to confirm | Who decides | By when |
+| --- | --- | --- | --- |
+| | | | |

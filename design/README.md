@@ -25,6 +25,7 @@ Each part changes for its own reason, and that reason sets how long its document
 | **Part 2 — Composition** | | The way parts combine changes |
 | `2a_design_systems_subsystems_and_federations.md` | The stakeholder and governance views; authority; communication between domains; manifests, acceptance, joining and leaving; NHC-OS as the test case | A federation mechanism changes, such as service contracts or consent |
 | `2b_design_domains_and_subdomains.md` | What a domain owns; subdomain laws; promoting a subdomain to a domain | Ownership or subdomain rules change |
+| `2c_design_system_actors_framework.md` | The roles that plan, govern, deliver, use and operate a system; which role leads each part of a change request | A role is added, or the change request's parts change |
 | **Part 3 — Workflows** | | A mechanism is redesigned |
 | `3a_design_atomic_workflows.md` | One atomic workflow: declaration, triggers, authorization, ownership and lifecycle | Workflow rules change |
 | `3b_design_state_workflows_and_records.md` | The eight state workflows; records and their identity; transactions, concurrency, erasure and readiness | The runtime's storage and concurrency mature |

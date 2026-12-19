@@ -59,8 +59,8 @@ def words(xs) -> list[str]:
 
 def envelope(identity: str, kind: str, authority: str, profile: str, owner: str) -> dict:
     return {"identity": identity, "kind": kind,
-            "governance": {"authority": authority, "governed_by": [profile], "proposed_by": "domain_designer",
-                           "accepted_by": [word(owner)]}}
+            "governance": {"authority": authority, "governed_by": [profile], "proposed_by": ledger.DOMAIN_PROPOSER,
+                           "accepted_by": [owner]}}
 
 
 def provenance(ledger_id: str, *answers: tuple[str, object]) -> dict:
@@ -154,7 +154,7 @@ def main(template: Path, ledger_path: Path, decisions: Path, registry: Path, bas
     ns = ledger_id.split("::")[0]
     authority = ledger.authority_of(ans["B-2"], ns)
     profile = f"{ns}::DPNP_{word(ns).upper()}"
-    owner = (ans["B-1"] or {}).get("owner", "")
+    owner = ledger.domain_owner(ns)
     written = []
     for sub, decl, item in subdomains(ans, ns):
         prov = provenance(ledger_id, ("B-7", item)) if item is not None else \
