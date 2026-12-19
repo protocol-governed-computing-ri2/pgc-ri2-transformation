@@ -2,7 +2,7 @@
 
     python3 -I tools/evidence/run_federation_cases.py <manifest snapshot> <cases> --store <snapshots>
         --work <dir> --evidence <dir> --fuel <units> --workspace <dir> --token <file> --secrets <dir>
-        [--seed <data dir>]
+        [--seed <data dir>] [--earlier <manifest snapshot>]
 
 - **Each case starts from nothing.** The runner gives each case a data folder of its own under
   `--work`, copies each member's secret from `--secrets` into it, and starts a stand-in mail server
@@ -21,7 +21,12 @@
   - `again`: deliver the latest event the domain's trail relayed in a second time, as a broker might.
   - `stop`: on `run` or `deliver`, sets `PGC_STOP_AT` to `<point>@<operation>`, so the process stops
     there as a crash would. The step then expects the stop, and its own `expect` is not read.
-  - `activate`: activates one member's release at the revision `ready` reports.
+  - `activate`: activates one member's release at the revision `ready` reports. With `release`, a
+    release name such as `web_mail_client.1@local_unsigned.0`, it activates that release instead,
+    and with `refused`, the step expects activation to refuse, with a line that holds the text.
+  - `upgrade`: a case that names `starts_on: earlier` runs under the `--earlier` manifest and its
+    members until this step. The step moves the case to the head manifest, and activates each member
+    whose release changed.
   - `check`: `stage` names a record by `domain`, `type` and `id`, and the stage it must stand in;
     `sends` is how many sends the platform's mail door has begun in the case; `requests` is how many
     service requests a member's trail holds; `restored` names a `domain` and how many execution
@@ -84,7 +89,7 @@ def same(got: list, want: list) -> bool:
 
 def main(argv: list[str]) -> int:
     a, flags = list(argv[1:]), {}
-    for f in FLAGS + ("--seed",):
+    for f in FLAGS + ("--seed", "--earlier"):
         if f in a:
             i = a.index(f)
             flags[f] = a[i + 1]
@@ -101,8 +106,15 @@ def main(argv: list[str]) -> int:
     decl = json.loads(must([inspect, manifest, "--evidence", evidence, "--token", flags["--token"],
                             "platform::PBRO_ARTIFACT_BY_IDENTITY", f"identity={fed}::FPMF_{fed.upper()}"]))["declaration"]
     members = {m["domain"]: snapshot_store.where(snaps, m["seal"]) for m in decl["members"]}
+    earlier = None
+    if "--earlier" in flags:
+        before = json.loads(must([inspect, flags["--earlier"], "--evidence", evidence, "--token", flags["--token"],
+                                  "platform::PBRO_ARTIFACT_BY_IDENTITY", f"identity={fed}::FPMF_{fed.upper()}"]))["declaration"]
+        earlier = (Path(flags["--earlier"]), {m["domain"]: snapshot_store.where(snaps, m["seal"]) for m in before["members"]})
     failed = 0
-    for n, case in enumerate(spec["cases"], 1):
+    # a case names its transports; one with none runs on one platform, and the link runner takes `link`
+    cases = [c for c in spec["cases"] if "one" in c.get("transports", ["one"])]
+    for n, case in enumerate(cases, 1):
         data = work / str(n) / "data"
         shutil.rmtree(work / str(n), ignore_errors=True)
         (data / "platform" / "secrets").mkdir(parents=True)
@@ -120,17 +132,24 @@ def main(argv: list[str]) -> int:
         stand_in = subprocess.Popen([str(bin_ / "stand-in"), str(mailbox), "--secrets", str(secrets_file)],
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         kept: dict[str, str] = {}
+        on = earlier if case.get("starts_on") == "earlier" else (manifest, members)
+        if on is None:
+            failed += 1
+            print(f"FAIL  {case['name']}\n      the case starts on the earlier manifest, and the runner was given no --earlier")
+            stand_in.kill()
+            continue
+        now = {"manifest": on[0], "members": dict(on[1]), "head": (manifest, members), "snaps": snaps}
         try:
             for _ in range(50):
                 if secrets_file.is_file() and secrets_file.stat().st_size:
                     break
                 time.sleep(0.1)
             if not case.get("seeded"):
-                for m in sorted(members):
-                    must([bin_ / "activate", members[m], "--data", data])
+                for m in sorted(now["members"]):
+                    must([bin_ / "activate", now["members"][m], "--data", data])
             for k, step in enumerate(case["steps"], 1):
                 try:
-                    play(step, members, bin_, manifest, data, evidence, fuel, kept)
+                    play(step, now, bin_, data, evidence, fuel, kept)
                 except Missed as e:
                     raise Missed(f"step {k}: {e}")
             print(f"ok    {case['name']}{'  (an open case that now holds)' if case.get('open') else ''}")
@@ -142,11 +161,21 @@ def main(argv: list[str]) -> int:
                 print(f"FAIL  {case['name']}\n      {e}")
         finally:
             stand_in.kill()
-    print(f"\n{len(spec['cases'])} cases, {failed} failed")
+    print(f"\n{len(cases)} cases, {failed} failed")
     return 1 if failed else 0
 
 
-def play(step: dict, members: dict, bin_: Path, manifest: Path, data: Path, evidence: Path, fuel: str, kept: dict) -> None:
+def ready_then_activate(bin_: Path, release: Path, data: Path) -> subprocess.CompletedProcess:
+    """Activate a release at the revision `ready` reports, as the operator approves it."""
+    ready = call([bin_ / "ready", release, "--data", data])
+    if ready.returncode != 0:
+        return ready
+    expect = next((line.split("activate with ", 1)[1].split() for line in ready.stdout.splitlines() if line.startswith("activate with ")), [])
+    return call([bin_ / "activate", release, "--data", data, *expect])
+
+
+def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: str, kept: dict) -> None:
+    members, manifest = now["members"], now["manifest"]
     fed = ["--federation", manifest]
     value = lambda v: kept[v[1:]] if isinstance(v, str) and v.startswith("@") else v if isinstance(v, str) else json.dumps(v)
     if "run" in step:
@@ -185,8 +214,8 @@ def play(step: dict, members: dict, bin_: Path, manifest: Path, data: Path, evid
         domain = step["deliver"]
         must([bin_ / "relay", manifest, "--data", data])
         env = {"PGC_STOP_AT": step["stop"]} if step.get("stop") else None
-        now = ["--now", step["now"]] if step.get("now") else []
-        done = call([bin_ / "deliver", members[domain], domain, "--data", data, "--evidence", evidence, "--fuel", fuel, *now, *fed], env)
+        clock = ["--now", step["now"]] if step.get("now") else []
+        done = call([bin_ / "deliver", members[domain], domain, "--data", data, "--evidence", evidence, "--fuel", fuel, *clock, *fed], env)
         if step.get("stop"):
             if done.returncode != STOPPED:
                 raise Missed(f"delivery to {domain} should stop at {step['stop']}, and exited {done.returncode}: {(done.stderr or done.stdout).strip()}")
@@ -207,9 +236,28 @@ def play(step: dict, members: dict, bin_: Path, manifest: Path, data: Path, evid
             raise Missed(f"a second delivery of {ids[-1]} gave: {out.strip()}")
     elif "activate" in step:
         domain = step["activate"]
-        ready = must([bin_ / "ready", members[domain], "--data", data])
-        expect = next((line.split("activate with ", 1)[1].split() for line in ready.splitlines() if line.startswith("activate with ")), [])
-        must([bin_ / "activate", members[domain], "--data", data, *expect])
+        release = members[domain]
+        if step.get("release"):
+            names = {e["name"]: e["identity"] for e in snapshot_store.index(now["snaps"])}
+            seal = names.get(f"{step['release']}:binding") or names.get(f"{step['release']}:behavior")
+            if seal is None:
+                raise Missed(f"the store holds no release {step['release']}")
+            release = snapshot_store.where(now["snaps"], seal)
+        done = ready_then_activate(bin_, release, data)
+        said = (done.stderr + done.stdout).strip()
+        if step.get("refused"):
+            if done.returncode == 0 or step["refused"] not in said:
+                raise Missed(f"activating {step.get('release') or domain} should refuse with {step['refused']!r}, and gave: {said}")
+        elif done.returncode != 0:
+            raise Missed(f"activating {step.get('release') or domain} exited {done.returncode}: {said}")
+    elif "upgrade" in step:
+        manifest, head = now["head"]
+        for m in sorted(head):
+            if head[m] != now["members"].get(m):
+                done = ready_then_activate(bin_, head[m], data)
+                if done.returncode != 0:
+                    raise Missed(f"upgrading {m} exited {done.returncode}: {(done.stderr or done.stdout).strip()}")
+        now["manifest"], now["members"] = manifest, dict(head)
     elif "check" in step:
         c = step["check"]
         if "stage" in c:
