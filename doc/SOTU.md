@@ -3,7 +3,7 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-18 · design 2c: the system's roles, and the CR template by role
+## SOTU Handoff — 2026-12-18 · design 2c's roles, the CR template by role, and the acceptor rule
 
 ### Where RI-2 stands
 
@@ -216,11 +216,18 @@ stop. Earlier entries live in the history of this repository.
   `<domain>_domain_owner` whatever words B-1 uses, so no signed CR changed. Both CR_1 diffs were
   rebased onto the resealed genesis, and both approvals hold.
 
+- **Construction checks each domain artifact's acceptor** (D130). CA-13's condition, renamed
+  `principal_without_standing`, admits a domain artifact only when `accepted_by` names
+  `<domain>_domain_owner`. The condition language gains `identity_namespace` in both readers, and
+  web_contacts plants a build defect for the rule. The genesis checks clean with the rule; the owner
+  has not yet run `conform.sh` on it.
+
 ### Build & Test Status
 
-PASSING. `conform.sh --clean` passed 63 of 63 checks after D129, in streams, and every repository
-on `dev/7` is committed. `.github`, `pgc-ri2-platforms` and `pgc-ri2-transformation` each hold one
-commit not yet pushed.
+PASSING through D129: `conform.sh --clean` passed 63 of 63 checks. D130 is uncommitted and not yet
+run: both readers agree on 62 condition cases, construction's tests pass, and the genesis checks
+clean. The constitution change reseals the genesis, so both `CR_1` diffs need a rebase on the first
+run, as after D129.
 - The pair's cases: 12 cases, 0 failed, 1 open (SF-03's second half).
 - Defect detection: 33 of 33 planted defects refused. Mutation detection: 16 of 16 removed rules
   noticed.
@@ -249,6 +256,11 @@ commit not yet pushed.
   - SF-13 and the HTTP half of SF-18: stage 6, the HTTP link.
   - SF-18's "a permission the current manifest revoked": this needs a second manifest version.
 - web_mail_client's `CR_1` Q9.7 waits for the owner: the notice's subject and text.
+- Design 2c's roles are formalized in the design, the CR template, the proposer (SM-13) and the
+  acceptor (CA-13, D130). Two gaps stay open:
+  - the `AC_` role codes live only in design 2c. No kind contract or artifact carries them, and a
+    platform-wide role catalog would need a new kind code in the platform policy lane;
+  - nothing checks that each `DBAC_` actor a CR's Q3 names traces back to a 2c runtime role.
 - Sweeps 3 and 4 rehost web_shop and web_wallet's originals from the archived `pgc-ri2-domains`
   on GitHub.
 - `pgc-ri2-execution/ARCHITECTURE.md` §7 still walks through collatz_conjecture in
@@ -261,19 +273,16 @@ commit not yet pushed.
 
 ### Next Session Should Start With
 
-1. **The owner pushes the three repositories ahead of GitHub:** `.github`, `pgc-ri2-platforms` and
-   `pgc-ri2-transformation`.
-2. **An expert copyedits design 2c** for flow, without changing its meaning. The expert keeps the
-   role codes and role words, the distinct role names (the platform architect and the delivery
-   platform architect; sign-off and signature), every question, ledger and decision reference, and
-   the change request parts table in step with `CR_TEMPLATE.md`. Claude compares the edited file
-   with the current one before the owner accepts it.
-3. **The owner decides what stays for later:**
+1. **The owner runs `bash pgc-ri2-conformance/conform.sh --clean`.** The first run fails at both
+   `CR_1` builds: Claude rebases both diffs onto the resealed genesis with `check_ledger.py rebase`,
+   and the owner runs again. Expect 63 of 63 checks, with 34 of 34 planted defects refused: the new
+   CA-13 build defect joins web_contacts' planted defects. Then the owner commits and pushes.
+2. **The owner decides what stays for later:**
    - forget reaching every member, a CR amendment (SF-07 and SF-17)
    - the successor web_mail_client release (SF-08 and SF-09)
    - the mail door's replay after a send (SF-03 and SF-19)
    - stage 6, the HTTP link
-4. **The owner reviews web_mail_client's `CR_1` Q9.7.**
+3. **The owner reviews web_mail_client's `CR_1` Q9.7.**
 
 **Rules for this work.** The owner runs `conform.sh` and other full test runs in the workspace and
 pastes back the result. Claude makes the changes and gives the commands. Sonnet subagents do

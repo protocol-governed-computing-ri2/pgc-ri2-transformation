@@ -8,14 +8,14 @@
 | --- | --- |
 | `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `921a4960f152a592` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `c5aff7a1d54e9b61` |
-| `design/4c_design_condition_language.md` | `7ad61e00437a6b1c` |
-| `design/DESIGN.md` | `04ac65394d25c536` |
+| `design/4c_design_condition_language.md` | `0b88cb7f35bb0473` |
+| `design/DESIGN.md` | `275a83ce43b68ba3` |
 | `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `832dd51acad23ebf` |
 | `pgc-ri2-conformance/web_wallet/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_WALLET.md` | `5f1dd9a15bc9052a` |
-| `tools/lib/ledger.py` | `a74e132e9e099231` |
+| `tools/lib/ledger.py` | `c24cc9ab3341dc54` |
 | `tools/lib/model_view.py` | `7d9ea8df7b10cd35` |
 | `tools/lanes/ledger_to_run_cases.py` | `01a734131196f593` |
-| `tools/lanes/ledger_to_behavior.py` | `e40315d5e32f27a3` |
+| `tools/lanes/ledger_to_behavior.py` | `e36c2a47dbaafe1a` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `0e8b18c31fa99111` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
 | `KIND_CONTRACT/PPKC_WORKFLOW.md` | `1c82d48d4a21059d` |
@@ -369,7 +369,7 @@ Rules (`holds`, `when`) are written in RI-2's condition language. Its subset:
 - **Functions:** `size`, `string`, `get(v, "a.b")` reads a path and gives `null` where any step is
   absent, `lookup(list, key, value, field)` reads the last entry whose `key` equals `value`, `keys`,
   `values`, `as_list`, `join`, `sorted`, `distinct`, `duplicates`, `count`, `flatten`, `upper`,
-  `starts_with`, `identity_name`, `references(declaration, skip)`, `artifacts(kind)`, and
+  `starts_with`, `identity_name`, `identity_namespace`, `references(declaration, skip)`, `artifacts(kind)`, and
   `reachable(edges, starts)`, which gives every value reached from `starts` along a list of
   `[from, to]` pairs, the starts first.
 - **Matching text:** `text.matches(pattern)`, with a pattern from the subset below.

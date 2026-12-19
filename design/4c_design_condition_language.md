@@ -46,7 +46,7 @@ Common Expression Language (CEL). Every expression in the subset is valid CEL.
 - **Functions:** `size`, `string`, `get(v, "a.b")` reads a path and gives `null` where any step is
   absent, `lookup(list, key, value, field)` reads the last entry whose `key` equals `value`, `keys`,
   `values`, `as_list`, `join`, `sorted`, `distinct`, `duplicates`, `count`, `flatten`, `upper`,
-  `starts_with`, `identity_name`, `references(declaration, skip)`, `artifacts(kind)`, and
+  `starts_with`, `identity_name`, `identity_namespace`, `references(declaration, skip)`, `artifacts(kind)`, and
   `reachable(edges, starts)`, which gives every value reached from `starts` along a list of
   `[from, to]` pairs, the starts first.
 - **Matching text:** `text.matches(pattern)`, with a pattern from the subset below.

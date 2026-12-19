@@ -44,9 +44,9 @@ A person can also switch roles. A domain owner acts as a runtime actor when
 calling the domain's operations. Each role keeps one name so readers can tell
 which responsibility the person has at each step.
 
-**Each artifact names a role by its role word.** Construction reads the role
-word in `proposed_by` and `accepted_by`. These fields name roles regardless of
-who fills them.
+**Each artifact names a role by its role word.** The role words sit in
+`proposed_by` and `accepted_by`. These fields name roles regardless of who fills
+them.
 
 | Role | Role word in an artifact |
 | --- | --- |
@@ -140,8 +140,10 @@ trade-off to accept. The architects then update the technical plan.
 
 ## 4. Who governs domains, platforms and federations?
 
-Each of these roles holds an authority to accept artifacts. Construction
-checks that the right role accepted each artifact.
+Each of these roles holds an authority to accept artifacts. Construction admits
+a proposal only from a role the platform profile names in `proposers` (rule
+SM-13). Each domain artifact names its acceptor in `accepted_by`, and construction
+admits it only when that acceptor is `<domain>_domain_owner` (rule CA-13).
 
 | Role | Responsibility |
 | --- | --- |
