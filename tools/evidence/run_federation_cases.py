@@ -1,0 +1,235 @@
+"""Run a federation's cases across its members, each on a store of its own, and report each one.
+
+    python3 -I tools/evidence/run_federation_cases.py <manifest snapshot> <cases> --store <snapshots>
+        --work <dir> --evidence <dir> --fuel <units> --workspace <dir> --token <file> --secrets <dir>
+        [--seed <data dir>]
+
+- **Each case starts from nothing.** The runner gives each case a data folder of its own under
+  `--work`, copies each member's secret from `--secrets` into it, and starts a stand-in mail server
+  for the case. A case's `mailbox` is what the stand-in holds and how it answers, in the form run
+  cases name a mailbox's `given`: `"server": "loses_ack"` takes each message and breaks off before
+  it acknowledges it. The runner activates each member's release on the empty store. A case marked
+  `seeded` copies the stores of `--seed` instead, and activates nothing until a step says so.
+- **A case states what it expects before it runs.** Each step names one action and what it must
+  give:
+  - `run`: one request, with `domain`, `caller` and `request`. `expect` is its outcome. `gives`
+    names response fields and their values. `as` keeps its `id` output, and `@<name>` gives it back.
+  - `settle`: relay with `relay`, and deliver with `deliver` to every member, until a round delivers
+    nothing, at most five rounds. `expect` lists each delivery as an operation and its outcome.
+  - `deliver`: deliver to one `domain` once, after one relay, with `now` passed to the scheduler.
+    `expect` lists the deliveries.
+  - `again`: deliver the latest event the domain's trail relayed in a second time, as a broker might.
+  - `stop`: on `run` or `deliver`, sets `PGC_STOP_AT` to `<point>@<operation>`, so the process stops
+    there as a crash would. The step then expects the stop, and its own `expect` is not read.
+  - `activate`: activates one member's release at the revision `ready` reports.
+  - `check`: `stage` names a record by `domain`, `type` and `id`, and the stage it must stand in;
+    `sends` is how many sends the platform's mail door has begun in the case; `requests` is how many
+    service requests a member's trail holds.
+- **A case may stay open.** A case that names `open`, the reason it is blocked, runs like any
+  other. When it misses, the runner prints what it observed and the reason, and counts no failure.
+- **Every member runs under the manifest.** `run` and `deliver` each get it, so an ask step reaches
+  each interactive service the manifest permits.
+
+It prints one line per case, then `<n> cases, <m> failed`, and exits 1 when any case fails. The
+records in the evidence folder stay the truth. Uses only the Python standard library.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+import store as snapshot_store  # noqa: E402
+
+USAGE = __doc__.split("\n\n")[1]
+FLAGS = ("--store", "--work", "--evidence", "--fuel", "--workspace", "--token", "--secrets")
+STOPPED = 86
+
+
+class Missed(Exception):
+    """A step gave something other than what the case expects."""
+
+
+def call(args: list, env: dict | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run([str(a) for a in args], capture_output=True, text=True, env={**os.environ, **(env or {})})
+
+
+def must(args: list) -> str:
+    done = call(args)
+    if done.returncode != 0:
+        raise Missed(f"{Path(str(args[0])).name} exited {done.returncode}: {(done.stderr or done.stdout).strip()}")
+    return done.stdout
+
+
+def deliveries(out: str, domain: str) -> list[dict]:
+    got = []
+    for line in out.splitlines():
+        if line.startswith("delivered to "):
+            workflow, rest = line[len("delivered to "):].split(": ", 1)
+            got.append({"operation": f"{domain}.{workflow.split('::DBWF_', 1)[1].lower()}", "outcome": rest.split(" (", 1)[0]})
+    return got
+
+
+def same(got: list, want: list) -> bool:
+    return sorted(map(json.dumps, got)) == sorted(map(json.dumps, want))
+
+
+def main(argv: list[str]) -> int:
+    a, flags = list(argv[1:]), {}
+    for f in FLAGS + ("--seed",):
+        if f in a:
+            i = a.index(f)
+            flags[f] = a[i + 1]
+            del a[i:i + 2]
+    if len(a) != 2 or not set(FLAGS) <= set(flags):
+        print(USAGE)
+        return 2
+    manifest, spec = Path(a[0]), json.loads(Path(a[1]).read_text())
+    snaps, work, evidence, fuel = Path(flags["--store"]), Path(flags["--work"]), Path(flags["--evidence"]), flags["--fuel"]
+    ws = Path(flags["--workspace"])
+    bin_ = ws / "pgc-ri2-execution" / "target" / "release"
+    inspect = ws / "pgc-ri2-snapshot" / "target" / "release" / "inspect"
+    fed = spec["federation"]
+    decl = json.loads(must([inspect, manifest, "--evidence", evidence, "--token", flags["--token"],
+                            "platform::PBRO_ARTIFACT_BY_IDENTITY", f"identity={fed}::FPMF_{fed.upper()}"]))["declaration"]
+    members = {m["domain"]: snapshot_store.where(snaps, m["seal"]) for m in decl["members"]}
+    failed = 0
+    for n, case in enumerate(spec["cases"], 1):
+        data = work / str(n) / "data"
+        shutil.rmtree(work / str(n), ignore_errors=True)
+        (data / "platform" / "secrets").mkdir(parents=True)
+        for m in members:
+            secret = Path(flags["--secrets"]) / f"{m}.secret"
+            if secret.is_file():
+                shutil.copy(secret, data / "platform" / "secrets")
+        if case.get("seeded"):
+            for m in members:
+                if (Path(flags["--seed"]) / m).is_dir():
+                    shutil.copytree(Path(flags["--seed"]) / m, data / m)
+        mailbox = work / str(n) / "mailbox.json"
+        mailbox.write_text(json.dumps(case.get("mailbox", {"inbox": []})))
+        secrets_file = data / "web_mail_client" / "mailbox.secrets"
+        stand_in = subprocess.Popen([str(bin_ / "stand-in"), str(mailbox), "--secrets", str(secrets_file)],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        kept: dict[str, str] = {}
+        try:
+            for _ in range(50):
+                if secrets_file.is_file() and secrets_file.stat().st_size:
+                    break
+                time.sleep(0.1)
+            if not case.get("seeded"):
+                for m in sorted(members):
+                    must([bin_ / "activate", members[m], "--data", data])
+            for k, step in enumerate(case["steps"], 1):
+                try:
+                    play(step, members, bin_, manifest, data, evidence, fuel, kept)
+                except Missed as e:
+                    raise Missed(f"step {k}: {e}")
+            print(f"ok    {case['name']}{'  (an open case that now holds)' if case.get('open') else ''}")
+        except Missed as e:
+            if case.get("open"):
+                print(f"open  {case['name']}\n      {e}\n      open because {case['open']}")
+            else:
+                failed += 1
+                print(f"FAIL  {case['name']}\n      {e}")
+        finally:
+            stand_in.kill()
+    print(f"\n{len(spec['cases'])} cases, {failed} failed")
+    return 1 if failed else 0
+
+
+def play(step: dict, members: dict, bin_: Path, manifest: Path, data: Path, evidence: Path, fuel: str, kept: dict) -> None:
+    fed = ["--federation", manifest]
+    value = lambda v: kept[v[1:]] if isinstance(v, str) and v.startswith("@") else v if isinstance(v, str) else json.dumps(v)
+    if "run" in step:
+        domain = step["domain"]
+        env = {"PGC_STOP_AT": f"{step['stop']}@{step['run']}"} if step.get("stop") else None
+        done = call([bin_ / "run", members[domain], step["run"], "--caller", step["caller"], "--data", data, "--evidence", evidence,
+                     "--fuel", fuel, *fed, *[f"{k}={value(v)}" for k, v in step.get("request", {}).items()]], env)
+        if step.get("stop"):
+            if done.returncode != STOPPED:
+                raise Missed(f"{step['run']} should stop at {step['stop']}, and exited {done.returncode}: {(done.stderr or done.stdout).strip()}")
+            return
+        if done.returncode != 0:
+            raise Missed(f"run exited {done.returncode}: {(done.stderr or done.stdout).strip()}")
+        lines = done.stdout.splitlines()
+        outcome = next(line for line in lines if ": " in line and not line.startswith(" ")).split(": ", 1)[1].split(" (", 1)[0]
+        if outcome != step["expect"]:
+            raise Missed(f"{step['run']} gave {outcome}, and the case expects {step['expect']}")
+        response = {line.strip().split(": ", 1)[0]: line.strip().split(": ", 1)[1] for line in lines if line.startswith("  ") and ": " in line and "→" not in line}
+        for field, want in step.get("gives", {}).items():
+            if response.get(field) != (json.dumps(want) if isinstance(want, bool) else str(want)):
+                raise Missed(f"{step['run']} gives {field} {response.get(field)!r}, and the case expects {want!r}")
+        if step.get("as"):
+            kept[step["as"]] = response.get("id") or ""
+    elif "settle" in step:
+        got = []
+        for _ in range(5):
+            must([bin_ / "relay", manifest, "--data", data])
+            before = len(got)
+            for m in sorted(members):
+                got += deliveries(must([bin_ / "deliver", members[m], m, "--data", data, "--evidence", evidence, "--fuel", fuel, *fed]), m)
+            if len(got) == before:
+                break
+        if not same(got, step.get("expect", [])):
+            raise Missed(f"settling gave {got}, and the case expects {step.get('expect', [])}")
+    elif "deliver" in step:
+        domain = step["deliver"]
+        must([bin_ / "relay", manifest, "--data", data])
+        env = {"PGC_STOP_AT": step["stop"]} if step.get("stop") else None
+        now = ["--now", step["now"]] if step.get("now") else []
+        done = call([bin_ / "deliver", members[domain], domain, "--data", data, "--evidence", evidence, "--fuel", fuel, *now, *fed], env)
+        if step.get("stop"):
+            if done.returncode != STOPPED:
+                raise Missed(f"delivery to {domain} should stop at {step['stop']}, and exited {done.returncode}: {(done.stderr or done.stdout).strip()}")
+            return
+        if done.returncode != 0:
+            raise Missed(f"deliver exited {done.returncode}: {(done.stderr or done.stdout).strip()}")
+        got = deliveries(done.stdout, domain)
+        if not same(got, step.get("expect", [])):
+            raise Missed(f"delivering to {domain} gave {got}, and the case expects {step.get('expect', [])}")
+    elif "again" in step:
+        domain = step["again"]
+        log = json.loads((data / domain / "records.json").read_text())["log"]
+        ids = [e[k]["event_id"] for e in log for k in ("relayed_request", "relayed_reply", "relayed_event") if k in e]
+        if not ids:
+            raise Missed(f"{domain}'s trail holds no relayed entry to deliver again")
+        out = must([bin_ / "deliver", members[domain], domain, "--data", data, "--evidence", evidence, "--fuel", fuel, "--again", ids[-1], *fed])
+        if not out.startswith("dropped 1 "):
+            raise Missed(f"a second delivery of {ids[-1]} gave: {out.strip()}")
+    elif "activate" in step:
+        domain = step["activate"]
+        ready = must([bin_ / "ready", members[domain], "--data", data])
+        expect = next((line.split("activate with ", 1)[1].split() for line in ready.splitlines() if line.startswith("activate with ")), [])
+        must([bin_ / "activate", members[domain], "--data", data, *expect])
+    elif "check" in step:
+        c = step["check"]
+        if "stage" in c:
+            records = json.loads((data / c["domain"] / "records.json").read_text())["records"]
+            ids = [value(c["id"])] if c.get("id") else sorted(records.get(c["type"], {}))
+            for i in ids:
+                stage = records.get(c["type"], {}).get(i, {}).get("stage")
+                if stage != c["stage"]:
+                    raise Missed(f"{c['type']} {i} stands at {stage}, and the case expects {c['stage']}")
+        if "sends" in c:
+            log = data / "platform" / "intents_and_receipts"
+            sends = sum(1 for line in (log.read_text().splitlines() if log.is_file() else []) if json.loads(line).get("record") == "intent")
+            if sends != c["sends"]:
+                raise Missed(f"the mail door began {sends} sends, and the case expects {c['sends']}")
+        if "requests" in c:
+            log = json.loads((data / c["requests"]["domain"] / "records.json").read_text())["log"]
+            made = sum(len(e["requested"]) for e in log if "requested" in e)
+            if made != c["requests"]["count"]:
+                raise Missed(f"{c['requests']['domain']}'s trail holds {made} requests, and the case expects {c['requests']['count']}")
+    else:
+        raise Missed(f"the step names no action the runner knows: {sorted(step)}")
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

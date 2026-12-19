@@ -3,7 +3,7 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-18 · slice 2 stage 4: the pair's federation manifest
+## SOTU Handoff — 2026-12-18 · slice 2 stage 5: the pair's recovery and privacy cases
 
 ### Where RI-2 stands
 
@@ -121,53 +121,57 @@ stop. Earlier entries live in the history of this repository.
 ### Sweep 2, stage 4: the federation manifest
 
 - **The manifest permits each request and feeds the asker** (D126). The federation ledger asks F-4
-  `requests`: caller, provider and service. The manifest lists each as a `caller` and a service
-  `contract`, written `<provider>::DBSC_<SERVICE>`. `ledger_to_federation.py` writes them and looks
-  up each member's `seal`.
-- **The kind contract `PPKC_FEDERATION_MANIFEST` renames the member field `binding` to `seal`.** The
-  seal is the release's binding, or its behavior when the release binds no component (D104). It
-  gains two laws:
-  - F7 joins each permitted request to a caller whose workflow requests or asks the contract, and to
-    a provider that holds the contract as a service contract and an ingress service path for it.
-  - F8 refuses a member whose workflow requests or asks a contract the manifest does not permit.
-- **Construction checks F7 and F8** in `check.rs`, and F1 accepts a behavior seal when no binding
-  seal exists. `tools/build.py federation` prints construction's line: "composes its members under
-  N authorities, so it is a federation|composition".
-- **The runtime builds the asker from the manifest.** `federated(manifest, callers, data, evidence,
-  fuel)` in `listener.rs` refuses a caller release the manifest does not pin ("the federation
-  manifest pins no member whose seal is ...") and opens each provider from the manifest's own store
-  by its seal. `run`, `deliver` and `serve` take `--federation <manifest snapshot>`. Without it,
-  every ask step ends in `no_reply`. The inspector's Members page shows the Seal column and the
-  requests table.
-- **`run_federation_scenario.py` drives a federation.** It activates each member's store first,
-  passes `--federation` to `run` and `deliver`, and delivers to callers and providers alike. It
-  repeats relay and deliver up to five rounds, until nothing new arrives. A step may name `domain`
-  when the public name starts with another word.
-- **The federation `conformance` joins `pgc-ri2-conformance`.** Its dossier holds
-  `MANIFEST_CONFORMANCE.yaml`, `CR_0_FULL_FEDERATION_LEDGER_CONFORMANCE.md` and
-  `FEDERATION_DECISIONS_CONFORMANCE.md`.
-  - `SCENARIO_CONFORMANCE.json`: Bachi registers, web_mail_client sends the notice after asking
-    web_contacts for the address, the reply completes the registration, and a member domain
-    verifies.
-  - `FEDERATION_DEFECTS.json` plants 8 cases: the generated manifest (admitted), F1, F5, F6 (SF-14),
-    two F7 and two F8.
-  - Members are web_contacts.1 and web_mail_client.1 at `local_unsigned.0`. web_contacts may ask
-    `web_mail_client::DBSC_NOTICE` (queued). web_mail_client may ask `web_contacts::DBSC_ADDRESS`
-    (interactive).
-- **Both `CR_1`s gain a Q2 section.** Each domain becomes an authority (DN-4, B-2, decision 8) and
-  accepts the `conformance` federation (B-8). Both were reprojected, so the owner's approvals no
-  longer match the package digests: web_contacts `d76ebca8…`, web_mail_client `88b11705…`. The owner
-  approves both again before `conform.sh` passes.
-- **`conform.sh` gains the section "the conformance federation".** It runs the ledger check, seals
-  the manifest under 2 authorities (SF-14), plants the federation defects through
-  `tools/tests/change_cases.py`, checks that `run` refuses an unpinned release, and runs
-  `federation_probe` (a stand-in mail server, `run_federation_scenario` and `serve --federation`).
+  `requests`: caller, provider and service. The kind contract `PPKC_FEDERATION_MANIFEST` renames the
+  member field `binding` to `seal`, and gains F7 and F8. Construction checks both ends of each
+  request in `check.rs`.
+- **The runtime builds the asker from the manifest.** `federated(...)` in `listener.rs` refuses a
+  caller release the manifest does not pin and opens each provider by its seal. `run`, `deliver` and
+  `serve` take `--federation <manifest snapshot>`. `run_federation_scenario.py` drives a federation
+  until nothing new arrives.
+- **The federation `conformance` joins `pgc-ri2-conformance`.** Its dossier holds the manifest, the
+  ledger and the decisions, with a scenario and 8 planted defects. web_contacts may ask
+  `web_mail_client::DBSC_NOTICE` (queued), and web_mail_client may ask `web_contacts::DBSC_ADDRESS`
+  (interactive). Both `CR_1`s gained a Q2 section, and the owner approved them again.
+- **`conform.sh` gained the section "the conformance federation".** It seals the manifest under 2
+  authorities (SF-14), plants the federation defects, checks that `run` refuses an unpinned release,
+  and runs `federation_probe`. After stage 4, `conform.sh` passed 62 of 62, and the owner committed.
+
+### Sweep 2, stage 5: the recovery and privacy cases
+
+- **D127: each case runs on one platform with a store of its own.** `run_federation_cases.py` gives
+  each case an empty store, the members' secrets and a stand-in mail server. Each case states its
+  expected outcomes, deliveries, stages and send count before it runs.
+- **Four platform changes came with D127.**
+  - The caller takes a relayed reply only from the contract's provider, and only when the reply
+    answers the latest request the trail made about the record. A forged reply settles as `not_taken`
+    and runs nothing.
+  - `PGC_STOP_AT=<point>@<operation>` stops a process before a side effect, after it, or after the
+    commit, as a crash would. Only the cases set it.
+  - The stand-in mail server can take a message and lose its acknowledgement, so a send is uncertain.
+  - `serve` refuses a person who signs in, or holds a cookie, with a domain's name (web_contacts,
+    web_mail_client).
+- **The case runner reads steps.** The steps are `run`, `settle`, `deliver`, `again`, `stop`,
+  `activate` and `check`. A case that names `open` and its reason reports what the runner observed
+  and counts no failure. The docstring of `run_federation_cases.py` holds the full list.
+- **`CASES_CONFORMANCE.json` holds 12 cases.** In a scratch run against the sealed store, 11 hold and
+  1 stays open.
+  - Holding: SF-01, SF-02, SF-03 (stop before the send), SF-04, SF-05, SF-10, SF-12 with SF-18's "no
+    after failure", SF-15, two SF-16 cases, and SF-18 (no while waiting, yes after success).
+  - Open: SF-03's second half. The receiver stops after it sends and before it replies, and on
+    restart it sends again (the mail door began 2 sends). The mail door is a platform component that
+    writes its own intent and receipt, so the run has no receipt to replay.
+- **SF-11 holds in conform.sh's federation probe.** `serve` refuses a sign-in or a cookie that names
+  a domain, and the mailbox owner still sees the inbox.
+- **A runtime unit test covers the reply rule.** `only_the_provider_s_reply_to_the_latest_request_is_taken`
+  covers the stale, wrong-peer and forged reply (SF-16, SF-18). The runtime now has 52 unit tests.
+- **`conform.sh` gains one check:** "the pair's recovery and privacy cases hold, and each open case
+  says why (SF-01 to SF-18)". The federation section has 6 checks, and the suite has 63.
 
 ### Build & Test Status
 
-The machines build and their unit tests pass: construction 2, snapshot 10, execution runtime 51, and
-the other crates. `conform.sh` has not run since stage 4. The owner runs it after approving both
-`CR_1`s. The new section's checks, "the conformance federation", are the next failures to look at.
+Stage 4 passed 62 of 62 checks, and the owner committed. Stage 5 is uncommitted, and the owner has not
+run `conform.sh` on it. The scratch run of the cases gave 12 cases, 0 failed, 1 open. The runtime has
+52 unit tests.
 
 ### Open Issues
 
@@ -180,23 +184,32 @@ the other crates. `conform.sh` has not run since stage 4. The owner runs it afte
   the build refuses it. Its request listeners rest on stage 3's service request work.
 - The platform ledger owes the three confidentiality gaps: a store kept apart by record type,
   standing per record type, and traces that keep an identifier's keyed digest.
-- The platform's mail door writes each send's request, address included, into
-  `intents_and_receipts` (web_mail_client `CR_1` Q9.8). It must keep a digest there before stage 5's
-  privacy cases.
+- Open pair cases after stage 5:
+  - SF-03's second half: the mail door sends again after a stop between its send and its reply.
+  - SF-19: restore an execution record for a run that stopped after its commit. The runtime does
+    not restore it yet. SF-02 covers the commit-then-stop half: one outstanding request and no
+    repeated effect.
+  - SF-06: the platform's mail door writes each send's request, address included, into
+    `intents_and_receipts` (web_mail_client `CR_1` Q9.8). It must keep a digest there.
+  - SF-07 and SF-17: forget must reach every member. This needs a CR decision, since web_contacts
+    `CR_1` Q9.5 left it out of scope.
+  - SF-08 and SF-09: a successor web_mail_client release and manifest.
+  - SF-13 and the HTTP half of SF-18: stage 6, the HTTP link.
+  - SF-18's "a permission the current manifest revoked": this needs a second manifest version.
 - web_mail_client's `CR_1` Q9.7 waits for the owner: the notice's subject and text.
 - `pgc-ri2-federations/regression_suite` still uses `binding` and lacks F-4, so it no longer builds.
   It retires with that repository (decision 10).
 
 ### Next Session Should Start With
 
-1. **The owner approves both `CR_1`s again.** Run, from the workspace root:
-   `python3 -I pgc-ri2-transformation/tools/change_request/package_to_ledger.py <CR> pgc-ri2-transformation --approve "<owner>"`
-   - `<CR>` = `pgc-ri2-conformance/web_contacts/dossier/change_requests/cr_1/CR_1_REQUEST_WEB_CONTACTS.md`, `<owner>` = `the web_contacts domain owner`
-   - `<CR>` = `pgc-ri2-conformance/web_mail_client/dossier/change_requests/cr_1/CR_1_REQUEST_WEB_MAIL_CLIENT.md`, `<owner>` = `the web_mail_client owner`
-2. **The owner runs `bash pgc-ri2-conformance/conform.sh --clean` twice** and commits the files the
+1. **The owner runs `bash pgc-ri2-conformance/conform.sh --clean` twice** and commits the files the
    last check lists.
-3. **Stage 5:** the recovery and privacy cases.
-4. **The owner reviews web_mail_client's `CR_1` Q9.7.**
+2. **The owner decides what stays for later:**
+   - forget reaching every member, a CR amendment (SF-07 and SF-17)
+   - the successor web_mail_client release (SF-08 and SF-09)
+   - the mail door's replay after a send (SF-03 and SF-19)
+   - stage 6, the HTTP link
+3. **The owner reviews web_mail_client's `CR_1` Q9.7.**
 
 **Rules for this work.** The owner runs `conform.sh` and other full test runs in the workspace and
 pastes back the result. Claude makes the changes and gives the commands. Sonnet subagents do
