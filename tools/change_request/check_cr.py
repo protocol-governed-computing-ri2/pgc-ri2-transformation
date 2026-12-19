@@ -279,6 +279,11 @@ def check_states(answers: dict, blocks: list[dict], rep: Report) -> list[str]:
             trans = (states[thing].get("lifecycle") or {}).get("transitions") or []
             if to and not any(t.get("to") == to and t.get("by") == op for t in trans):
                 rep.problem("states", f"{op} moves {thing} to {to}, and {thing}'s lifecycle declares no such transition")
+            # a change that leaves several states lists each in `from`, and each needs its transition (D132)
+            froms = change.get("from") if isinstance(change, dict) else None
+            for f in froms if isinstance(froms, list) else [froms] if froms is not None else []:
+                if to and not any(t.get("from") == f and t.get("to") == to and t.get("by") == op for t in trans):
+                    rep.problem("states", f"{op} moves {thing} from {f} to {to}, and {thing}'s lifecycle declares no such transition")
     for e in answers.get("O-4") or []:
         op = ops.get(e.get("operation"))
         if not op:

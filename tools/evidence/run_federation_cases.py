@@ -24,7 +24,9 @@
   - `activate`: activates one member's release at the revision `ready` reports.
   - `check`: `stage` names a record by `domain`, `type` and `id`, and the stage it must stand in;
     `sends` is how many sends the platform's mail door has begun in the case; `requests` is how many
-    service requests a member's trail holds.
+    service requests a member's trail holds; `restored` names a `domain` and how many execution
+    records its chain holds that a start restored, each for a run no other record in the chain
+    names; `log_holds_no` lists values the platform's intents and receipts log must not hold.
 - **A case may stay open.** A case that names `open`, the reason it is blocked, runs like any
   other. When it misses, the runner prints what it observed and the reason, and counts no failure.
 - **Every member runs under the manifest.** `run` and `deliver` each get it, so an ask step reaches
@@ -227,6 +229,27 @@ def play(step: dict, members: dict, bin_: Path, manifest: Path, data: Path, evid
             made = sum(len(e["requested"]) for e in log if "requested" in e)
             if made != c["requests"]["count"]:
                 raise Missed(f"{c['requests']['domain']}'s trail holds {made} requests, and the case expects {c['requests']['count']}")
+        if "restored" in c:
+            chain = []
+            head = data / "platform" / "heads" / f"{c['restored']['domain']}.head"
+            at = head.read_text().strip() if head.is_file() else None
+            while at:
+                record = json.loads((evidence / f"{at}.json").read_text())
+                chain.append(record)
+                at = record["observational"].get("previous")
+            restored = [r for r in chain if r["observational"].get("restored")]
+            if len(restored) != c["restored"]["count"]:
+                raise Missed(f"{c['restored']['domain']}'s chain holds {len(restored)} restored records, and the case expects {c['restored']['count']}")
+            for r in restored:
+                named = sum(1 for x in chain if x["determinative"].get("run") == r["determinative"].get("run"))
+                if not r["determinative"].get("run") or named != 1:
+                    raise Missed(f"a restored record names run {r['determinative'].get('run')!r}, which {named} records of the chain name")
+        if "log_holds_no" in c:
+            log = data / "platform" / "intents_and_receipts"
+            text = log.read_text() if log.is_file() else ""
+            held = [v for v in c["log_holds_no"] if v in text]
+            if held:
+                raise Missed(f"the intents and receipts log holds {held}")
     else:
         raise Missed(f"the step names no action the runner knows: {sorted(step)}")
 

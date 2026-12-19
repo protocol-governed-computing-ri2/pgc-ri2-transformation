@@ -116,7 +116,9 @@ def intent_section(op: dict, a: dict, ns: str) -> tuple[dict, list[tuple[str, ob
         for name, change in op["affects"].items():
             code = "DPLT" if name in links else "DPOT"
             one = {"target": plain(f"{ns}::{code}_{word(name).upper()}"), "change": text(change["change"])}
-            one |= {end: plain(word(change[end])) for end in ("from", "to") if change.get(end) is not None}
+            # a change that leaves several states lists them in `from` (D132)
+            one |= {end: [plain(word(s)) for s in change[end]] if isinstance(change[end], list) else plain(word(change[end]))
+                    for end in ("from", "to") if change.get(end) is not None}
             if change.get("erases"):
                 one["erases"] = [plain(word(f)) for f in change["erases"]]
             if name in links:
