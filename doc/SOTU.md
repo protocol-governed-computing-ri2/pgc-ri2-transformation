@@ -3,7 +3,7 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-18 · slice 2 stage 5 closed; the legacy repositories retire
+## SOTU Handoff — 2026-12-18 · design 2c: the system's roles, and the CR template by role
 
 ### Where RI-2 stands
 
@@ -190,10 +190,37 @@ stop. Earlier entries live in the history of this repository.
   for an operation that reaches an outside system. web_mail_client's five crates regenerate byte for
   byte, and web_contacts gets none.
 
+### Design 2c and the change request by role (D129)
+
+- **Design 2c defines the system's roles** (`design/2c_design_system_actors_framework.md`). Each
+  role is of one kind:
+  - governance roles accept artifacts: the domain owner, the platform architect and the federation
+    steward;
+  - delivery roles answer a change request: the forward-deployed business, software and delivery
+    platform architects, the change request worker and the privacy officer;
+  - runtime roles call operations, and become `DBAC_` actors: the end user, the software
+    administrator, the platform operator and calling systems.
+
+  A role is a responsibility, not a headcount, so one person may hold many roles on a small system.
+  Each platform serves one QoS class: the system architect guides which platforms exist, and each
+  platform's architect signs off its genesis snapshot. The platform architect and the
+  forward-deployed architects answer to the system architect.
+- **`catalogs/CR_TEMPLATE.md` groups its questions by role**, in five parts, and keeps every question
+  number. A role table at the top names who leads each part. The domain owner opens with Q1 and Q2,
+  closes with Q9 and confirms the whole request. A later change answers Q2 when it moves the
+  domain's authority, its dependencies or its federations. The owner's drafts stay as
+  `design/draft_2c_…` and `catalogs/draft_CR_TEMPLATE.md`.
+- **Every artifact names a role from 2c.** The forward-deployed business architect,
+  `forward_deployed_business_architect`, proposes every generated domain artifact in place of the
+  domain designer, and platform ledger A-25 names it. The generators write the owner as
+  `<domain>_domain_owner` whatever words B-1 uses, so no signed CR changed. Both CR_1 diffs were
+  rebased onto the resealed genesis, and both approvals hold.
+
 ### Build & Test Status
 
-PASSING. `conform.sh --clean` passed 63 of 63 checks in 103s, in streams, and every repository on
-`dev/7` is committed except the two legacy ones below.
+PASSING. `conform.sh --clean` passed 63 of 63 checks after D129, in streams, and every repository
+on `dev/7` is committed. `.github`, `pgc-ri2-platforms` and `pgc-ri2-transformation` each hold one
+commit not yet pushed.
 - The pair's cases: 12 cases, 0 failed, 1 open (SF-03's second half).
 - Defect detection: 33 of 33 planted defects refused. Mutation detection: 16 of 16 removed rules
   noticed.
@@ -234,14 +261,19 @@ PASSING. `conform.sh --clean` passed 63 of 63 checks in 103s, in streams, and ev
 
 ### Next Session Should Start With
 
-1. **The owner runs `bash pgc-ri2-conformance/conform.sh --clean`** after the cleanup commits and
-   the legacy folders' removal, and expects 63 of 63.
-2. **The owner decides what stays for later:**
+1. **The owner pushes the three repositories ahead of GitHub:** `.github`, `pgc-ri2-platforms` and
+   `pgc-ri2-transformation`.
+2. **An expert copyedits design 2c** for flow, without changing its meaning. The expert keeps the
+   role codes and role words, the distinct role names (the platform architect and the delivery
+   platform architect; sign-off and signature), every question, ledger and decision reference, and
+   the change request parts table in step with `CR_TEMPLATE.md`. Claude compares the edited file
+   with the current one before the owner accepts it.
+3. **The owner decides what stays for later:**
    - forget reaching every member, a CR amendment (SF-07 and SF-17)
    - the successor web_mail_client release (SF-08 and SF-09)
    - the mail door's replay after a send (SF-03 and SF-19)
    - stage 6, the HTTP link
-3. **The owner reviews web_mail_client's `CR_1` Q9.7.**
+4. **The owner reviews web_mail_client's `CR_1` Q9.7.**
 
 **Rules for this work.** The owner runs `conform.sh` and other full test runs in the workspace and
 pastes back the result. Claude makes the changes and gives the commands. Sonnet subagents do
