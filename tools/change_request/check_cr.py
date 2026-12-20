@@ -446,6 +446,18 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
             return f"{base} {extra.get('words')}"
         return base
 
+    def has_account(v, name: str) -> bool:
+        states = {st.get("state"): st for st in answers.get("C-1") or [] if isinstance(st, dict)}
+        owner = next((st.get("object_owner") for st in states.values() if st.get("object_owner")), None)
+        key = next((word(f) for f, d in ((states.get(owner) or {}).get("fields") or {}).items()
+                    if isinstance(d, dict) and d.get("unique_within") == "the service"), None)
+        for e in v.get("after") or []:
+            c = made.get(e) or {}
+            creates = owner in ((ops.get(c.get("when")) or {}).get("affects") or {})
+            if creates and any(word(k) == key and str(x) == name for k, x in (c.get("request") or {}).items()):
+                return True
+        return False
+
     def stop(v, drop=None):
         """Where a case's request stops, in the runtime's order, or ("passes", None)."""
         outside = {o.get("operation") for o in answers.get("C-6") or []}
@@ -455,6 +467,10 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         a = auth.get(v["when"])
         actor = {"name": caller_of(v)}
         if a and drop != "the authorization" and not cl.truth(value(a.get("when", "true"), {"admitted": {}, "actor": actor})):
+            return "the authorization", a.get("refuses_with")
+        # an operation that names its caller's account refuses a caller no account holds: the
+        # account is the state that owns others, found by its one field unique within the service
+        if a and a.get("account") is True and drop != "the authorization" and not has_account(v, actor["name"]):
             return "the authorization", a.get("refuses_with")
         for ru in rules:
             r = ru["value"]

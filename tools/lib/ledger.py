@@ -930,8 +930,8 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             found.append(("references", "O-6", f"{name!r}: the condition reads {n!r}; it may read only the event"))
         if not i.get("reason"):
             found.append(("shape", "O-6", f"{name!r}: the answer gives the `reason` the domain lets {ev_name!r} start it"))
-        if any(isinstance(st, dict) and st.get("object_owner") for st in answer("C-1")):
-            found.append(("references", "O-6", f"{name!r} finds the caller's account, since C-1 names an owner, and a run an event starts acts for no caller"))
+        if any(a_.get("operation") == name and a_.get("account") is True for a_ in answer("B-5")):
+            found.append(("references", "O-6", f"{name!r} finds the caller's account, since B-5 names it, and a run an event starts acts for no caller"))
     # deadlines (O-7): time starts an operation on a record that has stood in one state too long. The
     # run takes only the record that waited, which the operation changes (D1)
     seen_waits = set()
@@ -962,8 +962,8 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                 found.append(("references", "O-7", f"{name!r} requires {k!r}, and a run time starts takes only the {rec!r} that waited"))
         if not i.get("reason"):
             found.append(("shape", "O-7", f"{name!r}: the answer gives the `reason` the domain lets time start it"))
-        if any(isinstance(s, dict) and s.get("object_owner") for s in answer("C-1")):
-            found.append(("references", "O-7", f"{name!r} finds the caller's account, since C-1 names an owner, and a run time starts acts for no caller"))
+        if any(a_.get("operation") == name and a_.get("account") is True for a_ in answer("B-5")):
+            found.append(("references", "O-7", f"{name!r} finds the caller's account, since B-5 names it, and a run time starts acts for no caller"))
     # subdomains (B-7): when the ledger names subdomains, each state, link and operation names one of
     # them; when it names none, nothing names one
     subdomains = [s.get("subdomain") for s in answer("B-7") if isinstance(s, dict)]

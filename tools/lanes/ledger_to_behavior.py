@@ -451,8 +451,12 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
 
     files: list = []
     for act in a["B-4"]:
+        via = act.get("signs_in_through")
+        if via is not None and (not isinstance(via, dict) or not via.get("from") or not via.get("service")):
+            return refuse(f"B-4 {act['actor']!r}: signs_in_through names a member `from` and its `service`")
         files.append(("ACTOR", ident("DBAC", act["actor"]), "actor", {
             "actor": plain(word(act["actor"])), "identified_by": plain(identified_by), "declared_as": text(act["actor"]),
+            **({"signs_in_through": text(f"{via['from']}::DBSC_{word(via['service']).upper()}")} if via else {}),
             "provenance": trace(("B-4", act))}))
 
     for op in a["O-1"]:
@@ -468,10 +472,15 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         # ingress: the authorization, the caller's account, and the records that account must own.
         # The account is the one state that owns others. The caller's name finds it, through its one
         # field unique within the service. Only an operation that creates the account admits a
-        # caller who has none.
+        # caller who has none. Only an operation whose B-5 answer names `account: true` looks up the
+        # caller's account; any other reaches every record its authorization admits it to (D138)
         owners = {st["object_owner"] for st in states.values() if st.get("object_owner")}
         authorization = {"when": text(auth["when"]), "refuses_with": text(auth["refuses_with"]), "checked": "before_the_entries"}
-        if owners:
+        if auth.get("account") is True and not owners:
+            return refuse(f"B-5 {name}: names an account, and no state C-1 declares has an owner")
+        if auth.get("account") is not True and auth.get("on_record"):
+            return refuse(f"B-5 {name}: on_record names records, and the operation names no account")
+        if owners and auth.get("account") is True:
             if len(owners) != 1 or next(iter(owners)) not in states:
                 return refuse(f"C-1: the states name owners {sorted(owners)}; the caller's account must be one state C-1 declares")
             account = states[next(iter(owners))]

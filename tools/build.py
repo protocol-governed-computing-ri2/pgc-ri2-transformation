@@ -724,8 +724,10 @@ def from_scratch(folder: Path, platform_folder: Path, workspace: Path, into: Pat
         raise Refused(f"refused at stage 7: {keep} exists, and the from-scratch build starts in a new folder")
     tmp = keep or Path(tempfile.mkdtemp(prefix=f"{folder.name}_from_scratch_"))
     copy = tmp / "domains" / folder.name
+    # a domain with no component of its own has no implementation folder
     for part in ("dossier", "implementation", "verification"):
-        shutil.copytree(folder / part, copy / part, ignore=shutil.ignore_patterns("target"))
+        if part != "implementation" or (folder / part).is_dir():
+            shutil.copytree(folder / part, copy / part, ignore=shutil.ignore_patterns("target"))
     for part in ("registry", "construction_proposals"):
         (copy / part).mkdir()
     store = tmp / "store"

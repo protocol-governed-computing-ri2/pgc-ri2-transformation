@@ -6,16 +6,15 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `740ff653330e79d5` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `e237cf5523b26b93` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `c5aff7a1d54e9b61` |
 | `design/4c_design_condition_language.md` | `0b88cb7f35bb0473` |
-| `design/DESIGN.md` | `b151c9e9997032f1` |
-| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `832dd51acad23ebf` |
-| `pgc-ri2-conformance/web_wallet/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_WALLET.md` | `5f1dd9a15bc9052a` |
-| `tools/lib/ledger.py` | `c24cc9ab3341dc54` |
-| `tools/lib/model_view.py` | `7d9ea8df7b10cd35` |
-| `tools/lanes/ledger_to_run_cases.py` | `01a734131196f593` |
-| `tools/lanes/ledger_to_behavior.py` | `6f0c8dc52619f342` |
+| `design/DESIGN.md` | `cafb906d5ea5772e` |
+| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `95b3752ad8d04932` |
+| `tools/lib/ledger.py` | `ee86671e3506bbb8` |
+| `tools/lib/model_view.py` | `c417b5b850abbbe0` |
+| `tools/lanes/ledger_to_run_cases.py` | `98fcc05e8108fc3c` |
+| `tools/lanes/ledger_to_behavior.py` | `95904a83808f2738` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `0e8b18c31fa99111` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
 | `KIND_CONTRACT/PPKC_WORKFLOW.md` | `53b49756470e6fc5` |
@@ -54,7 +53,7 @@ listed answers.
 ### AC
 
 - **B-4 · actor** · `many`: Who may call the domain, and how does the platform identify them?
-  - fields: `actor`, `identified_by`
+  - fields: `actor`, `identified_by`; `signs_in_through`, for a person another member knows, that member and its service, `from` and `service`, through which the platform signs them in, so the domain sees them only under the reference that service gives
 
 ### TM
 
@@ -101,7 +100,7 @@ listed answers.
 - **O-1 · operation** · `many`: What does the domain do when asked?
   - fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on, which in a domain that remembers state is one C-1 state, one C-4 link or the C-5 record; `subdomain`, the B-7 subdomain it belongs to; `creates`; `may_change`; `keeps`; `inputs` as name and type, and for an optional input `when_empty`, the value it takes when left empty; `outcomes`; `refuses`, each outcome that reports a value already used, and what it names: a C-1 field of `thing`; a C-1 state the operation affects, whose identity the value already holds; or a one to one C-4 link the operation adds, which the found record already has; `finds`, each input that names a record by its identifier, with `missing`, the outcome when no record has it, and `out_of_state`, the outcome when the record is in none of the `from` states of `affects`, or, for a record the operation does not change, in none of the states `in` lists; `works_out`, the C-2 computation the operation runs before it changes anything; `filters`, for a query: `match`, each input and the field it matches; `same_when`; `states`, the lifecycle states it lists; and `when_none_given`, either lists nothing or lists every record; `shows`, for a read, each C-4 link whose records it shows beside the record; `visible`, for a read or a query, the C-1 fields of `thing` it shows, and no other; `at_most`, for a query, the most records it shows, in the order they were created; `answers`, for a query, the name under which it answers only whether a record matches, and nothing else; `ends`, each capability outcome and the operation outcome it ends with, or `goes on` for an outcome of `works_out` after which the operation continues; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change`, and for a state the `from` and `to` lifecycle states, where `from` lists every state a change leaves when it leaves several, `sets`, the fixed values a created record takes, `copies`, each field a created record takes from one of the operation's inputs, and `erases`, the fields of the changed record it erases, each an optional attribute that no O-4 event carries; and for a link `link`: adds or ends, and the whole set commits as one atomic change; `requests`, each queued service request the operation makes when it ends in `on`, one of its outcomes: `from`, the member that serves it; `service`, the C-7 service there; `about`, the C-1 state the operation affects that the request is about; and `takes`, each field the service takes and where it comes from: one of the operation's inputs, or `reference`, the member's own reference for the record; `asks`, the interactive request the operation makes before it acts: `from`, the member that serves it; `service`, the C-7 service there; `takes`, each field the service takes and the operation input it comes from; `gives`, each reply field the operation uses, with its `type`, and `as`, the input of the action it fills; and `ends`, each reply outcome and `no reply`, with `goes on` or the operation outcome it ends with. A queued request commits with the run. An interactive request waits for its reply inside the run, and the run keeps none of the reply's fields
 - **B-5 · authorization** · `many`: Which actors may call each operation, and when?
-  - fields: `operation`, `actors`, `when` in CEL; `on_record`, the inputs that name a record the caller's account must own; `guard` in CEL, over the caller and the record the operation names, which the state workflow checks (design 3b); `refuses_with`, `keeps`, `checked`, `reason`
+  - fields: `operation`, `actors`, `when` in CEL; `account`, true when the platform finds the caller's account by their name before the operation runs, so the operation reaches only the records that account owns; `on_record`, the inputs that name a record the caller's account must own; `guard` in CEL, over the caller and the record the operation names, which the state workflow checks (design 3b); `refuses_with`, `keeps`, `checked`, `reason`
 - **B-6 · public_operation** · `many`: Which operations are offered from outside?
   - fields: `operation`, `public_name`, `result_classes`, each outcome with its result class; `says`, for an outcome a rule or the authorization does not refuse, the sentence a person sees (P-3); `adds`, for such an outcome, the words its sentence gains when a condition in CEL over the inputs holds, each with `when` and `words`
 - **P-3 · interface** · `many`: How does the end user interact with the domain?
@@ -222,20 +221,7 @@ A worked example of each shape, drawn from a domain ledger RI-2 builds. Write th
         registration email: current email
   ```
 
-- **O-1 `affects`**, a link an operation changes, with `change` and `link`. From `web_wallet`:
-
-  ```yaml
-  affects:
-    user:
-      change: created
-      to: active
-    enrollment:
-      change: created
-      to: enrolled
-    enrolled as:
-      change: adds the user to its enrollment
-      link: adds
-  ```
+- **O-1 `affects`**, a link an operation changes, with `change` and `link`: no RI-2 ledger answers it yet.
 
 - **O-1 `refuses`**, an outcome that refuses a value already in use, and what it names. From `web_contacts`:
 
@@ -305,12 +291,7 @@ A worked example of each shape, drawn from a domain ledger RI-2 builds. Write th
   identity: an identifier the service assigns at registration; it never changes
   ```
 
-- **C-1 `identity`**, a record's identity, as a list of its fields. From `web_wallet`:
-
-  ```yaml
-  identity:
-    - contact reference
-  ```
+- **C-1 `identity`**, a record's identity, as a list of its fields: no RI-2 ledger answers it yet.
 
 - **C-1 `lifecycle`**, a lifecycle; a creation transition leaves `from` out. From `web_contacts`:
 

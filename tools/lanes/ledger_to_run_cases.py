@@ -286,6 +286,12 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                 findings.append(f"case {n}: the earlier request {g['operation']!r} by {g['caller']} stops at {at}")
             if (gb["auth"].get("account") or {}).get("if_none") == "admit":
                 signed.add(g["caller"])
+            # an operation that names no account, and creates an account for someone else, makes the
+            # account its request's key field names: the name that caller is known by (D138)
+            if not gb["auth"].get("account"):
+                for key in {b2["auth"]["account"]["field"] for b2 in behavior.values() if b2["auth"].get("account")}:
+                    if isinstance(ginputs.get(key), str) and ginputs[key]:
+                        signed.add(ginputs[key])
             if g.get("as"):
                 owner[g["as"]] = g["caller"]
                 records[g["as"]] = dict(ginputs)
