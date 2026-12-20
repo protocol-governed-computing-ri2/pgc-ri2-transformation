@@ -3,6 +3,58 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
+## SOTU Handoff — 2026-12-20 · a new CR model: the contract
+
+### Where RI-2 stands
+
+Nothing in the four sealed members changed. The owner ran `conform.sh --clean` on 2026-12-20: 116 of 116
+checks pass, in 400 seconds. The previous entry reported 128; nobody has checked why the count fell.
+
+### What happened
+
+- **CR template tips** (`catalogs/CR_TEMPLATE.md`, commit `409e14e`): the 27 quoted tips read as one person
+  explaining to another. The questions and tables are unchanged.
+- **An abandoned experiment.** Claude merged web_wallet's and web_shop's CRs into "master" CRs and drafted a
+  checklist that a tool expanded into ledger answers. The owner stopped it, and it was deleted. Two findings
+  survive, both in sealed web_wallet text, neither urgent: the term "forget" still says web_wallet "runs
+  nothing" (wrong since CR_2), and web_wallet says it compares references exactly, while the platform
+  ignores letter case for every unique field.
+- **The contract model**, in trial at `pgc-ri2-conformance/contract_trial/web_contacts/cr_0/`:
+  - A CR becomes a contract between the owner and the LLM: complete enough that the LLM needs no further
+    questions. The name is `CR_<n>_CONTRACT_<DOMAIN>.md`.
+  - **One workflow at a time** (design 4b, MR-18 and MR-21, revived). A parent contract says what things
+    are: purpose, actors, the workflow map and its order, records, lifecycle, rules for every workflow,
+    privacy. One child contract per workflow says what it does: entries, refusals in order with exact
+    messages, test cases. No fact appears in both. Children are signed one by one; CR_0 builds and seals
+    once, after the last child.
+  - **What binds:** numbered lines and table rows. The rest explains. Pictures are drawn from the tables.
+  - **Pipeline intended:** the contracts replace `diagrams/`; a tool builds the ledger from the tables; the
+    LLM translates each worded rule into a condition once, and a small committed record keeps it, so a
+    rebuild never changes it; the owner's test cases check that translation.
+  - **Figure of merit:** two blind LLM sessions build from the same contract and we count agreement;
+    decisions no line supports, and questions after sign-off, must both be zero.
+  - The trial holds web_contacts' parent and child 0.1, register contact, reconciled with an outside
+    expert's review. The owner kept it simple: no
+    Unicode detail, no extra boundary cases, no heavy sign-off process.
+
+### The owner's decisions
+
+- Adopt the contract model, almost certainly. Keep the incremental CR process: CR_0 is a standalone
+  domain, and later CRs bring federation needs as they become known.
+- **Next: web_fun, with the new model.** It rehosts instance 6's `collatz_conjecture`. Nothing else is
+  refactored. If web_fun works, test for regression by writing web_contacts in the new model and checking
+  that `conform.sh` still passes. This lifts the 2026-12-19 hold on web_fun.
+- The suite is in development on test data, so the contacts file needs no read restriction.
+
+### Next Session Should Start With
+
+1. Read `pgc-ri2-conformance/contract_trial/web_contacts/cr_0/`: the parent and child 0.1.
+2. Read instance 6's collatz_conjecture requirements, then write web_fun's parent contract and its genesis
+   child. The owner signs each before the next.
+3. Decide how the tools read a contract. Nothing is refactored until web_fun proves the model.
+
+---
+
 ## SOTU Handoff — 2026-12-19 · four members: a wallet holder shops through one sign-in
 
 ### Where RI-2 stands
@@ -31,7 +83,7 @@ stop. Earlier entries live in the history of this repository.
 - A shopper must hold a wallet. The shop refuses anyone else.
 - Shopping stays fake. Payment moves no money until a later change takes money from a wallet.
 - An order became its own record, unique on its unit (the owner chose option A).
-- web_fun is ON HOLD at the owner's request (2026-12-19). Do not start it until the owner says so.
+- web_fun was ON HOLD at the owner's request (2026-12-19). The 2026-12-20 entry lifts the hold.
 - The owner approved every change request listed below, with its package.
 
 ### What changed since the last entry
