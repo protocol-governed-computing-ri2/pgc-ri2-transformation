@@ -3,7 +3,7 @@
 The newest entry is the current state. Read it before you start work, and replace it before you
 stop. Earlier entries live in the history of this repository.
 
-## SOTU Handoff — 2026-12-19 · sweep 3 closes: a person sees their own wallets through one server
+## SOTU Handoff — 2026-12-19 · four members: a wallet holder shops through one sign-in
 
 ### Where RI-2 stands
 
@@ -17,130 +17,120 @@ stop. Earlier entries live in the history of this repository.
    operations their name may call.
 5. **The pair closed** (D131 to D135). Replay keys on the run, forget works at every stage, the
    notice carries its words, and the federation has an HTTP link.
-6. **web_wallet joined the federation** (D136, D137). `web_wallet` is the third member, under its own
+6. **web_wallet joined the federation** (D136, D137). It is the third member, under its own
    authority. `web_contacts` enrolls a person there after KYC, and the person gets three wallets.
-7. **Sweep 3 closed** (D138 to D140). A person sees their own wallets, one server serves every
-   member, and KYC can be rejected.
-8. **`conform.sh` is the regression.** It builds all three members and runs the federation on
-   manifest version 4.
+7. **Sweep 3 closed** (D138 to D143). A person sees their own wallets through one server, KYC can be
+   rejected, a forget reaches web_wallet, and the person gets a wallet notice by mail.
+8. **web_shop joined as the fourth member** (D144 to D148). A wallet holder signs in to the shop
+   through web_contacts and owns their orders.
+9. **`conform.sh` is the regression.** It builds all four members and runs the federation on
+   manifest version 6.
 
-### The owner's request
+### The owner's decisions
 
-- The owner asked to close sweep 3 properly with three items, then do sweep 4, then close slice 2.
-- Sweep 3's three items are built, all in the workspace and uncommitted.
-- web_shop stays unconnected to wallet balances.
+- A shopper must hold a wallet. The shop refuses anyone else.
+- Shopping stays fake. Payment moves no money until a later change takes money from a wallet.
+- An order became its own record, unique on its unit (the owner chose option A).
+- web_fun is ON HOLD at the owner's request (2026-12-19). Do not start it until the owner says so.
+- The owner approved every change request listed below, with its package.
 
-### Earlier work that still holds
+### What changed since the last entry
 
-- **web_wallet CR_0 (D136).** The domain claims its own authority, and the owner approved it as "the
-  web_wallet domain owner". The identity subdomain keeps one record, the user. Its User_ID is a keyed
-  address the store assigns, and it holds web_contacts' reference for the person as a unique field.
-  Three listeners on `user enrolled` open an ETH, a BTC and a USD wallet. A wallet's address is an
-  opaque account number until key handling arrives.
-- **web_contacts CR_3 (D137).** The administrator's `accept KYC` moves a registered contact to the
-  stage KYC accepted, records the KYC grounds, and in the same commit asks web_wallet to enroll the
-  person under web_contacts' reference. No forget request goes to web_wallet. Once web_contacts
-  forgets the contact, nobody can work out its reference again.
-- **Simplifications that stay.** No platform state workflow writes a link or finds a record by a
-  unique field, and a create step checks no reference. So web_wallet's own forget and the operator's
-  User_ID check wait, and a state step writes no fixed values (`sets`).
+**Sweep 3's remainder (D141 to D143).**
 
-### Sweep 3 (D138 to D140)
+- web_wallet CR_2 adds `forget user`. web_contacts' forget reaches it. The wallets stay under the
+  User_ID.
+- web_contacts CR_5 sends the wallet notice after enrollment. It adds the stages `wallet notice
+  pending` and `wallet holder`. Any reply other than `notice sent` leaves the contact pending, and
+  nothing retries it yet.
+- web_mail_client CR_3 serves `wallet notice`, and its listener holds the words.
+- Federation change 5 carries these. Cases SF-20 and SF-22 cover them.
 
-1. **A person sees their own wallets (D138).** A person signs in once, by email, on trust.
-   - web_wallet's B-4 person actor names `signs_in_through: {from: web_contacts, service: pseudonym}`.
-     The actor artifact carries `web_contacts::DBSC_PSEUDONYM`.
-   - When a person opens web_wallet's pages, the web edge asks web_contacts' new interactive service
-     `pseudonym` with the sign-in name. It asks on web_wallet's behalf and under the manifest's
-     permit. web_wallet then sees the person only under web_contacts' reference for them.
-   - web_contacts' new operation `give pseudonym` finds a contact at KYC accepted by current email.
-     Its reply gives only web_wallet's own reference. A reply that declares `reference` gives the
-     asker's own reference for the one record the run found.
-   - web_wallet CR_1 adds `list my wallets`, with the public name `wallet.my_wallets` and the page
-     link "My wallets". Its B-5 names `account: true`, so the platform finds the caller's account:
-     the user whose contact reference is the caller's name. The list shows only the wallets that user
-     owns (`object_owner: user` on the wallet).
-   - A person with no wallet, the wallet operator and web_contacts get "Not authorized."
-   - The wallet workflow never reads a reference. web_wallet's store holds no email address.
-2. **One web interface serves every member (D139, plan decision 9).** Under `--federation` with no
-   `--peers`, one `serve` process relays, raises due time events and delivers for every member it
-   serves, between requests. `pgc-ri2-conformance/testdrive.sh` now runs one server on
-   `127.0.0.1:7879` for all three members.
-3. **KYC rejected (D140).** web_contacts CR_4 adds `reject KYC` (administrator only), a new stage KYC
-   rejected, and a record of the KYC grounds. Verify answers yes after either decision. Forget and
-   list take the new stage. The new federation case SF-21 shows that a rejected applicant gets no
-   enrollment and no wallet.
+**Platform policy changes (D141, D142).** These resealed the genesis once.
 
-### Platform and tool changes
+- Law I2 in `PPKC_WORKFLOW`: an input may find its record by `by`, a field unique in the service.
+- Law T2 in `PPKC_TRANSPORT_INGRESS`: a service path's input takes a fixed `value`.
+- D144 and D145 changed only tools and the runtime, with no reseal.
 
-- The domain template's B-5 gains `account`, and its B-4 gains `signs_in_through`. CR_SCHEMA is
-  regenerated and every ledger is projected again. Approvals stay as they were, except web_wallet's.
-- `PPKC_ACTOR` gains `signs_in_through`. Law F7 in `PPKC_FEDERATION_MANIFEST` counts such an actor as
-  asking the service, and construction's `check.rs` does the same.
-- These are platform policy changes, so the genesis resealed. Every later CR diff, domain and
-  federation, now points at the new release heads and manifest identities: CR_1 to CR_4 of
-  web_contacts, CR_1 and CR_2 of web_mail_client, CR_1 of web_wallet, and federation changes 1 to 4.
-- The store lets a run with no account (an event run) name an owned record's owner. An operation that
-  names no account reaches every record. Only an operation that names `account` looks one up.
-- The run-case generator and `check_cr` model the account refusal.
-- `build.py` skips a missing implementation folder.
-- Federation change 4 pins web_contacts.4, web_mail_client.2 and web_wallet.1. It permits web_wallet
-  to ask web_contacts for `pseudonym`.
+**web_shop (D144 to D147).**
 
-### Approvals for the owner to confirm
+- CR_0 rehosts instance 6's shop from the `instance-6` tag of the GitHub repository
+  `pgc-ri2-domains`. The workspace does not clone that repository.
+- CR_1 lets a wallet holder sign in through web_contacts' `shopper` service (web_contacts CR_6).
+  The holder joins once and owns their orders. An order is its own record, unique on its unit.
+- Payment moves no money. CR_1 starts on an empty store.
 
-- web_contacts CR_4 package `473cc04891c530992936d5390da4b68f219e8a8d146e3d222435683a1eeed627`.
-- web_wallet CR_1 package `8a6cc68fe61a0ee9bc705c726a079483fc68b56e8fba1ba8aac354463289744e`.
+**web_wallet CR_3 (D148).** A wallet opens only under a User_ID an active user holds.
 
-### conform.sh
+**Tool changes.**
 
-- web_contacts builds release 3 from a copy and release 4 from the dossier.
-- web_wallet builds release 0 from a copy and release 1 from the dossier, with its CR_1 checks.
-- The federation runs on manifest version 4, and the cases run SF-01 to SF-21.
-- A new front-door check drives one server through registration, KYC, a person's own three wallets, a
-  refusal for a person with no wallet, the operator's full list, and a store check that web_wallet
-  holds no email. It passes 9 of 9 in the scratch run.
+- `build.py` skips a retired file that is already gone.
+- A ledger case may name another signed-in person under a reference.
+- `web_stranger` is now the non-member in the planted federation defects and cases.
+- `FEDERATION_DEFECTS.json` names web_mail_client's release literally. A federation change that
+  moves that release must update the anchor.
+
+**The federation.** Manifest version 6 (`4b4e5011c332…`) holds four members under four authorities.
+The genesis is `58727f686cf2…`.
+
+| Member | Release | Identity |
+|---|---|---|
+| web_contacts | 6 | `7040e5b93337…` |
+| web_mail_client | 3 | `d5968769b38c…` |
+| web_wallet | 3 | `5ff669aa8bc4…` |
+| web_shop | 1 | `24caf75cfe5f…` |
+
+**Approved change requests.**
+
+| Member | Change request | Package |
+|---|---|---|
+| web_contacts | CR_5 | `e45c85b8` |
+| web_contacts | CR_6 | `e78138e3` |
+| web_mail_client | CR_3 | `da9c89c5` |
+| web_wallet | CR_2 | `53af4da0` |
+| web_wallet | CR_3 | `e205c115` |
+| web_shop | CR_0 | `088f5a9c` |
+| web_shop | CR_1 | `26e6a9f9` |
 
 ### Build & Test Status
 
-- Claude verified these in a fresh scratch store. The owner has not yet run `conform.sh` on them.
-  - Every chain rebuilt on the new genesis and matched a build from scratch.
-  - Federation cases: 20 of 20.
-  - Link cases: 6 of 6.
-  - Front door: 9 of 9.
-  - Rust tests pass: execution 5, 12 and 53; construction 2.
-  - Federation ledger: 4 of 4 answered.
-- Checkpoint 3 is "the three members pass `conform.sh --clean`, and a person can register, pass KYC
-  and see their wallet in the browser". It is met once the owner's conform run passes.
+- The owner ran `conform.sh --clean` on 2026-12-19. All 128 of 128 checks pass. The front door passes
+  15 of 15. Unplanned escapes: 0. Law coverage still reads 0 of 47.
+- The run started on uncommitted changes. The owner then committed.
+- No run has yet started clean on these commits. The next run proves that every regenerated file
+  equals its committed bytes.
+- All work is committed on `dev/7` in all six repositories.
+- Check that each repository is pushed: `git status -sb` in each one shows no `ahead`.
 
 ### Open Issues
 
-- The owner runs `conform.sh`. Only the commit check should fail on the first run, for the
-  regenerated files in `pgc-ri2-conformance` and `pgc-ri2-platforms`.
-- The owner commits, then confirms the two approvals above.
-- The pair's earlier approvals stay on the owner's list: web_contacts CR_2 (`ebb77379…`) and
-  web_mail_client CR_2 (`8ed1846e…`).
+- No list of units for sale exists, so a shopper orders by unit id.
+- Forgetting a person does not reach web_shop.
+- A failed wallet notice has no retry.
+- Law coverage reads 0 of 47. No planted defect names the law it breaks.
 - The link carries no TLS, so it stays on one host.
-- The wallet notice, real ETH and BTC addresses from keys, forget inside web_wallet and the
-  operator's User_ID check remain. The last two wait for state steps that find a record by a unique
-  field and check a reference. `sets` waits too.
-- The platform ledger owes the three confidentiality gaps: a store kept apart by record type,
-  standing per record type, and traces that keep an identifier's keyed digest.
+- Sign-in is on trust until login arrives.
+- Real addresses from keys, and `sets`, wait.
+- The platform ledger owes three confidentiality gaps: a store kept apart by record type, standing
+  per record type, and traces that keep an identifier's keyed digest.
 
 ### Next Session Should Start With
 
-1. The owner runs `conform.sh --clean`, commits, confirms the two approvals, and test-drives with
-   `testdrive.sh --fresh`.
-2. Sweep 4, per `doc/SLICE_2_PLAN.md`.
-   1. web_shop joins and serves only a registered customer.
-   2. web_fun joins, upgrades and leaves through a governed exit. Cases cover pending work and
-      refusals after exit.
-   3. `pgc-ri2-domains` and `pgc-ri2-federations` retire after their useful defects and cases move.
-   4. The design batch: designs 2a, 3b, 3c, 3d, 4b and 1b, and `DESIGN.md`.
-   5. The roadmap closes slice 2.
-   6. Checkpoint 4 needs `conform.sh --clean` to pass twice, through the five-member manifest and the
-      exit manifest.
-3. Then close slice 2.
+1. Ask the owner whether web_fun resumes or slice 2 closes without it. `doc/SLICE_2_PLAN.md`
+   checkpoint 4 still asks for a five-member manifest and an exit manifest. Closing without web_fun
+   needs the owner to change that checkpoint.
+2. Do the work that does not depend on web_fun.
+   1. Planted defects name the law they break.
+   2. The report counts executed, failed and blocked cases apart.
+   3. The design batch: designs 2a, 3b, 3c, 3d, 4b and 1b.
+   4. `pgc-ri2-domains` and `pgc-ri2-federations` retire after their useful cases move.
+   5. The roadmap closes the slice.
+   6. `conform.sh --clean` passes twice.
+   7. The instance release commands.
+3. Then discuss slice 3 with the owner.
+
+The owner may test-drive with `pgc-ri2-conformance/testdrive.sh --fresh`. It prints a seven-step
+drive.
 
 **Rules for this work.** The owner runs `conform.sh` and other full test runs in the workspace and
 pastes back the result. Claude makes the changes and gives the commands. Sonnet subagents do
@@ -149,4 +139,6 @@ rules and refusal diagnosis. Read the workspace `CLAUDE.md` first. Edit no track
 `conform.sh` runs. An edit to a generator in `tools/lanes/`, to `DOMAIN_LEDGER_TEMPLATE.md` or to
 `DOMAIN_LEDGER_LAWS.md` moves every derivation record. Commits are the owner's, with no co-author
 line. A platform change seals a new genesis, so each later CR's diff needs a rebase after the first
-run, and each federation change's baseline names the manifest version before it.
+run, and each federation change's baseline names the manifest version before it. Draft and build
+changes in a scratch copy of the workspace, and install them only after the owner approves the
+packages. Give one conform run per batch.
