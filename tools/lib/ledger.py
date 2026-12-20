@@ -841,9 +841,10 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             takes = (services.get(i.get("request")) or {}).get("takes") or {}
             mapped = []
             for m in i.get("inputs") or []:
-                ok = isinstance(m, dict) and "input" in m and (set(m) == {"input", "field"} or (kind == "reply" and set(m) == {"input", "about"} and m["about"] is True))
+                ok = isinstance(m, dict) and "input" in m and (set(m) == {"input", "field"} or (kind == "reply" and set(m) == {"input", "about"} and m["about"] is True)
+                                                              or (kind == "request" and set(m) == {"input", "value"} and isinstance(m["value"], str)))
                 if not ok:
-                    found.append(("shape", "O-6", f"{name!r}: each input names `input`, and `field`, or for a reply `about: true`"))
+                    found.append(("shape", "O-6", f"{name!r}: each input names `input`, and `field`, or for a request a fixed text `value`, or for a reply `about: true`"))
                     continue
                 mapped.append(m["input"])
                 if m["input"] not in ins:

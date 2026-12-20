@@ -415,7 +415,23 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
         acts = [o for o in op.get("outcomes") or [] if not str(o).startswith(("refused", "no change"))]
         return acts[0] if len(acts) == 1 else None
 
+    def found_by(v: dict) -> dict[str, str]:
+        """Each input of a case that finds a record by a field (I2), with the earlier run case whose
+        request created the record that holds the value given (D144)."""
+        out = {}
+        for k, d in ((ops.get(v.get("when")) or {}).get("inputs") or {}).items():
+            if not isinstance(d, dict) or d.get("by") is None:
+                continue
+            for e in v.get("after") or []:
+                ev = by_id[e]["value"] if e in by_id else {}
+                made_there = ((ops.get(ev.get("when")) or {}).get("affects") or {}).get(k) or {}
+                same = str((ev.get("request") or {}).get(d["by"])) == str((v.get("request") or {}).get(k))
+                if made_there.get("from") is None and made_there.get("to") is not None and same:
+                    out[k] = e
+        return out
+
     def changes(b: dict, op: dict) -> list[str]:
+        by_field = found_by(b["value"])
         out = []
         for thing, a in sorted((op.get("affects") or {}).items(), key=lambda kv: word(kv[0])):
             if a.get("link") == "adds":
@@ -425,14 +441,15 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
                 # and each input that is a field of the record takes the value the request gives
                 st = states.get(thing, {})
                 life = [f for f, d in (st.get("fields") or {}).items() if isinstance(d, dict) and d.get("role") == "lifecycle"]
-                if a["to"] in ((st.get("lifecycle") or {}).get("final") or []):
-                    # a record leaves the store when it reaches a final state: DELETE_RECORD removes it (D104)
+                if a.get("change") == "deleted" and a["to"] in ((st.get("lifecycle") or {}).get("final") or []):
+                    # a change that says `deleted` removes the record with DELETE_RECORD (D104, D145)
                     out.append(f"{{type: {word(thing)}, change: removed}}")
                     continue
                 # the lifecycle field changes only when the transition leaves its state
                 held = [f"{word(life[0])}: {word(a['to'])}"] if life and a["to"] != a["from"] else []
-                held += [f"{word(k)}: {quoted(val)}" for k, val in (b["value"].get("request") or {}).items()
-                         if k in (st.get("fields") or {}) and k not in (op.get("finds") or {})]
+                # an input that finds another record leaves that record's identifier in the field
+                held += [f"{word(k)}: {quoted('@' + word(by_field[k]) if k in by_field else ref(val))}"
+                         for k, val in (b["value"].get("request") or {}).items() if k in (st.get("fields") or {}) and k != thing]
                 out.append(f"{{type: {word(thing)}, change: updated, record: {{{', '.join(held)}}}}}")
             elif "link" not in a and a.get("from") is None and a.get("to") is not None:
                 life = [f for f, d in (states.get(thing, {}).get("fields") or {}).items()
@@ -457,7 +474,7 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
         given = []
         # a request that names `@RN-n` reads the identifier RN-n's request created, so that request
         # keeps it `as` rn_n
-        named = refs(v.get("request"))
+        named = refs(v.get("request")) | set(found_by(v).values())
         for e in v.get("after") or []:
             named |= refs(by_id[e]["value"].get("request")) if e in by_id else set()
         for e in v.get("after") or []:

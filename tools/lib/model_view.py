@@ -170,6 +170,12 @@ def record_type(name: str, states: dict, ns: str) -> str | None:
     return f"{ns}::DPOT_{word(name).upper()}" if name in states else None
 
 
+def deletes(affect: dict, state: dict) -> bool:
+    """True when an O-1 `affects` entry deletes its record: its `change` says `deleted`, and it moves
+    the record to a final state. A change to a final state that says anything else keeps it (D145)."""
+    return affect.get("change") == "deleted" and affect.get("to") in ((state.get("lifecycle") or {}).get("final") or [])
+
+
 def key(op: dict, states: dict) -> str | None:
     """The input that names the existing record an operation changes (K10): the one C-1 state its
     O-1 `affects` moves from a state. It refuses an operation that moves several, or that takes no
@@ -192,6 +198,8 @@ def _intent(op: dict, ns: str, links: set, comps: dict, states: dict | None = No
             out["of"] = of
         if v.get("when_empty") is not None:
             out["when_empty"] = str(v["when_empty"])
+        if of and v.get("by") is not None:
+            out["by"] = word(v["by"])
         return out
 
     decl = {"operation": word(op.get("operation")),

@@ -451,12 +451,22 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         owner = next((st.get("object_owner") for st in states.values() if st.get("object_owner")), None)
         key = next((word(f) for f, d in ((states.get(owner) or {}).get("fields") or {}).items()
                     if isinstance(d, dict) and d.get("unique_within") == "the service"), None)
+        held = False
         for e in v.get("after") or []:
             c = made.get(e) or {}
-            creates = owner in ((ops.get(c.get("when")) or {}).get("affects") or {})
-            if creates and any(word(k) == key and str(x) == name for k, x in (c.get("request") or {}).items()):
-                return True
-        return False
+            op = ops.get(c.get("when")) or {}
+            touched = (op.get("affects") or {}).get(owner)
+            change = touched.get("change") if isinstance(touched, dict) else None
+            for k, x in (c.get("request") or {}).items():
+                if str(x) != name:
+                    continue
+                d = (op.get("inputs") or {}).get(k)
+                # a delete that finds the account by its key field removes it (I2)
+                if change == "deleted" and isinstance(d, dict) and d.get("by") is not None and word(d["by"]) == key:
+                    held = False
+                elif change != "deleted" and owner in (op.get("affects") or {}) and word(k) == key:
+                    held = True
+        return held
 
     def stop(v, drop=None):
         """Where a case's request stops, in the runtime's order, or ("passes", None)."""

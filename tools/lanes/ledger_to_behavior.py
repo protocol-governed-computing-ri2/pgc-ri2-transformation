@@ -107,6 +107,11 @@ def intent_section(op: dict, a: dict, ns: str) -> tuple[dict, list[tuple[str, ob
         inputs[word(k)] = given(k, v, states, ns)
         if v.get("when_empty") is not None:
             inputs[word(k)]["when_empty"] = v["when_empty"] if isinstance(v["when_empty"], bool) else text(str(v["when_empty"]))
+        # an input named after a state may find its record by a field unique within the service (I2)
+        if v.get("by") is not None:
+            if "of" not in inputs[word(k)]:
+                raise SystemExit(f"refused: O-1 {op['operation']}: input {k!r} names `by`, and names no C-1 state")
+            inputs[word(k)]["by"] = plain(word(v["by"]))
     intent = {"operation": plain(word(op["operation"])), "inputs": defs(inputs)}
     if model_view.key(op, states) is not None:
         intent["key"] = plain(model_view.key(op, states))
@@ -312,10 +317,11 @@ def named_steps(steps: list[dict]) -> list[dict]:
 def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
     """One operation's state steps, and the outputs its egress normalizes. A create creates each state
     its `affects` creates, one step each, and `thing` last, so its identifier is what the run returns;
-    every create commits together or not at all. A change whose `to` is a final state deletes the
-    record; any other change updates it. Every outcome a state workflow can give is routed: success to
-    the next create or to the operation's one success outcome, a value in use to the outcome that
-    `refuses` it, a missing or out-of-state record to what `finds` says, and the rest to `refused`."""
+    every create commits together or not at all. A change that says `deleted` and moves the record to a
+    final state deletes it; any other change updates it, so a record may stay in a final state (D145).
+    Every outcome a state workflow can give is routed: success to the next create or to the operation's
+    one success outcome, a value in use to the outcome that `refuses` it, a missing or out-of-state
+    record to what `finds` says, and the rest to `refused`."""
     thing = op["thing"]
     if thing not in states:
         return f"O-1 {op['operation']}: it acts on {thing!r}, which C-1 does not declare", {}
@@ -326,7 +332,7 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
     call = STATE_CALL.get(op["does"])
     if call is None:
         return f"O-1 {op['operation']}: `does: {op['does']}` calls no state workflow", {}
-    deletes = op["does"] == "change" and affect.get("to") in (st.get("lifecycle") or {}).get("final", [])
+    deletes = op["does"] == "change" and model_view.deletes(affect, st)
     if deletes:
         call = "DELETE_RECORD"
     # the other states a create creates: each one its `affects` enters with no `from`
@@ -343,7 +349,26 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
         return f"O-1 {op['operation']}: a state step routes its refusals to `refused`, which the operation does not declare", {}
     ok, refused = plain(word(success[0])), "refused"
     in_use = next(iter(op.get("refuses") or {}), None)
-    finds = next(iter((op.get("finds") or {}).values()), {}) or {}
+    finds = (op.get("finds") or {}).get(thing) or {}
+    # each record a create or a change finds and does not change: one read step before the rest. It
+    # shows nothing, and ends the operation when the record is missing or in no state `in` lists (D144)
+    others = {t: f for t, f in (op.get("finds") or {}).items() if t != thing} if op["does"] in ("create", "change") else {}
+    found = []
+    for t, f in others.items():
+        if f.get("out_of_state", f.get("missing")) != f.get("missing"):
+            return f"O-1 {op['operation']}: it finds {t!r}, which it does not change, so `missing` and `out_of_state` name one outcome", {}
+        found.append({"step": plain(f"read_{word(t)}"), "state": plain("platform::PBSW_READ_RECORD"),
+                      "record_type": plain(f"{ns}::DPOT_{word(t).upper()}"), "inputs": [], "visible": [],
+                      **({"states": [plain(word(x)) for x in f["in"]]} if f.get("in") else {}),
+                      "on": [{"outcome": "found", "next": None}, {"outcome": "listed", "next": {"end": "refused"}},
+                             {"outcome": "not_found", "next": {"end": plain(word(f["missing"]))}}, {"outcome": "refused", "next": {"end": "refused"}}]})
+
+    def after_found(steps: list[dict]) -> list[dict]:
+        """The read steps, each leading to the next, and then the operation's own steps."""
+        for n, st_ in enumerate(found):
+            st_["on"][0]["next"] = found[n + 1]["step"] if n + 1 < len(found) else steps[0]["step"]
+        return [*found, *steps]
+
     end = lambda o: {"end": plain(word(o))}
     guard = guard_of(auth.get("guard"))
     if isinstance(guard, str):
@@ -362,7 +387,7 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
                           "record_type": plain(f"{ns}::DPOT_{word(t).upper()}"), "guard": guard, "inputs": inputs,
                           "on": [{"outcome": "created", "next": after.get("next", after)},
                                  {"outcome": "duplicate", "next": end(in_use or refused)}, {"outcome": "refused", "next": end(refused)}]})
-        return steps, STATE_GIVES["create"]
+        return after_found(steps), STATE_GIVES["create"]
     inputs = []
     if op["does"] == "change" and not deletes:
         inputs = [{"input": plain(word(k)), "from": "request", "field": plain(word(k))} for k in op["inputs"] if word(k) in fields]
@@ -404,7 +429,7 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
             if op.get("answers") is not None:
                 step["answers"] = plain(word(op["answers"]))
                 return [step], {word(op["answers"]): field("yes_no")}
-    return [step], ({} if deletes else STATE_GIVES[op["does"]])
+    return after_found([step]), ({} if deletes else STATE_GIVES[op["does"]])
 
 
 
@@ -508,6 +533,8 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         def service_input(m: dict) -> dict:
             if m.get("about") is True:
                 return {"input": plain(word(m["input"])), "from": "about"}
+            if "value" in m:
+                return {"input": plain(word(m["input"])), "value": text(m["value"])}
             return {"input": plain(word(m["input"])), "field": plain(word(m["field"]))}
         event_paths = [{"service": {
             "contract": plain(ident("DBSC", pol["request"])), "authorized_by": by(req),

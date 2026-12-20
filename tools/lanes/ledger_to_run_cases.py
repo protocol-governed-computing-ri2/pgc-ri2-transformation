@@ -292,6 +292,14 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                 for key in {b2["auth"]["account"]["field"] for b2 in behavior.values() if b2["auth"].get("account")}:
                     if isinstance(ginputs.get(key), str) and ginputs[key]:
                         signed.add(ginputs[key])
+                # an operation that deletes a record found by the account's key field removes that
+                # account, so its holder signs in to none (I2)
+                keys = {b2["auth"]["account"]["field"] for b2 in behavior.values() if b2["auth"].get("account")}
+                gop = ops[g["operation"]]
+                if any(isinstance(d, dict) and d.get("change") == "deleted" for d in (gop.get("affects") or {}).values()):
+                    for k, d in (gop.get("inputs") or {}).items():
+                        if isinstance(d, dict) and d.get("by") is not None and word(d["by"]) in keys:
+                            signed.discard(ginputs.get(word(k)))
             if g.get("as"):
                 owner[g["as"]] = g["caller"]
                 records[g["as"]] = dict(ginputs)
