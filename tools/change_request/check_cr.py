@@ -457,6 +457,9 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
             op = ops.get(c.get("when")) or {}
             touched = (op.get("affects") or {}).get(owner)
             change = touched.get("change") if isinstance(touched, dict) else None
+            # an operation that names its caller's account and creates it makes the caller's own (K8)
+            if opens_account(c.get("when")) and caller_of(c) == name and not str(c.get("then")).startswith("refused"):
+                held = True
             for k, x in (c.get("request") or {}).items():
                 if str(x) != name:
                     continue
@@ -467,6 +470,13 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
                 elif change != "deleted" and owner in (op.get("affects") or {}) and word(k) == key:
                     held = True
         return held
+
+    def opens_account(name) -> bool:
+        """True when an operation names its caller's account and creates it, so it admits a caller who
+        has none yet."""
+        owners = {st.get("object_owner") for st in answers.get("C-1") or [] if isinstance(st, dict) and st.get("object_owner")}
+        made_by = (ops.get(name) or {}).get("affects") or {}
+        return (auth.get(name) or {}).get("account") is True and any(isinstance(made_by.get(o), dict) and made_by[o].get("from") is None for o in owners)
 
     def stop(v, drop=None):
         """Where a case's request stops, in the runtime's order, or ("passes", None)."""
@@ -480,7 +490,7 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
             return "the authorization", a.get("refuses_with")
         # an operation that names its caller's account refuses a caller no account holds: the
         # account is the state that owns others, found by its one field unique within the service
-        if a and a.get("account") is True and drop != "the authorization" and not has_account(v, actor["name"]):
+        if a and a.get("account") is True and not opens_account(v["when"]) and drop != "the authorization" and not has_account(v, actor["name"]):
             return "the authorization", a.get("refuses_with")
         for ru in rules:
             r = ru["value"]

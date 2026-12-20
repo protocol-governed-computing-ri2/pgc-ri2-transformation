@@ -301,12 +301,12 @@ retire once their useful coverage has moved.
 
 - `web_shop` moves to `pgc-ri2-conformance` and serves only a shopper who holds a wallet. Shopping
   stays fake: checkout records the order and moves no money.
-  - CR_0 rehosts instance 6's shop on its own. The shopper record requires a wallet reference, and
-    the shop operator enters it at registration.
-  - web_contacts adds a service, `shopper`, that gives the pseudonym only for a contact in
+  - CR_0 rehosts instance 6's shop on its own. The shopkeeper records each customer by a wallet
+    address.
+  - web_contacts' CR_6 adds a service, `shopper`, that gives its reference only for a contact in
     `wallet holder`.
-  - web_shop CR_1 signs the shopper in through `shopper`, and one federation change adds the
-    permit.
+  - web_shop's CR_1 signs the shopper in through `shopper` and gives each customer their own orders.
+    Federation change 6 adds the shop and the permit.
 - `web_fun` joins, upgrades and leaves the federation. The federation shows five members before the
   exit and four after it. Cases cover pending work during the exit, and refuse every new call,
   delivery and replay after it.

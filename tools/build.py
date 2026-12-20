@@ -620,9 +620,10 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     for ident in gone:
         nm = ident.split("::")[1]
         f = folder / "registry" / {"DP": "domain-policy", "DB": "domain-behavior", "DE": "domain-binding"}[nm[:2]] / kinds[ident].upper() / f"{nm}.yaml"
-        files(f)
-        f.unlink()
-        print(f"4. removed {f.relative_to(folder)}")
+        # a registry generated after the removal never held the file, which is the state this wants
+        if f.is_file():
+            f.unlink()
+            print(f"4. removed {f.relative_to(folder)}")
     done(4)
 
     # 5. realize: build and check each component the machine binds

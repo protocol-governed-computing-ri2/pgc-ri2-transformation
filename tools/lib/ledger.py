@@ -610,7 +610,11 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         operation("O-5", "when", i.get("when"))
         if i.get("then") not in outcomes:
             found.append(("references", "O-5", f"then {i.get('then')!r} is not an outcome O-1 declares"))
-        if i.get("caller") is not None and i.get("then") != "refused" and i.get("caller") not in actors:
+        # an actor who signs in through another member is many people, each under a reference, so a
+        # case may name another of them when that actor may call the operation (D147)
+        through = {x.get("actor") for x in answer("B-4") if isinstance(x, dict) and x.get("signs_in_through")}
+        admits = {x for b5 in answer("B-5") if isinstance(b5, dict) and b5.get("operation") == i.get("when") for x in b5.get("actors") or []}
+        if i.get("caller") is not None and i.get("then") != "refused" and i.get("caller") not in actors and not (through & admits):
             found.append(("references", "O-5", f"caller {i.get('caller')!r} is not an actor B-4 declares"))
         # `delivers`: the outcomes of the runs the case's own events start, each an outcome of an
         # operation an O-6 listener starts on an event the case's operation announces
