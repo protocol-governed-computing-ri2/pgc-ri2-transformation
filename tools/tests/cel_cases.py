@@ -36,7 +36,7 @@ def main(argv: list[str]) -> int:
         if got != want:
             failed += 1
             print(f"FAILED   {expr[:70]}  {bindings[:40]}: expected {want}, got {got}")
-    print(f"{total} cases, {failed} failed")
+    print(f"{total} conditions evaluated alike, {failed} failed")
     return 1 if failed else 0
 
 

@@ -1,30 +1,29 @@
 # CR Schema
 
 > Drawn by `template_to_schema.py` from RI-2. Do not edit: run it again when RI-2 changes. An analyst writes a
-> package from the CR, `CR_FORMAT.md` and this schema, and never reads RI-2
+> package from the CR, design 4b and this schema, and never reads RI-2
 > (D-33).
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `1b465e62aa191d5b` |
-| `catalogs/DOMAIN_LEDGER_LAWS.md` | `2d73cbe144cdaf61` |
-| `reference/CONDITION_LANGUAGE.md` | `c9497610714b9118` |
-| `reference/DESIGN.md` | `5edf5d282d592628` |
-| `pgc-ri2-domains/address_book/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md` | `29997aa4a9e85476` |
-| `pgc-ri2-domains/collatz_conjecture/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md` | `1a8dd2711e24a155` |
-| `pgc-ri2-domains/book_library/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md` | `e92dddb7ba5b022a` |
-| `tools/lib/ledger.py` | `c22b69604fe3e4d5` |
-| `tools/lib/model_view.py` | `fbfdc97698c133b8` |
-| `tools/lanes/ledger_to_run_cases.py` | `3c2aecdc0685c7f5` |
-| `tools/lanes/ledger_to_behavior.py` | `a2a7fa5d5fa6513a` |
-| `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `0b5eec2ec8e18a1e` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `09bf2c27611aa7e1` |
+| `catalogs/DOMAIN_LEDGER_LAWS.md` | `c5aff7a1d54e9b61` |
+| `design/4c_design_condition_language.md` | `0b88cb7f35bb0473` |
+| `design/DESIGN.md` | `d2b475844ebb298e` |
+| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `228a93dfbe877b22` |
+| `tools/lib/ledger.py` | `46c7c92a94bc4612` |
+| `tools/lib/model_view.py` | `e341c4c68d1308bd` |
+| `tools/lanes/ledger_to_run_cases.py` | `17198c6c814e4b5d` |
+| `tools/lanes/ledger_to_behavior.py` | `695b5efe92080eb7` |
+| `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `0e8b18c31fa99111` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
-| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `ac213273459667d4` |
+| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `ab63513c69ab4aee` |
 | `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `10cf30fc28adf3fa` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `94f4fcbe6f05250f` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `ef1bc0f7294c54b8` |
 | `KIND_CONTRACT/PPKC_DOMAIN_EVENT.md` | `5aa48e03a0a3f851` |
-| `KIND_CONTRACT/PPKC_TRANSPORT_EGRESS.md` | `a6c91a0e0d04c29f` |
+| `KIND_CONTRACT/PPKC_TRANSPORT_EGRESS.md` | `29445d206926daf4` |
+| `KIND_CONTRACT/PPKC_SERVICE_CONTRACT.md` | `16a5cb4636fe9851` |
 
 ## 1. Each block kind, and the RI-2 answers it gives
 
@@ -37,7 +36,7 @@ listed answers.
 - **P-1 · domain** · `value`: Is this a new domain or a change to an existing one, and what is it called?
   - fields: `change`, either `new` or `existing`; `name`, suggested for a new domain
 - **P-2 · problem** · `value`: What functional problem does the domain solve, in the designer's own words?
-  - fields: `statement`, `leaves_out`. A worker may copyedit the statement only with the designer's confirmation, and asks every later question from it.
+  - fields: `statement`, `leaves_out`, `clarified`, each question the worker asked, with the lines that answer it. A worker may copyedit the statement only with the designer's confirmation, and asks every later question from it.
 - **P-4 · platform_support** · `many`: What do support staff need from the platform to run the domain?
   - fields: `need`, such as a console log for troubleshooting; `for`; `kept`
 - **P-5 · application_support** · `many`: What does the domain keep or do for support staff that the end user never sees?
@@ -54,7 +53,7 @@ listed answers.
 ### AC
 
 - **B-4 · actor** · `many`: Who may call the domain, and how does the platform identify them?
-  - fields: `actor`, `identified_by`
+  - fields: `actor`, `identified_by`; `signs_in_through`, for a person another member knows, that member and its service, `from` and `service`, through which the platform signs them in, so the domain sees them only under the reference that service gives
 
 ### TM
 
@@ -69,12 +68,12 @@ listed answers.
 ### RC
 
 - **C-1 · state** · `many`: What does the domain remember?
-  - fields: `state`; `identity`, a field, several fields, or an identifier the service assigns, from a counter or as a keyed address; `subdomain`, the B-7 subdomain that owns it; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within`, `refuses_with` and `numbered_within`, the other fields within whose values the store numbers it; `same_when`, how two identities compare, either exactly or ignoring case and repeated spaces; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
+  - fields: `state`; `identity`, a field, several fields, or an identifier the service assigns, from a counter or as a keyed address; `subdomain`, the B-7 subdomain that owns it; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within`, `refuses_with`, `numbered_within`, the other fields within whose values the store numbers it, and `normalize`, `lower case trimmed` for a value the platform stores and compares in that form; `same_when`, how two identities compare, either exactly or ignoring case and repeated spaces; `key`, the field unique within the service that keys the view people read; `reserves`, the fields that share one reservation, so a value held in any of them is unavailable to every other record in any of them; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
 
 ### LC
 
 - **C-1 · state** · `many`: What does the domain remember?
-  - fields: `state`; `identity`, a field, several fields, or an identifier the service assigns, from a counter or as a keyed address; `subdomain`, the B-7 subdomain that owns it; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within`, `refuses_with` and `numbered_within`, the other fields within whose values the store numbers it; `same_when`, how two identities compare, either exactly or ignoring case and repeated spaces; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
+  - fields: `state`; `identity`, a field, several fields, or an identifier the service assigns, from a counter or as a keyed address; `subdomain`, the B-7 subdomain that owns it; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within`, `refuses_with`, `numbered_within`, the other fields within whose values the store numbers it, and `normalize`, `lower case trimmed` for a value the platform stores and compares in that form; `same_when`, how two identities compare, either exactly or ignoring case and repeated spaces; `key`, the field unique within the service that keys the view people read; `reserves`, the fields that share one reservation, so a value held in any of them is unavailable to every other record in any of them; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
 
 ### LK
 
@@ -89,7 +88,7 @@ listed answers.
 ### LS
 
 - **O-6 · listens** · `many`: Which operation does an event start?
-  - fields: `operation`, the O-1 operation the event starts; `event`, an O-4 event another operation announces, or with `from` an event another member of a federation publishes; `from`, that member's domain; `inputs`, one for each input of the operation the event fills, each with `input`, `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier, or `value`, a fixed text in place of `carried`; `when`, for a join, the `carried` state and the lifecycle states it must stand `in` for the event to start the operation; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the event start the operation. The event grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
+  - fields: `operation`, the O-1 operation the answer starts; one of `event`, `request` or `reply`, what starts it; `from`, the member whose event, request or reply it is; `outcome`, for a reply, the reply's outcome; `inputs`, one for each input of the operation the answer fills, each with `input` and one of `carried`, `field`, `value` or `about`; `when`, for a join, the `carried` state or the record a reply is about, and the lifecycle states it must stand `in`; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the answer start the operation. An `event` is an O-4 event another operation announces, or with `from` an event another member of a federation publishes: each input then names `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier, or `value`, a fixed text in place of `carried`. A `request` names a C-7 service the domain serves, with `from`, the member whose requests start the operation: each input then names `field`, one of the fields the service takes, or `value`, a fixed text. A `reply` names the C-7 service of the member `from` that the domain asked, with `outcome`, the reply's outcome: each input then names `about`, which takes the record the request was about, or `field`, one of the fields the reply gives; and `when` names only `in`, the lifecycle states that record must stand in. The event, request or reply grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
 
 ### DL
 
@@ -99,11 +98,11 @@ listed answers.
 ### WF
 
 - **O-1 · operation** · `many`: What does the domain do when asked?
-  - fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on, which in a domain that remembers state is one C-1 state, one C-4 link or the C-5 record; `subdomain`, the B-7 subdomain it belongs to; `creates`; `may_change`; `keeps`; `inputs` as name and type, and for an optional input `when_empty`, the value it takes when left empty; `outcomes`; `refuses`, each outcome that reports a value already used, and what it names: a C-1 field of `thing`; a C-1 state the operation affects, whose identity the value already holds; or a one to one C-4 link the operation adds, which the found record already has; `finds`, each input that names a record by its identifier, with `missing`, the outcome when no record has it, and `out_of_state`, the outcome when the record is not in the `from` state of `affects`, or, for a record the operation does not change, in none of the states `in` lists; `works_out`, the C-2 computation the operation runs before it changes anything; `filters`, for a query: `match`, each input and the field it matches; `same_when`; `states`, the lifecycle states it lists; and `when_none_given`, either lists nothing or lists every record; `shows`, for a read, each C-4 link whose records it shows beside the record; `ends`, each capability outcome and the operation outcome it ends with, or `goes on` for an outcome of `works_out` after which the operation continues; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change`, and for a state the `from` and `to` lifecycle states, `sets`, the fixed values a created record takes, and `erases`, the fields of the changed record it erases, each an optional attribute that no O-4 event carries; and for a link `link`: adds or ends. The whole set commits as one atomic change
+  - fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on, which in a domain that remembers state is one C-1 state, one C-4 link or the C-5 record; `subdomain`, the B-7 subdomain it belongs to; `creates`; `may_change`; `keeps`; `inputs` as name and type, and for an optional input `when_empty`, the value it takes when left empty, and for an input named after a C-1 state `by`, a field of that state unique within the service, whose value the input gives in place of the record's identifier; `outcomes`; `refuses`, each outcome that reports a value already used, and what it names: a C-1 field of `thing`; a C-1 state the operation affects, whose identity the value already holds; or a one to one C-4 link the operation adds, which the found record already has; `finds`, each input that names a record by its identifier, with `missing`, the outcome when no record has it, and `out_of_state`, the outcome when the record is in none of the `from` states of `affects`, or, for a record the operation does not change, in none of the states `in` lists; `works_out`, the C-2 computation the operation runs before it changes anything; `filters`, for a query: `match`, each input and the field it matches; `same_when`; `states`, the lifecycle states it lists; and `when_none_given`, either lists nothing or lists every record; `shows`, for a read, each C-4 link whose records it shows beside the record; `visible`, for a read or a query, the C-1 fields of `thing` it shows, and no other; `at_most`, for a query, the most records it shows, in the order they were created; `answers`, for a query, the name under which it answers only whether a record matches, and nothing else; `ends`, each capability outcome and the operation outcome it ends with, or `goes on` for an outcome of `works_out` after which the operation continues; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change`, and for a state the `from` and `to` lifecycle states, where `from` lists every state a change leaves when it leaves several, `sets`, the fixed values a created record takes, `copies`, each field a created record takes from one of the operation's inputs, and `erases`, the fields of the changed record it erases, each an optional attribute that no O-4 event carries; and for a link `link`: adds or ends, and the whole set commits as one atomic change; `requests`, each queued service request the operation makes when it ends in `on`, one of its outcomes: `from`, the member that serves it; `service`, the C-7 service there; `about`, the C-1 state the operation affects that the request is about; and `takes`, each field the service takes and where it comes from: one of the operation's inputs, or `reference`, the member's own reference for the record; `asks`, the interactive request the operation makes before it acts: `from`, the member that serves it; `service`, the C-7 service there; `takes`, each field the service takes and the operation input it comes from; `gives`, each reply field the operation uses, with its `type`, and `as`, the input of the action it fills; and `ends`, each reply outcome and `no reply`, with `goes on` or the operation outcome it ends with. A queued request commits with the run. An interactive request waits for its reply inside the run, and the run keeps none of the reply's fields
 - **B-5 · authorization** · `many`: Which actors may call each operation, and when?
-  - fields: `operation`, `actors`, `when` in CEL; `on_record`, the inputs that name a record the caller's account must own; `refuses_with`, `keeps`, `checked`, `reason`
+  - fields: `operation`, `actors`, `when` in CEL; `account`, true when the platform finds the caller's account by their name before the operation runs, so the operation reaches only the records that account owns; `on_record`, the inputs that name a record the caller's account must own; `guard` in CEL, over the caller and the record the operation names, which the state workflow checks (design 3b); `refuses_with`, `keeps`, `checked`, `reason`
 - **B-6 · public_operation** · `many`: Which operations are offered from outside?
-  - fields: `operation`, `public_name`, `result_classes`, each outcome with its result class; `says`, for an outcome a rule or the authorization does not refuse, the sentence a person sees (P-3)
+  - fields: `operation`, `public_name`, `result_classes`, each outcome with its result class; `says`, for an outcome a rule or the authorization does not refuse, the sentence a person sees (P-3); `adds`, for such an outcome, the words its sentence gains when a condition in CEL over the inputs holds, each with `when` and `words`
 - **P-3 · interface** · `many`: How does the end user interact with the domain?
   - fields: `through`, such as a web page; `enters`; `sees`; `updates`; `messages`
 
@@ -121,6 +120,11 @@ listed answers.
 
 - **C-6 · outside** · `many`: Which outside system does an operation reach, and what does it ask there?
   - fields: `operation`; `reaches`, an outside system the platform offers, such as a mail server; `asks`, what the operation asks of it, one of list, open, mark or send; `answers`, each answer the system gives and the operation outcome it ends with; `gives`, each output of the answer, with its `type` and what it `means`
+
+### SV
+
+- **C-7 · serves** · `many`: Which requests does the domain serve for other members?
+  - fields: `service`, a word, named once in the domain; `takes`, each field a request holds, with its `type`; a field named `reference` holds the caller's own reference for the record its request is about; `replies`, each reply outcome, with the fields it `gives`, each with its `type`; `delivery`, `queued`, delivered at least once, retried and then parked, or `interactive`, which keeps its caller waiting; `reply_within`, a whole number of seconds a caller waits for a reply; `rule`, one sentence for the delivery class's rule, which the machine writes as a row of the domain constitution; `reason`, why the domain serves the request. An O-6 answer names which operation each request starts
 
 ### RQ
 
@@ -177,146 +181,141 @@ Each list is drawn from the kind contract named. Use one of its values, spelled 
 
 A worked example of each shape, drawn from a domain ledger RI-2 builds. Write the same shape.
 
-- **O-1 `inputs`**, an operation's inputs, each with `type` and `required`. From `address_book`:
+- **O-1 `inputs`**, an operation's inputs, each with `type` and `required`. From `web_contacts`:
 
   ```yaml
   inputs:
-    contact name:
+    first name:
       type: text
       required: true
-      means: the contact's name
-    email address:
+      means: the person's first name
+    middle name:
+      type: text
+      required: false
+      when_empty: ""
+      means: the person's middle name
+    last name:
+      type: text
+      required: false
+      when_empty: ""
+      means: the person's last name
+    current email:
       type: text
       required: true
-      means: the contact's email address
+      means: the email address the person registers from
+    web wallet:
+      type: yes_no
+      required: false
+      when_empty: false
+      means: true when the person wants a wallet
   ```
 
-- **O-1 `affects`**, a record an operation changes. From `address_book`:
-
-  ```yaml
-  affects:
-    account:
-      change: created at the first sign-in only
-      to: open
-  ```
-
-- **O-1 `affects`**, a link an operation changes, with `change` and `link`. From `address_book`:
+- **O-1 `affects`**, a record an operation changes. From `web_contacts`:
 
   ```yaml
   affects:
     contact:
-      change: removed
-      from: active
-      to: removed
-    group membership:
-      change: ends every link of the contact
-      link: ends
+      change: created
+      to: registered
+      copies:
+        registration email: current email
   ```
 
-- **O-1 `refuses`**, an outcome that refuses a value already in use, and what it names. From `address_book`:
+- **O-1 `affects`**, a link an operation changes, with `change` and `link`: no RI-2 ledger answers it yet.
+
+- **O-1 `refuses`**, an outcome that refuses a value already in use, and what it names. From `web_contacts`:
 
   ```yaml
   refuses:
-    refused, email address already used: email address
+    refused, email already registered: current email
   ```
 
-- **O-1 `ends`**, how a computation's outcomes end the operation. From `collatz_conjecture`:
+- **O-1 `ends`**, how a computation's outcomes end the operation: no RI-2 ledger answers it yet.
+
+- **O-5 `given`**, a run case's starting state. From `web_contacts`:
 
   ```yaml
-  ends:
-    reaches 1: append the run, then sequence computed
-    step budget runs out: stopped by the step budget
-    loop detected: stopped by a loop
-    number too large: stopped, number too large
+  given: no contacts
   ```
 
-- **O-5 `given`**, a run case's starting state. From `address_book`:
-
-  ```yaml
-  given: no account for the sign-in name ann
-  ```
-
-- **O-5 `request`**, a run case's request. From `address_book`:
+- **O-5 `request`**, a run case's request. From `web_contacts`:
 
   ```yaml
   request:
-    contact name: Carol
-    email address: carol@example.org
+    first name: Bachi
+    last name: Peachy
+    current email: fakepeachy@gmail.com
+    web wallet: true
   ```
 
-- **O-5 `shows`**, what a run case shows; a refused case shows its rule's message under `message`. From `address_book`:
+- **O-5 `shows`**, what a run case shows; a refused case shows its rule's message under `message`. From `web_contacts`:
 
   ```yaml
   shows:
-    message: Name and email address are required.
+    message: Thank you for registering. We will send another email after a wallet is set up.
   ```
 
-- **B-5 `when`**, an authorization's condition. From `address_book`:
+- **B-5 `when`**, an authorization's condition. From `web_contacts`:
 
   ```yaml
-  when: actor.name != ''
+  when: actor.name != '' && actor.name != 'contacts administrator' && actor.name != 'member domain'
   ```
 
-- **B-6 `result_classes`**, each outcome's result class. From `address_book`:
+- **B-6 `result_classes`**, each outcome's result class. From `web_contacts`:
 
   ```yaml
   result_classes:
-    signed in: accepted
+    contact registered: accepted
+    refused, email already registered: refused
     refused: refused
   ```
 
-- **B-6 `says`**, the sentence an outcome shows. From `address_book`:
+- **B-6 `says`**, the sentence an outcome shows. From `web_contacts`:
 
   ```yaml
   says:
-    refused, email address already used: Another contact already uses this email address.
+    contact registered: Thank you for registering.
+    refused, email already registered: This email address is already registered. Please log in.
   ```
 
-- **B-2**, whether the domain is an authority, or a concern of one. From `address_book`:
+- **B-2**, whether the domain is an authority, or a concern of one. From `web_contacts`:
 
   ```yaml
   concern:
     of: platform::PPAU_DOMAINS
   ```
 
-- **C-1 `identity`**, a record's identity, assigned by the service. From `address_book`:
+- **C-1 `identity`**, a record's identity, assigned by the service. From `web_contacts`:
 
   ```yaml
-  identity: an identifier the service assigns at the first sign-in
+  identity: an identifier the service assigns at registration; it never changes
   ```
 
-- **C-1 `identity`**, a record's identity, as a list of its fields. From `book_library`:
+- **C-1 `identity`**, a record's identity, as a list of its fields: no RI-2 ledger answers it yet.
 
-  ```yaml
-  identity:
-    - title
-    - author
-  ```
-
-- **C-1 `lifecycle`**, a lifecycle; a creation transition leaves `from` out. From `address_book`:
+- **C-1 `lifecycle`**, a lifecycle; a creation transition leaves `from` out. From `web_contacts`:
 
   ```yaml
   lifecycle:
     states:
-      - open
+      - registered
+      - deleted
     initial:
-      - open
+      - registered
     final:
-      - open
+      - deleted
     transitions:
-      - to: open
-        by: sign in
+      - to: registered
+        by: register contact
+      - from: registered
+        to: registered
+        by: change contact email
+      - from: registered
+        to: deleted
+        by: forget contact
   ```
 
-- **C-2 `value`**, the values a computation gives. From `collatz_conjecture`:
-
-  ```yaml
-  value:
-    - start
-    - step budget
-    - sequence
-    - largest value
-  ```
+- **C-2 `value`**, the values a computation gives: no RI-2 ledger answers it yet.
 
 ## 3. How RI-2 reads the answers
 
@@ -330,8 +329,8 @@ Facts no closed list states. Each names the RI-2 file it comes from.
 | The order of the checks | The runtime checks a request in this order: the authorization, the caller's account, the records the request names, then the operation's rules in the order O-2 lists them, which is the order of the RU ids. It stops at the first check that fails. | `tools/lanes/ledger_to_run_cases.py` |
 | What a refusal is called | A request that the authorization or a rule stops ends in the outcome `refused`, and shows the rule's `refuses_with`. So every operation with a rule declares `refused`, and a run case a rule stops says `then: refused`. An outcome whose name starts with `refused` is a failure; every other outcome is a success. An outcome that `refuses` a value already in use starts `refused, `. | `tools/lanes/ledger_to_run_cases.py`, `tools/lanes/ledger_to_behavior.py` |
 | Computations | A C-2 `value` is a list of the values it gives, and `types` gives each one's type. `by` names the computation. An operation's `works_out` names a C-2 `by`; its `ends` names each C-2 outcome once, with at least one `goes on`; and every C-2 `from` entry is one of the operation's inputs. | `tools/lib/ledger.py`, `tools/lib/model_view.py` |
-| Changes an operation makes | An O-1 `affects` entry for a record gives `change`, and `to`, with `from` once the record exists. An entry for a link gives `change` and `link`. | `tools/lib/ledger.py` |
-| Time | No run reads a clock: each log entry carries its position in the log. A time enters only through a side effect that declares it `captures` the clock. | `reference/DESIGN.md` D23, `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` |
+| Changes an operation makes | An O-1 `affects` entry for a record gives `change`, and `to`, with `from` once the record exists. A change that leaves several states lists them all in `from`, and C-1 declares a transition from each. An entry for a link gives `change` and `link`. | `tools/lib/ledger.py` |
+| Time | No run reads a clock: each log entry carries its position in the log. A time enters only through a side effect that declares it `captures` the clock. | `design/DESIGN.md` D23, `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` |
 | Who may call | Every authorization gives `when` and `refuses_with`, the message a caller it refuses sees. Its `when` reads only `actor.name`, the name the platform gives the caller. A `when` of `true` refuses no case, so the coverage law fails; `actor.name != ''` admits every caller the platform names. | `tools/lanes/ledger_to_behavior.py`, `tools/lanes/ledger_to_run_cases.py` |
 | Every check is shown | RI-2's coverage law: over the run cases that feed O-5, each rule and each authorization refuses some case and passes another, and removing it changes some case. `check_cr.py` applies it. | `tools/lanes/ledger_to_run_cases.py` |
 | Run cases that start from records | RI-2 runs each case from an empty store. A case that starts from records names, in `after`, the run cases whose requests make them, in order, and each ends in its operation's one success outcome. The actor block names, in `sample_name`, the person who calls in run cases. Both keys stay in the package: `package_to_ledger.py` restates the cases as the requests RI-2 runs. | `tools/lanes/ledger_to_run_cases.py` |
@@ -351,7 +350,7 @@ Rules (`holds`, `when`) are written in RI-2's condition language. Its subset:
 - **Functions:** `size`, `string`, `get(v, "a.b")` reads a path and gives `null` where any step is
   absent, `lookup(list, key, value, field)` reads the last entry whose `key` equals `value`, `keys`,
   `values`, `as_list`, `join`, `sorted`, `distinct`, `duplicates`, `count`, `flatten`, `upper`,
-  `starts_with`, `identity_name`, `references(declaration, skip)`, `artifacts(kind)`, and
+  `starts_with`, `identity_name`, `identity_namespace`, `references(declaration, skip)`, `artifacts(kind)`, and
   `reachable(edges, starts)`, which gives every value reached from `starts` along a list of
   `[from, to]` pairs, the starts first.
 - **Matching text:** `text.matches(pattern)`, with a pattern from the subset below.
@@ -359,17 +358,17 @@ Rules (`holds`, `when`) are written in RI-2's condition language. Its subset:
 ### The pattern subset
 
 **`matches` searches the text for the pattern, as RE2 does.** A pattern matches anywhere in the
-text, unless `^` anchors its start and `$` its end. It holds:
+text unless `^` anchors its start or `$` anchors its end. It holds:
 
 | Part | Means |
 |---|---|
 | A character | That character |
 | `.` | Any character but a new line |
 | `[a-z0-9]`, `[^0-9]` | One character in, or not in, the listed characters and ranges |
-| `*`, `+`, `?` after a part | Zero or more, one or more, zero or one of it |
+| `*`, `+`, `?` after a part | Zero or more, one or more, or zero or one of it |
 
-Every pattern the subset accepts is valid RE2 with the same meaning. Any other syntax, such as
-groups, alternation, counts in braces or a backslash, faults. Both readers implement the subset
+Every pattern in the subset is valid RE2 and keeps the same meaning. Other syntax, such as
+groups, alternation, counts in braces, or a backslash, faults. Both readers implement the subset
 themselves, with no regular expression library, so they cannot drift apart.
 
 `matches` takes text on both sides. Anything else faults.
@@ -397,6 +396,8 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - M1: … names the subdomain … , which is not of its own domain
 - S8: field … reference … is a reference, and names no object type in of … names an object type in of, and only a reference does
 - S1: identified_by names … , which is not a field with the role identity
+- S9: key names … , which is not a field unique within the service
+- S10: reserves names a field that is not unique within the service
 - S7: … is numbered within … , … ; a numbered field is a whole number, within other fields of its type
 - S4: … is not a declared state
 - S4: transition by … names a state the lifecycle does not declare
@@ -413,6 +414,20 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 
 **PPKC_WORKFLOW**
 
+- S1: a step of … names a contract, a state workflow or a service it asks, and exactly one
+- S11: a step of … asks a service without naming the fields it uses or routing no_reply, or names gives without asking
+- S2: … calls … , and a state step calls a state workflow a run calls, on a record type it names
+- S3: … calls … on … record_type … , which its intent does not affect
+- S3: … reads … record_type … , which its intent neither affects nor reads
+- S4: … erases a field of … record_type … that its intent does not erase
+- S5: a guard of … tests something other than the caller, a field of … record_type … against the caller, or its state
+- S6: … gives two steps one identity, or names a step request
+- S6: … routes … outcome … to … next … , which is none of its steps
+- S8: … calls … , whose verb does not take the transition its intent declares on … record_type
+- S7: … gives … state … an input that is no field of … , or that resolves to nothing
+- S9: … calls … , and only a read names the fields it shows and how many
+- S9: … shows a field that is no field of
+- S10: … guards … with a record test, and only the caller may be tested where there is no record
 - M1: … names the subdomain … , which is not of its own domain
 - M2: … changes … , which belongs to another subdomain
 - M4: … gives a transition to … , and … sits in another subdomain
@@ -431,6 +446,7 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - K1: input … is neither a field of what … affects nor one of those records
 - K1: the computation of … gives … , which is no field of what it affects
 - I1: … takes … , which references no object type in `of`
+- I2: … finds … by a field its object type keeps unique within no service
 - K10: … changes an existing … , and its key names no input that references it
 - T1: … has an ingress path that leaves a required input of its intent unfilled, or fills an input its intent lacks
 - T3: … starts on an event that no row of its own constitution authorizes it to act on
@@ -440,6 +456,7 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - W1: … joins on a record its event does not carry, a state its lifecycle lacks, or a record type it neither reads nor changes
 - D1: … waits in a state its record type lacks or cannot leave, for no time, or without its key taking the record
 - K4: optional input … states no when_empty value
+- Q1: … requests … on … about … , and rests on an outcome, a record type or an input it does not have
 
 **PPKC_DOMAIN_CAPABILITY_TRANSFORM**
 
@@ -458,3 +475,9 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - V2: … carries … , which references no object type in `of`
 - V3: … carries fields of … that its object type does not declare
 - V4: … carries a field of … that an operation erases, and no event may carry one
+
+**PPKC_SERVICE_CONTRACT**
+
+- R1: … gives its caller no positive time to wait
+- R2: … names a rule that is no row of its own domain constitution
+- R3: … gives two replies one outcome

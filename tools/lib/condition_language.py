@@ -5,7 +5,7 @@ A constitution's `conditions` field states each rule that spans artifacts as dat
 the condition the checker reports, the point where it runs (`over`), the artifacts it ranges over
 (`kind`), and CEL expressions: optional `let` bindings, an optional `when` guard, an optional `each`
 list, the `check` test, an optional `blame` list and the `says` message. A finding arises for each
-artifact, and each item of `each`, where `check` is false. reference/CONDITION_LANGUAGE.md defines the
+artifact, and each item of `each`, where `check` is false. design/4c_design_condition_language.md defines the
 subset. It uses only the Python standard library.
 
 Every rule is valid CEL. The subset pins one rule of its own: `&&` and `||` evaluate left to right
@@ -348,6 +348,7 @@ def helpers(env: dict) -> dict:
         "starts_with": lambda s, p: isinstance(s, str) and s.startswith(p),
         "matches": matches,
         "identity_name": lambda i: i.split("::", 1)[1].split("_", 1)[1],
+        "identity_namespace": lambda i: i[:i.index("::")],
         "references": references,
         "artifacts": lambda kind: [b for b in env["admitted"].values() if b["envelope"]["kind"] == kind],
     }

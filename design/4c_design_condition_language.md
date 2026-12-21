@@ -1,10 +1,10 @@
-# The condition language
+# Design 4c — The Condition Language
 
 A constitution states each cross-artifact rule as a condition in its `conditions` field. The
 checker evaluates each condition and refuses a check that fails. A kind contract states the laws
-for its kind in the same way. It uses `block` conditions over each artifact of that kind. This page
-defines a small subset of the Common Expression Language (CEL). Every expression in the subset is
-valid CEL.
+for its kind in the same way. It uses `block` conditions over each artifact of that kind. An atomic
+workflow's guards use the same language (design 3a §3). This document defines a small subset of the
+Common Expression Language (CEL). Every expression in the subset is valid CEL.
 
 ## A condition
 
@@ -14,7 +14,7 @@ valid CEL.
 | `over` | Yes | The scope and timing: `block` runs on each block in every admission round, `closure` runs once over the admitted closure, and `candidates` runs once over the admitted candidates |
 | `kind` | No | The kind of artifact it ranges over. Without it, a `block` condition ranges over every block |
 | `let` | No | Named expressions, evaluated in order. Each may use the ones before it |
-| `when` | No | A guard. The condition applies only where it is true |
+| `when` | No | A precondition. The condition applies only where it is true |
 | `each` | No | A list. The check runs once for each item, bound to `it` |
 | `check` | Yes | What must hold. A false result gives one finding for each subject or item |
 | `blame` | No | The identities the finding refuses. When omitted, the finding refuses the subject |
@@ -46,7 +46,7 @@ valid CEL.
 - **Functions:** `size`, `string`, `get(v, "a.b")` reads a path and gives `null` where any step is
   absent, `lookup(list, key, value, field)` reads the last entry whose `key` equals `value`, `keys`,
   `values`, `as_list`, `join`, `sorted`, `distinct`, `duplicates`, `count`, `flatten`, `upper`,
-  `starts_with`, `identity_name`, `references(declaration, skip)`, `artifacts(kind)`, and
+  `starts_with`, `identity_name`, `identity_namespace`, `references(declaration, skip)`, `artifacts(kind)`, and
   `reachable(edges, starts)`, which gives every value reached from `starts` along a list of
   `[from, to]` pairs, the starts first.
 - **Matching text:** `text.matches(pattern)`, with a pattern from the subset below.

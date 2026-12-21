@@ -32,7 +32,7 @@ def word(s) -> str:
 
 def subdomain_of(ns: str, name: str | None = None) -> str:
     """The identity of a subdomain. A domain whose ledger names no subdomains (B-7) has one, named
-    after the domain (paper 03, section 2.3)."""
+    after the domain (design 2b §2.3)."""
     return f"{ns}::DPSD_{word(name or ns).upper()}"
 
 
@@ -170,6 +170,12 @@ def record_type(name: str, states: dict, ns: str) -> str | None:
     return f"{ns}::DPOT_{word(name).upper()}" if name in states else None
 
 
+def deletes(affect: dict, state: dict) -> bool:
+    """True when an O-1 `affects` entry deletes its record: its `change` says `deleted`, and it moves
+    the record to a final state. A change to a final state that says anything else keeps it (D145)."""
+    return affect.get("change") == "deleted" and affect.get("to") in ((state.get("lifecycle") or {}).get("final") or [])
+
+
 def key(op: dict, states: dict) -> str | None:
     """The input that names the existing record an operation changes (K10): the one C-1 state its
     O-1 `affects` moves from a state. It refuses an operation that moves several, or that takes no
@@ -192,6 +198,8 @@ def _intent(op: dict, ns: str, links: set, comps: dict, states: dict | None = No
             out["of"] = of
         if v.get("when_empty") is not None:
             out["when_empty"] = str(v["when_empty"])
+        if of and v.get("by") is not None:
+            out["by"] = word(v["by"])
         return out
 
     decl = {"operation": word(op.get("operation")),
@@ -204,7 +212,9 @@ def _intent(op: dict, ns: str, links: set, comps: dict, states: dict | None = No
             change = change if isinstance(change, dict) else {}
             code = "DPLT" if name in links else "DPOT"
             a = {"target": f"{ns}::{code}_{word(name).upper()}", "change": change.get("change")}
-            a.update({end: word(change[end]) for end in ("from", "to") if change.get(end) is not None})
+            # a change that leaves several states lists them in `from` (D132)
+            a.update({end: [word(s) for s in change[end]] if isinstance(change[end], list) else word(change[end])
+                      for end in ("from", "to") if change.get(end) is not None})
             if name in links and change.get("link") in ("adds", "ends"):
                 a["link"] = change["link"]
             affects.append(a)

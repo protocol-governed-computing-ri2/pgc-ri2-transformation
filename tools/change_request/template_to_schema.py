@@ -3,7 +3,7 @@ its kind contracts (D-33, fix i).
 
     python3 -I template_to_schema.py <RI-2 root> <out file>
 
-An analyst writes a package from the CR, `CR_FORMAT.md` and this schema,
+An analyst writes a package from the CR, design 4b and this schema,
 and never reads RI-2. RI-2 stays the source of the rules: this tool reads them, and writes for each
 block kind the RI-2 questions it feeds, each question's mark and allowed fields, the closed value
 lists, the rule language and its pattern subset, and the laws that judge a ledger.
@@ -19,15 +19,15 @@ import re
 import sys
 from pathlib import Path
 
-FEEDS = {  # package kind -> the RI-2 questions its blocks feed (CR_FORMAT.md §3, §5)
+FEEDS = {  # package kind -> the RI-2 questions its blocks feed (design 4b §3, §5)
     "DN": ["P-1", "P-2", "P-4", "P-5", "B-1", "B-2", "B-3", "B-8"],
     "AC": ["B-4"], "TM": ["T-1"], "SD": ["B-7"], "RC": ["C-1"], "LC": ["C-1"], "LK": ["C-4"], "EV": ["O-4"], "LS": ["O-6"], "DL": ["O-7"],
-    "WF": ["O-1", "B-5", "B-6", "P-3"], "CP": ["C-2"], "EF": ["C-3"], "OS": ["C-6"], "RQ": ["C-5"],
+    "WF": ["O-1", "B-5", "B-6", "P-3"], "CP": ["C-2"], "EF": ["C-3"], "OS": ["C-6"], "SV": ["C-7"], "RQ": ["C-5"],
     "RU": ["O-2"], "VL": ["O-3"], "RN": ["O-5"], "BD": ["M-1"],
 }
 CONTRACTS = ("PPKC_OBJECT_TYPE", "PPKC_LINK_TYPE", "PPKC_WORKFLOW", "PPKC_CAPABILITY_CONTRACT",
              "PPKC_DOMAIN_CAPABILITY_TRANSFORM", "PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT", "PPKC_DOMAIN_EVENT",
-             "PPKC_TRANSPORT_EGRESS")
+             "PPKC_TRANSPORT_EGRESS", "PPKC_SERVICE_CONTRACT")
 # Each closed list a package answer must use: (where in the package, contract, key, how the package
 # spells it). The values are drawn from the kind contract, so a change in RI-2 shows here (D-36, fix a).
 CLOSED = [
@@ -68,8 +68,9 @@ FACTS = [
      "with at least one `goes on`; and every C-2 `from` entry is one of the operation's inputs."),
     ("Changes an operation makes", "`tools/lib/ledger.py`",
      "An O-1 `affects` entry for a record gives `change`, and `to`, with `from` once the record exists. "
+     "A change that leaves several states lists them all in `from`, and C-1 declares a transition from each. "
      "An entry for a link gives `change` and `link`."),
-    ("Time", "`reference/DESIGN.md` D23, `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md`",
+    ("Time", "`design/DESIGN.md` D23, `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md`",
      "No run reads a clock: each log entry carries its position in the log. A time enters only through a "
      "side effect that declares it `captures` the clock."),
     ("Who may call", "`tools/lanes/ledger_to_behavior.py`, `tools/lanes/ledger_to_run_cases.py`",
@@ -145,11 +146,11 @@ SHAPES = [
 
 
 def shape_examples(ledger, project, domains: Path) -> tuple[list[str], list[Path]]:
-    """One worked example of each answer shape, from the domain ledgers RI-2 builds."""
+    """One worked example of each answer shape, from the domain ledgers the regression builds."""
     # each domain's full ledgers, in the order its dossier's manifest lists them (D62)
     manifest = load("ri2_manifest", Path(__file__).resolve().parent.parent / "lib" / "manifest.py")
     ledgers = [d / "dossier" / c["ledger"] for d in sorted(p.parent.parent for p in domains.glob("*/dossier/MANIFEST_*.yaml"))
-               for c in manifest.read(d / "dossier")["changes"]]
+               for c in manifest.read(d / "dossier")["changes"] if "_DOMAIN_LEDGER_" in c["ledger"]]
     read = {p: ledger.questions(p) for p in ledgers}
     lines, used = [], []
     for qid, key, what, test in SHAPES:
@@ -192,7 +193,7 @@ def run(ri2: Path, out: Path) -> int:
     ledger = load("ri2_ledger", tr / "tools" / "lib" / "ledger.py")
     template_path = tr / "catalogs" / "DOMAIN_LEDGER_TEMPLATE.md"
     laws_path = tr / "catalogs" / "DOMAIN_LEDGER_LAWS.md"
-    cond_path = tr / "reference" / "CONDITION_LANGUAGE.md"
+    cond_path = tr / "design" / "4c_design_condition_language.md"
     kc = ri2 / "pgc-ri2-platforms" / "registry" / "platform-policy" / "KIND_CONTRACT"
     template = ledger.questions(template_path)
     model_view = load("ri2_model_view", tr / "tools" / "lib" / "model_view.py")
@@ -200,19 +201,19 @@ def run(ri2: Path, out: Path) -> int:
         raise ValueError("model_view.unique_scope no longer reads `the service` and the owner field; template_to_schema.py needs mending")
     unique = "`the service` for `service`; for `owner`, the name of the record's `object_owner` field"
     project = load("package_to_ledger", Path(__file__).resolve().parent / "package_to_ledger.py")
-    examples, used = shape_examples(ledger, project, ri2 / "pgc-ri2-domains")
+    examples, used = shape_examples(ledger, project, ri2 / "pgc-ri2-conformance")
     cond = cond_path.read_text()
 
     r = ["# CR Schema", "",
          "> Drawn by `template_to_schema.py` from RI-2. Do not edit: run it again when RI-2 changes. An analyst writes a",
-         "> package from the CR, `CR_FORMAT.md` and this schema, and never reads RI-2",
+         "> package from the CR, design 4b and this schema, and never reads RI-2",
          "> (D-33).", "",
          "| RI-2 source | Digest |", "| --- | --- |",
          f"| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `{digest(template_path)}` |",
          f"| `catalogs/DOMAIN_LEDGER_LAWS.md` | `{digest(laws_path)}` |",
-         f"| `reference/CONDITION_LANGUAGE.md` | `{digest(cond_path)}` |",
-         f"| `reference/DESIGN.md` | `{digest(tr / 'reference' / 'DESIGN.md')}` |"]
-    r += [f"| `pgc-ri2-domains/{p.relative_to(ri2 / 'pgc-ri2-domains')}` | `{digest(p)}` |" for p in used]
+         f"| `design/4c_design_condition_language.md` | `{digest(cond_path)}` |",
+         f"| `design/DESIGN.md` | `{digest(tr / 'design' / 'DESIGN.md')}` |"]
+    r += [f"| `pgc-ri2-conformance/{p.relative_to(ri2 / 'pgc-ri2-conformance')}` | `{digest(p)}` |" for p in used]
     r += [f"| `tools/{p}` | `{digest(tr / 'tools' / p)}` |" for p in
           ("lib/ledger.py", "lib/model_view.py", "lanes/ledger_to_run_cases.py", "lanes/ledger_to_behavior.py")]
     r += [f"| `KIND_CONTRACT/{c}.md` | `{digest(kc / f'{c}.md')}` |" for c in CONTRACTS if (kc / f"{c}.md").is_file()]

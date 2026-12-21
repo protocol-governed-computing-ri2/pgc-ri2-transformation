@@ -1,6 +1,8 @@
 """Project a specification package into RI-2's domain ledger and decision log (D-17, D-58).
 
     python3 -I package_to_ledger.py <CR> <RI-2 transformation> [<out>] [--baseline <identity>]
+    python3 -I package_to_ledger.py <CR> <RI-2 transformation> --digest
+    python3 -I package_to_ledger.py <CR> <RI-2 transformation> --approve <owner>
 
 <CR> is a CR file, `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. A tool refuses
 a file whose name disagrees with its folder `cr_<n>` or with the domain its DN-1 declares. The CR holds the package: every YAML block
@@ -13,7 +15,8 @@ as requests (D-47), into its `verification/`. Given <out>, it writes all three t
 
 A later CR holds only what it changes (D57). The tool composes the full package from `CR_0` to
 `CR_<n>`, in order, by id. An element with a new id adds it, with `since: CR_<n>`. An element with
-an earlier id replaces that element's whole value and keeps its `since`. The tool qualifies each line
+an earlier id replaces that element's whole value and keeps its `since`. An element with an earlier
+id and the value `removed` takes that element out of the package. The tool qualifies each line
 a later CR's element rests on with its CR, such as `CR_1:Q4.2`. For `CR_<n>`, `n` above 0, it also:
 - checks that the committed `CR_<n-1>_FULL_…` answers what `CR_0` to `CR_<n-1>` compose to;
 - writes `CR_<n>_DIFF_<DOMAIN>.md`, each question whose answer changed, on that ledger and on the
@@ -38,6 +41,11 @@ Every answer is written back and read again, and must come out equal. The decisi
 entry for each item RI-2 confirms, with the origin that the block's label maps to. A list answer
 gets one more entry for the list as a whole, since RI-2 cites some lists whole; an empty list gets
 only that one.
+
+`--digest` prints the digest of the package the CR composes to, and writes nothing. `--approve`
+records the owner's approval of that package in the dossier's manifest: who approved it, and the
+digest. The approval stays outside the CR, so the bytes it covers never change by approving them.
+The build checks each CR's approval against the package its request composes to now.
 
 It exits 0 when it writes both files, 1 when the package breaks a rule of the format, and 3 on a
 defect of its own.
@@ -64,11 +72,11 @@ FENCE = re.compile(r"^```yaml\n(.*?)^```", re.M | re.S)
 ID = re.compile(r"([A-Z]{2})-(\d+)")
 SOURCE = re.compile(r"Q\d+\.\d+|header")
 ELEMENT_KEYS = ("kind", "title", "from", "feeds", "label", "since", "value")
-C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_with", "numbered_within")
+C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_with", "numbered_within", "normalize")
 
 
 class FormatError(Exception):
-    """The package breaks a rule of CR_FORMAT.md."""
+    """The package breaks a rule of design 4b."""
 
 
 def load_ledger_module(transformation: Path):
@@ -179,8 +187,9 @@ def request_of(home: Path, k: int, n: int) -> str:
 def compose(cr: Path, ledger, upto: int | None = None) -> list[dict]:
     """The full package at `CR_<upto>`, `CR_<n>` unless given (D57): the elements of `CR_0` to that
     change, in order, by id. A later CR's element with a new id adds it, with `since` naming that CR.
-    One with an earlier id replaces that element's whole value and keeps its `since`. Each line a
-    later CR's element rests on is qualified with its CR, so `CR_0`'s package stays as it was."""
+    One with an earlier id replaces that element's whole value and keeps its `since`, and one whose
+    value is `removed` takes that element out. Each line a later CR's element rests on is qualified
+    with its CR, so `CR_0`'s package stays as it was."""
     n = change_of(cr)
     upto = n if upto is None else upto
     name = CR_FILE.fullmatch(cr.name).group(2)
@@ -200,6 +209,14 @@ def compose(cr: Path, ledger, upto: int | None = None) -> list[dict]:
                     raise FormatError(f"{f.name}: {b['id']} is new in CR_{k}, so it gives `since: CR_{k}`")
                 b["lines"] = [f"CR_{k}:{x}" for x in b["lines"]]
                 b["from"] = ", ".join(b["lines"])
+                # a removal names an element an earlier CR holds, and takes it out of the package
+                if b["value"] == "removed":
+                    if b["id"] not in held:
+                        raise FormatError(f"{f.name}: {b['id']} removes an element no earlier CR holds")
+                    del held[b["id"]]
+                    continue
+            elif b["value"] == "removed":
+                raise FormatError(f"{f.name}: {b['id']} removes an element, and CR_0 has nothing to remove")
             held[b["id"]] = b
     return sorted(held.values(), key=lambda b: (b["prefix"], b["num"]))
 
@@ -208,6 +225,13 @@ def package_value(blocks: list[dict]) -> dict:
     """The single YAML package (D-58): every element, in id order."""
     return {b["id"]: {"kind": b["kind"], "title": b["title"], "from": b["lines"], "feeds": b["feeds"],
                       "label": b["label"], "since": f"CR_{b['since']}", "value": b["value"]} for b in blocks}
+
+
+def package_digest(blocks: list[dict]) -> str:
+    """The package's identity: the digest `check_cr.py` prints in its report, and the one the owner
+    approves. The SHA-256 of each element's id, feeds, lines, label, origin and value, as canonical JSON."""
+    data = [[b["id"], b["feeds"], b["from"], b["label"], b["since"], b["value"]] for b in blocks]
+    return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
 def shape_problems(b: dict) -> list[str]:
@@ -348,11 +372,12 @@ def word(s) -> str:
 
 
 def quoted(v) -> str:
-    return json.dumps(str(v), ensure_ascii=False)
+    """A request value as the reader gives it back: a yes or no value stays one, and any other is text."""
+    return ("true" if v else "false") if isinstance(v, bool) else json.dumps(str(v), ensure_ascii=False)
 
 
 def flow(d: dict) -> str:
-    return "{" + ", ".join(f"{k}: {quoted(ref(v))}" for k, v in d.items()) + "}"
+    return "{" + ", ".join(f"{k}: {quoted(v if isinstance(v, bool) else ref(v))}" for k, v in d.items()) + "}"
 
 
 REF = re.compile(r"@(RN-\d+)")
@@ -390,7 +415,23 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
         acts = [o for o in op.get("outcomes") or [] if not str(o).startswith(("refused", "no change"))]
         return acts[0] if len(acts) == 1 else None
 
+    def found_by(v: dict) -> dict[str, str]:
+        """Each input of a case that finds a record by a field (I2), with the earlier run case whose
+        request created the record that holds the value given (D144)."""
+        out = {}
+        for k, d in ((ops.get(v.get("when")) or {}).get("inputs") or {}).items():
+            if not isinstance(d, dict) or d.get("by") is None:
+                continue
+            for e in v.get("after") or []:
+                ev = by_id[e]["value"] if e in by_id else {}
+                made_there = ((ops.get(ev.get("when")) or {}).get("affects") or {}).get(k) or {}
+                same = str((ev.get("request") or {}).get(d["by"])) == str((v.get("request") or {}).get(k))
+                if made_there.get("from") is None and made_there.get("to") is not None and same:
+                    out[k] = e
+        return out
+
     def changes(b: dict, op: dict) -> list[str]:
+        by_field = found_by(b["value"])
         out = []
         for thing, a in sorted((op.get("affects") or {}).items(), key=lambda kv: word(kv[0])):
             if a.get("link") == "adds":
@@ -400,13 +441,15 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
                 # and each input that is a field of the record takes the value the request gives
                 st = states.get(thing, {})
                 life = [f for f, d in (st.get("fields") or {}).items() if isinstance(d, dict) and d.get("role") == "lifecycle"]
-                if not life and a["to"] in ((st.get("lifecycle") or {}).get("final") or []):
-                    # a record that keeps no lifecycle field leaves the store when it reaches a final state
+                if a.get("change") == "deleted" and a["to"] in ((st.get("lifecycle") or {}).get("final") or []):
+                    # a change that says `deleted` removes the record with DELETE_RECORD (D104, D145)
                     out.append(f"{{type: {word(thing)}, change: removed}}")
                     continue
-                held = [f"{word(life[0])}: {word(a['to'])}"] if life else []
-                held += [f"{word(k)}: {quoted(val)}" for k, val in (b["value"].get("request") or {}).items()
-                         if k in (st.get("fields") or {}) and k not in (op.get("finds") or {})]
+                # the lifecycle field changes only when the transition leaves its state
+                held = [f"{word(life[0])}: {word(a['to'])}"] if life and a["to"] != a["from"] else []
+                # an input that finds another record leaves that record's identifier in the field
+                held += [f"{word(k)}: {quoted('@' + word(by_field[k]) if k in by_field else ref(val))}"
+                         for k, val in (b["value"].get("request") or {}).items() if k in (st.get("fields") or {}) and k != thing]
                 out.append(f"{{type: {word(thing)}, change: updated, record: {{{', '.join(held)}}}}}")
             elif "link" not in a and a.get("from") is None and a.get("to") is not None:
                 life = [f for f, d in (states.get(thing, {}).get("fields") or {}).items()
@@ -431,7 +474,7 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
         given = []
         # a request that names `@RN-n` reads the identifier RN-n's request created, so that request
         # keeps it `as` rn_n
-        named = refs(v.get("request"))
+        named = refs(v.get("request")) | set(found_by(v).values())
         for e in v.get("after") or []:
             named |= refs(by_id[e]["value"].get("request")) if e in by_id else set()
         for e in v.get("after") or []:
@@ -715,8 +758,35 @@ def run(cr_file: Path, transformation: Path, out: Path | None = None, baseline: 
     return 0
 
 
+def approve(cr_file: Path, transformation: Path, by: str | None) -> int:
+    """Print the package's digest; with `by`, record the owner's approval of it in the manifest."""
+    digest = package_digest(compose(cr_file, load_ledger_module(transformation)))
+    print(f"package {digest}")
+    if by is not None:
+        dossier, n = placed(cr_file)[0], change_of(cr_file)
+        m = manifest_module()
+        entries = m.read(dossier)["changes"]
+        if n >= len(entries) or (dossier / entries[n].get("request", "")).resolve() != cr_file.resolve():
+            raise FormatError(f"the manifest lists no request {cr_file.name} for CR_{n}: project it first")
+        entry = dict(entries[n])
+        entry["approval"] = {"by": by, "package": digest}
+        listed = m.read(dossier)
+        written = m.record(dossier, listed["system"], listed["decisions"], entry)
+        print(f"wrote {written.name}: {by} approves change request {n}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     a = list(argv[1:])
+    if len(a) in (3, 4) and a[2] in ("--digest", "--approve"):
+        if (a[2] == "--digest") != (len(a) == 3):
+            print(__doc__.split("\n\n")[1])
+            return 2
+        try:
+            return approve(Path(a[0]).resolve(), Path(a[1]).expanduser().resolve(), a[3] if len(a) == 4 else None)
+        except FormatError as e:
+            print(f"refused: {e}")
+            return 1
     baseline = None
     if "--baseline" in a:
         i = a.index("--baseline")

@@ -1,4 +1,4 @@
-"""Generate a platform's seeds from its platform ledger (`reference/DOSSIER_PROCESS.md`).
+"""Generate a platform's seeds from its platform ledger (`design/4a_design_dossier_process.md`).
 
     python3 -I tools/ledger/ledger_to_seeds.py <template> <ledger> <decisions> <output-dir>
 

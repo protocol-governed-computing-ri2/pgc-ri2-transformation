@@ -7,7 +7,7 @@ The ledger must answer template V1 or later, which asks C-4. Then it writes, und
 <registry>/domain-policy/:
 
 - SUBDOMAIN/DPSD_<NAME>.yaml, one per subdomain B-7 names, under `PPKC_SUBDOMAIN`. With B-7 empty,
-  the domain is one subdomain, named after the domain (paper 03, section 2.3). Every object type,
+  the domain is one subdomain, named after the domain (design 2b §2.3). Every object type,
   link type and workflow names its subdomain;
 - OBJECT_TYPE/DPOT_<STATE>.yaml, one per state of C-1, under `PPKC_OBJECT_TYPE`;
 - LINK_TYPE/DPLT_<LINK>.yaml, one per link of C-4, under `PPKC_LINK_TYPE`.
@@ -59,8 +59,8 @@ def words(xs) -> list[str]:
 
 def envelope(identity: str, kind: str, authority: str, profile: str, owner: str) -> dict:
     return {"identity": identity, "kind": kind,
-            "governance": {"authority": authority, "governed_by": [profile], "proposed_by": "domain_designer",
-                           "accepted_by": [word(owner)]}}
+            "governance": {"authority": authority, "governed_by": [profile], "proposed_by": ledger.DOMAIN_PROPOSER,
+                           "accepted_by": [owner]}}
 
 
 def provenance(ledger_id: str, *answers: tuple[str, object]) -> dict:
@@ -83,6 +83,12 @@ def object_type(st: dict, ns: str, prov: dict, sub: str, erased: dict | None = N
     # how two identities compare, written only when it is not `exactly`, so the runtime can check it
     if st.get("same_when", "exactly") != "exactly":
         dec["same_when"] = word(st["same_when"])
+    # the field that keys the view of the record type people read; the platform writes the view
+    if st.get("key") is not None:
+        dec["key"] = word(st["key"])
+    # the fields that share one reservation (H3)
+    if st.get("reserves") is not None:
+        dec["reserves"] = words(st["reserves"])
     fields = []
     for name, f in (st.get("fields") or {}).items():
         if not isinstance(f, dict):
@@ -104,6 +110,9 @@ def object_type(st: dict, ns: str, prov: dict, sub: str, erased: dict | None = N
             field["numbered_within"] = words(f["numbered_within"])
         if name in erased:
             field["erased_by"] = word(erased[name])
+        # the form the platform stores and compares the field's values in (H2)
+        if f.get("normalize") is not None:
+            field["normalize"] = word(f["normalize"])
         fields.append(field)
     dec["fields"] = fields
     if st.get("object_owner") is not None:
@@ -145,7 +154,7 @@ def main(template: Path, ledger_path: Path, decisions: Path, registry: Path, bas
     ns = ledger_id.split("::")[0]
     authority = ledger.authority_of(ans["B-2"], ns)
     profile = f"{ns}::DPNP_{word(ns).upper()}"
-    owner = (ans["B-1"] or {}).get("owner", "")
+    owner = ledger.domain_owner(ns)
     written = []
     for sub, decl, item in subdomains(ans, ns):
         prov = provenance(ledger_id, ("B-7", item)) if item is not None else \

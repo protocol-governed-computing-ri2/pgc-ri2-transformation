@@ -39,7 +39,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-PREFIXES = ("DN", "AC", "TM", "SD", "RC", "LK", "LC", "EV", "LS", "DL", "WF", "CP", "EF", "OS", "RQ", "RU", "VL", "RN", "BD")
+PREFIXES = ("DN", "AC", "TM", "SD", "RC", "LK", "LC", "EV", "LS", "DL", "WF", "CP", "EF", "OS", "SV", "RQ", "RU", "VL", "RN", "BD")
 
 
 def load(name: str, path: Path):
@@ -279,6 +279,11 @@ def check_states(answers: dict, blocks: list[dict], rep: Report) -> list[str]:
             trans = (states[thing].get("lifecycle") or {}).get("transitions") or []
             if to and not any(t.get("to") == to and t.get("by") == op for t in trans):
                 rep.problem("states", f"{op} moves {thing} to {to}, and {thing}'s lifecycle declares no such transition")
+            # a change that leaves several states lists each in `from`, and each needs its transition (D132)
+            froms = change.get("from") if isinstance(change, dict) else None
+            for f in froms if isinstance(froms, list) else [froms] if froms is not None else []:
+                if to and not any(t.get("from") == f and t.get("to") == to and t.get("by") == op for t in trans):
+                    rep.problem("states", f"{op} moves {thing} from {f} to {to}, and {thing}'s lifecycle declares no such transition")
     for e in answers.get("O-4") or []:
         op = ops.get(e.get("operation"))
         if not op:
@@ -390,7 +395,11 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     message; every other case passes every rule, and shows its outcome's B-6 sentence when it has one.
 
     D-47, fix d: then RI-2's coverage law, over the cases RI-2 runs (`feeds O-5`). Each rule, and each
-    authorization, refuses some case and passes another, and removing it changes some case."""
+    authorization, refuses some case and passes another, and removing it changes some case.
+
+    An authorization's `guard` (design 3b) runs after its `when`, over the caller and each record the
+    request names as `@RN-<n>`: the record that case's request made, with the inputs of each later case
+    in `after` that names it again. A caller named as an actor calls under that actor's sample name."""
     cl = load("ri2_condition_language", ri2 / "pgc-ri2-transformation" / "tools" / "lib" / "condition_language.py")
 
     def value(expr, env):
@@ -400,25 +409,98 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     ops = {o["operation"]: o for o in answers.get("O-1") or []}
     auth = {a.get("operation"): a for a in answers.get("B-5") or []}
     says = {b.get("operation"): b.get("says") or {} for b in answers.get("B-6") or []}
+    adds = {b.get("operation"): b.get("adds") or {} for b in answers.get("B-6") or []}
+    samples = {b["value"].get("actor"): str(b["value"].get("sample_name", b["value"].get("actor")))
+               for b in blocks if b["prefix"] == "AC"}
+    made = {b["id"]: b["value"] for b in blocks if b["prefix"] == "RN"}
+
+    def caller_of(v) -> str:
+        c = "" if v.get("caller") is None else str(v.get("caller"))
+        return samples.get(c, c)
+
+    def record_of(v, ref: str) -> dict:
+        """The record `@RN-<n>` names: what RN-<n>'s request made, changed by each later case in `after`."""
+        rid = ref[1:]
+        rec = {word(k): str(x) for k, x in ((made.get(rid) or {}).get("request") or {}).items()}
+        order = v.get("after") or []
+        for e in order[order.index(rid) + 1:] if rid in order else []:
+            req = (made.get(e) or {}).get("request") or {}
+            if ref in [str(x) for x in req.values()]:
+                rec |= {word(k): str(x) for k, x in req.items() if str(x) != ref}
+        return rec
     rules = [ru for ru in blocks if ru["prefix"] == "RU" and "O-2" in ru["feeds"]]  # in O-2 order, the RU ids
+
+    def entries_of(v) -> dict:
+        """A case's request as the run sees it: each input of its operation, empty ones filled."""
+        inputs = ops[v["when"]].get("inputs") or {}
+        empty = {word(k): str(d["when_empty"]) for k, d in inputs.items() if isinstance(d, dict) and d.get("when_empty") is not None}
+        request = {word(k): str(x) for k, x in (v.get("request") or {}).items()}
+        return {word(k): request.get(word(k), "") or empty.get(word(k), "") for k in inputs}
+
+    def said(v, then):
+        """The sentence B-6 says for a success outcome, with the words `adds` gives when its condition holds."""
+        base = says.get(v["when"], {}).get(then)
+        extra = adds.get(v["when"], {}).get(then)
+        entries = {k: {"true": True, "false": False}.get(str(x).lower(), x) for k, x in entries_of(v).items()}
+        if base is not None and isinstance(extra, dict) and cl.truth(value(extra.get("when"), {"admitted": {}, **entries})):
+            return f"{base} {extra.get('words')}"
+        return base
+
+    def has_account(v, name: str) -> bool:
+        states = {st.get("state"): st for st in answers.get("C-1") or [] if isinstance(st, dict)}
+        owner = next((st.get("object_owner") for st in states.values() if st.get("object_owner")), None)
+        key = next((word(f) for f, d in ((states.get(owner) or {}).get("fields") or {}).items()
+                    if isinstance(d, dict) and d.get("unique_within") == "the service"), None)
+        held = False
+        for e in v.get("after") or []:
+            c = made.get(e) or {}
+            op = ops.get(c.get("when")) or {}
+            touched = (op.get("affects") or {}).get(owner)
+            change = touched.get("change") if isinstance(touched, dict) else None
+            # an operation that names its caller's account and creates it makes the caller's own (K8)
+            if opens_account(c.get("when")) and caller_of(c) == name and not str(c.get("then")).startswith("refused"):
+                held = True
+            for k, x in (c.get("request") or {}).items():
+                if str(x) != name:
+                    continue
+                d = (op.get("inputs") or {}).get(k)
+                # a delete that finds the account by its key field removes it (I2)
+                if change == "deleted" and isinstance(d, dict) and d.get("by") is not None and word(d["by"]) == key:
+                    held = False
+                elif change != "deleted" and owner in (op.get("affects") or {}) and word(k) == key:
+                    held = True
+        return held
+
+    def opens_account(name) -> bool:
+        """True when an operation names its caller's account and creates it, so it admits a caller who
+        has none yet."""
+        owners = {st.get("object_owner") for st in answers.get("C-1") or [] if isinstance(st, dict) and st.get("object_owner")}
+        made_by = (ops.get(name) or {}).get("affects") or {}
+        return (auth.get(name) or {}).get("account") is True and any(isinstance(made_by.get(o), dict) and made_by[o].get("from") is None for o in owners)
 
     def stop(v, drop=None):
         """Where a case's request stops, in the runtime's order, or ("passes", None)."""
         outside = {o.get("operation") for o in answers.get("C-6") or []}
         if v.get("given") and not answers.get("C-1") and v["when"] not in outside:
             return "passes", None  # RI-2 runs it against a planted defect (ledger_to_run_cases.py, check 5)
-        inputs = ops[v["when"]].get("inputs") or {}
-        empty = {word(k): str(d["when_empty"]) for k, d in inputs.items() if isinstance(d, dict) and d.get("when_empty") is not None}
-        request = {word(k): str(x) for k, x in (v.get("request") or {}).items()}
-        entries = {word(k): request.get(word(k), "") or empty.get(word(k), "") for k in inputs}
+        entries = entries_of(v)
         a = auth.get(v["when"])
-        if a and drop != "the authorization" and not cl.truth(
-                value(a.get("when", "true"), {"admitted": {}, "actor": {"name": "" if v.get("caller") is None else str(v.get("caller"))}})):
+        actor = {"name": caller_of(v)}
+        if a and drop != "the authorization" and not cl.truth(value(a.get("when", "true"), {"admitted": {}, "actor": actor})):
+            return "the authorization", a.get("refuses_with")
+        # an operation that names its caller's account refuses a caller no account holds: the
+        # account is the state that owns others, found by its one field unique within the service
+        if a and a.get("account") is True and not opens_account(v["when"]) and drop != "the authorization" and not has_account(v, actor["name"]):
             return "the authorization", a.get("refuses_with")
         for ru in rules:
             r = ru["value"]
             if r.get("applies_to") == v["when"] and ru["id"] != drop and not cl.truth(value(r.get("holds"), {"admitted": {}, **entries})):
                 return ru["id"], r.get("refuses_with")
+        # the state step's guard, after the rules, as the runtime runs it
+        if a and a.get("guard") and drop != "the authorization":
+            records = {word(k): record_of(v, str(x)) for k, x in (v.get("request") or {}).items() if str(x).startswith("@")}
+            if not cl.truth(value(a["guard"], {"admitted": {}, "actor": actor, **records})):
+                return "the authorization", a.get("refuses_with")
         return "passes", None
 
     def wrong_of(v, stopped, message):
@@ -431,8 +513,8 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
                 return f"{stopped} stops it with {message!r}, and the case shows {shown!r} under `shows.message`"
         elif stopped != "passes":
             return f"it ends in `{then}`, and {stopped} stops it first, with {message!r}"
-        elif "message" in (v.get("shows") or {}) and says.get(v["when"], {}).get(then) not in (None, shown):
-            return f"`{then}` says {says[v['when']][then]!r} (B-6), and the case shows {shown!r}"
+        elif "message" in (v.get("shows") or {}) and said(v, then) not in (None, shown):
+            return f"`{then}` says {said(v, then)!r} (B-6), and the case shows {shown!r}"
         return None
 
     lines = ["| Case | Outcome | Stopped by | Agrees |", "| --- | --- | --- | --- |"]
@@ -570,7 +652,8 @@ def projection_against(project_mod, cr_file: Path, ri2: Path, out: Path, rep: Re
     want = {"cr": cr, "request": cr_file.resolve().relative_to(dossier.resolve()).as_posix(), "ledger": led.name}
     if cr:
         want["diff"] = f"CR_{cr}_DIFF_{name}.md"
-    if listed and entry != want:
+    # the owner's approval sits beside the projection's entry, and the build checks it
+    if listed and {k: v for k, v in (entry or {}).items() if k != "approval"} != want:
         rep.problem("projection", f"the manifest lists CR_{cr} as {entry}, and the projection gives {want}: run package_to_ledger.py")
     later = cr + 1 < len(listed)
     ledger = project_mod.load_ledger_module(transformation)
@@ -686,7 +769,7 @@ def run(cr_file: Path, ri2: Path, out: Path) -> int:
     r += [f"| `{l}` | {len(ids)}: {', '.join(ids)} |" for l, ids in sorted(labels.items())]
     r += ["", "Every `accepted default` and `popular choice` is the analyst's proposal that the owner "
           "confirmed. The owner reviews them here.", "",
-          "## Package-only blocks", "", "RI-2 has no question for these yet (`CR_FORMAT.md`).", ""]
+          "## Package-only blocks", "", "RI-2 has no question for these yet (design 4b).", ""]
     r += [f"- {b['id']}, {b['title']}" for b in only] or ["None."]
     r += ["", "## The extension test", ""] + extension
     r += ["", "## The projection", ""] + projection

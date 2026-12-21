@@ -1,5 +1,5 @@
 """The ledger library: it reads a platform or domain ledger, its template and its decision log
-(`reference/DOSSIER_PROCESS.md`), checks them, and applies and rebases a change request. Two commands use
+(`design/4a_design_dossier_process.md`), checks them, and applies and rebases a change request. Two commands use
 it: `ledger/check_ledger.py` (check, next, digest, view, rebase) and `ledger/diff_to_ledger.py`.
 
 `check` reads the three files and reports every finding, then the ledger's state:
@@ -366,6 +366,13 @@ def standing_policies(answers: dict) -> list[tuple[dict, str]]:
             + [(pol, f"{prefix}-{n}") for n, pol in enumerate(answers.get("O-7") or [], 201)])
 
 
+def service_rules(answers: dict) -> list[tuple[dict, str]]:
+    """Each service of C-7, with the requirement of the constitution row that states its delivery
+    rule, numbered from 301, past the deadlines."""
+    prefix = requirement_prefix(answers["P-1"]["name"])
+    return [(sv, f"{prefix}-{n}") for n, sv in enumerate(answers.get("C-7") or [], 301)]
+
+
 def key_of(op: dict, states: dict) -> str | None:
     """The C-1 state an operation moves from a state, when it moves exactly one and takes an input of
     its name: the record its key finds (K10). The model view refuses every other case."""
@@ -580,7 +587,7 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for n in re.findall(r"(?<![.\w])([A-Za-z_]\w*)\.matches\(", str(i.get("holds", ""))):
             if n in types and types[n] != "text":
                 found.append(("types", "O-2", f"the rule calls matches() on {n!r}, whose type is {types[n]!r}, not text"))
-        # each pattern lies in the subset both readers evaluate (`reference/CONDITION_LANGUAGE.md`)
+        # each pattern lies in the subset both readers evaluate (`design/4c_design_condition_language.md`)
         import condition_language
         for p in re.findall(r"\.matches\('((?:[^'\\]|\\.)*)'\)", str(i.get("holds", ""))):
             try:
@@ -603,7 +610,11 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         operation("O-5", "when", i.get("when"))
         if i.get("then") not in outcomes:
             found.append(("references", "O-5", f"then {i.get('then')!r} is not an outcome O-1 declares"))
-        if i.get("caller") is not None and i.get("then") != "refused" and i.get("caller") not in actors:
+        # an actor who signs in through another member is many people, each under a reference, so a
+        # case may name another of them when that actor may call the operation (D147)
+        through = {x.get("actor") for x in answer("B-4") if isinstance(x, dict) and x.get("signs_in_through")}
+        admits = {x for b5 in answer("B-5") if isinstance(b5, dict) and b5.get("operation") == i.get("when") for x in b5.get("actors") or []}
+        if i.get("caller") is not None and i.get("then") != "refused" and i.get("caller") not in actors and not (through & admits):
             found.append(("references", "O-5", f"caller {i.get('caller')!r} is not an actor B-4 declares"))
         # `delivers`: the outcomes of the runs the case's own events start, each an outcome of an
         # operation an O-6 listener starts on an event the case's operation announces
@@ -747,18 +758,114 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                 if (c, f) in erased:
                     found.append(("references", "O-4", f"{i.get('event')!r} carries {c!r}'s {f!r}, which an operation erases, and no event may carry it (V4)"))
     # listeners (O-6): an event another operation announces starts an operation, which takes each
-    # input from what the event carries. The answer is the domain's standing policy (paper 05, 2.2)
+    # input from what the event carries. The answer is the domain's standing policy (design 3d §2.2)
     events_by = {e.get("event"): e for e in answer("O-4") if isinstance(e, dict)}
     seen_listeners = set()
+    own_name = ((l.get("P-1") or {}).get("answer") or {}).get("name") if isinstance((l.get("P-1") or {}).get("answer"), dict) else None
+    # services (C-7): the requests the domain serves for other members (design 2a §7.4)
+    services = {}
+    for i in answer("C-7"):
+        if not isinstance(i, dict):
+            continue
+        sv = i.get("service")
+        if set(i) != {"service", "takes", "replies", "delivery", "reply_within", "rule", "reason"}:
+            found.append(("shape", "C-7", f"{sv!r}: the answer names `service`, `takes`, `replies`, `delivery`, `reply_within`, `rule` and `reason`"))
+            continue
+        if sv in services:
+            found.append(("references", "C-7", f"the service {sv!r} is named twice"))
+        services[sv] = i
+        if i["delivery"] not in ("queued", "interactive"):
+            found.append(("references", "C-7", f"{sv!r}: `delivery` is queued or interactive, not {i['delivery']!r}"))
+        if isinstance(i["reply_within"], bool) or not isinstance(i["reply_within"], int) or i["reply_within"] <= 0:
+            found.append(("shape", "C-7", f"{sv!r}: `reply_within` is a whole number of seconds, more than none"))
+        if not isinstance(i["takes"], dict) or not all(isinstance(v, dict) and v.get("type") for v in i["takes"].values()):
+            found.append(("shape", "C-7", f"{sv!r}: each field it `takes` gives its `type`"))
+        if not isinstance(i["replies"], dict) or not i["replies"] or not all(isinstance(r, dict) and isinstance(r.get("gives"), dict) for r in i["replies"].values()):
+            found.append(("shape", "C-7", f"{sv!r}: each reply outcome gives a mapping of the fields it `gives`"))
+        if not i.get("rule") or not i.get("reason"):
+            found.append(("shape", "C-7", f"{sv!r}: the answer states its delivery `rule` and its `reason`"))
+    # requests (O-1 `requests`): each names another member's service, an outcome of its operation, a
+    # state the operation affects, and where each field comes from
+    for name, op in operations.items():
+        for r in op.get("requests") or []:
+            if not isinstance(r, dict) or set(r) != {"from", "service", "on", "about", "takes"}:
+                found.append(("shape", "O-1", f"{name!r}: each request names `from`, `service`, `on`, `about` and `takes`"))
+                continue
+            if r["from"] == own_name:
+                found.append(("references", "O-1", f"{name!r} requests {r['service']!r} of its own domain; a request goes to another member"))
+            if r["on"] not in (op.get("outcomes") or []):
+                found.append(("references", "O-1", f"{name!r} requests {r['service']!r} on {r['on']!r}, which is none of its outcomes"))
+            if r["about"] not in (op.get("affects") or {}):
+                found.append(("references", "O-1", f"{name!r} requests {r['service']!r} about {r['about']!r}, a state it does not affect"))
+            for f, src in (r["takes"] or {}).items():
+                if src != "reference" and src not in (op.get("inputs") or {}):
+                    found.append(("references", "O-1", f"{name!r} gives {r['service']!r} its {f!r} from {src!r}, which is no input and not `reference`"))
+    # interactive requests (O-1 `asks`): another member's service, asked before the operation acts;
+    # each reply outcome and `no reply` goes on or ends the operation, and each reply field fills an input of the action
+    for name, op in operations.items():
+        ask = op.get("asks")
+        if ask is None:
+            continue
+        if not isinstance(ask, dict) or set(ask) != {"from", "service", "takes", "gives", "ends"}:
+            found.append(("shape", "O-1", f"{name!r}: `asks` names `from`, `service`, `takes`, `gives` and `ends`"))
+            continue
+        if ask["from"] == own_name:
+            found.append(("references", "O-1", f"{name!r} asks {ask['service']!r} of its own domain; a request goes to another member"))
+        if op.get("works_out"):
+            found.append(("references", "O-1", f"{name!r} both asks and works out a value; an operation does one before it acts"))
+        for f, src in (ask["takes"] or {}).items():
+            if src not in (op.get("inputs") or {}):
+                found.append(("references", "O-1", f"{name!r} gives {ask['service']!r} its {f!r} from {src!r}, which is no input"))
+        if not isinstance(ask["gives"], dict) or not all(isinstance(g, dict) and g.get("type") == "text" and isinstance(g.get("as"), str) for g in ask["gives"].values()):
+            found.append(("shape", "O-1", f"{name!r}: each field `asks` gives names its `type`, text, and `as`, the action's input it fills"))
+        ends = ask["ends"] if isinstance(ask["ends"], dict) else {}
+        if "no reply" not in ends:
+            found.append(("references", "O-1", f"{name!r} asks {ask['service']!r}, and says nothing of `no reply`"))
+        if not any(to == "goes on" for to in ends.values()):
+            found.append(("references", "O-1", f"{name!r} asks {ask['service']!r}, and no reply lets it go on"))
+        for o, to in ends.items():
+            if to != "goes on" and to not in (op.get("outcomes") or []):
+                found.append(("references", "O-1", f"{name!r} ends {o!r} of {ask['service']!r} with {to!r}, which is none of its outcomes"))
     for i in answer("O-6"):
         if not isinstance(i, dict):
             continue
         name, ev_name = i.get("operation"), i.get("event")
         operation("O-6", "operation", name)
+        ins = (operations.get(name) or {}).get("inputs") or {}
+        if "request" in i or "reply" in i:
+            # a request the domain serves, or a reply to one it made, starts the operation
+            kind = "request" if "request" in i else "reply"
+            if ("request" in i) == ("reply" in i) or "event" in i or not isinstance(i.get("from"), str) or i["from"] == own_name:
+                found.append(("shape", "O-6", f"{name!r}: an answer names one of `event`, `request` or `reply`, and a request or a reply names another member in `from`"))
+                continue
+            if kind == "request" and i["request"] not in services:
+                found.append(("references", "O-6", f"{name!r} serves {i['request']!r}, which is no service C-7 names"))
+            if kind == "reply" and not i.get("outcome"):
+                found.append(("shape", "O-6", f"{name!r}: a reply answer names the reply's `outcome`"))
+            takes = (services.get(i.get("request")) or {}).get("takes") or {}
+            mapped = []
+            for m in i.get("inputs") or []:
+                ok = isinstance(m, dict) and "input" in m and (set(m) == {"input", "field"} or (kind == "reply" and set(m) == {"input", "about"} and m["about"] is True)
+                                                              or (kind == "request" and set(m) == {"input", "value"} and isinstance(m["value"], str)))
+                if not ok:
+                    found.append(("shape", "O-6", f"{name!r}: each input names `input`, and `field`, or for a request a fixed text `value`, or for a reply `about: true`"))
+                    continue
+                mapped.append(m["input"])
+                if m["input"] not in ins:
+                    found.append(("references", "O-6", f"{name!r} fills {m['input']!r}, which is no input O-1 gives it"))
+                if kind == "request" and "field" in m and m["field"] not in takes:
+                    found.append(("references", "O-6", f"{name!r} fills {m['input']!r} from {m['field']!r}, which {i['request']!r} does not take"))
+            for k, v in ins.items():
+                if isinstance(v, dict) and v.get("required") and k not in mapped:
+                    found.append(("references", "O-6", f"{name!r} leaves its required input {k!r} unfilled when a {kind} starts it"))
+            if "when" in i and (kind == "request" or not isinstance(i["when"], dict) or set(i["when"]) != {"in"}):
+                found.append(("shape", "O-6", f"{name!r}: only a reply joins, and its `when` names only `in`"))
+            if not i.get("reason"):
+                found.append(("shape", "O-6", f"{name!r}: the answer gives the `reason` the domain lets the {kind} start it"))
+            continue
         if (name, ev_name) in seen_listeners:
             found.append(("references", "O-6", f"{name!r} starts on {ev_name!r} twice"))
         seen_listeners.add((name, ev_name))
-        ins = (operations.get(name) or {}).get("inputs") or {}
         if i.get("from") is not None:
             # an event another member publishes: its member's manifest checks what it carries (S1),
             # so the ledger checks the operation's side: each input from a carried value or a fixed one
@@ -828,8 +935,8 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             found.append(("references", "O-6", f"{name!r}: the condition reads {n!r}; it may read only the event"))
         if not i.get("reason"):
             found.append(("shape", "O-6", f"{name!r}: the answer gives the `reason` the domain lets {ev_name!r} start it"))
-        if any(isinstance(st, dict) and st.get("object_owner") for st in answer("C-1")):
-            found.append(("references", "O-6", f"{name!r} finds the caller's account, since C-1 names an owner, and a run an event starts acts for no caller"))
+        if any(a_.get("operation") == name and a_.get("account") is True for a_ in answer("B-5")):
+            found.append(("references", "O-6", f"{name!r} finds the caller's account, since B-5 names it, and a run an event starts acts for no caller"))
     # deadlines (O-7): time starts an operation on a record that has stood in one state too long. The
     # run takes only the record that waited, which the operation changes (D1)
     seen_waits = set()
@@ -860,8 +967,8 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                 found.append(("references", "O-7", f"{name!r} requires {k!r}, and a run time starts takes only the {rec!r} that waited"))
         if not i.get("reason"):
             found.append(("shape", "O-7", f"{name!r}: the answer gives the `reason` the domain lets time start it"))
-        if any(isinstance(s, dict) and s.get("object_owner") for s in answer("C-1")):
-            found.append(("references", "O-7", f"{name!r} finds the caller's account, since C-1 names an owner, and a run time starts acts for no caller"))
+        if any(a_.get("operation") == name and a_.get("account") is True for a_ in answer("B-5")):
+            found.append(("references", "O-7", f"{name!r} finds the caller's account, since B-5 names it, and a run time starts acts for no caller"))
     # subdomains (B-7): when the ledger names subdomains, each state, link and operation names one of
     # them; when it names none, nothing names one
     subdomains = [s.get("subdomain") for s in answer("B-7") if isinstance(s, dict)]
@@ -1077,6 +1184,17 @@ def apply(ledger: Path, change: Path, out: Path) -> int:
     print(f"wrote {out}")
     print(f"{change.name} changes {', '.join(new)}")
     return 0
+
+
+# The roles a domain's generated artifacts name (design 2c). The forward-deployed business architect
+# proposes each artifact, and the domain owner accepts it. The owner's role word is always
+# `<domain>_domain_owner`, whatever words B-1 uses to name the owner.
+DOMAIN_PROPOSER = "forward_deployed_business_architect"
+
+
+def domain_owner(domain: str) -> str:
+    """The role word of a domain's owner, as every generated artifact names it."""
+    return f"{domain}_domain_owner"
 
 
 def authority_of(claim, domain: str) -> str:

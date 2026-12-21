@@ -121,7 +121,7 @@ def main(binary: str, source: Path, genesis: Path, cases_file: Path, cache: Path
             # The profile gives the platform architect standing for platform changes, and a domain
             # designer standing for domain changes (A-25, SM-13).
             domain = any(not re.search(r"^\s*identity: platform::", Path(f).read_text(), re.M) for f in files)
-            proposer = "domain_designer" if domain else "platform_architect"
+            proposer = "forward_deployed_business_architect" if domain else "platform_architect"
             run([sys.executable, "-I", str(draft), "registry", "CHANGE", profile, proposer, prop, "--name", "change.0",
                  "--baseline", "0" * 64 if spoil == "baseline" else base] + [str(f) for f in files], t)
             if spoil == "tamper":

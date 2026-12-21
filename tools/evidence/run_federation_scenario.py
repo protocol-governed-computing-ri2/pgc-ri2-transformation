@@ -4,14 +4,19 @@
         --data <dir> --evidence <dir> --fuel <units> --workspace <dir> --token <file>
 
 - **The manifest names every member.** The runner reads the manifest through the inspector, and runs
-  each step on the sealed binding the manifest names for the step's domain. It reads no folder to
-  find a member.
+  each step on the seal the manifest names for the step's domain. It reads no folder to find a
+  member.
 - **Each step is one request, and what crosses after it.** The runner runs the step with `run`. It
-  then relays once with `relay`, and delivers with `deliver` to each subscriber the manifest names.
+  then relays with `relay`, and delivers with `deliver` to each subscriber, caller and provider the
+  manifest names. It repeats the relay and the deliveries until a round delivers nothing, at most
+  five rounds, so a request and its reply both settle within the step. `run` and `deliver` each get
+  the manifest, so an ask step reaches each interactive service the manifest permits.
 - **A step names what it expects.** `expect` is the step's outcome. `then` lists each delivery the
-  relay causes, as an operation and its outcome, and an empty list says nothing crosses. `as` keeps
+  relay causes, as an operation and its outcome, and an empty list says nothing crosses. `domain`
+  names the member that serves the operation, when its public name starts with another word. `as` keeps
   the step's `id` output, and `@<name>` in a later request gives it back.
-- **The data folder starts empty.** The runner refuses a data folder that holds records.
+- **The data folder starts empty.** The runner refuses a data folder that holds records. It then
+  activates each member's release on its empty store with `activate`, as a release does (decision 7).
 
 It writes `<data>/SCENARIO_REPORT.md`, one row per step and one per delivery, each with its execution
 record. The report is a view. The records in the evidence folder stay the truth. It prints
@@ -64,7 +69,7 @@ def main(argv: list[str]) -> int:
     manifest, scenario = Path(a[0]), json.loads(Path(a[1]).read_text())
     snaps, data, evidence, fuel = Path(flags["--store"]), Path(flags["--data"]), Path(flags["--evidence"]), flags["--fuel"]
     ws = Path(flags["--workspace"])
-    run, relay, deliver = (ws / "pgc-ri2-execution" / "target" / "release" / b for b in ("run", "relay", "deliver"))
+    run, relay, deliver, activate = (ws / "pgc-ri2-execution" / "target" / "release" / b for b in ("run", "relay", "deliver", "activate"))
     inspect = ws / "pgc-ri2-snapshot" / "target" / "release" / "inspect"
     if data.is_dir() and any(data.glob("*/records.json")):
         print(f"refused: {data} holds records already. A scenario starts from an empty data folder")
@@ -73,19 +78,24 @@ def main(argv: list[str]) -> int:
     fed = scenario["federation"]
     decl = json.loads(call([inspect, manifest, "--evidence", evidence, "--token", flags["--token"],
                             "platform::PBRO_ARTIFACT_BY_IDENTITY", f"identity={fed}::FPMF_{fed.upper()}"]))["declaration"]
-    members = {m["domain"]: snapshot_store.where(snaps, m["binding"]) for m in decl["members"]}
-    subscribers = sorted({s["subscriber"] for s in decl.get("subscriptions") or []})
+    members = {m["domain"]: snapshot_store.where(snaps, m["seal"]) for m in decl["members"]}
+    for m in sorted(members):
+        call([activate, members[m], "--data", data])
+    subscribers = sorted({s["subscriber"] for s in decl.get("subscriptions") or []}
+                         | {r["caller"] for r in decl.get("requests") or []}
+                         | {r["contract"].split("::", 1)[0] for r in decl.get("requests") or []})
     kept: dict[str, str] = {}
     link = os.path.relpath(evidence.resolve(), data.resolve())
     rows, crossed = [], 0
     for n, step in enumerate(scenario["steps"], 1):
-        domain = step["operation"].split(".", 1)[0]
+        domain = step.get("domain") or step["operation"].split(".", 1)[0]
         if domain not in members:
             print(f"refused: step {n} runs {step['operation']}, and the manifest lists no member {domain}")
             return 1
-        inputs = [f"{k}={kept[v[1:]] if isinstance(v, str) and v.startswith('@') else v}" for k, v in step.get("request", {}).items()]
+        # a yes or no value goes as `true` or `false`, the text the runtime reads as one
+        inputs = [f"{k}={kept[v[1:]] if isinstance(v, str) and v.startswith('@') else v if isinstance(v, str) else json.dumps(v)}" for k, v in step.get("request", {}).items()]
         outcome, ident, record = ran(call([run, members[domain], step["operation"], "--caller", step["caller"], "--data", data,
-                                           "--evidence", evidence, "--fuel", fuel, *inputs]))
+                                           "--evidence", evidence, "--fuel", fuel, "--federation", manifest, *inputs]))
         rows.append(f"| {n} | {step['caller']} | `{step['operation']}` | {outcome} | [{record[:12]}…]({link}/{record}.json) |")
         if outcome != step["expect"]:
             print(f"step {n}: {step['operation']} gave {outcome}, and the scenario expects {step['expect']}")
@@ -95,16 +105,20 @@ def main(argv: list[str]) -> int:
                 print(f"step {n}: {step['operation']} gives no id to keep as {step['as']}")
                 return 1
             kept[step["as"]] = ident
-        call([relay, manifest, "--data", data])
         got = []
-        for sub in subscribers:
-            for line in call([deliver, members[sub], sub, "--data", data, "--evidence", evidence, "--fuel", fuel]).splitlines():
-                if line.startswith("delivered to "):
-                    workflow, rest = line[len("delivered to "):].split(": ", 1)
-                    op = f"{sub}.{workflow.split('::DBWF_', 1)[1].lower()}"
-                    out = rest.split(" (", 1)[0]
-                    got.append({"operation": op, "outcome": out})
-                    rows.append(f"|  | relayed | `{op}` | {out} | [{rest.rsplit(' ', 1)[1][:12]}…]({link}/{rest.rsplit(' ', 1)[1]}.json) |")
+        for _ in range(5):
+            call([relay, manifest, "--data", data])
+            before = len(got)
+            for sub in subscribers:
+                for line in call([deliver, members[sub], sub, "--data", data, "--evidence", evidence, "--fuel", fuel, "--federation", manifest]).splitlines():
+                    if line.startswith("delivered to "):
+                        workflow, rest = line[len("delivered to "):].split(": ", 1)
+                        op = f"{sub}.{workflow.split('::DBWF_', 1)[1].lower()}"
+                        out = rest.split(" (", 1)[0]
+                        got.append({"operation": op, "outcome": out})
+                        rows.append(f"|  | relayed | `{op}` | {out} | [{rest.rsplit(' ', 1)[1][:12]}…]({link}/{rest.rsplit(' ', 1)[1]}.json) |")
+            if len(got) == before:
+                break
         crossed += len(got)
         if sorted(map(json.dumps, got)) != sorted(map(json.dumps, step.get("then", []))):
             print(f"step {n}: the relay caused {got}, and the scenario expects {step.get('then', [])}")

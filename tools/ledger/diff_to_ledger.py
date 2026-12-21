@@ -1,5 +1,5 @@
 """Apply one change request to the full ledger before it, and write the full ledger after it
-(`reference/DOSSIER_PROCESS.md` §6).
+(`design/4a_design_dossier_process.md` §6).
 
     python3 -I tools/ledger/diff_to_ledger.py <full ledger> <change request> <next full ledger>
 

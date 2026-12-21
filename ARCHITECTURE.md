@@ -45,7 +45,7 @@ baseline that already exists.**
 ## 3. The designer decides, the machine checks
 
 Every platform and every domain answers one ledger, through one process
-(`reference/DOSSIER_PROCESS.md`):
+(`design/4a_design_dossier_process.md`):
 
 | Role | Does |
 |---|---|
@@ -55,7 +55,7 @@ Every platform and every domain answers one ledger, through one process
 
 A domain takes its answers one of two ways:
 
-- **From a signed CR** (`reference/CR_FORMAT.md`). The owner signs `CR_<n>_REQUEST_<DOMAIN>.md`: plain
+- **From a signed CR** (`design/4b_design_change_requests.md`). The owner signs `CR_<n>_REQUEST_<DOMAIN>.md`: plain
   prose, every line numbered, and YAML elements under the lines they rest on. A later CR holds only
   what it changes (D57). The tools compose `CR_0` to `CR_<n>` and project the ledger, the decision
   log and, from `CR_1` on, the ledger diff. Nobody edits what they project.
@@ -359,7 +359,7 @@ No tool holds a rule about a particular platform or domain.
   says how each field of each platform artifact comes from the seeds. `lanes/check_lane_map.py`
   proves that every artifact it can write fits its kind contract (D58).
 - **The constitutions and kind contracts hold the rules.** A rule that spans artifacts is a
-  condition in the condition language (`reference/CONDITION_LANGUAGE.md`). The checker evaluates it, and
+  condition in the condition language (`design/4c_design_condition_language.md`). The checker evaluates it, and
   its code holds no rule.
 
 **Every generated artifact records where it came from:** the generator, the ledger identity and the
@@ -396,14 +396,14 @@ answers it read, each by question and digest.
 
 ## 8. Try it: ask a ledger where it stands
 
-From a domain folder, check the address_book ledger under its laws:
+From a domain folder, check the web_contacts ledger under its laws:
 
 ```sh
-cd ~/protocol-governed-computing-ri2/pgc-ri2-domains/address_book
+cd ~/protocol-governed-computing-ri2/pgc-ri2-conformance/web_contacts
 T=../../pgc-ri2-transformation
 K=../../pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
 python3 -I $T/tools/ledger/check_ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE.md \
-  dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md dossier/DOMAIN_DECISIONS_ADDRESS_BOOK.md \
+  dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md dossier/DOMAIN_DECISIONS_WEB_CONTACTS.md \
   --laws $K/PPKC_OBJECT_TYPE.md $K/PPKC_LINK_TYPE.md $K/PPKC_WORKFLOW.md $T/catalogs/DOMAIN_LEDGER_LAWS.md
 ```
 
@@ -483,8 +483,8 @@ tools/
 
 catalogs/                  the CR template, the ledger templates, the capability map, the platform lane
                            map, the ledger laws, the coherence laws and the CR schema
-reference/                 the design, the dossier process, the CR format, the condition language and
-                           the release package (reference/README.md lists them)
+design/                    the design, the dossier process, the CR format, the condition language and
+                           the release package (design/README.md lists them)
 doc/                       the workspace: the session handoff, the roadmap and the proposed standard
                            revision
 ```
@@ -508,7 +508,7 @@ doc/                       the workspace: the session handoff, the roadmap and t
 
 ```sh
 cd ~/protocol-governed-computing-ri2
-bash .github/process/regression.sh --clean
+bash pgc-ri2-conformance/conform.sh --clean
 ```
 
 The clean regression deletes every seed, generated artifact, run case file and proposal,
@@ -519,5 +519,5 @@ what it should fails the run.
 
 ## 13. Where to read more
 
-`reference/README.md` lists every reference document and says when to read it. `doc/` holds the
+`design/README.md` lists every design document and says when to read it. `doc/` holds the
 work in progress: `SOTU.md`, `ROADMAP.md` and `PROPOSED_STANDARD_REVISION.md`.

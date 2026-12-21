@@ -19,7 +19,7 @@ each generator by file name and sha256, never by folder, so the record has the s
 the tool runs, and the baseline snapshot with each inspector read the generators asked of it. It lists what the machine left out and the question that
 blocks it. It holds no time, so the same inputs always give the same bytes.
 
-The three measures, each on its own (`reference/DESIGN.md` §28):
+The three measures, each on its own (`design/DESIGN.md` §28):
 
 - **declaration:** every question answered, and no open question;
 - **derivation:** every element matches its regeneration, and nothing is blocked;
@@ -245,7 +245,8 @@ def main(argv: list[str]) -> int:
             print("refused: tools/lanes/ledger_to_models.py refused the ledger")
             return 1
         for tool in ("tools/lanes/ledger_to_policy.py", "tools/lanes/ledger_to_behavior.py"):
-            extra = ["--checks", *checks] if tool == "tools/lanes/ledger_to_behavior.py" and checks else []
+            extra = ((["--checks", *checks] if checks else ["--before-checks"])
+                     if tool == "tools/lanes/ledger_to_behavior.py" else [])
             code, said = quiet(GENERATORS[tool].main, [tool, str(template), str(led), str(dec), str(scratch),
                                                        argv[5], argv[6], *extra], baseline)
             if code != 0:

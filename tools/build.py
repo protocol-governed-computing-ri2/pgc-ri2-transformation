@@ -52,14 +52,16 @@ door (C14). Then it builds in seven stages:
    the dossier, the run cases, the derivation record, and the record of each
    seal, check and run, into `<dir>/<release identity>/`.
 
-**A change request builds on the release before it** (P5, `reference/DOSSIER_PROCESS.md` §6). With
+**A change request builds on the release before it** (P5, `design/4a_design_dossier_process.md` §6). With
 `--change dossier/CR_<n>_DIFF_<NAME>.md` and `--predecessor <release folder>`, the build applies the
 change to `dossier/CR_<n-1>_FULL_…` with `diff_to_ledger.py`, and writes `dossier/CR_<n>_FULL_…`,
 which nobody edits. It works from that ledger. The change names its baseline, and the predecessor
 release must release the same domain with that snapshot as its head. The policy then seals on that
 head, and each of the three proposals lists only the artifacts whose canonical form differs from
-the snapshot it builds on. An artifact of the domain that the ledger no longer gives goes in the
-behavior proposal's `removes`. A lane with nothing to change or remove seals nothing. The package
+the snapshot it builds on. A change to the policy may refuse the predecessor's behavior, so a policy
+proposal that changes anything also removes every behavior and binding artifact of the domain, and
+the behavior proposal lists them all again. Any other artifact of the domain that the ledger no
+longer gives goes in the behavior proposal's `removes`. A lane with nothing to change or remove seals nothing. The package
 names the predecessor release.
 
 **Every change equals a build from scratch** (D57). Before it packages a change, the build seals
@@ -119,6 +121,11 @@ import check_lanes  # noqa: E402
 import ledger  # noqa: E402
 import store as snapshot_store  # noqa: E402
 import manifest  # noqa: E402
+
+
+def requests_of(verification: Path, name: str) -> Path:
+    """The case requests a domain's CR restates its run cases as (D-47)."""
+    return verification / f"CASE_REQUESTS_{name}.md"
 
 
 class Refused(Exception):
@@ -349,7 +356,19 @@ def reader(workspace: Path, into: Path) -> None:
 
 def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict, list, list]:
     """Build a platform. Give its name, its genesis identity, each platform component by capability,
-    and the arguments that sign and verify its snapshots."""
+    and the arguments that sign and verify its snapshots. Builds may run at once, as conform.sh's
+    streams do, and each domain build builds its platform first. So each takes the store's platform
+    lock, and the platform's seeds, lanes, proposal, components and genesis seal build one at a time.
+    Each build writes the same bytes."""
+    import fcntl
+    (into / "snapshots").mkdir(parents=True, exist_ok=True)
+    with open(into / "snapshots" / ".platform.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return platform_locked(folder, workspace, into)
+
+
+def platform_locked(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict, list, list]:
+    """The platform build, under the store's platform lock."""
     name = folder.name.upper()
     dossier = folder / "dossier"
     led, dec = listed(dossier, lambda d: manifest.ledger_of(d, 0)), listed(dossier, manifest.decisions_of)
@@ -496,6 +515,38 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
 
     if change is None:
         print(f"\ndomain {folder.name}")
+    # 1. the signed change request: the full ledger, the decision log and the case requests must be
+    # what the CR projects now, so a build never trusts a stale projection (H13)
+    if change is None and full is None:
+        signed_cr = next((c for c in listed(dossier, manifest.read)["changes"] if c.get("cr") == 0 and c.get("request")), None)
+        if signed_cr is not None:
+            with tempfile.TemporaryDirectory() as tmp:
+                stage(1, "the signed change request", [sys.executable, "-I", TOOLS / "change_request" / "package_to_ledger.py",
+                                                         dossier / signed_cr["request"], TOOLS.parent, tmp], folder, "ledger")
+                for f in (led, dec, requests_of(verification, name)):
+                    if f.is_file() and (Path(tmp) / f.name).read_bytes() != f.read_bytes():
+                        raise Refused(f"refused at stage 1, the signed change request: {f.name} differs from what {signed_cr['request']} projects. "
+                                      "Project the CR again with package_to_ledger.py")
+    # 1. the owner's approval: each signed change request up to this release carries the approval of
+    # the ledger's owner, of the package its request composes to now
+    if full is None:
+        owner = word(str((answers.get("B-1") or {}).get("owner", "")).removeprefix("the "))
+        for c in listed(dossier, manifest.read)["changes"][:number + 1]:
+            if not c.get("request"):
+                continue
+            a = c.get("approval")
+            if not a:
+                raise Refused(f"refused at stage 1, the owner's approval: change request {c['cr']} carries no approval. "
+                              f"The owner approves it: package_to_ledger.py {c['request']} <transformation> --approve <owner>")
+            if word(str(a["by"]).removeprefix("the ")) != owner:
+                raise Refused(f"refused at stage 1, the owner's approval: change request {c['cr']} is approved by {a['by']}, "
+                              f"and the ledger's owner is {owner}")
+            said = call(1, "the owner's approval", [sys.executable, "-I", TOOLS / "change_request" / "package_to_ledger.py",
+                                                     dossier / c["request"], TOOLS.parent, "--digest"], folder, environment()).stdout
+            now = re.search(r"^package ([0-9a-f]{64})$", said, re.M)
+            if not now or now.group(1) != a["package"]:
+                raise Refused(f"refused at stage 1, the owner's approval: the owner approved package {a['package'][:12]}… of change request "
+                              f"{c['cr']}, and {c['request']} now composes to {now.group(1)[:12] if now else 'nothing'}…")
     # 1. declare: the ledger, under the kind contracts the genesis admits
     proposals = platform_folder / "construction_proposals"
     genesis_proposal = (proposals / f"GENESIS_{pname}.yaml").read_text()
@@ -530,7 +581,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
                 return baseline
         proposal = f"construction_proposals/{name}_{kind.upper()}.yaml"
         stage(n, f"the {kind} proposal", [sys.executable, "-I", TOOLS / "proposal" / "registry_to_proposal.py"] + ["registry", f"{name}_{kind.upper()}", profile,
-              "domain_designer", proposal, "--name", release, "--baseline", baseline, *listed, *(["--removes", *removes] if removes else [])],
+              ledger.DOMAIN_PROPOSER, proposal, "--name", release, "--baseline", baseline, *listed, *(["--removes", *removes] if removes else [])],
               folder, "generator")
         out = stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--components", cache, *sign],
                     folder, "construction", proposal=folder / proposal)
@@ -552,18 +603,27 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         held = leaves_of(json.loads((where(snaps, start) / "root.json").read_text()))
         gone = sorted(l["name"] for l in held if l["type"] == "artifact" and l["name"].startswith(f"{folder.name}::") and l["name"] not in made)
 
+    # a change to the policy may refuse the predecessor's behavior, which the head still holds. So the
+    # policy proposal removes every behavior and binding artifact of the domain, and the behavior
+    # proposal lists them all again. Policy never names behavior (GO-5), so nothing refers to what goes
+    reset: list[str] = []
+    if change is not None and changed_from(where(snaps, start), folder, policy):
+        reset = sorted(l["name"] for l in held if l["type"] == "artifact" and l["name"].startswith(f"{folder.name}::")
+                       and not l["name"].split("::", 1)[1].startswith("DP"))
+
     # 3 and 4: policy on the genesis, or on the predecessor's head, then behavior on the policy
-    p = seal(3, "policy", start, policy)
+    p = seal(3, "policy", start, policy, reset)
     done(3)
-    s = seal(4, "behavior", p, behavior, gone)
+    s = seal(4, "behavior", p, behavior, [g for g in gone if g not in reset])
     # once sealed, a removed artifact's generated file goes too: nothing generates it any more
     kinds = {l["name"]: l["kind"] for l in leaves_of(json.loads((where(snaps, start) / "root.json").read_text())) if l["type"] == "artifact"} if gone else {}
     for ident in gone:
         nm = ident.split("::")[1]
         f = folder / "registry" / {"DP": "domain-policy", "DB": "domain-behavior", "DE": "domain-binding"}[nm[:2]] / kinds[ident].upper() / f"{nm}.yaml"
-        files(f)
-        f.unlink()
-        print(f"4. removed {f.relative_to(folder)}")
+        # a registry generated after the removal never held the file, which is the state this wants
+        if f.is_file():
+            f.unlink()
+            print(f"4. removed {f.relative_to(folder)}")
     done(4)
 
     # 5. realize: build and check each component the machine binds
@@ -612,7 +672,11 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     # 6. bind
     bindings = wrote(stage(6, "the bindings", gen("ledger_to_behavior.py") + lt + ["registry"] + base + ["--checks", *checks],
                            folder, "ledger"), folder)
-    b = seal(6, "binding", s, sorted(f for f in bindings if f.startswith("registry/domain-binding/")))
+    bound = sorted(f for f in bindings if f.startswith("registry/domain-binding/"))
+    # a domain with no component binds nothing, so its behavior seal is the snapshot that runs (D104)
+    b = seal(6, "binding", s, bound) if bound else s
+    if not bound:
+        print("6. nothing to bind: the behavior seal runs")
     done(6)
 
     # 7. run, and derive
@@ -633,7 +697,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     out = stage(7, "the derivation record", [sys.executable, "-I", TOOLS / "evidence" / "registry_to_derivation.py", *lt, "registry", *base,
                                              verification / f"DERIVATION_{name}.json", "--cases", run_cases,
                                              *(["--requests", requests] if keeps_records else []),
-                                             "--checks", *checks, "--runs", run], folder, "ledger")
+                                             *(["--checks", *checks] if checks else []), "--runs", run], folder, "ledger")
     verdict = [line for line in out.splitlines() if line.endswith(("is complete", "is not complete"))]
     print(verdict[-1] if verdict else "derivation gives no verdict")
     if change is not None:
@@ -661,8 +725,10 @@ def from_scratch(folder: Path, platform_folder: Path, workspace: Path, into: Pat
         raise Refused(f"refused at stage 7: {keep} exists, and the from-scratch build starts in a new folder")
     tmp = keep or Path(tempfile.mkdtemp(prefix=f"{folder.name}_from_scratch_"))
     copy = tmp / "domains" / folder.name
+    # a domain with no component of its own has no implementation folder
     for part in ("dossier", "implementation", "verification"):
-        shutil.copytree(folder / part, copy / part, ignore=shutil.ignore_patterns("target"))
+        if part != "implementation" or (folder / part).is_dir():
+            shutil.copytree(folder / part, copy / part, ignore=shutil.ignore_patterns("target"))
     for part in ("registry", "construction_proposals"):
         (copy / part).mkdir()
     store = tmp / "store"
@@ -798,6 +864,10 @@ def federation(folder: Path, workspace: Path, into: Path) -> str:
                                     "--components", workspace / "component_cache"], folder, "construction")
         sealed_id = sealed(out, 3, "the seal")
         stage(3, "acceptance", [construct, "--accept", where(snaps, sealed_id)], folder, "construction")
+        # construction counts the members' authorities: one makes a composition, two or more a federation
+        for line in out.splitlines():
+            if " composes its members under " in line:
+                print(line.strip())
         print(f"manifest {sealed_id}")
         print(f"named {release}:manifest")
         done(3)

@@ -5,12 +5,14 @@
 It checks the ledger first (tools/ledger/check_ledger.py) and writes nothing unless the ledger checks
 clean. Then it writes, under <registry>/federation-policy/:
 - FEDERATION_PROFILE/FPNP_<FEDERATION>.yaml, from F-1;
-- FEDERATION_MANIFEST/FPMF_<FEDERATION>.yaml, one member per item of F-2, and one subscription per
-  item of F-3.
+- FEDERATION_MANIFEST/FPMF_<FEDERATION>.yaml, one member per item of F-2, one subscription per
+  item of F-3, and one request per item of F-4.
 
 The steward names each member by its release. The generator looks up the identity of the release's
-binding seal in the store's names index, so nobody copies a digest. It refuses a release the store
-does not hold. <baseline> is the sealed genesis the federation's manifest seals against, and
+executable seal in the store's names index, so nobody copies a digest: its binding seal, or its
+behavior seal when the release binds no component. It refuses a release the store does not hold.
+The steward names each request by its caller, its provider and the provider's service, and the
+generator writes the service contract's identity. <baseline> is the sealed genesis the federation's manifest seals against, and
 <inspect> the inspector that reads it (`tools/lib/baseline.py`).
 
 The same ledger and the same store always give the same bytes. Nobody edits what it writes. Uses only
@@ -19,6 +21,7 @@ the Python standard library.
 from __future__ import annotations
 
 import io
+import re
 import sys
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -47,6 +50,11 @@ def text(s: str) -> str:
     return s
 
 
+def word(s: str) -> str:
+    """A service's word, as the domain's generator names its contract."""
+    return re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the ", "", str(s).lower())).strip("_")
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 8:
         print(__doc__)
@@ -62,11 +70,15 @@ def main(argv: list[str]) -> int:
     qs = ledger.questions(led)
     a = {q: ledger.read_yaml(v["raw"]) for q, v in qs.items()}
     led_id = ledger.header(led)["identity"]
-    f1, members, subs = a["F-1"], a["F-2"], a.get("F-3") or []
+    f1, members, subs, asks = a["F-1"], a["F-2"], a.get("F-3") or [], a.get("F-4") or []
     named = {m["domain"] for m in members}
     for x in subs:
         if x["publisher"] not in named or x["subscriber"] not in named or x["publisher"] == x["subscriber"]:
             print(f"refused: F-3 links {x['publisher']} to {x['subscriber']}. Each must be a member F-2 names, and the two must differ")
+            return 1
+    for x in asks:
+        if x["caller"] not in named or x["provider"] not in named or x["caller"] == x["provider"]:
+            print(f"refused: F-4 lets {x['caller']} ask {x['provider']}. Each must be a member F-2 names, and the two must differ")
             return 1
     name = f1["name"]
     ns, upper = name, name.upper()
@@ -85,11 +97,11 @@ def main(argv: list[str]) -> int:
     names = {e["name"]: e["identity"] for e in store.index(store_dir)}
     listed = []
     for m in members:
-        seal = f"{m['release']}:binding"
-        if seal not in names:
-            print(f"refused: F-2 names the release {m['release']}, and the store {store_dir} holds no seal named {seal}")
+        seal = next((f"{m['release']}:{part}" for part in ("binding", "behavior") if f"{m['release']}:{part}" in names), None)
+        if seal is None:
+            print(f"refused: F-2 names the release {m['release']}, and the store {store_dir} holds no seal named {m['release']}:binding or {m['release']}:behavior")
             return 1
-        listed.append({"domain": plain(m["domain"]), "release": plain(m["release"]), "binding": names[seal]})
+        listed.append({"domain": plain(m["domain"]), "release": plain(m["release"]), "seal": names[seal]})
 
     written = [
         (Path(registry) / "federation-policy" / "FEDERATION_PROFILE" / f"FPNP_{upper}.yaml",
@@ -100,8 +112,10 @@ def main(argv: list[str]) -> int:
          envelope(fpmf, "federation_manifest", fpnp),
          {"federation": fpnp, "members": listed,
           **({"subscriptions": [{"publisher": plain(x["publisher"]), "event": plain(x["event"]), "subscriber": plain(x["subscriber"])} for x in subs]} if subs else {}),
+          **({"requests": [{"caller": plain(x["caller"]), "contract": plain(f"{x['provider']}::DBSC_{word(x['service']).upper()}")} for x in asks]} if asks else {}),
           "provenance": {"ledger": led_id, "answers": [{"question": "F-2", "digest": ledger.digest(m)} for m in members]
-                         + [{"question": "F-3", "digest": ledger.digest(x)} for x in subs]}}),
+                         + [{"question": "F-3", "digest": ledger.digest(x)} for x in subs]
+                         + [{"question": "F-4", "digest": ledger.digest(x)} for x in asks]}}),
     ]
     kinds = Kinds.from_baseline(baseline)
     for path, env, decl in written:
