@@ -1,5 +1,22 @@
 # Slice 2 — the conformance federation
 
+## Mid-course correction · dev/8
+
+This sequence supersedes the original sweeps and checkpoints below.
+
+1. Finalize the parent and workflow contracts in `cr_pilot`. Bring the
+   approved templates and guidance into `dev/8`. See [SOTU](SOTU.md) for the report.
+2. Start with a fresh `conform.sh` manifest covering only standalone
+   `web_contacts` at `CR_0`. Generate the package directly from the contracts
+   and reviewed rule translations. Drop the pilot adapter and legacy CR format.
+3. After the owner accepts Contacts and a clean rebuild reproduces it,
+   restore Mail, Wallet and Shop in dependency order. Add federation CRs
+   incrementally under the name `web`. Keep `web_fun` standalone.
+4. Verify the full suite and publish `instance-8` to close Slice 2.
+   Runtime scaling belongs to Slice 3.
+
+## Original plan · instance-7 reference
+
 The suite's members join `web_contacts` as a true federation, under at least two authorities. Each
 member keeps its own release, store and authority. Members trust each other only through declared
 service requests and events. People use the whole system through one web interface.
