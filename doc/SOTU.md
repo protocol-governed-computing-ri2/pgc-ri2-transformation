@@ -5,6 +5,11 @@
   The separate `cr_pilot` branches hold the prototype, dossiers and recommendations.
 - Snapshot Explorer now browses sealed releases, compares artifacts and shows
   rules across pinned federation members. See the runbook, section 6.
+- `dev/8` includes a shared web interface for standalone and federated releases.
+  Keep `pgc-ri2-execution/crates/http/src/web/` domain-neutral. The demo guide belongs to
+  `pgc-ri2-conformance/testdrive.txt`. Preserve the declared inputs, access checks
+  and public results when modernizing CRs. Verify with `conform.sh` and
+  `testdrive.sh` on a host that allows local sockets.
 
 **Start with the [revised Slice 2 plan](SLICE_2_PLAN.md).** Resume at step 3
 of the pilot report. Finalize the templates, then rebuild standalone
