@@ -31,24 +31,29 @@ safe, and a release readies, migrates or retires each record type. `conform.sh` 
 (D105 to D111). The instance 7 review hardened the slice (D112 to D121),
 and one web interface now serves every domain release (D122).
 
-### Slice 2 — the conformance federation
+### Slice 2 — contracts and the conformance federation
 
-The suite's other members join `web_contacts` as a true federation, under at least two authorities.
-The working plan is `SLICE_2_PLAN.md`. It starts with one complete pair, `web_contacts` and
-`web_mail_client`, before any other member joins.
+Instance 7 runs four domains under four authorities. `pgc-ri2-conformance`
+now holds the domains, federation and checks. The former domain and federation
+repositories have retired. The `cr_pilot` branches demonstrated the parent and
+workflow contracts with standalone Collatz.
 
-| Member | Starts from | Responsibility |
+Follow the [mid-course correction](SLICE_2_PLAN.md#mid-course-correction--dev8)
+on `dev/8`. Finalize the templates and prove the new CR process on standalone
+`web_contacts` at `CR_0`. Restore each domain and its dependent changes in order.
+
+| Order | Domain | Responsibility |
 |---|---|---|
-| `web_contacts` | Slice 1 | Registers people and keeps their contact details |
-| `web_mail_client` | `pgc-ri2-domains/web_mail` | Mailbox access, and the notices other members ask it to send |
-| `web_wallet` | `pgc-ri2-domains/web_wallet` | Reviews wallet applicants and opens accounts |
-| `web_shop` | `pgc-ri2-domains/web_shop` | Inventory and orders for registered customers |
-| `web_fun` | `collatz_conjecture`, or a book activity | An independent member that joins, upgrades and leaves |
+| 1 | `web_contacts` | Registration, contact details and identity |
+| 2 | `web_mail_client` | Mailbox access and notices |
+| 3 | `web_wallet` | Enrollment and accounts |
+| 4 | `web_shop` | Inventory and orders for wallet holders |
 
-The slice brings the service request: a registration asks `web_mail_client` to send a notice, and needs
-its reply. It answers how members identify a person, and which interactions take a service request
-and which an event. Each rehosted member retires its original, and `pgc-ri2-domains` and
-`pgc-ri2-federations` retire with the last.
+Rebuild the federation under the name `web`. Its manifest pins each member's
+release independently. The current federation still uses `conformance`.
+Keep `web_fun` and its Collatz workflow standalone. The full suite must cover
+both the four-member federation and standalone Collatz before instance 8.
+See [Releases and rebaselining](RELEASES.md) for the numbering rules.
 
 ### Slice 3 — runtime scaling
 
@@ -67,6 +72,11 @@ The runtime uses the boundaries the design already draws.
 run records as a serial run, with no lost or doubled commit.
 
 ## 3. Open questions
+
+**Evidence check for Slice 2.** Reconcile the runtime's `determinative.run`
+with the platform determination record definition. Runbook section 7
+reproduces the mismatch. Verify both the standalone and federated Contacts
+releases before closing it.
 
 Each question is answered when a slice reaches it.
 

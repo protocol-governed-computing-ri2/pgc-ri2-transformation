@@ -6,8 +6,10 @@ home. The regression measures the laws against this list (`tools/tests/measures.
 Each law names where it stops a defect: at the `ledger`, at `construction` or at the `runtime`. A
 law stops at the ledger when the ledger checker refuses the defect before anything is generated.
 
-A planted defect proves a law when its case name starts with the law, as in `K1: …`, or when what
-it `makes` ends with the law in brackets, as in `… (K5)`.
+Give a planted defect an explicit `law` field only when its expected refusal
+demonstrates that catalog rule at the declared stage. The runner credits a law
+only after observing that refusal. Controls, case titles and rule numbers from
+individual kind contracts cannot establish coverage (D121).
 
 ## Machine block
 

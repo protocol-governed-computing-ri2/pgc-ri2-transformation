@@ -332,15 +332,19 @@ A law that judges answers outside the model view, such as result classes, bindin
 lives in `catalogs/DOMAIN_LEDGER_LAWS.md`, again as a condition. The ledger checker applies these
 too, and reports a breach under `laws`.
 
-Each law has a planted defect that a real ledger carries in one small edit. A law that cannot fail
-does not count. `catalogs/COHERENCE_LAWS.md` lists the laws as data, with the stage where each
-stops a defect: the ledger, construction or the runtime. The regression reports four measures from
-it (`tests/measures.py`):
+The regression aims to exercise every law in `catalogs/COHERENCE_LAWS.md`
+at its declared stage. The case runners report their outcomes in fixture
+order. `tools/tests/measures.py` matches each report to the exact fixture
+and reports four measures (D121).
 
-- law coverage: the laws with a planted defect;
-- defect detection: the planted defects the suites refuse;
-- mutation detection: the runtime checks removed from a run that some run case notices;
-- escapes: the defects that pass the ledger, by design or not.
+- Law coverage counts explicit `law` references on defects refused as expected.
+- Defect detection counts expected refusals. Controls must succeed separately.
+- Mutation detection reports the run-case model's predictions for removed rules.
+- Escapes count missed refusals. A law can deliberately stop a defect later
+  than the ledger.
+
+Runtime, state and federation case counts describe behavior. A case with an
+unresolved declared blocker earns no pass. Repeated executions count each time.
 
 When construction refuses a generated candidate, the build names the ledger questions behind it,
 from the candidate's provenance.
