@@ -4,11 +4,17 @@
 
 This sequence supersedes the original sweeps and checkpoints below.
 
-1. Finalize the parent and workflow contracts in `cr_pilot`. Bring the
-   approved templates and guidance into `dev/8`. See [SOTU](SOTU.md) for the report.
+1. Agree on [permanent names for rules and requirements](cr_pilot/CR_UPTAKE_IMPROVEMET_SUGGESTIONS.md#appendix-a--permanent-requirement-names)
+   before finalizing the parent and workflow templates. Give each clause a
+   stable name such as `rule.positive_start`. Keep evaluation order separate
+   and map names to existing package IDs. Bring the approved templates and
+   guidance into `dev/8`. See [SOTU](SOTU.md) for the pilot report.
 2. Start with a fresh `conform.sh` manifest covering only standalone
    `web_contacts` at `CR_0`. Generate the package directly from the contracts
    and reviewed rule translations. Drop the pilot adapter and legacy CR format.
+   In a copy of Register contact, insert a refusal and rename a heading.
+   Verify that existing names still resolve to the same requirements, ledger
+   entries and tests, and that the review shows the changed refusal order.
 3. After the owner accepts Contacts and a clean rebuild reproduces it,
    restore Mail, Wallet and Shop in dependency order. Add federation CRs
    incrementally under the name `web`. Keep `web_fun` standalone.

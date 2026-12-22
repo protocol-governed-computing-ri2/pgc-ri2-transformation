@@ -1,4 +1,4 @@
-# RI-2 handoff · 2026-12-21 · Slice 2 mid-course correction
+# RI-2 handoff · 2026-12-22 · Slice 2 mid-course correction
 
 - We published `dev/7` as `instance-7`. Work continues on `dev/8`.
 - We tested parent and workflow contracts with standalone Collatz in `web_fun`.
@@ -12,8 +12,10 @@
   `testdrive.sh` on a host that allows local sockets.
 
 **Start with the [revised Slice 2 plan](SLICE_2_PLAN.md).** Resume at step 3
-of the pilot report. Finalize the templates, then rebuild standalone
-`web_contacts` from `CR_0` only. Keep the pilot branches unmerged.
+of the pilot report. **Before finalizing the parent and workflow templates,
+agree on permanent names for rules and requirements.** Review
+[Appendix A · Permanent requirement names](cr_pilot/CR_UPTAKE_IMPROVEMET_SUGGESTIONS.md#appendix-a--permanent-requirement-names).
+Pilot the names in standalone `web_contacts` at `CR_0`. Keep the pilot branches unmerged.
 
 Read the report from `pgc-ri2-transformation` without switching branches.
 
