@@ -1,4 +1,4 @@
-# RI-2 handoff · 2026-12-22 · Contract CRs: web_contacts and web_mail_client at CR_0
+# RI-2 handoff · 2026-12-22 · Contract CRs: web_contacts, web_mail_client and web_wallet at CR_0
 
 - `dev/8` replaces the legacy CR format with contract CRs. A change holds a parent contract, one
   child contract per workflow and a translation. Every binding clause carries a permanent name,
@@ -24,15 +24,18 @@
   elements. Its conversion was exactly mechanical: its registry and proposals equal the legacy
   build's byte for byte, and its executable snapshot stays `1c27001e…`. Its `CR_1` to `CR_3` and the
   `send_notice` component return with the cross-member changes, from `instance-7`.
-- `contract_cases.py` takes any domain, and runs on both.
-- `conform.sh` covers both domains, each standalone at `CR_0`, and passes 26 of 26 checks.
-  `conform.sh --clean` passed with `web_contacts` alone, and a second run reproduced every file.
+- `web_wallet` holds only `CR_0`, its identity and wallet subdomains, as seven contracts and a
+  translation of 67 elements. Its conversion was mechanical, as for `web_contacts`: only the
+  references in explanatory `reason` texts and the clarify trail changed, so the seals changed:
+  policy `3a96489d…`, behavior `5a541e5d…`. Its `CR_1` to `CR_3` return with the cross-member changes.
+- `contract_cases.py` takes any domain, and runs on all three.
+- `conform.sh` covers the three domains, each standalone at `CR_0`, and passes 30 of 30 checks.
 
 **Open.** Law coverage reads 0 of 47: the explicit law identities came from the federation's planted
-defects, which return with the federation. `web_wallet`, `web_shop`, the `conformance` federation
+defects, which return with the federation. `web_shop`, the `conformance` federation
 and the old `web_fun` folder still hold legacy CRs, and the suite leaves them out until each is
 converted. `testdrive.sh` waits for the federation.
 
-**Next: restore `web_wallet` at its standalone `CR_0`**, as the [Slice 2 plan](SLICE_2_PLAN.md)
-step 3.2 orders. Take its legacy package from `instance-7`, build the baseline there, convert it by
-name, and add it to `conform.sh`. A part of `CR_0` that listens to another member waits for step 3.3.
+**Next: restore `web_shop` at its standalone `CR_0`**, as the [Slice 2 plan](SLICE_2_PLAN.md)
+step 3.2 orders: build its baseline with the tools at `72f0415`, convert it by name, and add it to
+`conform.sh`. Then step 3.3: the cross-member changes and the federation, under the name `web`.
