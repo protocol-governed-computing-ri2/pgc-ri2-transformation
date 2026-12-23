@@ -44,22 +44,27 @@ in one role.
    domain a record type for role holdings, and two workflows, `assign role` and `revoke role`.
    The domain owner holds the right to run both. Each assignment is a run with evidence, so the
    evidence shows who gave whom a role, and when. A domain trusts only its own holdings: `web_shop`
-   never takes a role from `web_contacts`.
-5. **The domain owner is the first holder.** The domain's authority declaration names its owner.
+   never takes a role from `web_contacts`. No domain writes these workflows in its CRs: the platform
+   gives them to every domain, as it gives the eight state workflows.
+5. **One page manages every holding.** The web interface gives the owner one page, People and
+   roles: a row per person, a column per role of each domain, and a switch in each cell. Each switch
+   runs `assign role` or `revoke role` in the domain that owns the role, so one page covers the
+   whole federation while each domain keeps its own records and evidence.
+6. **The domain owner is the first holder.** The domain's authority declaration names its owner.
    The owner assigns every other role by a run. The scenario of each conformance domain starts by
    assigning roles to cast people, so the tests drive the same path people use.
-6. **A run records the principal and the role.** Each execution record keeps the role the grant
+7. **A run records the principal and the role.** Each execution record keeps the role the grant
    matched and the principal who acted. It keeps the principal as the domain's own reference, so
    the record holds no email address in plain text.
-7. **A domain may keep roles apart.** A domain may declare two roles that one principal never holds
+8. **A domain may keep roles apart.** A domain may declare two roles that one principal never holds
    together, and a grant may refuse a principal acting on their own record, such as reviewing their
    own KYC. Construction checks each declaration against the roles B-4 declares.
-8. **One person owns every conformance domain, and holds every role.** Bhash Ganti, the cast's
+9. **One person owns every conformance domain, and holds every role.** Bhash Ganti, the cast's
    `bhash`, is the domain owner of each conformance domain and holds each of its roles, so the
    owner can drive any page. RI-2 keeps no root account. Each of the owner's runs still records
    "Bhash Ganti, acting as wallet operator", and every separation a domain declares applies to the
    owner too.
-9. **Governance roles have holders too.** A named person holds each domain owner, federation
+10. **Governance roles have holders too.** A named person holds each domain owner, federation
    steward and platform operator role. A CR approval names the person who signed it.
 
 ## 4. The cast
