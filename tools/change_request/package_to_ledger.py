@@ -4,7 +4,7 @@
     python3 -I package_to_ledger.py <parent contract> <RI-2 transformation> --digest
     python3 -I package_to_ledger.py <parent contract> <RI-2 transformation> --approve <owner>
 
-<parent contract> is `<domain>/dossier/change_requests/cr_<n>/CR_<n>_CONTRACT_<DOMAIN>.md`. Beside it sit
+<parent contract> is `<domain>/dossier/change_requests/cr_<n>/CR_<n>_PARENT_<DOMAIN>.md`. Beside it sit
 the change's child contracts and its translation, `CR_<n>_TRANSLATION_<DOMAIN>.yaml`, as `contract.py`
 reads them. The translation holds the package: each element is keyed by its permanent name, such
 as `register_contact/rule.valid_names`, and names in `from` the clauses it rests on. The element's

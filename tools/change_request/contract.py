@@ -5,7 +5,7 @@
 
 A change `CR_<n>` of a domain sits in `<domain>/dossier/change_requests/cr_<n>/` and holds:
 
-- the parent contract, `CR_<n>_CONTRACT_<DOMAIN>.md`;
+- the parent contract, `CR_<n>_PARENT_<DOMAIN>.md`;
 - one child contract per workflow the parent's workflow table names, `CR_<n>_<WORKFLOW>.md`;
 - the translation, `CR_<n>_TRANSLATION_<DOMAIN>.yaml`: the package's elements, each keyed by its
   permanent name, each naming in `from` the clauses it rests on.
@@ -41,7 +41,7 @@ PARENT_KINDS = {"purpose", "scope", "term", "actor", "workflow", "event", "trans
                 "policy", "setting", "testing"}
 CHILD_KINDS = {"input", "step", "rule", "branch", "end", "case", "testing"}
 PROMPT = re.compile(r"\[[A-Z][^\]]*\](?!\()")
-PARENT_FILE = re.compile(r"CR_(\d+)_CONTRACT_([A-Z0-9_]+)\.md")
+PARENT_FILE = re.compile(r"CR_(\d+)_PARENT_([A-Z0-9_]+)\.md")
 
 
 class ContractError(Exception):
@@ -151,7 +151,7 @@ def parts_of(parent: Path) -> tuple[int, str]:
     """The change's number and its domain, from the parent's file name and folder."""
     m = PARENT_FILE.fullmatch(parent.name)
     if not m:
-        raise ContractError(f"{parent.name} is not a parent contract, CR_<n>_CONTRACT_<DOMAIN>.md")
+        raise ContractError(f"{parent.name} is not a parent contract, CR_<n>_PARENT_<DOMAIN>.md")
     if parent.parent.name != f"cr_{m.group(1)}":
         raise ContractError(f"{parent.name} sits in {parent.parent.name}/, not in cr_{m.group(1)}/")
     if parent.parent.parent.name != "change_requests" or parent.parent.parent.parent.name != "dossier":

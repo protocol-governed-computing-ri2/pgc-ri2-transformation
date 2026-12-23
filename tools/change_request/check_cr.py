@@ -2,7 +2,7 @@
 
     python3 -I check_cr.py <parent contract> <RI-2 root> <out>
 
-<parent contract> is `<domain>/dossier/change_requests/cr_<n>/CR_<n>_CONTRACT_<DOMAIN>.md`. Beside it sit
+<parent contract> is `<domain>/dossier/change_requests/cr_<n>/CR_<n>_PARENT_<DOMAIN>.md`. Beside it sit
 the change's child contracts and its translation, as `contract.py` and `package_to_ledger.py` read
 them. <RI-2 root> is the `protocol-governed-computing-ri2` folder. <out> receives
 `CHECK_REPORT_CR_<n>_<DOMAIN>.md`. The check projects the change again into a temporary folder, and

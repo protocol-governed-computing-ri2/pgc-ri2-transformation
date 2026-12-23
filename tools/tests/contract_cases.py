@@ -70,7 +70,7 @@ def main(argv: list[str]) -> int:
             copy = Path(t) / domain.name
             shutil.copytree(domain, copy, ignore=shutil.ignore_patterns("target"))
             cr = copy / "dossier" / "change_requests" / "cr_0"
-            parent = cr / f"CR_0_CONTRACT_{name}.md"
+            parent = cr / f"CR_0_PARENT_{name}.md"
             child = cr / f"CR_0_{wf.upper()}.md"
             base = state(parent)
             try:
@@ -150,7 +150,7 @@ def main(argv: list[str]) -> int:
     with tempfile.TemporaryDirectory() as t:
         copy = Path(t) / domain.name
         shutil.copytree(domain, copy, ignore=shutil.ignore_patterns("target"))
-        blocks = project.compose(copy / "dossier" / "change_requests" / "cr_0" / f"CR_0_CONTRACT_{name}.md", ledger)
+        blocks = project.compose(copy / "dossier" / "change_requests" / "cr_0" / f"CR_0_PARENT_{name}.md", ledger)
         b_op = next(b["value"]["operation"] for b in blocks if b["id"] == f"workflow.{wf}")
     case(f"insert: a refusal ahead of {before} keeps every earlier name", insert, moved)
 

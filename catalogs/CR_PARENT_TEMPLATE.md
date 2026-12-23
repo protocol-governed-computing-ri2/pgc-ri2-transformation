@@ -4,10 +4,12 @@
 
 > [Why this change matters. Optional background, links and the reason for the delivery order.]
 >
-> Copy once per change, as `CR_[n]_CONTRACT_[DOMAIN].md`. Replace every bracketed prompt. Give
+> Copy once per change, as `CR_[n]_PARENT_[DOMAIN].md`. Replace every bracketed prompt. Give
 > every binding row and paragraph a permanent name (see `CR_AUTHORING_GUIDELINES.md`). Add rows as
 > needed. Where a whole table does not apply, replace it with a named statement such as
 > “We keep no records.” Keep explanations here. Everything below the next heading binds.
+>
+> Diagrams: [workflow map](diagrams/workflow_map.md) · [lifecycles](diagrams/lifecycles.md) · [records](diagrams/records.md) · [rules](diagrams/rules.md) · [run cases](diagrams/run_cases.md). The machine draws them from this change with `draw_diagrams.py`, and `check_cr.py` proves they match it.
 
 ## Authoritative
 

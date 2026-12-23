@@ -8,10 +8,10 @@ carries, and every change request in order, each with the files that make it:
     also: []
     changes:
       - cr: 0
-        request: change_requests/cr_0/CR_0_CONTRACT_WEB_MAIL.md
+        request: change_requests/cr_0/CR_0_PARENT_WEB_MAIL.md
         ledger: CR_0_FULL_DOMAIN_LEDGER_WEB_MAIL.md
       - cr: 1
-        request: change_requests/cr_1/CR_1_CONTRACT_WEB_MAIL.md
+        request: change_requests/cr_1/CR_1_PARENT_WEB_MAIL.md
         diff: CR_1_DIFF_WEB_MAIL.md
         ledger: CR_1_FULL_DOMAIN_LEDGER_WEB_MAIL.md
 

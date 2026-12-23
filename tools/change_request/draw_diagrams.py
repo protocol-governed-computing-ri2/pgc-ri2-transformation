@@ -2,7 +2,7 @@
 
     python3 -I draw_diagrams.py <parent contract> <RI-2 transformation>
 
-<parent contract> is `<domain>/dossier/change_requests/cr_<n>/CR_<n>_CONTRACT_<DOMAIN>.md`, which
+<parent contract> is `<domain>/dossier/change_requests/cr_<n>/CR_<n>_PARENT_<DOMAIN>.md`, which
 `package_to_ledger.py` reads with its children and translation. It writes `diagrams/` beside the
 contract: Markdown files with Mermaid diagrams and tables, drawn from the package's elements alone. GitHub draws the Mermaid blocks. Nobody edits a diagram: `check_cr.py` draws them
 again and refuses a package whose committed diagrams differ, byte for byte.

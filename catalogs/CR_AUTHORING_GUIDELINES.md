@@ -10,7 +10,7 @@ A change `CR_<n>` of a domain sits in `<domain>/dossier/change_requests/cr_<n>/`
 
 | File | Holds | Written by |
 | --- | --- | --- |
-| `CR_<n>_CONTRACT_<DOMAIN>.md` | The parent: shared facts, actors, workflows, records, privacy and the rules for every workflow. Start from [the parent template](CR_PARENT_TEMPLATE.md) | The owner, with a worker |
+| `CR_<n>_PARENT_<DOMAIN>.md` | The parent: shared facts, actors, workflows, records, privacy and the rules for every workflow. Start from [the parent template](CR_PARENT_TEMPLATE.md) | The owner, with a worker |
 | `CR_<n>_<WORKFLOW>.md` | One child per workflow: its entries, refusals, steps, ends and cases. Start from [the child template](CR_CHILD_TEMPLATE.md) | The owner, with a worker |
 | `CR_<n>_TRANSLATION_<DOMAIN>.yaml` | The package: each element of design 4b, keyed by its permanent name, with the clauses it rests on | The worker, reviewed by the owner |
 | `diagrams/` | Pictures drawn from the package | `draw_diagrams.py` |
