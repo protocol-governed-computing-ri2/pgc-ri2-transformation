@@ -118,7 +118,7 @@ Each stage ends with `conform.sh` passing, and every run outcome equal to the st
 | C | `pgc-ri2-construction` | `plan.rs` resolves each path's grant from the security binding, and refuses as decision 6 says. Parity with `check_lanes.py` holds |
 | D | `pgc-ri2-execution` | The runtime takes each command's authorization, and the listener each standing grant, from the plan's grant. The relay checks the manifest edge and the receiver's grant. `serve` decides who sees which page from the same grants. The execution record names the grant |
 | E | `pgc-ri2-snapshot` | The inspector shows each workflow's grants beside its rules |
-| F | `pgc-ri2-conformance` | The planted build defects that change the authorization code follow it. New defects: a path with no grant, a grant naming an undeclared actor, and an event grant outside the manifest |
+| F | `pgc-ri2-conformance` | Planted build defects prove laws T3, U1, U2 and U3: a path with no grant, a grant for a trigger the ingress does not take, a grant with two triggers, a grant naming an undeclared actor, and a grant naming a condition its constitution lacks. A runtime test proves that an operation with no binding starts no run. The defect of an event grant outside the manifest joins the federation's defects in step 3.4 |
 
 Stages A to E change together, since the readers and the seals must agree. The suite proves them as
 one step, on the four members at their standalone `CR_0`. The cross-member changes of Slice 2 step
