@@ -96,7 +96,8 @@ def main(argv: list[str]) -> int:
         return None
 
     def note(parent, child, tr):
-        edit(parent, "> web_contacts is the first domain", "> web_contacts is the very first domain")
+        first = next(l for l in parent.read_text().splitlines() if l.startswith("> ") and len(l) > 2)
+        edit(parent, first, first + " Indeed.")
 
     case("note: a reworded note leaves the approval digest unchanged", note,
          lambda b, a: None if a[2] == b[2] and a[1] == b[1] else "the approval digest or the package changed")
@@ -111,7 +112,7 @@ def main(argv: list[str]) -> int:
 
     def message(parent, child, tr):
         row = next(l for l in child.read_text().splitlines() if l.startswith(f"| `{before}` |"))
-        edit(child, row, row.replace("“Please", "“Please kindly"))
+        edit(child, row, row.replace("“", "“Kindly note: ", 1))
 
     def kept_with_new_message(b, a):
         if rule not in a[0] or a[0][rule]["text"] == b[0][rule]["text"]:
@@ -124,13 +125,13 @@ def main(argv: list[str]) -> int:
 
     def insert(parent, child, tr):
         row = next(l for l in child.read_text().splitlines() if l.startswith(f"| `{before}` |"))
-        edit(child, row, f"| `{new}` | The current email belongs to the example domain | “Please use your own email address.” |\n{row}")
+        edit(child, row, f"| `{new}` | The request names the example domain | “Please use your own entries.” |\n{row}")
         text = tr.read_text()
         at = text.index(f"{rule}:\n")
-        element = (f"{wf}/{new}:\n  kind: rule\n  title: The current email is the person's own\n"
+        element = (f"{wf}/{new}:\n  kind: rule\n  title: The entries are the person's own\n"
                    f"  from:\n    - {wf}/{new}\n  feeds:\n    - O-2\n  label: decision\n  since: CR_0\n"
-                   f"  value:\n    applies_to: {b_op}\n    holds: \"!current_email.matches('@example[.]org')\"\n"
-                   f"    refuses_with: Please use your own email address.\n    reason: a person registers with their own address\n")
+                   f"  value:\n    applies_to: {b_op}\n    holds: \"true\"\n"
+                   f"    refuses_with: Please use your own entries.\n    reason: a person gives their own entries\n")
         tr.write_text(text[:at] + element + text[at:])
 
     def moved(b, a):
@@ -154,7 +155,7 @@ def main(argv: list[str]) -> int:
 
     def untranslated(parent, child, tr):
         row = next(l for l in child.read_text().splitlines() if l.startswith(f"| `{before}` |"))
-        edit(child, row, f"| `{new}` | The current email belongs to the example domain | “Please use your own email address.” |\n{row}")
+        edit(child, row, f"| `{new}` | The request names the example domain | “Please use your own entries.” |\n{row}")
 
     case("untranslated: a clause that feeds no element is refused", untranslated,
          lambda b, e: None if isinstance(e, Exception) and "feed no element" in str(e) else "it was not refused")

@@ -4,20 +4,26 @@
 
 This sequence supersedes the original sweeps and checkpoints below.
 
-1. Agree on [permanent names for rules and requirements](cr_pilot/CR_UPTAKE_IMPROVEMET_SUGGESTIONS.md#appendix-a--permanent-requirement-names)
-   before finalizing the parent and workflow templates. Give each clause a
-   stable name such as `rule.positive_start`. Keep evaluation order separate
-   and map names to existing package IDs. Bring the approved templates and
-   guidance into `dev/8`. See [SOTU](SOTU.md) for the pilot report.
-2. Start with a fresh `conform.sh` manifest covering only standalone
-   `web_contacts` at `CR_0`. Generate the package directly from the contracts
-   and reviewed rule translations. Drop the pilot adapter and legacy CR format.
-   In a copy of Register contact, insert a refusal and rename a heading.
-   Verify that existing names still resolve to the same requirements, ledger
-   entries and tests, and that the review shows the changed refusal order.
-3. After the owner accepts Contacts and a clean rebuild reproduces it,
-   restore Mail, Wallet and Shop in dependency order. Add federation CRs
-   incrementally under the name `web`. Keep `web_fun` standalone.
+1. **Done.** Every binding clause carries a permanent name, such as
+   `rule.positive_start`. Row order is the evaluation order. Names replace the
+   numbered package ids. The templates and guidelines sit in `catalogs/`.
+2. **Done.** `conform.sh` covers standalone `web_contacts` at `CR_0`. The tools
+   build the package from the contracts and the translation, and keep no
+   legacy format. `tools/tests/contract_cases.py` proves that names survive a
+   new note, heading, message and refusal, and that the review shows the new
+   refusal order. The conversion was mechanical, and a clean rebuild
+   reproduces every file.
+3. Restore the other members in dependency order, each through the same
+   conversion, and add each to `conform.sh` as it builds:
+   1. **Done.** `web_mail_client` `CR_0`: the owner's inbox, on its own. Its
+      seals equal the legacy build's;
+   2. `web_wallet` and `web_shop` at their standalone `CR_0`;
+   3. the cross-member changes, in the order the federation took them: each
+      member's later CR, with the federation change that pins it, under the
+      name `web`.
+
+   Keep `web_fun` standalone. The federation's planted defects return with
+   step 3.3, and with them the law coverage.
 4. Verify the full suite and publish `instance-8` to close Slice 2.
    Runtime scaling belongs to Slice 3.
 
