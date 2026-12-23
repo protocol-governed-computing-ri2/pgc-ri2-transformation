@@ -1,47 +1,45 @@
-# RI-2 handoff · 2026-12-22 · Contract CRs: the four members at standalone CR_0
+# RI-2 handoff · 2026-12-22 · The security binding: every workflow starts only through a grant
 
-- `dev/8` replaces the legacy CR format with contract CRs. A change holds a parent contract, one
-  child contract per workflow and a translation. Every binding clause carries a permanent name,
-  such as `register_contact/rule.valid_names`, and every element of the package is keyed by one.
-  `catalogs/CR_AUTHORING_GUIDELINES.md` states the rules, beside `CR_PARENT_TEMPLATE.md` and
-  `CR_CHILD_TEMPLATE.md`.
-- Names replace design 4b's numbered ids (`RU-1`, `RN-1`) and the numbered lines (`Q4.3`). A child's
-  names are unique in its workflow. Every binding clause is named, and a clause that feeds no
-  element is refused. Design 4b takes this at the slice's close.
-- `tools/change_request/contract.py` reads the contracts and prints the owner review.
-  `package_to_ledger.py`, `check_cr.py` and `draw_diagrams.py` read the contracts and the
-  translation. The owner approves a digest of what binds and of the package, so editing a note
-  above `## Authoritative` leaves the approval unchanged. `number_lines.py`, `cr_to_package.py` and
-  the old templates are gone. RI-2 keeps no support for the legacy format.
-- `web_contacts` holds only `CR_0`, as seven contracts and a translation of 74 elements. The
-  conversion was mechanical: conditions, messages, inputs, outcomes and run cases equal the legacy
-  build's. Only references in the ledger's answers changed, from ids and line numbers to names, so
-  the seals changed: policy `91a6f11a…`, behavior `a48f29d5…`.
-- `tools/tests/contract_cases.py` proves that every name survives a new note, heading, message and
-  refusal, that the review shows the new refusal order, and that an untranslated, doubled or
-  unnamed clause is refused.
-- `web_mail_client` holds only `CR_0`, the owner's inbox, as five contracts and a translation of 83
-  elements. Its conversion was exactly mechanical: its registry and proposals equal the legacy
-  build's byte for byte, and its executable snapshot stays `1c27001e…`. Its `CR_1` to `CR_3` and the
-  `send_notice` component return with the cross-member changes, from `instance-7`.
-- `web_wallet` holds only `CR_0`, its identity and wallet subdomains, as seven contracts and a
-  translation of 67 elements. Its conversion was mechanical, as for `web_contacts`: only the
-  references in explanatory `reason` texts and the clarify trail changed, so the seals changed:
-  policy `3a96489d…`, behavior `5a541e5d…`. Its `CR_1` to `CR_3` return with the cross-member changes.
-- `web_shop` holds only `CR_0`, the shop and the wait for payment, as ten contracts and a translation
-  of 97 elements. Its conversion was exactly mechanical: its executable snapshot stays `d8638182…`.
-  Its `CR_1` and its scenario, which signs a shopper in through web_contacts, return with the
-  cross-member changes.
-- `contract_cases.py` takes any domain and any refusal, and runs on all four.
-- `conform.sh` covers the four domains, each standalone at `CR_0`, and passes 34 of 34 checks.
+- `dev/8` holds the four members at their standalone `CR_0`, as contract CRs: a parent contract,
+  one child contract per workflow and a translation. Every binding clause carries a permanent name,
+  such as `register_contact/rule.valid_names`. `catalogs/CR_AUTHORING_GUIDELINES.md` states the
+  rules, beside `CR_PARENT_TEMPLATE.md` and `CR_CHILD_TEMPLATE.md`. RI-2 keeps no support for the
+  legacy format.
+- Each workflow now has one security binding, `DESB_<WORKFLOW>`, in the domain binding part
+  (D149, `doc/SECURITY_BINDING.md`). It holds one grant per way the workflow may start: the command,
+  with the actors it admits by their words, its condition, refusal, account and owned records; and
+  each event, request, reply or deadline, with the owner's reason. The ingress keeps only the
+  mechanics of each path. The constitution's standing rows keep their requirement and reason, and
+  drop `authorizes`.
+- `PPKC_DOMAIN_SECURITY_BINDING` states the rules, and construction checks them. Law T3 matches
+  each ingress path to one grant, U1 holds each grant to one trigger, U2 admits only declared
+  actors, and U3 holds a grant's condition to its own constitution. Both platform ledgers admit
+  `DESB` in A-2, and both genesis seals rebuild: `local_unsigned.0:binding` is `f1002f8d…`.
+- The plan names each operation's `security` binding. The runtime starts a run only through a
+  grant, and an operation with no binding admits nobody. The listener finds the grant for each
+  event, request, reply and deadline. Each run's rules name the grant, as in
+  `web_wallet::DESB_ENROLL_USER#request_enroll`. The inspector's rules page lists every grant.
+- Every domain seals its binding part, and the binding seal is the snapshot that runs:
+  `web_contacts.0` `88ea935d…`, `web_mail_client.0` `6c358026…`, `web_wallet.0` `14383c97…`,
+  `web_shop.0` `b81a9aa4…`. The federation tools read only the binding seal.
+- Every run case, state case and scenario gives the same outcome and message as before the patch.
+  Only the rule names in the run cases changed, from `DBTI_X#authorization` to `DESB_X#command`.
+- Planted build defects in `web_contacts` and `web_wallet` prove laws T3, U1, U2 and U3. A runtime
+  test proves that an operation with no binding starts no run.
+- Designs 1b, 3a, 3c and 3d, the laws catalog and `CR_SCHEMA.md` describe the grants.
+- `conform.sh` passes 35 of 35 checks: 132 behavior cases, 19 of 19 planted defects, 42 of 42
+  removed rules noticed, and law coverage 4 of 50.
 
-**Open.** Law coverage reads 0 of 47: the explicit law identities came from the federation's planted
-defects, which return with the federation. The `conformance` federation
-and the old `web_fun` folder still hold legacy content, and the suite leaves them out until each is
-converted. `testdrive.sh` waits for the federation.
+**Open.** The defect of an event grant outside the federation manifest waits for the federation.
+The `conformance` federation and the old `web_fun` folder still hold legacy content, and the suite
+leaves them out until each is converted. `testdrive.sh` waits for the federation.
 
-**Next: step 3.3 of the [Slice 2 plan](SLICE_2_PLAN.md)**, the cross-member changes. Restore each
+**Next: step 3.4 of the [Slice 2 plan](SLICE_2_PLAN.md)**, the cross-member changes. Restore each
 member's later CR in the order the federation took them, with the federation change that pins it,
-under the name `web`. Take each legacy CR and the tools that read it from `72f0415`, through a
-temporary worktree of `pgc-ri2-transformation`, as the four `CR_0`s were. Bring back the federation's
-planted defects with it, and the law coverage returns.
+under the name `web`. `web_mail_client`'s `CR_1`, the notice, now sits in its `CR_0` in place: six
+contracts, 97 elements and 36 run cases, with the `send_notice` component back, and the suite
+passes 35 of 35. Federation change 0 now pins `web_contacts` release 1 and `web_mail_client` release
+0, so `web_contacts`' `CR_1` comes next. Take each legacy CR and the tools that read it from
+`72f0415`, through a temporary worktree of `pgc-ri2-transformation`. Each grant a cross-member
+change adds goes into the receiver's security binding. The federation's planted defects return with
+it, and with them the rest of the law coverage.

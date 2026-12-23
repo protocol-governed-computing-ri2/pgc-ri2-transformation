@@ -18,15 +18,18 @@ This sequence supersedes the original sweeps and checkpoints below.
    1. **Done.** `web_mail_client` `CR_0`: the owner's inbox, on its own. Its
       seals equal the legacy build's;
    2. **Done.** `web_wallet` and `web_shop` at their standalone `CR_0`;
-   3. the [security binding](SECURITY_BINDING.md): every grant that starts a
-      workflow moves to one `DESB` per workflow, in the domain binding part,
-      proven on the four standalone `CR_0`s;
+   3. **Done.** The [security binding](SECURITY_BINDING.md): every grant that
+      starts a workflow moves to one `DESB` per workflow, in the domain binding
+      part, proven on the four standalone `CR_0`s;
    4. the cross-member changes, in the order the federation took them: each
       member's later CR, with the federation change that pins it, under the
-      name `web`.
+      name `web`. Each grant a change adds goes into the receiver's security
+      binding. A later CR folds into the member's `CR_0` in place when no case
+      needs its upgrade. `web_mail_client`'s `CR_1`, the notice, now sits in
+      its `CR_0`.
 
    Keep `web_fun` standalone. The federation's planted defects return with
-   step 3.3, and with them the law coverage.
+   step 3.4, and with them the law coverage.
 4. Verify the full suite and publish `instance-8` to close Slice 2.
    Runtime scaling belongs to Slice 3.
 
