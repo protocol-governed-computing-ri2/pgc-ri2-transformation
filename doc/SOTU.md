@@ -61,7 +61,8 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
 - A person signs in by link: the server mails a one-time link to the address they give, and only
   opening it starts a session. The drive's outbox page shows each link, since the cast's
   `@omnibachi.org` addresses have no mailbox. A person acts in every role their member's store says
-  they hold. Each execution record names the principal, as the member's reference, and the role.
+  they hold. A domain's owner assigns and revokes each holding on the People and roles page, and the
+  platform checks every separation (D154). Each execution record names the principal, as the member's reference, and the role.
   Federation version 3 pins each member's roles release, and its scenario starts with the owner's
   assignments. A service with nothing for a person names the roles it serves.
 - `conform.sh --clean` passes 113 of 113 checks on `dev/9` before federation version 3.
@@ -71,16 +72,14 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
 1. **Law coverage is 8 of 50.** The other 42 laws have no planted defect.
 2. **F4 has no defect.** No member takes another member's event yet.
 3. **No governed exit.** `web_fun` stays standalone, and no member yet leaves the federation.
-4. **No page manages holdings.** The owner assigns and revokes roles with the `roles` command.
-   Slice 3 Part A adds the People and roles page.
-5. **The runtime runs one request at a time,** on one store file per domain. Slice 3 Part B fixes it.
-6. **Confidentiality per record type.** One domain shares one store, inspector standing covers the
+4. **The runtime runs one request at a time,** on one store file per domain. Slice 3 Part B fixes it.
+5. **Confidentiality per record type.** One domain shares one store, inspector standing covers the
    whole platform, and a request binding keeps plain values.
-7. **Platform release 1.** The builder selects platform release 0 only.
-8. **A replay never repeats a list,** and the game's graph page waits for `serve`.
-9. **Four roadmap questions** name slice 2 and remain unanswered. The owner assigns each to a
+6. **Platform release 1.** The builder selects platform release 0 only.
+7. **A replay never repeats a list,** and the game's graph page waits for `serve`.
+8. **Four roadmap questions** name slice 2 and remain unanswered. The owner assigns each to a
     later slice.
-10. **Deferred usability:** a shopper's steps in the federation scenario, and a page that lists the
+9. **Deferred usability:** a shopper's steps in the federation scenario, and a page that lists the
     mail web_mail_client sent.
 
 ## Next: slice 3
