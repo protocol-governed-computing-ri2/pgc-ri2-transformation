@@ -29,7 +29,8 @@ in one role.
 
 ## 3. Proposed decisions
 
-1. **A person signs in as themselves.** The sign-in field takes a person's email address alone.
+1. **A person signs in as themselves.** The sign-in field takes a person's email address alone,
+   and the platform sends a sign-in link to it.
    The page then shows the roles that person holds in each domain. Each command runs under one
    role the person picks, shown on the page as "Acting as: contacts administrator". A person who
    holds no role acts as themselves alone, as a shopper or a person checking their own contact.
@@ -53,7 +54,12 @@ in one role.
 7. **A domain may keep roles apart.** A domain may declare two roles that one principal never holds
    together, and a grant may refuse a principal acting on their own record, such as reviewing their
    own KYC. Construction checks each declaration against the roles B-4 declares.
-8. **Governance roles have holders too.** A named person holds each domain owner, federation
+8. **One person owns every conformance domain, and holds every role.** Bhash Ganti, the cast's
+   `bhash`, is the domain owner of each conformance domain and holds each of its roles, so the
+   owner can drive any page. RI-2 keeps no root account. Each of the owner's runs still records
+   "Bhash Ganti, acting as wallet operator", and every separation a domain declares applies to the
+   owner too.
+9. **Governance roles have holders too.** A named person holds each domain owner, federation
    steward and platform operator role. A CR approval names the person who signed it.
 
 ## 4. The cast
@@ -76,16 +82,18 @@ governance role. It lists the system principals by name only, since the manifest
 | Platform behavior | The role-holding record type, and the workflows `assign role` and `revoke role` |
 | Construction | It checks that every grant names a declared role, and that every separation names two declared roles |
 | Runtime | It finds the principal's holding for the chosen role before it starts a run, and writes the principal and the role into the execution record |
-| `serve` | One sign-in by email address, a role picker, and "Acting as" on every page |
+| `serve` | Login with a link, a role picker, and "Acting as" on every page |
 | Evidence | `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` defines the principal and the role in the execution record |
 | Conformance | Every case and scenario names a cast person and a role. New planted defects cover an unheld role, a revoked role, a role held across a separation, and a person acting on their own record |
 
-## 6. Open questions
+## 6. Settled, and still open
 
-- **Sign-in stays on trust until login with a link proves the email address.** Should login with a
-  link come in the same slice, so that a principal is proven and not merely named?
-- **Does a role holding expire?** A holding might carry an end date, or last until revoked.
-- **Who assigns the domain owner?** The authority declaration names the first one. A change of
+- **Login with a link comes in the same slice.** The platform sends a sign-in link to the email
+  address a person gives, and the person signs in by opening it. A principal is then proven, not
+  merely named.
+- **A role holding lasts until revoked.** A holding carries no end date. `revoke role` ends it,
+  and the evidence keeps both runs.
+- **Open: who replaces a domain owner?** The authority declaration names the first one. A change of
   owner might need a CR, or a run that the federation steward co-signs.
 
 ## 7. When

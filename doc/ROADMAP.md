@@ -49,13 +49,13 @@ Slice 2 leaves three pieces of its scope open, and section 4 lists each:
 ### Next — principals and roles
 
 Every run names the person or system who acted, and the role they acted in. A person signs in as
-themselves, by email address, and picks one of the roles they hold. A grant names roles, never
+themselves, through a link sent to their email address, and picks one of the roles they hold. A grant names roles, never
 people. Each domain keeps who holds its roles as governed records, which its owner assigns by a
 run. The cast names a person for every role. [The design note](PRINCIPALS_AND_ROLES.md) states the
 gap, the proposed decisions and what each part changes.
 
-**Done when** every execution record names a principal and a role, the web interface has one
-sign-in by email address, and planted defects prove that construction and the runtime refuse an
+**Done when** every execution record names a principal and a role, the web interface signs a
+person in through a link, and planted defects prove that construction and the runtime refuse an
 unheld role, a revoked role and a role held across a separation.
 
 The work starts after the instance-8 cut. The owner decides whether it opens slice 3 or makes a
@@ -104,7 +104,6 @@ Each question is answered when a slice reaches it.
 | Namespaces `<owner>.<domain>`, with an owner registry | Two members that share a domain name |
 | Several nodes, and members on different platforms | Slice 3's workers |
 | Signed releases: the package carries the operator's signatures, and the verifier checks them | A federation member on a signed platform |
-| Login with a link, which proves that a person owns their email address. Until then, sign-in by name serves the test cast only | A member that serves people outside the cast |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |
 | A governed exit: `web_fun` joins, upgrades and leaves the federation, and every call, delivery and replay after its exit is refused | Slice 3, or the first member that leaves |
 | F4's planted defect: a release that takes another member's event without the grant the manifest gives | The first cross-member event |
