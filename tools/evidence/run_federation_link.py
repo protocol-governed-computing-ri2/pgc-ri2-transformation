@@ -90,8 +90,8 @@ class Pair:
             self.procs[m] = subprocess.Popen([str(self.bin / "serve"), str(self.members[m]), "--data", str(self.data(m)), "--evidence", str(self.evidence),
                                               "--fuel", self.fuel, "--port", str(self.ports[m]), "--federation", str(self.manifest), "--peers", peers],
                                              stdout=log, stderr=subprocess.STDOUT, env=env)
-        # each start appends to the member's log, so a server listens once its own start says so
-        for m in self.procs:
+            # each start appends to the member's log, so a server listens once its own start says so.
+            # The next server starts only then, so an ask it makes at start finds every earlier peer listening
             for _ in range(100):
                 if self.procs[m].poll() is not None or "at http://" in logs[m].read_text()[began[m]:]:
                     break

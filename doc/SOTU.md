@@ -69,18 +69,27 @@ federation name `web`. Each grant a change adds goes into the receiver's securit
 - Federation changes pin `web_mail_client` release 0 where the legacy manifests pinned 1, and
   release 1 where they pinned 2 or 3. They pin `web_wallet` release 0 wherever the legacy manifests
   pinned a wallet release, and `web_shop` the same release number as before.
-- `conform.sh` builds each chain from copies of the dossier that hold one CR more each time, and
-  proves each later release equals a build from scratch. It passes 55 of 55 checks: 697 behavior
-  cases, 19 of 19 planted defects, 58 of 58 removed rules noticed, and law coverage 4 of 50.
+- The `web` federation seals three manifest versions on those releases. Version 0 is the mail path,
+  web_contacts release 1 with web_mail_client release 0. Version 1 adds the wallet path: web_contacts
+  release 2, web_mail_client release 1 and web_wallet release 0. Version 2 adds the shop path:
+  web_contacts release 3 and web_shop release 1, under four authorities. Its ledger keeps the four
+  federation questions, and each version's diff changes the members and the requests alone.
+- The federation's cases come back on the new versions: 8 of 8 planted defects (F1, F5 to F8),
+  21 of 21 SF cases on one platform, 6 of 6 over the link, and one server that runs the four members,
+  15 of 15. SF-08 and SF-09 start on version 0 and upgrade to version 2, so web_mail_client moves
+  from release 0 to 1 while a notice waits. The link runner now starts each member once the one
+  before it listens, so an ask a member makes at start finds its peer.
+- `conform.sh` builds each member's chain from copies of the dossier that hold one CR more each
+  time, proves each later release equals a build from scratch, then seals and runs the federation.
+  It passes 63 of 63 checks: 724 behavior cases, 26 of 26 planted defects, 58 of 58 removed rules
+  noticed, and law coverage 7 of 50 (T3, U1, U2, U3, F1, F5, F6).
 
-**Open.** The defect of an event grant outside the federation manifest waits for the federation.
-The `conformance` federation still holds legacy content, and the suite leaves it out until it
-becomes `web`. The pilot's graph page for the game waits, since `serve` moved on since the pilot.
-A replay that repeats a list, such as the game's sequence, is parked: a member that needs one asks
-for it in its own CR, as a declared retention rule the construction checks. `testdrive.sh` waits
-for the federation. `web_fun`'s README still describes the pilot.
+**Open.** The defect of an event grant outside the federation manifest. The pilot's graph page for
+the game waits, since `serve` moved on since the pilot. A replay that repeats a list, such as the
+game's sequence, is parked: a member that needs one asks for it in its own CR, as a declared
+retention rule the construction checks. `testdrive.sh` points at the new versions and has not been
+driven by hand. `web_fun`'s README still describes the pilot.
 
-**Next: the federation `web`** in three versions: contacts and
-mail, then the wallet, then the shop, with a mail successor for SF-08. The federation's planted
-defects return with it, and with them the rest of the law coverage. Take each legacy CR and the
-tools that read it from `72f0415`, through a temporary worktree of `pgc-ri2-transformation`.
+**Next: close step 3.4** with the planted defect of an event grant outside the manifest, drive
+`testdrive.sh` once, and rewrite `web_fun`'s README. Then step 4 of the plan: verify the full suite
+and publish `instance-8`.
