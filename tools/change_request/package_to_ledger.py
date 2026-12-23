@@ -1,23 +1,29 @@
-"""Project a specification package into RI-2's domain ledger and decision log (D-17, D-58).
+"""Project a change's contract and translation into RI-2's domain ledger and decision log (design 4b).
 
-    python3 -I package_to_ledger.py <CR> <RI-2 transformation> [<out>] [--baseline <identity>]
-    python3 -I package_to_ledger.py <CR> <RI-2 transformation> --digest
-    python3 -I package_to_ledger.py <CR> <RI-2 transformation> --approve <owner>
+    python3 -I package_to_ledger.py <parent contract> <RI-2 transformation> [<out>] [--baseline <identity>]
+    python3 -I package_to_ledger.py <parent contract> <RI-2 transformation> --digest
+    python3 -I package_to_ledger.py <parent contract> <RI-2 transformation> --approve <owner>
 
-<CR> is a CR file, `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. A tool refuses
-a file whose name disagrees with its folder `cr_<n>` or with the domain its DN-1 declares. The CR holds the package: every YAML block
-in it holds elements, each under the line it rests on (D-68). <RI-2 transformation> is RI-2's
-`pgc-ri2-transformation` folder: the tool reads its domain ledger template, and uses its ledger
-reader, so the package's YAML is read exactly as RI-2 reads it. The tool writes
+<parent contract> is `<domain>/dossier/change_requests/cr_<n>/CR_<n>_CONTRACT_<DOMAIN>.md`. Beside it sit
+the change's child contracts and its translation, `CR_<n>_TRANSLATION_<DOMAIN>.yaml`, as `contract.py`
+reads them. The translation holds the package: each element is keyed by its permanent name, such
+as `register_contact/rule.valid_names`, and names in `from` the clauses it rests on. The element's
+kind, the part of its name before the dot, says which questions it may feed. <RI-2 transformation>
+is RI-2's `pgc-ri2-transformation` folder: the tool reads its domain ledger template and uses its
+ledger reader, so the package's YAML is read exactly as RI-2 reads it. The tool writes
 `CR_<n>_FULL_DOMAIN_LEDGER_<DOMAIN>.md` and `DOMAIN_DECISIONS_<DOMAIN>.md` into the domain's
 `dossier/` and, for a domain that keeps records, `CASE_REQUESTS_<DOMAIN>.md`, the run cases restated
-as requests (D-47), into its `verification/`. Given <out>, it writes all three there instead.
+as requests, into its `verification/`. Given <out>, it writes all three there instead.
 
-A later CR holds only what it changes (D57). The tool composes the full package from `CR_0` to
-`CR_<n>`, in order, by id. An element with a new id adds it, with `since: CR_<n>`. An element with
-an earlier id replaces that element's whole value and keeps its `since`. An element with an earlier
-id and the value `removed` takes that element out of the package. The tool qualifies each line
-a later CR's element rests on with its CR, such as `CR_1:Q4.2`. For `CR_<n>`, `n` above 0, it also:
+The tool refuses a translation that leaves a binding clause untranslated, an element that rests on
+a clause no contract holds, and a domain name that disagrees with `profile.domain`.
+
+A later change holds only what it changes. The tool composes the full package from `CR_0` to
+`CR_<n>`, in order, by name. An element with a new name adds it, with `since: CR_<n>`. An element
+with an earlier name replaces that element's whole value and keeps its `since`. An element with an
+earlier name and the value `removed` takes that element out. The tool qualifies each clause a
+later change's element rests on with its change, such as `CR_1:register_contact/rule.valid_names`.
+For `CR_<n>`, `n` above 0, it also:
 - checks that the committed `CR_<n-1>_FULL_…` answers what `CR_0` to `CR_<n-1>` compose to;
 - writes `CR_<n>_DIFF_<DOMAIN>.md`, each question whose answer changed, on that ledger and on the
   snapshot `--baseline` names. Without `--baseline` it keeps the baseline of the committed diff;
@@ -27,27 +33,30 @@ a later CR's element rests on with its CR, such as `CR_1:Q4.2`. For `CR_<n>`, `n
   changed question, with `cr: <n>`.
 
 The projection is a pure function of the package and the template:
-- each block that `feeds` a question gives one item of its answer, in id order;
-- a record's RC and LC blocks merge into one C-1 item;
+- each element that `feeds` a question gives one item of its answer, in the translation's order
+  within its kind;
+- a record's `record` and `lifecycle` elements merge into one C-1 item;
 - a workflow card gives O-1, and its `authorization`, `public` and `interface` give B-5, B-6 and P-3;
 - every key that a question does not ask stays in the package;
-- a question no block feeds is answered `[]`, and X-1 to X-3 always are.
+- a question no element feeds is answered `[]`, and X-1 to X-3 always are.
 
 The restated run cases follow O-5's order. Each names its caller by the actor's `sample_name`, takes
 its earlier requests from the cases its `after` names, and, when it ends in the operation's one
-success outcome, lists the changes of the workflow card's `affects`.
+success outcome, lists the changes of the workflow card's `affects`. A request value
+`@<workflow>/case.<name>` names the identifier that case's request created.
 
 Every answer is written back and read again, and must come out equal. The decision log gets one
-entry for each item RI-2 confirms, with the origin that the block's label maps to. A list answer
+entry for each item RI-2 confirms, with the origin that the element's label maps to. A list answer
 gets one more entry for the list as a whole, since RI-2 cites some lists whole; an empty list gets
 only that one.
 
-`--digest` prints the digest of the package the CR composes to, and writes nothing. `--approve`
-records the owner's approval of that package in the dossier's manifest: who approved it, and the
-digest. The approval stays outside the CR, so the bytes it covers never change by approving them.
-The build checks each CR's approval against the package its request composes to now.
+`--digest` prints the approval digest: what binds in every contract from `CR_0` to `CR_<n>`, and the
+package they compose to. A note above `## Authoritative` leaves it unchanged. `--approve` records
+the owner's approval of that digest in the dossier's manifest: who approved it, and the digest. The
+approval stays outside the contracts, so approving never changes the bytes it covers. The build
+checks each change's approval against the digest its contracts give now.
 
-It exits 0 when it writes both files, 1 when the package breaks a rule of the format, and 3 on a
+It exits 0 when it writes both files, 1 when the change breaks a rule of the format, and 3 on a
 defect of its own.
 """
 from __future__ import annotations
@@ -68,9 +77,13 @@ ORIGIN = {
     "popular choice": "designer_confirmed_translation",
     "platform constraint": "pgc_constraint",
 }
-FENCE = re.compile(r"^```yaml\n(.*?)^```", re.M | re.S)
-ID = re.compile(r"([A-Z]{2})-(\d+)")
-SOURCE = re.compile(r"Q\d+\.\d+|header")
+NAME = re.compile(r"(?:([a-z][a-z0-9_]*)/)?([a-z_]+)\.[a-z][a-z0-9_]{0,39}")
+PREFIX = {  # an element's kind, the part of its name before the dot, and design 4b's kind
+    "profile": "DN", "actor": "AC", "term": "TM", "subdomain": "SD", "record": "RC", "link": "LK",
+    "lifecycle": "LC", "event": "EV", "listener": "LS", "deadline": "DL", "workflow": "WF",
+    "computation": "CP", "effect": "EF", "outside_service": "OS", "service": "SV", "request": "RQ",
+    "rule": "RU", "table": "VL", "case": "RN", "binding": "BD",
+}
 ELEMENT_KEYS = ("kind", "title", "from", "feeds", "label", "since", "value")
 C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_with", "numbered_within", "normalize")
 
@@ -98,125 +111,142 @@ def manifest_module():
 
 # ---------- reading the package ----------
 
-CR_FILE = re.compile(r"CR_(\d+)_REQUEST_([A-Z0-9_]+)\.md")
+def contract_module():
+    """The contract reader, beside this tool."""
+    path = Path(__file__).resolve().parent / "contract.py"
+    spec = importlib.util.spec_from_file_location("ri2_contract", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
-def change_of(cr: Path) -> int:
-    """The number of the CR at `cr`. The file is `CR_<n>_REQUEST_<DOMAIN>.md`, in its change's folder
-    `cr_<n>`, under the domain's `dossier/change_requests/`. A name that disagrees is refused."""
-    m = CR_FILE.fullmatch(cr.name)
-    if not m:
-        raise FormatError(f"{cr.name} is not a CR file, CR_<n>_REQUEST_<DOMAIN>.md")
-    if cr.parent.name != f"cr_{m.group(1)}":
-        raise FormatError(f"{cr.name} sits in {cr.parent.name}/, not in cr_{m.group(1)}/")
-    if cr.parent.parent.name != "change_requests" or cr.parent.parent.parent.name != "dossier":
-        raise FormatError(f"{cr.name} sits outside a domain's dossier/change_requests/")
-    if not cr.is_file():
-        raise FormatError(f"no CR at {cr}")
-    return int(m.group(1))
+def read_change(parent: Path) -> dict:
+    """The change's contracts, as `contract.py` reads them. A contract error is a format error."""
+    c = contract_module()
+    try:
+        return c.read(parent)
+    except c.ContractError as e:
+        raise FormatError(str(e)) from None
 
 
-def placed(cr: Path) -> tuple[Path, Path]:
-    """Where the CR's projection goes: the domain's `dossier/` and `verification/`."""
-    dossier = cr.parent.parent.parent
+def change_of(parent: Path) -> int:
+    """The number of the change whose parent contract is `parent`."""
+    c = contract_module()
+    try:
+        return c.parts_of(parent)[0]
+    except c.ContractError as e:
+        raise FormatError(str(e)) from None
+
+
+def placed(parent: Path) -> tuple[Path, Path]:
+    """Where the change's projection goes: the domain's `dossier/` and `verification/`."""
+    dossier = parent.parent.parent.parent
     return dossier, dossier.parent / "verification"
 
 
-def read_blocks(cr: Path, ledger) -> list[dict]:
-    """The package: every element of every YAML block in the CR (D-68). An element is
-    `<id>: {kind, title, from, feeds, label, since, value}`; `from` names the CR's lines it rests on.
-    The CR's file name must name the domain its DN-1 declares."""
-    change_of(cr)
-    text = cr.read_text()
-    blocks, seen = [], set()
-    for m in FENCE.finditer(text):
-        where = text[:m.start()].count("\n") + 1
-        try:
-            elements = ledger.read_yaml(m.group(1))
-        except ValueError as e:
-            raise FormatError(f"the YAML block at line {where} does not parse: {e}") from e
-        if not isinstance(elements, dict):
-            raise FormatError(f"the YAML block at line {where} is not a mapping of elements")
-        for bid, e in elements.items():
-            idm = ID.fullmatch(str(bid))
-            if not idm:
-                raise FormatError(f"`{bid}`, at line {where}, is not an element id such as RC-1")
-            if bid in seen:
-                raise FormatError(f"{bid} appears twice")
-            seen.add(bid)
-            if not isinstance(e, dict) or tuple(e) != ELEMENT_KEYS:
-                raise FormatError(f"{bid} gives {', '.join(e) if isinstance(e, dict) else e}, "
-                                  f"not {', '.join(ELEMENT_KEYS)}, in that order")
-            if e["label"] not in ORIGIN:
-                raise FormatError(f"{bid} has label {e['label']!r}, which is not one of {', '.join(ORIGIN)}")
-            since = re.fullmatch(r"CR_(\d+)", str(e["since"]))
-            lines = e["from"] if isinstance(e["from"], list) else []
-            if not since or not lines or not all(SOURCE.fullmatch(str(x)) for x in lines):
-                raise FormatError(f"{bid}: `since` is CR_<n>, and `from` lists the lines it rests on")
-            blocks.append({
-                "id": bid, "prefix": idm.group(1), "num": int(idm.group(2)), "kind": e["kind"],
-                "title": str(e["title"]), "feeds": [str(q) for q in e["feeds"] or []],
-                "from": ", ".join(map(str, lines)), "lines": [str(x) for x in lines], "label": e["label"],
-                "since": int(since.group(1)), "value": e["value"], "file": cr.name,
-            })
+def read_blocks(parent: Path, ledger) -> list[dict]:
+    """The change's own elements, from its translation. Each is `<name>: {kind, title, from, feeds,
+    label, since, value}`, and `from` names the clauses it rests on. Every binding clause of the
+    change feeds at least one element."""
+    change = read_change(parent)
+    path = change["translation"]
+    if not path.is_file():
+        raise FormatError(f"no translation at {path.name}, beside {parent.name}")
+    try:
+        elements = ledger.read_yaml(path.read_text())
+    except ValueError as e:
+        raise FormatError(f"{path.name} does not parse: {e}") from e
+    if not isinstance(elements, dict):
+        raise FormatError(f"{path.name} is not a mapping of elements")
+    blocks, used = [], set()
+    for num, (name, e) in enumerate(elements.items()):
+        m = NAME.fullmatch(str(name))
+        if not m or m.group(2) not in PREFIX:
+            raise FormatError(f"`{name}` is not an element name such as `record.contact` or "
+                              f"`register_contact/rule.valid_names`, of a kind design 4b knows")
+        if not isinstance(e, dict) or tuple(e) != ELEMENT_KEYS:
+            raise FormatError(f"{name} gives {', '.join(e) if isinstance(e, dict) else e}, "
+                              f"not {', '.join(ELEMENT_KEYS)}, in that order")
+        if e["label"] not in ORIGIN:
+            raise FormatError(f"{name} has label {e['label']!r}, which is not one of {', '.join(ORIGIN)}")
+        since = re.fullmatch(r"CR_(\d+)", str(e["since"]))
+        lines = [str(x) for x in e["from"]] if isinstance(e["from"], list) else []
+        if not since or not lines:
+            raise FormatError(f"{name}: `since` is CR_<n>, and `from` lists the clauses it rests on")
+        for x in lines:
+            if x not in change["clauses"]:
+                raise FormatError(f"{name}: from `{x}`, which no contract of CR_{change['cr']} holds")
+        used |= set(lines)
+        blocks.append({
+            "id": name, "prefix": PREFIX[m.group(2)], "num": num, "kind": e["kind"],
+            "title": str(e["title"]), "feeds": [str(q) for q in e["feeds"] or []],
+            "from": ", ".join(lines), "lines": lines, "label": e["label"],
+            "since": int(since.group(1)), "value": e["value"], "file": path.name,
+        })
+    untranslated = [k for k in change["clauses"] if k not in used]
+    if untranslated:
+        raise FormatError(f"{len(untranslated)} binding clauses feed no element: {', '.join(untranslated)}")
     blocks.sort(key=lambda b: (b["prefix"], b["num"]))
     wrong = [f"{b['id']}: {w}" for b in blocks for w in shape_problems(b)]
     if wrong:
-        raise FormatError("a block's answer has the wrong shape (D-39): " + "; ".join(wrong))
-    named = CR_FILE.fullmatch(cr.name).group(2)
-    # CR_0 declares the domain; a later CR declares it again only when it changes DN-1 (D57)
-    if change_of(cr) == 0 or any(b["id"] == "DN-1" for b in blocks):
-        declared = next((str(b["value"].get("name", "")) for b in blocks if b["id"] == "DN-1" and isinstance(b["value"], dict)), "")
-        if named != declared.upper():
-            raise FormatError(f"{cr.name} names the domain {named}, and its DN-1 declares {declared or 'none'}")
+        raise FormatError("an element's answer has the wrong shape: " + "; ".join(wrong))
+    if change["cr"] == 0 or any(b["id"] == "profile.domain" for b in blocks):
+        declared = next((str(b["value"].get("name", "")) for b in blocks
+                         if b["id"] == "profile.domain" and isinstance(b["value"], dict)), "")
+        if change["domain"] != declared.upper():
+            raise FormatError(f"{parent.name} names the domain {change['domain']}, and profile.domain declares {declared or 'none'}")
     return blocks
 
 
 def request_of(home: Path, k: int, n: int) -> str:
-    """The request of CR_<k>, as the dossier's manifest lists it."""
+    """The parent contract of CR_<k>, as the dossier's manifest lists it."""
     m = manifest_module()
     try:
         r = m.change(home, k).get("request")
     except m.ManifestError as e:
         raise FormatError(f"CR_{n} builds on CR_{k}: {e}") from None
     if not r:
-        raise FormatError(f"CR_{n} builds on CR_{k}, and the manifest lists no request for it")
+        raise FormatError(f"CR_{n} builds on CR_{k}, and the manifest lists no contract for it")
     return r
 
 
-def compose(cr: Path, ledger, upto: int | None = None) -> list[dict]:
-    """The full package at `CR_<upto>`, `CR_<n>` unless given (D57): the elements of `CR_0` to that
-    change, in order, by id. A later CR's element with a new id adds it, with `since` naming that CR.
-    One with an earlier id replaces that element's whole value and keeps its `since`, and one whose
-    value is `removed` takes that element out. Each line a later CR's element rests on is qualified
-    with its CR, so `CR_0`'s package stays as it was."""
-    n = change_of(cr)
-    upto = n if upto is None else upto
-    name = CR_FILE.fullmatch(cr.name).group(2)
-    held: dict[str, dict] = {}
-    home = placed(cr)[0]
+def parents(parent: Path, upto: int) -> list[Path]:
+    """The parent contracts of CR_0 to CR_<upto>, each as the dossier's manifest lists it."""
+    n, home = change_of(parent), placed(parent)[0]
+    out = []
     for k in range(upto + 1):
-        # each earlier CR is the request the dossier's manifest lists for it (D62)
-        f = cr if k == n else home / request_of(home, k, n)
+        f = parent if k == n else home / request_of(home, k, n)
         if not f.is_file():
             raise FormatError(f"CR_{n} builds on CR_{k}, and there is none at {f}")
+        out.append(f)
+    return out
+
+
+def compose(parent: Path, ledger, upto: int | None = None) -> list[dict]:
+    """The full package at `CR_<upto>`, `CR_<n>` unless given: the elements of `CR_0` to that change,
+    in order, by name. A later change's element with a new name adds it, with `since` naming that
+    change. One with an earlier name replaces that element's whole value and keeps its `since`, and
+    one whose value is `removed` takes that element out. Each clause a later change's element rests
+    on is qualified with its change, so `CR_0`'s package stays as it was."""
+    upto = change_of(parent) if upto is None else upto
+    held: dict[str, dict] = {}
+    for k, f in enumerate(parents(parent, upto)):
         for b in read_blocks(f, ledger):
             if k:
                 if b["id"] in held and b["since"] != held[b["id"]]["since"]:
-                    raise FormatError(f"{f.name}: {b['id']} replaces the element CR_{held[b['id']]['since']} added, "
+                    raise FormatError(f"CR_{k}: {b['id']} replaces the element CR_{held[b['id']]['since']} added, "
                                       f"so it keeps `since: CR_{held[b['id']]['since']}`")
                 if b["id"] not in held and b["since"] != k:
-                    raise FormatError(f"{f.name}: {b['id']} is new in CR_{k}, so it gives `since: CR_{k}`")
+                    raise FormatError(f"CR_{k}: {b['id']} is new in CR_{k}, so it gives `since: CR_{k}`")
                 b["lines"] = [f"CR_{k}:{x}" for x in b["lines"]]
                 b["from"] = ", ".join(b["lines"])
-                # a removal names an element an earlier CR holds, and takes it out of the package
                 if b["value"] == "removed":
                     if b["id"] not in held:
-                        raise FormatError(f"{f.name}: {b['id']} removes an element no earlier CR holds")
+                        raise FormatError(f"CR_{k}: {b['id']} removes an element no earlier change holds")
                     del held[b["id"]]
                     continue
             elif b["value"] == "removed":
-                raise FormatError(f"{f.name}: {b['id']} removes an element, and CR_0 has nothing to remove")
+                raise FormatError(f"CR_0: {b['id']} removes an element, and CR_0 has nothing to remove")
             held[b["id"]] = b
     return sorted(held.values(), key=lambda b: (b["prefix"], b["num"]))
 
@@ -228,9 +258,16 @@ def package_value(blocks: list[dict]) -> dict:
 
 
 def package_digest(blocks: list[dict]) -> str:
-    """The package's identity: the digest `check_cr.py` prints in its report, and the one the owner
-    approves. The SHA-256 of each element's id, feeds, lines, label, origin and value, as canonical JSON."""
+    """The package's digest: each element's name, feeds, clauses, label, origin and value."""
     data = [[b["id"], b["feeds"], b["from"], b["label"], b["since"], b["value"]] for b in blocks]
+    return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def approval_digest(parent: Path, ledger) -> str:
+    """What the owner approves: what binds in every contract of `CR_0` to `CR_<n>`, and the package
+    they compose to. A note above `## Authoritative` leaves it unchanged."""
+    contracts = [read_change(f)["contracts"] for f in parents(parent, change_of(parent))]
+    data = {"contracts": contracts, "package": package_digest(compose(parent, ledger))}
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
@@ -380,12 +417,13 @@ def flow(d: dict) -> str:
     return "{" + ", ".join(f"{k}: {quoted(v if isinstance(v, bool) else ref(v))}" for k, v in d.items()) + "}"
 
 
-REF = re.compile(r"@(RN-\d+)")
+REF = re.compile(r"@([a-z][a-z0-9_]*/case\.[a-z][a-z0-9_]*)")
 
 
 def ref(v) -> str:
-    """A request value as the case generator reads it: `@RN-1`, the identifier run case RN-1's
-    request created, becomes `@rn_1`, the name its restated request keeps it under."""
+    """A request value as the case generator reads it: `@register_contact/case.wants_wallet`, the
+    identifier that case's request created, becomes `@register_contact_case_wants_wallet`, the name
+    its restated request keeps it under."""
     return REF.sub(lambda m: "@" + word(m.group(1)), str(v))
 
 
@@ -472,8 +510,8 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
         if op is None:
             raise FormatError(f"{b['id']}: when {v.get('when')}, which is no operation")
         given = []
-        # a request that names `@RN-n` reads the identifier RN-n's request created, so that request
-        # keeps it `as` rn_n
+        # a request that names `@<case>` reads the identifier that case's request created, so that
+        # request keeps it `as` the case's name
         named = refs(v.get("request")) | set(found_by(v).values())
         for e in v.get("after") or []:
             named |= refs(by_id[e]["value"].get("request")) if e in by_id else set()
@@ -721,9 +759,9 @@ def run(cr_file: Path, transformation: Path, out: Path | None = None, baseline: 
     template = ledger.questions(template_path)
     cr = change_of(cr_file)
     blocks = compose(cr_file, ledger)
-    domain_blocks = [b for b in blocks if b["id"] == "DN-1"]
+    domain_blocks = [b for b in blocks if b["id"] == "profile.domain"]
     if not domain_blocks:
-        raise FormatError("the package has no DN-1, which names the domain")
+        raise FormatError("the package has no profile.domain, which names the domain")
     domain = domain_blocks[0]["value"]["name"]
     answers, sources = project(blocks, template)
     dossier, verification = (out, out) if out else placed(cr_file)
@@ -759,15 +797,15 @@ def run(cr_file: Path, transformation: Path, out: Path | None = None, baseline: 
 
 
 def approve(cr_file: Path, transformation: Path, by: str | None) -> int:
-    """Print the package's digest; with `by`, record the owner's approval of it in the manifest."""
-    digest = package_digest(compose(cr_file, load_ledger_module(transformation)))
+    """Print the approval digest; with `by`, record the owner's approval of it in the manifest."""
+    digest = approval_digest(cr_file, load_ledger_module(transformation))
     print(f"package {digest}")
     if by is not None:
         dossier, n = placed(cr_file)[0], change_of(cr_file)
         m = manifest_module()
         entries = m.read(dossier)["changes"]
         if n >= len(entries) or (dossier / entries[n].get("request", "")).resolve() != cr_file.resolve():
-            raise FormatError(f"the manifest lists no request {cr_file.name} for CR_{n}: project it first")
+            raise FormatError(f"the manifest lists no contract {cr_file.name} for CR_{n}: project it first")
         entry = dict(entries[n])
         entry["approval"] = {"by": by, "package": digest}
         listed = m.read(dossier)

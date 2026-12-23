@@ -55,10 +55,11 @@ Every platform and every domain answers one ledger, through one process
 
 A domain takes its answers one of two ways:
 
-- **From a signed CR** (`design/4b_design_change_requests.md`). The owner signs `CR_<n>_REQUEST_<DOMAIN>.md`: plain
-  prose, every line numbered, and YAML elements under the lines they rest on. A later CR holds only
-  what it changes (D57). The tools compose `CR_0` to `CR_<n>` and project the ledger, the decision
-  log and, from `CR_1` on, the ledger diff. Nobody edits what they project.
+- **From an approved change request** (`catalogs/CR_AUTHORING_GUIDELINES.md`). The owner approves a
+  parent contract, one child contract per workflow, and their translation. Every binding clause
+  carries a permanent name, and each translated element names the clauses it rests on. A later
+  change holds only what it changes (D57). The tools compose `CR_0` to `CR_<n>` and project the
+  ledger, the decision log and, from `CR_1` on, the ledger diff. Nobody edits what they project.
 - **From a ledger answered directly.** A designer answers a copy of the template, and a worker logs
   each confirmed answer. `address_book` and `book_library` work this way.
 
@@ -132,20 +133,18 @@ flowchart TB
   SEEDS & SHARED --> CLM
 
   subgraph CRS["1 · Change request · change_request/"]
-    CRF["cr_n/CR_n_REQUEST_DOMAIN.md<br/>signed by the owner"]:::person
-    NL[["number_lines.py"]]:::tool
-    CTP[["cr_to_package.py"]]:::tool
-    PKG["cr_n/package.yaml<br/>CR_0 to CR_n composed"]:::leaf
+    CRF["cr_n/ parent and child contracts<br/>and their translation, approved by the owner"]:::person
+    CRD[["contract.py"]]:::tool
+    REV["the owner review<br/>refusals in order, ends, cases"]:::leaf
     DD[["draw_diagrams.py"]]:::tool
     DIA["cr_n/diagrams/"]:::leaf
     CCR{{"check_cr.py"}}:::gate
-    REP["cr_n/carry/CHECK_REPORT"]:::leaf
+    REP["CHECK_REPORT"]:::leaf
     TTS[["template_to_schema.py"]]:::tool
     SCH["catalogs/CR_SCHEMA.md"]:::leaf
     PTL[["package_to_ledger.py"]]:::tool
   end
-  NL -- "numbers every line" --> CRF
-  CRF --> CTP --> PKG
+  CRF --> CRD --> REV
   CRF --> DD --> DIA
   CRF --> CCR --> REP
   TTS --> SCH
@@ -252,7 +251,7 @@ flowchart TB
 | Stage | What happens | Where it stops |
 |---|---|---|
 | 0 · Platform genesis | `ledger_to_seeds.py` turns the platform ledger into one seed per lane. `seeds_to_platform_lanes.py` applies `catalogs/PLATFORM_LANE_MAP.md` and writes the platform's own lane artifacts. The genesis proposal adds the shared registry's kind contracts and constitutions, and must match the capability map. Construction seals it | A ledger answer not decided yet; a proposal that differs from the capability map |
-| 1 · Change request | `number_lines.py` numbers every line. `package_to_ledger.py` composes `CR_0` to `CR_<n>` and projects the ledger. `cr_to_package.py`, `draw_diagrams.py` and `check_cr.py` write views and a report for people | A CR that breaks the format; a committed projection that differs from a fresh one |
+| 1 · Change request | `contract.py` reads the contracts by permanent name. `package_to_ledger.py` composes `CR_0` to `CR_<n>` from the translations and projects the ledger. `draw_diagrams.py` and `check_cr.py` write views and a report for people | A contract that breaks the format; an untranslated clause; a committed projection that differs from a fresh one |
 | 2 · Ledger | From `CR_1` on, `diff_to_ledger.py` applies the diff to the ledger before it, and must give the projection byte for byte. `check_ledger.py check` applies the kind contracts and the ledger laws | Any finding |
 | 3 · Derive | Five generators read the ledger, and the platform through the inspector. They write the domain policy, the domain behavior, the generated Rust components and the run cases | A generator that refuses an answer |
 | 4 · Seal | `registry_to_proposal.py` drafts the policy proposal, then the behavior proposal. Construction seals each on the snapshot before it. A change lists only the artifacts that differ, and removes what the ledger no longer gives | Construction's refusal, naming its rule |
@@ -353,7 +352,7 @@ from the candidate's provenance.
 
 No tool holds a rule about a particular platform or domain.
 
-- **The templates hold the questions.** `catalogs/CR_TEMPLATE.md`,
+- **The templates hold the questions.** `catalogs/CR_PARENT_TEMPLATE.md`, `catalogs/CR_CHILD_TEMPLATE.md`,
   `catalogs/PLATFORM_LEDGER_TEMPLATE.md` and `catalogs/DOMAIN_LEDGER_TEMPLATE.md` list every
   question, its shape and the kinds it feeds. A question keeps its id for life. Each template is
   one file with no version, and every ledger answers the current one.
@@ -450,10 +449,9 @@ A tool's folder names its stage, and its file name names its kind (D56): a trans
 ```text
 tools/
     build.py               one command: every stage in order, each refusal with its cause
-    change_request/        number_lines.py         a CR → every line numbered
-                           cr_to_package.py        CR_0 to CR_n → package.yaml, composed
+    change_request/        contract.py             a change's contracts → every clause by name, and the owner review
                            package_to_ledger.py    CR_0 to CR_n → ledger, decision log, case requests, diff
-                           check_cr.py             a CR → its check report
+                           check_cr.py             a change → its check report
                            draw_diagrams.py        CR_0 to CR_n → diagrams/
                            template_to_schema.py   RI-2's template and laws → catalogs/CR_SCHEMA.md
     ledger/                check_ledger.py         check · next · digest · view · rebase, for every template

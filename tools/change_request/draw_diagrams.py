@@ -1,12 +1,10 @@
-"""Draw a specification package's diagrams (D-20, PF-7).
+"""Draw a change's diagrams from its package (design 4b).
 
-    python3 -I draw_diagrams.py <CR> <RI-2 transformation>
+    python3 -I draw_diagrams.py <parent contract> <RI-2 transformation>
 
-<CR> is a CR file, `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. A tool refuses
-a file whose name disagrees with its folder `cr_<n>` or with the domain its DN-1 declares.
-
-It writes `diagrams/` beside the CR: Markdown files with Mermaid diagrams and tables, drawn from the
-package's blocks alone. GitHub draws the Mermaid blocks. Nobody edits a diagram: `check_cr.py` draws them
+<parent contract> is `<domain>/dossier/change_requests/cr_<n>/CR_<n>_CONTRACT_<DOMAIN>.md`, which
+`package_to_ledger.py` reads with its children and translation. It writes `diagrams/` beside the
+contract: Markdown files with Mermaid diagrams and tables, drawn from the package's elements alone. GitHub draws the Mermaid blocks. Nobody edits a diagram: `check_cr.py` draws them
 again and refuses a package whose committed diagrams differ, byte for byte.
 
 | Diagram | Shows |
@@ -27,7 +25,7 @@ import re
 import sys
 from pathlib import Path
 
-HEAD = "> Drawn by `draw_diagrams.py` from the package's blocks. Do not edit: `check_cr.py` draws it again and compares."
+HEAD = "> Drawn by `draw_diagrams.py` from the package's elements. Do not edit: `check_cr.py` draws it again and compares."
 CARDINALITY = {"one to one": "||--||", "one to many": "||--o{", "many to many": "}o--o{"}
 
 

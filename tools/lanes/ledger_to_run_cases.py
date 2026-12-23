@@ -271,7 +271,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                 if request.get(k) != v:
                     findings.append(f"case {n}: the restated request gives {k} {request.get(k)!r}, and the case gives {v!r}")
                 continue
-            v = re.sub(r"@RN-(\d+)", lambda m: "@" + word("RN-" + m.group(1)), v)
+            v = re.sub(r"@([a-z][a-z0-9_]*/case\.[a-z][a-z0-9_]*)", lambda m: "@" + word(m.group(1)), v)
             if "identifier" not in v and request.get(k) != v:
                 findings.append(f"case {n}: the restated request gives {k} {request.get(k)!r}, and the case gives {v!r}")
         signed, owner, given, records = set(), {}, [], {}
