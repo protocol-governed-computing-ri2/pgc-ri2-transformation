@@ -21,7 +21,7 @@ This sequence supersedes the original sweeps and checkpoints below.
    3. **Done.** The [security binding](SECURITY_BINDING.md): every grant that
       starts a workflow moves to one `DESB` per workflow, in the domain binding
       part, proven on the four standalone `CR_0`s;
-   4. the cross-member changes, in the order the federation took them: each
+   4. **Done.** The cross-member changes, in the order the federation took them: each
       member's later CR, with the federation change that pins it, under the
       name `web`. Each grant a change adds goes into the receiver's security
       binding. A later CR folds into the member's `CR_0` in place when no case
@@ -31,7 +31,11 @@ This sequence supersedes the original sweeps and checkpoints below.
       `web_wallet`'s `CR_0` folds in all three of its legacy CRs, and
       `web_shop`'s `CR_1` links the shop to web_contacts. The federation
       `web` seals three versions on them, one per path, and its cases,
-      planted defects, link and one-server checks pass again.
+      planted defects, link and one-server checks pass again. Step 3.4
+      closes with F3's defects, and F4's waits for the first
+      cross-member event.
+   5. restore the checks the instance-7 suite held and this one dropped:
+      the release test, the web interface probe and web_shop's scenario.
 
    `web_fun` is back at a standalone `CR_0`, and stays standalone until sweep 4. The federation's planted defects return with
    step 3.4, and with them the law coverage.
