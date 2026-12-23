@@ -1,6 +1,6 @@
-# RI-2 handoff · 2026-12-22 · The security binding: every workflow starts only through a grant
+# RI-2 handoff · 2026-12-22 · Instance 8 is ready to cut: contract CRs, the security binding, the web federation
 
-- `dev/8` holds the four members at their standalone `CR_0`, as contract CRs: a parent, `CR_<n>_PARENT_<DOMAIN>.md`,
+- `dev/8` holds every member as contract CRs: a parent, `CR_<n>_PARENT_<DOMAIN>.md`,
   one child contract per workflow and a translation. Every binding clause carries a permanent name,
   such as `register_contact/rule.valid_names`. `catalogs/CR_AUTHORING_GUIDELINES.md` states the
   rules, beside `CR_PARENT_TEMPLATE.md` and `CR_CHILD_TEMPLATE.md`. RI-2 keeps no support for the
@@ -97,10 +97,22 @@ federation name `web`. Each grant a change adds goes into the receiver's securit
 - A published release's change requests never fold (D150). From instance 8 on, every new
   requirement goes into a later change, so a store upgrades along the chain that built it.
 
+- The owner's `conform.sh --clean` passes 89 of 89 checks, and every regenerated file equals its
+  committed bytes.
+- Instance 8 is prepared on `dev/8`. `.github/INSTANCES.md` holds its entry: the snapshot and
+  component tables from the clean run's `snapshots/names.json`, the change requests per member, the
+  conformance results and the deferred work. `.github/process/cut_instance_8.sh` cuts it: `check`,
+  `publish` and `retire`, as for instance 7, with one release commit on `instance-7` per repository,
+  the `instance-8` tag and `dev/9`. Runbook §11 describes the cut, and §9a the contract CRs.
+
 **Open.** Step 3.4 is closed, apart from F4: no member yet takes another member's event, so no
 release can hold the event grant the manifest leaves out. F4's defect comes with the first
 cross-member event. The pilot's graph page for the game waits, since `serve` moved on since the pilot. A replay that
 repeats a list is parked: a member that needs one asks for it in its own CR, as a declared
 retention rule the construction checks.
 
-**Next: step 4 of the plan:** verify the full suite from a clean start, and publish `instance-8`.
+**Next: cut instance 8.** The owner drives the federation once through its pages
+(`pgc-ri2-conformance/testdrive.sh --fresh`, then the Guide: register with a wallet, accept KYC,
+My wallets, join the shop, order, pay, pick, shipped), and compares `snapshots/names.json` with the
+INSTANCES table. Then `bash .github/process/cut_instance_8.sh check`, and `publish`. After the
+remote defaults are `main`, `retire` deletes `dev/8`. Slice 3, runtime scaling, starts on `dev/9`.
