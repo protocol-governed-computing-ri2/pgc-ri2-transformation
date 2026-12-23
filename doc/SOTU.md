@@ -79,26 +79,25 @@ federation name `web`. Each grant a change adds goes into the receiver's securit
   15 of 15. SF-08 and SF-09 start on version 0 and upgrade to version 2, so web_mail_client moves
   from release 0 to 1 while a notice waits. The link runner now starts each member once the one
   before it listens, so an ask a member makes at start finds its peer.
+- The three groups of checks the instance-7 suite held come back:
+  - the release test: test CR_1 and CR_2, now parent and child contracts in
+    `web_contacts/verification/release_tests/`, build on a copy of web_contacts that holds CR_0
+    alone, in a store of its own. They prove migration, readiness, activation and retirement
+    (SW-12, UPDATE_RECORD_TYPE and DELETE_RECORD_TYPE), in 24 checks;
+  - the web interface probe, 10 of 10: a person registers through the pages, and only the
+    administrator reads the contacts view;
+  - web_shop's scenario on release 1: 55 steps, 12 of 12 operations, and an hour expires each
+    unpaid order.
 - `conform.sh` builds each member's chain from copies of the dossier that hold one CR more each
   time, proves each later release equals a build from scratch, then seals and runs the federation.
-  It passes 63 of 63 checks: 724 behavior cases, 28 of 28 planted defects, 58 of 58 removed rules
+  It passes 89 of 89 checks: 863 behavior cases, 28 of 28 planted defects, 58 of 58 removed rules
   noticed, and law coverage 8 of 50 (T3, U1, U2, U3, F1, F3, F5, F6). `testdrive.sh` runs the head
   manifest, and a hand drive goes from registration to a shipped order.
 
 **Open.** Step 3.4 is closed, apart from F4: no member yet takes another member's event, so no
 release can hold the event grant the manifest leaves out. F4's defect comes with the first
-cross-member event. The instance-7 suite held three groups of checks this one has dropped:
-- the release test: TEST_CR_1 and TEST_CR_2 on a copy of web_contacts, which proves migration,
-  readiness, activation and retirement (SW-12, UPDATE_RECORD_TYPE and DELETE_RECORD_TYPE), in 24
-  checks;
-- the web interface probe: a person registers through the pages, and only the administrator reads
-  the contacts view, in 15 sub-checks;
-- web_shop's scenario, in which an hour expires each unpaid order.
-
-The pilot's graph page for the game waits, since `serve` moved on since the pilot. A replay that
+cross-member event. The pilot's graph page for the game waits, since `serve` moved on since the pilot. A replay that
 repeats a list is parked: a member that needs one asks for it in its own CR, as a declared
 retention rule the construction checks.
 
-**Next: restore the three dropped groups of checks**, converting the release test's two test
-change requests to contract CRs on web_contacts' release 3. Then step 4 of the plan: verify the
-full suite and publish `instance-8`.
+**Next: step 4 of the plan:** verify the full suite from a clean start, and publish `instance-8`.

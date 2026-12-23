@@ -34,7 +34,7 @@ This sequence supersedes the original sweeps and checkpoints below.
       planted defects, link and one-server checks pass again. Step 3.4
       closes with F3's defects, and F4's waits for the first
       cross-member event.
-   5. restore the checks the instance-7 suite held and this one dropped:
+   5. **Done.** Restore the checks the instance-7 suite held and this one dropped:
       the release test, the web interface probe and web_shop's scenario.
 
    `web_fun` is back at a standalone `CR_0`, and stays standalone until sweep 4. The federation's planted defects return with
