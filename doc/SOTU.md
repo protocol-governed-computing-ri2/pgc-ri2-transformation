@@ -58,8 +58,10 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
   member, and only the owner assigns or revokes a role, with `roles assign` and `roles revoke`. The
   store keeps each holding under the member's own reference for the person, and each change writes a
   `role_change` record. web_shop keeps the shopkeeper and the warehouse apart.
-- A person signs in once, by email address, and acts in every role their member's store says they
-  hold. Each execution record names the principal, as the member's reference, and the role.
+- A person signs in by link: the server mails a one-time link to the address they give, and only
+  opening it starts a session. The drive's outbox page shows each link, since the cast's
+  `@omnibachi.org` addresses have no mailbox. A person acts in every role their member's store says
+  they hold. Each execution record names the principal, as the member's reference, and the role.
   Federation version 3 pins each member's roles release, and its scenario starts with the owner's
   assignments. A service with nothing for a person names the roles it serves.
 - `conform.sh --clean` passes 113 of 113 checks on `dev/9` before federation version 3.
@@ -69,8 +71,8 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
 1. **Law coverage is 8 of 50.** The other 42 laws have no planted defect.
 2. **F4 has no defect.** No member takes another member's event yet.
 3. **No governed exit.** `web_fun` stays standalone, and no member yet leaves the federation.
-4. **Sign-in is taken on trust.** The platform believes the name a person signs in with. Slice 3
-   Part A adds sign-in by link, and the People and roles page.
+4. **No page manages holdings.** The owner assigns and revokes roles with the `roles` command.
+   Slice 3 Part A adds the People and roles page.
 5. **The runtime runs one request at a time,** on one store file per domain. Slice 3 Part B fixes it.
 6. **Confidentiality per record type.** One domain shares one store, inspector standing covers the
    whole platform, and a request binding keeps plain values.
