@@ -256,12 +256,6 @@ def compose(parent: Path, ledger, upto: int | None = None) -> list[dict]:
     return sorted(held.values(), key=lambda b: (b["prefix"], b["num"]))
 
 
-def package_value(blocks: list[dict]) -> dict:
-    """The single YAML package (D-58): every element, in id order."""
-    return {b["id"]: {"kind": b["kind"], "title": b["title"], "from": b["lines"], "feeds": b["feeds"],
-                      "label": b["label"], "since": f"CR_{b['since']}", "value": b["value"]} for b in blocks}
-
-
 def package_digest(blocks: list[dict]) -> str:
     """The package's digest: each element's name, feeds, clauses, label, origin and value."""
     data = [[b["id"], b["feeds"], b["from"], b["label"], b["since"], b["value"]] for b in blocks]

@@ -157,13 +157,6 @@ def model_part(kind, mapping: dict) -> dict:
     return mapping if keep is None else {k: v for k, v in mapping.items() if k in keep}
 
 
-def link_change(text) -> str | None:
-    """What an O-1 `affects` entry does to a link: `adds` when its change adds the link, `ends` when
-    it ends one or more, and None when it says neither. The intent declares it, so the runtime
-    grants exactly that change."""
-    return next((verb for verb in ("adds", "ends") if str(text or "").startswith(verb)), None)
-
-
 def record_type(name: str, states: dict, ns: str) -> str | None:
     """The record type an O-1 input names: an input named after a C-1 state names a record of that
     state (I1). Any other input holds a plain value, and gives None."""

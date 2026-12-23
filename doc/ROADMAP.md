@@ -31,29 +31,20 @@ safe, and a release readies, migrates or retires each record type. `conform.sh` 
 (D105 to D111). The instance 7 review hardened the slice (D112 to D121),
 and one web interface now serves every domain release (D122).
 
-### Slice 2 — contracts and the conformance federation
+### Slice 2 — contracts and the web federation
 
-Instance 7 runs four domains under four authorities. `pgc-ri2-conformance`
-now holds the domains, federation and checks. The former domain and federation
-repositories have retired. The `cr_pilot` branches demonstrated the parent and
-workflow contracts with standalone Collatz.
+The slice is closed. Every member is specified by contract CRs: a parent, one child contract per
+workflow and a translation, with a permanent name on every binding clause. Each workflow has one
+security binding (D149). Four members, `web_contacts`, `web_mail_client`, `web_wallet` and
+`web_shop`, run under four authorities in the federation `web`, which seals one manifest version
+per path: mail, wallet and shop. `web_fun` runs standalone. A published release's change requests
+never fold (D150). See [Releases](RELEASES.md) for the numbering rules.
 
-Follow the [mid-course correction](SLICE_2_PLAN.md#mid-course-correction--dev8)
-on `dev/8`. Finalize the templates and prove the new CR process on standalone
-`web_contacts` at `CR_0`. Restore each domain and its dependent changes in order.
+Slice 2 leaves three pieces of its scope open, and section 4 lists each:
 
-| Order | Domain | Responsibility |
-|---|---|---|
-| 1 | `web_contacts` | Registration, contact details and identity |
-| 2 | `web_mail_client` | Mailbox access and notices |
-| 3 | `web_wallet` | Enrollment and accounts |
-| 4 | `web_shop` | Inventory and orders for wallet holders |
-
-Rebuild the federation under the name `web`. Its manifest pins each member's
-release independently. The current federation still uses `conformance`.
-Keep `web_fun` and its Collatz workflow standalone. The full suite must cover
-both the four-member federation and standalone Collatz before instance 8.
-See [Releases and rebaselining](RELEASES.md) for the numbering rules.
+- `web_fun` joins, upgrades and leaves the federation through a governed exit;
+- law F4 gets its planted defect with the first cross-member event;
+- the platform keeps each record type apart in the store, the inspector and the traces.
 
 ### Slice 3 — runtime scaling
 
@@ -73,10 +64,9 @@ run records as a serial run, with no lost or doubled commit.
 
 ## 3. Open questions
 
-**Evidence check for Slice 2.** Reconcile the runtime's `determinative.run`
-with the platform determination record definition. Runbook section 7
-reproduces the mismatch. Verify both the standalone and federated Contacts
-releases before closing it.
+**Evidence check.** Reconcile the runtime's `determinative.run` with the platform determination
+record definition. Runbook section 7 reproduces the mismatch. Verify the standalone and the
+federated `web_contacts` releases before closing it.
 
 Each question is answered when a slice reaches it.
 
@@ -101,6 +91,11 @@ Each question is answered when a slice reaches it.
 | Signed releases: the package carries the operator's signatures, and the verifier checks them | A federation member on a signed platform |
 | Login with a link, which proves that a person owns their email address. Until then, sign-in by name serves the test cast only | A member that serves people outside the cast |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |
+| A governed exit: `web_fun` joins, upgrades and leaves the federation, and every call, delivery and replay after its exit is refused | Slice 3, or the first member that leaves |
+| F4's planted defect: a release that takes another member's event without the grant the manifest gives | The first cross-member event |
+| Confidentiality per record type: the store keeps each record type apart, the profile grants inspector standing per domain and record type, and a trace keeps an identifier's keyed digest in place of its plain value | A member that holds regulated identifiers beside others, as `web_wallet` does |
+| A replay that repeats a list: a member asks for it in its own CR, as a declared retention rule construction checks | A member that needs one |
+| Platform release 1: the builder selects a platform release, and the store refuses to replace a released name (D42) | The first published platform release |
 | Large-object payloads, retention classes and resolvers | A member that needs them |
 | Bounded pages: a query reads at most one page of a declared size | A member that needs a ceiling on one request's work |
 | Fuel as a time slice | Profile data showing that parallel load needs it |
