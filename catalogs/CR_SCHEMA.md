@@ -6,15 +6,16 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `09bf2c27611aa7e1` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `ad82717e22cfdcb1` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `c5aff7a1d54e9b61` |
 | `design/4c_design_condition_language.md` | `0b88cb7f35bb0473` |
-| `design/DESIGN.md` | `6ee41b40b75111e1` |
+| `design/DESIGN.md` | `7b1b5ff58c9eff3a` |
 | `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `eea4f96401842dd6` |
+| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `5e3c420422236daa` |
 | `tools/lib/ledger.py` | `6c24304dc471d888` |
-| `tools/lib/model_view.py` | `aac0072665d63912` |
-| `tools/lanes/ledger_to_run_cases.py` | `2c020f5667688097` |
-| `tools/lanes/ledger_to_behavior.py` | `1199134494e67e1e` |
+| `tools/lib/model_view.py` | `b994b000b5fe2c1c` |
+| `tools/lanes/ledger_to_run_cases.py` | `245d43edaa2f31a2` |
+| `tools/lanes/ledger_to_behavior.py` | `e889d69d095df76e` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `0e8b18c31fa99111` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
 | `KIND_CONTRACT/PPKC_WORKFLOW.md` | `1e7e84ad13797ea9` |
@@ -44,7 +45,7 @@ listed answers.
 - **B-1 · owner** · `value`: Who decides this ledger?
   - fields: `owner`
 - **B-2 · authority_claim** · `one`: Is the domain an authority, or a concern of one?
-  - answers: `authority`, with its `basis`; or `concern`, with the authority it is a concern `of`
+  - answers: `authority`, with its `basis` and optionally its `owner`, the principal who owns the domain, holds the role `domain owner` without a holding record and assigns every other role; or `concern`, with the authority it is a concern `of`
 - **B-3 · depends_on** · `many`: Which other domains does it read, through what they declare?
   - fields: `domain`, `surface`
 - **B-8 · federations** · `many`: Which federations may compose the domain?
@@ -53,7 +54,7 @@ listed answers.
 ### AC
 
 - **B-4 · actor** · `many`: Who may call the domain, and how does the platform identify them?
-  - fields: `actor`, `identified_by`; `signs_in_through`, for a person another member knows, that member and its service, `from` and `service`, through which the platform signs them in, so the domain sees them only under the reference that service gives
+  - fields: `actor`, `identified_by`; `kind`, one of `person` (any signed-in principal acting as themselves), `role` (a principal acts in it only while they hold it) or `member` (a federation member the manifest proves); `apart_from`, for a `role`, the other roles one principal never holds together with it; `signs_in_through`, for a person another member knows, that member and its service, `from` and `service`, through which the platform signs them in, so the domain sees them only under the reference that service gives
 
 ### TM
 
@@ -230,7 +231,15 @@ A worked example of each shape, drawn from a domain ledger RI-2 builds. Write th
     refused, email already registered: current email
   ```
 
-- **O-1 `ends`**, how a computation's outcomes end the operation: no RI-2 ledger answers it yet.
+- **O-1 `ends`**, how a computation's outcomes end the operation. From `web_fun`:
+
+  ```yaml
+  ends:
+    reaches 1: append the run, then sequence computed
+    step budget runs out: stopped by the step budget
+    loop detected: stopped by a loop
+    number too large: stopped, number too large
+  ```
 
 - **O-5 `given`**, a run case's starting state. From `web_contacts`:
 
@@ -315,7 +324,15 @@ A worked example of each shape, drawn from a domain ledger RI-2 builds. Write th
         by: forget contact
   ```
 
-- **C-2 `value`**, the values a computation gives: no RI-2 ledger answers it yet.
+- **C-2 `value`**, the values a computation gives. From `web_fun`:
+
+  ```yaml
+  value:
+    - start
+    - step budget
+    - sequence
+    - largest value
+  ```
 
 ## 3. How RI-2 reads the answers
 

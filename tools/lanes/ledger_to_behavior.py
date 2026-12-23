@@ -517,9 +517,19 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         via = act.get("signs_in_through")
         if via is not None and (not isinstance(via, dict) or not via.get("from") or not via.get("service")):
             return refuse(f"B-4 {act['actor']!r}: signs_in_through names a member `from` and its `service`")
+        kind, apart = act.get("kind"), act.get("apart_from") or []
+        if kind is not None and kind not in ("person", "role", "member"):
+            return refuse(f"B-4 {act['actor']!r}: kind is person, role or member, not {kind!r}")
+        if apart and kind != "role":
+            return refuse(f"B-4 {act['actor']!r}: only a role names apart_from")
+        declared = {x["actor"] for x in a["B-4"] if x.get("kind") == "role"}
+        if any(r not in declared or r == act["actor"] for r in apart):
+            return refuse(f"B-4 {act['actor']!r}: apart_from names only the domain's other roles, and gives {apart!r}")
         files.append(("ACTOR", ident("DBAC", act["actor"]), "actor", {
             "actor": plain(word(act["actor"])), "identified_by": plain(identified_by), "declared_as": text(act["actor"]),
             **({"signs_in_through": text(f"{via['from']}::DBSC_{word(via['service']).upper()}")} if via else {}),
+            **({"kind": plain(kind)} if kind else {}),
+            **({"apart_from": [plain(word(r)) for r in apart]} if apart else {}),
             "provenance": trace(("B-4", act))}))
 
     for op in a["O-1"]:
