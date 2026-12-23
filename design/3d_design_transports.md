@@ -91,7 +91,7 @@ Time starts the run: a record has stayed in one state for a declared time.
 
 ### 2.5 Security binding
 
-Each workflow has one security binding, `DESB_<WORKFLOW>`, in the domain's binding part. It holds
+Each workflow has one security binding, `DESB_<WORKFLOW>`, in the domain binding lane. It holds
 one grant per way the workflow may start, and each grant carries the owner's reason. A command grant
 names the actors it admits by the word each actor declares, the condition over the actor, the
 refusal message, and any sign-in account and owned records. An event, request, reply or deadline

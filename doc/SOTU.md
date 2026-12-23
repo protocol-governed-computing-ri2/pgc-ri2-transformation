@@ -17,7 +17,7 @@ the ledger and the decision log from the contracts, and draws five diagrams besi
 `CR_CHILD_TEMPLATE.md` and `CR_SCHEMA.md`. A published release's change requests never fold
 (D150), so every new requirement goes into a later CR.
 
-**The security binding.** Each workflow has one `DESB_<WORKFLOW>` in the domain binding part. It
+**The security binding.** Each workflow has one `DESB_<WORKFLOW>` in the domain binding lane. It
 grants each way the workflow may start: the command, with the actors it admits, its condition,
 refusal, account and owned records; and each event, request, reply and deadline, with the owner's
 reason. Construction checks laws T3, U1, U2 and U3. The runtime starts a run only through a grant,

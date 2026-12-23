@@ -56,31 +56,44 @@ People decide what the system must do and what must hold. Machines compile that 
 it. Authoritative artifacts are the only bridge between the two sides.
 
 ```text
-HUMAN SIDE — one transformation engine, four lanes, one shared semantic model
+HUMAN SIDE — one transformation engine, three lanes per system, one shared semantic model
 
-                    Behavior lane                  Policy lane
-   Platform    platform artifacts           profiles, constitutions
-   Domain      the nine domain families     domain policy, domain profiles
-                         │                               │
-                         └───────────────┬───────────────┘
+                Policy lane               Behavior lane               Binding lane
+   Platform    profiles, constitutions   platform artifacts          component bindings
+   Domain      domain policy, profiles   the nine domain families    grants, component bindings
+                      │                         │                           │
+                      └─────────────────────────┼───────────────────────────┘
                 AUTHORITATIVE ARTIFACTS — Markdown with YAML machine blocks
                                          │
 MACHINE SIDE — mechanized and worker-neutral
           construction  →  snapshot  →  execution  →  evidence
 ```
 
-### The four lanes
+### The lanes
+
+The platform and each domain have three lanes: policy, behavior and binding. Federation policy is a
+lane of its own, and holds what a federation composes (D152).
 
 | Lane | Owner | Decides | Produces |
 |---|---|---|---|
-| **Platform behavior** | Platform designer | How nodes are organized and federated, containers and orchestration, the failure model, performance, scaling, environments | Platform artifacts |
 | **Platform policy** | Platform authority | What every platform under it must satisfy | Platform profiles (`6a`), environment profiles (`6b`), constitutions |
-| **Domain behavior** | Application developer | What a domain does | The domain behavior kinds (Part IV) |
+| **Platform behavior** | Platform designer | How nodes are organized and federated, containers and orchestration, the failure model, performance, scaling, environments | Platform artifacts |
+| **Platform binding** | Platform architect | Which component realizes each platform capability | `PERB` |
 | **Domain policy** | Business authority | The rules that limit business behavior, such as caps and thresholds | Domain policy artifacts and domain profiles (`6c`) |
+| **Domain behavior** | Application developer | What a domain does | The domain behavior kinds (Part IV) |
+| **Domain binding** | Business authority, through the domain's ledger | Who may start each workflow, in which role, and which component and place realize each capability | `DESB`, `DERB` |
+| **Federation policy** | Federation steward | Which member releases compose, and what each may ask of another | `FPNP`, `FPMF` |
+
+**The three lanes express three models of one system.** Policy expresses the semantic model: the
+states a record may hold, the transitions between them that the rules permit, and the limits that
+always hold. Behavior expresses the kinetic model: the workflows that make those transitions happen,
+and the order of their steps. Binding expresses the binding model: who may start each workflow and
+in which role, the component that realizes each step, and the place that serves it. A transition's
+permission is semantic, and its occurrence is kinetic.
 
 ### Rules of the spine
 
-1. **One engine, four lanes.** Each lane declares its own registers and rule sets. All four use
+1. **One engine, every lane.** Each lane declares its own registers and rule sets. Every lane uses
    one transformation engine and one shared semantic model. The lanes are not separate compilers,
    so they handle refusal and evidence the same way.
 2. **One lane, one family.** Each lane has a closed family of artifact kinds. Each kind belongs
@@ -89,7 +102,7 @@ MACHINE SIDE — mechanized and worker-neutral
    authored set. The machine side reads nothing else.
 4. **Policy judges behavior.** A behavior lane produces proposal `π` of
    `determine(S, π, C)`. A policy lane produces the closure `C` that judges it. The policy lane
-   seals before the behavior it judges.
+   seals before the behavior it judges, and the binding lane seals after the behavior it binds.
 5. **Domain policy narrows platform policy.** It never widens it.
 6. **Two parties accept a profile change, as a change of its own.** The platform architect proposes
    every profile change through the platform policy lane. A domain-side party also accepts it: a
@@ -363,9 +376,10 @@ compile and run it.**
 | D146 | **web_shop rehosts instance 6's shop, and every customer holds a wallet.** Its `CR_0` states the whole of instance 6's shop. The shopkeeper records a customer by a wallet address, which web_wallet shows the person, and the shop refuses an order from anyone else. Payment moves no money. A shopper is the person who signs in, and a customer is a shopper the shop recorded. The shop runs alone until web_contacts signs its shoppers in | Slice 2, web_shop |
 | D147 | **A wallet holder signs in to web_shop, and owns their orders.** web_contacts' `CR_3` serves `shopper`: it gives web_shop its own reference for a person at wallet holder, and nothing for anyone else. web_shop's `CR_1` signs a shopper in through it. A person joins the shop once, and the platform makes them the owner of each order they place, so they pay for, cancel and list only their own. An order is its own record, unique on its unit, so a unit sells once. Time or the shopkeeper expires an unpaid order. In the ledger a case may name another person under a reference, when an actor who signs in through a member may call the operation. Version 2 of `web` pins web_contacts release 3, web_wallet release 0 and web_shop release 1, under four authorities | Slice 2, web_shop |
 | D148 | **A wallet opens only under a user web_wallet knows.** The store checks no reference, so web_wallet's `CR_0` guards it: all four operations that open a wallet find the user first (D144), and the wallet operator cannot open a wallet under a User_ID nobody holds | Slice 2, web_wallet |
-| D149 | **A security binding grants each way a workflow starts.** Each workflow has one `DESB_<WORKFLOW>` in the domain's binding part, outside the atom's membership. It holds one grant per trigger: the command, with the actors it admits by their words, its condition, refusal, account and owned records; and each event, request, reply or deadline, with the owner's reason. The ingress keeps only the mechanics of each path, and the constitution's rows drop `authorizes`. Construction matches each path to one grant (law T3, now in `PPKC_DOMAIN_SECURITY_BINDING`), and the plan names each operation's binding. The runtime starts a run only through a grant, so every domain seals its binding part. It supersedes the grant parts of D75 and D84 | Slice 2, step 3.3 |
+| D149 | **A security binding grants each way a workflow starts.** Each workflow has one `DESB_<WORKFLOW>` in the domain binding lane, outside the atom's membership. It holds one grant per trigger: the command, with the actors it admits by their words, its condition, refusal, account and owned records; and each event, request, reply or deadline, with the owner's reason. The ingress keeps only the mechanics of each path, and the constitution's rows drop `authorizes`. Construction matches each path to one grant (law T3, now in `PPKC_DOMAIN_SECURITY_BINDING`), and the plan names each operation's binding. The runtime starts a run only through a grant, so every domain seals its binding part. It supersedes the grant parts of D75 and D84 | Slice 2, step 3.3 |
 | D150 | **A published release's change requests never fold.** An owner may fold a later change into an earlier one in place only while no instance has published a release built from either. Slice 2 folded web_mail_client's notice and wallet notice, and web_wallet's three later changes, into their `CR_0`, and grouped web_contacts' six into one change per federation path, since no store had run those releases. From instance 8 on, every new requirement goes into a later change, so a store that ran a release upgrades along the chain that built it | Slice 2, step 3.4 |
 | D151 | **Every subdomain has a view, and only a full listing opens it.** After each commit, the runtime writes one view per subdomain that owns a record type, such as `data/web_wallet/wallet.json`. A type with a `key` keys its records by it (D109), and any other type by the record's identifier. The web interface offers a view only to a caller admitted to an operation that lists that subdomain's records without finding the caller's account, so a person who lists their own wallets never reads everyone's. The federation scenario writes its members' stores and views to `data/federations/web/` (D98) | Instance 9 |
+| D152 | **Binding is a lane.** The platform and each domain have three lanes: policy, behavior and binding, and federation policy is a lane of its own. The kind vocabulary names each kind's `lane`, and the field `part` goes: `PERB` sits in `platform_binding`, and `DERB` and `DESB` in `domain_binding`. D41 kept binding out of the lanes because it held no business decision. Since D149 the security binding grants each way a workflow starts, with the actors and roles it admits and their condition, so the binding lane carries governed decisions of its own. Policy, behavior and binding express the semantic, kinetic and binding models of one system. Codes, folders and the order of sealing stay as D41 set them, and each snapshot keeps its three parts. Amends D41 | dev/9 |
 
 ### 2a. Decisions from PGSpec-RI1
 
@@ -634,10 +648,11 @@ domain's behavior.
 | `DBTI` | Transport ingress | How a request comes in through the interaction boundary |
 | `DBTE` | Transport egress | How a result goes out through the interaction boundary |
 
-**The domain binding part holds one kind beside the family** (D41). `DERB`, the domain execution
-runtime binding, names the component that realizes each component contract, its passing check record, and the
-place on this platform that serves it. It holds no business decision, so it belongs to no lane. The
-platform's binding part holds `PERB`, which names the component behind each platform component contract.
+**The domain binding lane holds two kinds beside the family** (D41, D152). `DESB`, the security
+binding, grants each way a workflow may start (D149). `DERB`, the domain execution runtime binding,
+names the component that realizes each component contract, its passing check record, and the place
+on this platform that serves it. The platform binding lane holds `PERB`, which names the component
+behind each platform component contract.
 
 ### 14. Concepts that two lanes need
 
@@ -646,7 +661,7 @@ mixes two lanes' concerns.
 
 | Concept | Platform | Domain |
 |---|---|---|
-| Structure: layers, configuration, storage layout | Platform behavior | The domain binding part, inside `DERB` |
+| Structure: layers, configuration, storage layout | Platform behavior | The domain binding lane, inside `DERB` |
 | Vocabulary: declared terms and outcomes | Platform behavior | Built from declared outcomes (Part V) |
 | Constitutions | Platform policy | Domain policy, where a business authority owns the rule |
 | Component transforms and side effects | `PBCT`, `PBCS` | `DBCT`, `DBCS` |
@@ -667,7 +682,7 @@ domain. Rule 8 of the spine follows that line:
 
 ### 16. Family codes
 
-Every kind code has four letters: two for the lane, or for the binding part, then two for the kind. The code starts the
+Every kind code has four letters: two for the lane, then two for the kind. The code starts the
 artifact's name, as in `blockchain::DBWF_CREATE_WALLET`.
 
 | Lane | Prefix | Codes |
@@ -677,8 +692,8 @@ artifact's name, as in `blockchain::DBWF_CREATE_WALLET`.
 | Domain policy | `DP` | `DPNP` domain profile · `DPAU` domain authority · `DPCN` domain constitution · `DPSD` subdomain · `DPOT` object type · `DPLT` link type |
 | Federation policy | `FP` | `FPNP` federation profile · `FPMF` federation manifest |
 | Domain behavior | `DB` | The eight of §13 |
-| Platform binding part | `PE` | `PERB` platform execution runtime binding |
-| Domain binding part | `DE` | `DERB` domain execution runtime binding |
+| Platform binding | `PE` | `PERB` platform execution runtime binding |
+| Domain binding | `DE` | `DESB` domain security binding · `DERB` domain execution runtime binding |
 
 The platform codes are closed. **A concept earns its own kind only through a separate owner, a
 separate rhythm of change, or reuse across artifacts.** The trust root and the read policy pass none

@@ -124,7 +124,8 @@ ACID property keeps its own name, **atomicity**.
 
 | Term | Meaning |
 |---|---|
-| **Lane** | A grouping of declarations by responsibility. Platform and domain each have policy and behavior lanes. Federation policy governs interactions between members |
+| **Lane** | A grouping of declarations by responsibility. Platform and domain each have policy, behavior and binding lanes. Federation policy governs interactions between members |
+| **Part** | A sealed group of one member's leaves in a snapshot, with its own digest: policy, behavior or binding, or a federation's manifest. Each lane's artifacts seal into the part its lane names, and a component's bytes seal into its member's binding part. Parts seal in order: policy, behavior, binding |
 | **Kind** | A category of artifact, such as workflow, object type or binding. The category determines the applicable checks |
 | **Kind code** | A stable identifier for an artifact category. RI-2 uses four letters: the lane, then the kind. For example, `DBWF` identifies an atomic workflow |
 | **Dossier** | Everything that defines a governed unit's requirements: its dossier index, ledger, decision log and change requests |
