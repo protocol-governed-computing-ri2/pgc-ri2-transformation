@@ -843,7 +843,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
 
     def holds_for(kind: str) -> dict:
         """The field-language shape of a declared type."""
-        shapes = {"whole_number": field("number"), "list of whole_number": field("list", of="number")}
+        shapes = {"whole_number": field("number"), "text": field("text"), "list of whole_number": field("list", of="number")}
         if kind not in shapes:
             raise SystemExit(f"refused: the type {kind!r} is not one this generator knows")
         return shapes[kind]
@@ -912,11 +912,18 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     writes = {word(k): holds_for(v["type"]) for k, v in effect["writes"].items()}
     if "append only" not in effect["mode"]:
         return refuse(f"C-3's mode {effect['mode']!r} is not one this generator knows")
-    appended = [outcome("appended", False, {}), outcome("not_appended", True, {})]
+    # A computation may end with an append. The last step must declare each
+    # result it returns to the egress, including when persistence fails.
+    visible = {word(k) for k in sees}
+    returned = {k: v for k, v in writes.items() if k in visible}
+    failed_outputs = dict(returned)
+    if "save_note" in visible and effect["when_it_fails"].get("shows"):
+        failed_outputs["save_note"] = field("text")
+    appended = [outcome("appended", False, returned), outcome("not_appended", True, failed_outputs)]
     add("DOMAIN_CAPABILITY_SIDE_EFFECT", dbcs, "domain_capability_side_effect", {
         "realizes": plain(append), "inputs": defs(writes), "outcomes": appended,
         "effect": {"external": "mutating", "reaches": "local_place", "mode": "append_only", "removed_by": text(effect["removed_by"])},
-        "determinism": "deterministic", "idempotent": False, "imports": ["mutate_external"], "provenance": trace("C-3")})
+        "determinism": "deterministic", "idempotent": False, "imports": ["mutate_external"], "provenance": trace("C-3", "P-3")})
 
     # capability contracts: each transform and side effect names the contract it realizes
     add("CAPABILITY_CONTRACT", check, "capability_contract", {
@@ -925,7 +932,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     add("CAPABILITY_CONTRACT", work, "capability_contract", {
         "inputs": defs(inputs), "blocks": ["form"], "outcomes": worked, "provenance": trace("C-2")})
     add("CAPABILITY_CONTRACT", append, "capability_contract", {
-        "inputs": defs(writes), "blocks": ["write"], "outcomes": appended, "provenance": trace("C-3")})
+        "inputs": defs(writes), "blocks": ["write"], "outcomes": appended, "provenance": trace("C-3", "P-3")})
 
     # step inputs (D24): from the step that routes here, where its contract gives the value
     def step_inputs(names: list[str], source: str | None, given: set[str]) -> list | None:

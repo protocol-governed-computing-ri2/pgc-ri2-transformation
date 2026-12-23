@@ -416,6 +416,11 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         v = b["value"]
         if v.get("when") not in ops:
             continue  # check_cases names it
+        if "O-5" not in b["feeds"] and v.get("runs_from"):
+            # a package-only case that names where it runs: that runner checks it, since its
+            # outcome may rest on the platform, such as a request identity, as well as the rules
+            lines.append(f"| {b['id']} | {v.get('then')} | runs from {v['runs_from']} | — |")
+            continue
         try:
             stopped, message = stop(v)
         except cl.Fault as e:

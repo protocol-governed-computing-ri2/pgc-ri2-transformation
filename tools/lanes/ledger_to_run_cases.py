@@ -511,9 +511,9 @@ def main(argv: list[str]) -> int:
             "stops_at": (f"{b['security']}#{COMMAND}" if at == AUTHORIZATION else at) if at != "passes" else None,
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
                        "shows": case.get("shows"), "gives": case.get("gives"), "keeps": case.get("keeps"),
-                       # an event that carries nothing announces whenever no rule refuses the run
+                       # an event that carries nothing announces only on its own outcome (D53)
                        **({"announces": sorted(f"{ns}::DBEV_{word(e['event']).upper()}" for e in a["O-4"]
-                                               if e["operation"] == case["when"] and at == "passes")} if a.get("O-4") else {})},
+                                               if e["operation"] == case["when"] and e["event"] == case["then"] and at == "passes")} if a.get("O-4") else {})},
         })
 
     # each rule holds in one case and refuses in another; the cases kill every mutant

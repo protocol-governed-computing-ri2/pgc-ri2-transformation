@@ -28,7 +28,7 @@ This sequence supersedes the original sweeps and checkpoints below.
       needs its upgrade. `web_mail_client`'s `CR_0` holds the notice and the
       wallet notice, and its `CR_1` the notice's words.
 
-   Keep `web_fun` standalone. The federation's planted defects return with
+   `web_fun` is back at a standalone `CR_0`, and stays standalone until sweep 4. The federation's planted defects return with
    step 3.4, and with them the law coverage.
 4. Verify the full suite and publish `instance-8` to close Slice 2.
    Runtime scaling belongs to Slice 3.

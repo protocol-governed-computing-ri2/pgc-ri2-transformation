@@ -30,9 +30,19 @@
 - `conform.sh` passes 35 of 35 checks: 132 behavior cases, 19 of 19 planted defects, 42 of 42
   removed rules noticed, and law coverage 4 of 50.
 
+- `web_fun` is back at a standalone `CR_0`, with the Collatz game as its subdomain
+  `collatz_conjecture`: two contracts, 53 elements, 28 run cases, and `check_game.py` for the four
+  cases that need a failed write or a second request. Its registry equals the pilot's, apart from
+  the security binding and the check record digests. The build ports the pilot's two generator
+  fixes, and the component check now expects the digest-only intent D131 keeps.
+- A request repeated under its identity repeats its first outcome and plain values, and the
+  request binding keeps no list or mapping, so no record content outlives a forget. `web_fun`'s
+  `case.same_identity` states this: the replay leaves out the sequence.
+
 **Open.** The defect of an event grant outside the federation manifest waits for the federation.
-The `conformance` federation and the old `web_fun` folder still hold legacy content, and the suite
-leaves them out until each is converted. `testdrive.sh` waits for the federation.
+The `conformance` federation still holds legacy content, and the suite leaves it out until it is
+converted. The pilot's graph page for the game waits, since `serve` moved on since the pilot. A replay that repeats a list, such as the game's sequence, is parked: a member that needs one
+asks for it in its own CR, as a declared retention rule the construction checks. `testdrive.sh` waits for the federation.
 
 **Next: step 3.4 of the [Slice 2 plan](SLICE_2_PLAN.md)**, the cross-member changes. Restore each
 member's later CR in the order the federation took them, with the federation change that pins it,
