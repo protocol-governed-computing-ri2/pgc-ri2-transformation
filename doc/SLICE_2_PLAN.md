@@ -25,7 +25,7 @@ This sequence supersedes the original sweeps and checkpoints below.
       member's later CR, with the federation change that pins it, under the
       name `web`. Each grant a change adds goes into the receiver's security
       binding. A later CR folds into the member's `CR_0` in place when no case
-      needs its upgrade. `web_mail_client`'s `CR_0` holds the notice and the
+      needs its upgrade and no instance has published it (D150). `web_mail_client`'s `CR_0` holds the notice and the
       wallet notice, and its `CR_1` the notice's words. `web_contacts` holds
       one CR per federation path: `CR_1` mail, `CR_2` wallet and `CR_3` shop.
       `web_wallet`'s `CR_0` folds in all three of its legacy CRs, and

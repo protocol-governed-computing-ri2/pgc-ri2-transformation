@@ -27,6 +27,14 @@ gives the message for denied permission.
 Write the workflow the others depend on first. Review each child against the same parent. Resolve
 missing decisions and conflicting cases before approval.
 
+## Later changes
+
+A new requirement goes into the next change, `CR_<n+1>`, which holds only what it changes. An
+owner may fold a later change into an earlier one in place only while no instance has published
+a release built from either. Once an instance publishes a release, its change requests stay as
+they are, and every new requirement goes into a later change. A store that ran a published
+release then upgrades along the same chain that built it.
+
 ## What the owner approves
 
 **Above `## Authoritative`** stand only the title, the `## Non-authoritative` heading and quoted

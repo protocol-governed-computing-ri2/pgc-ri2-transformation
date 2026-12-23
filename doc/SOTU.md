@@ -94,6 +94,9 @@ federation name `web`. Each grant a change adds goes into the receiver's securit
   noticed, and law coverage 8 of 50 (T3, U1, U2, U3, F1, F3, F5, F6). `testdrive.sh` runs the head
   manifest, and a hand drive goes from registration to a shipped order.
 
+- A published release's change requests never fold (D150). From instance 8 on, every new
+  requirement goes into a later change, so a store upgrades along the chain that built it.
+
 **Open.** Step 3.4 is closed, apart from F4: no member yet takes another member's event, so no
 release can hold the event grant the manifest leaves out. F4's defect comes with the first
 cross-member event. The pilot's graph page for the game waits, since `serve` moved on since the pilot. A replay that
