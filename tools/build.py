@@ -297,7 +297,10 @@ def build_component(n: int, crate: Path, cache: Path | None, feature: str | None
     digest = hashlib.sha256(wasm.read_bytes()).hexdigest()
     if cache is not None:
         cache.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(wasm, cache / f"{digest}.wasm")
+        # copy beside, then rename: two builds that run at once never leave a half-written component
+        part = cache / f".{digest}.{os.getpid()}.part"
+        shutil.copyfile(wasm, part)
+        os.replace(part, cache / f"{digest}.wasm")
     return wasm, digest
 
 

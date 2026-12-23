@@ -2,7 +2,7 @@
 
     python3 -I tools/evidence/run_federation_cases.py <manifest snapshot> <cases> --store <snapshots>
         --work <dir> --evidence <dir> --fuel <units> --workspace <dir> --token <file> --secrets <dir>
-        [--seed <data dir>] [--earlier <manifest snapshot>]
+        [--seed <data dir>] [--earlier <manifest snapshot>] [--jobs <n>]
 
 - **Each case starts from nothing.** The runner gives each case a data folder of its own under
   `--work`, copies each member's secret from `--secrets` into it, and starts a stand-in mail server
@@ -51,6 +51,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
@@ -91,7 +92,7 @@ def same(got: list, want: list) -> bool:
 
 def main(argv: list[str]) -> int:
     a, flags = list(argv[1:]), {}
-    for f in FLAGS + ("--seed", "--earlier"):
+    for f in FLAGS + ("--seed", "--earlier", "--jobs"):
         if f in a:
             i = a.index(f)
             flags[f] = a[i + 1]
@@ -116,7 +117,10 @@ def main(argv: list[str]) -> int:
     failed = blocked = setup_errors = 0
     # a case names its transports; one with none runs on one platform, and the link runner takes `link`
     cases = [c for c in spec["cases"] if "one" in c.get("transports", ["one"])]
-    for n, case in enumerate(cases, 1):
+    def one(n: int, case: dict) -> dict:
+        """Run one case on its own data folder and stand-in, and give back its counts and lines."""
+        res = {"failed": 0, "blocked": 0, "setup": 0, "lines": []}
+        say = res["lines"].append
         data = work / str(n) / "data"
         shutil.rmtree(work / str(n), ignore_errors=True)
         (data / "platform" / "secrets").mkdir(parents=True)
@@ -136,11 +140,11 @@ def main(argv: list[str]) -> int:
         kept: dict[str, str] = {}
         on = earlier if case.get("starts_on") == "earlier" else (manifest, members)
         if on is None:
-            blocked += 1
-            setup_errors += 1
-            print(f"BLOCK {case['name']}\n      the case starts on the earlier manifest, and the runner was given no --earlier")
+            res['blocked'] += 1
+            res['setup'] += 1
+            say(f"BLOCK {case['name']}\n      the case starts on the earlier manifest, and the runner was given no --earlier")
             stand_in.kill()
-            continue
+            return res
         now = {"manifest": on[0], "members": dict(on[1]), "head": (manifest, members), "snaps": snaps}
         started = False
         try:
@@ -161,20 +165,33 @@ def main(argv: list[str]) -> int:
                     play(step, now, bin_, data, evidence, fuel, kept)
                 except Missed as e:
                     raise Missed(f"step {k}: {e}")
-            print(f"ok    {case['name']}{'  (an open case that now holds)' if case.get('open') else ''}")
+            say(f"ok    {case['name']}{'  (an open case that now holds)' if case.get('open') else ''}")
         except Missed as e:
             if not started:
-                blocked += 1
-                setup_errors += 1
-                print(f"BLOCK {case['name']}\n      setup failed: {e}")
+                res['blocked'] += 1
+                res['setup'] += 1
+                say(f"BLOCK {case['name']}\n      setup failed: {e}")
             elif case.get("open"):
-                blocked += 1
-                print(f"open  {case['name']}\n      {e}\n      open because {case['open']}")
+                res['blocked'] += 1
+                say(f"open  {case['name']}\n      {e}\n      open because {case['open']}")
             else:
-                failed += 1
-                print(f"FAIL  {case['name']}\n      {e}")
+                res['failed'] += 1
+                say(f"FAIL  {case['name']}\n      {e}")
         finally:
             stand_in.kill()
+        return res
+
+    # the cases are independent, each on its own folder and stand-in, so they run side by side;
+    # each case's lines print whole, in case order
+    jobs = max(1, int(flags.get("--jobs", os.cpu_count() or 1)))
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        results = list(pool.map(lambda nc: one(*nc), enumerate(cases, 1)))
+    for res in results:
+        failed += res["failed"]
+        blocked += res["blocked"]
+        setup_errors += res["setup"]
+        for line in res["lines"]:
+            print(line)
     print(f"\nfederation one: {len(cases) - blocked} cases, {failed} failed, {blocked} blocked")
     return 1 if failed or setup_errors else 0
 

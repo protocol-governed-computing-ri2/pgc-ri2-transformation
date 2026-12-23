@@ -25,16 +25,16 @@ runtime.
 | Queued runs | None. Design 3b §9 describes "accepted for processing" | A caller gets an acceptance and the request identity, and asks for the outcome later |
 | Measures | None | Throughput, commit latency and queue depth for each subdomain, in the evidence |
 
-## Decisions for the owner
+## Decisions
 
-Each decision is settled before the code that depends on it.
+The owner accepted each recommendation on 2026-12-23.
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 |---|---|---|
 | 1 | Who replaces a domain owner? | A run of `assign role` that the federation steward co-signs. A CR stays for changes to policy |
 | 2 | **The execution-record chain.** D52 links each run record to the domain's previous one, so parallel commits queue for one chain | One chain per subdomain store, assigned at commit under that store's lock. Law M2 already holds each run to one subdomain, so the chain follows the commit order the store sees |
 | 3 | **Identifiers depend on order.** A store gives each new record the next number of its type, so two parallel creates may swap numbers | Keep readable numbers, such as contact 1 and contact 2. The serial-equivalence check matches records by the request identity that made them, and compares their content |
-| 4 | **Which store technology?** | SQLite, one database per subdomain, as a declared dependency of the runtime: transactions, row-level writes and indexes, in one file a person can open. The alternative is RI-2's own append log with an index, which adds no dependency and more code |
+| 4 | **Which store technology?** | SQLite, one database per subdomain, as a declared dependency of the runtime: transactions, row-level writes and indexes. Every store moves to SQLite, and `records.json` goes: one store holds the truth. People read the JSON views beside each store, and open any database with `sqlite3` |
 | 5 | **The platform's environment.** Platform ledger B-1 answers `single node` | `single node, multi-worker`, with 8 listener partitions. B-3 answers that a lost worker's partitions move to the others, and each in-flight run retries under its request identity. Genesis reseals, and each domain's later CRs rebase onto it |
 | 6 | **What a caller receives for a queued run** (roadmap §3) | `accepted`, with the request identity. The caller asks for the outcome by that identity, and gets the committed reply once it exists |
 | 7 | **The evidence mismatch.** The runtime writes `determinative.run`, and the platform's determination record omits it (runbook §7) | Part A changes the execution record anyway, so it defines `run` in `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` and closes the mismatch |

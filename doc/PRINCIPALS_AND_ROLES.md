@@ -105,3 +105,46 @@ governance role. It lists the system principals by name only, since the manifest
 
 The change touches the grants, sign-in, the execution record and every case, so every member
 reseals. It is Part A of slice 3, ahead of runtime scaling (`SLICE_3_PLAN.md`).
+
+## 8. Part A in detail
+
+Today a grant's `when` compares `actor.name` with role words, such as
+`actor.name == 'contacts administrator' || contact.current_email == actor.name`. One name carries both
+who acts and in what role, and the runtime evaluates only `when`: it never checks the grant's
+`actors` list. Part A splits the name in two, and lets the platform check the role.
+
+1. **A condition sees two fields.** `actor.name` names the principal: a person's email address, or
+   a member's name. `actor.role` names the role the run acts in.
+2. **B-4 gives each actor a `kind`.**
+   - `person`: any signed-in principal, acting as themselves. Nobody assigns it.
+   - `role`: a principal acts in it only while they hold it.
+   - `member`: a federation member, which the manifest and its link key prove.
+
+   A `role` may name `apart_from`, the roles one principal never holds together with it.
+3. **The platform admits a command by role.** It checks that the run's role is one of the grant's
+   `actors`, and that the principal holds that role, before it evaluates `when`. A `when` then keeps
+   only business conditions. A guard tells roles apart by `actor.role`:
+   `actor.role == 'contacts administrator' || contact.current_email == actor.name`.
+4. **Every domain gets a `roles` subdomain without writing it.** The generators add, from B-4
+   alone:
+   - the record type `role holding`: `principal`, `role`, `assigned_by`, and the stages `active`
+     and `revoked`, which is final and keeps the record;
+   - the workflows `assign role` and `revoke role`, granted to the role `domain owner`.
+5. **The domain owner is named once.** The domain's authority names its owner's principal. That
+   principal holds `domain owner` with no record, and assigns every other role by a run.
+6. **The execution record keeps the principal and the role.** It keeps the principal as the
+   domain's own reference, a keyed hash of the name under the domain's secret, so no email address
+   appears in evidence. It defines `run`, which closes the evidence mismatch.
+7. **New laws.** At construction: a grant names only declared actors (U2, as now), and each
+   `apart_from` names a declared role. At run time: the platform refuses an unheld role, a revoked
+   role, and a holding that breaks `apart_from`.
+
+Step 1 lands in this order, each part checked before the next:
+
+1. The domain ledger template (B-4 `kind` and `apart_from`), and the kind contracts `PPKC_ACTOR`,
+   `PPKC_DOMAIN_SECURITY_BINDING` and the authority's owner. This moves every derivation record.
+2. The generators, which add the `roles` subdomain to every domain.
+3. Construction and the Python checker, kept in parity, with the new laws and planted defects.
+4. The runtime's admission by role, and the execution record.
+5. Genesis reseals. Each member takes a new CR that answers B-4's `kind` and rewrites its B-5
+   conditions by role.
