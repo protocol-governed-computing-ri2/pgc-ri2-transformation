@@ -5,7 +5,7 @@ the domain's generated rules.
     python3 -I tools/lanes/ledger_to_run_cases.py <template> <ledger> <decisions> <registry> <out.json> --requests <case_requests.md>
 
 The tool reads the ledger, which must check clean, and the generated artifacts the cases exercise:
-the domain constitution's conditions, and the ingress's authorization condition. Both are in the
+the domain constitution's conditions, and the authorization of the security binding's command grant. Both are in the
 condition language, so the tool evaluates them now, before any component exists. For each case it
 binds the caller's declared name and the request's entries, as the person typed them, and works
 out where the request stops: refused by the authorization, refused by a rule, or passed to the
@@ -37,7 +37,7 @@ rules. It also checks:
    except where the case names a record by its identifier.
 7. **Every earlier request passes,** so each case reaches its starting state.
 8. **The account check and the record check each refuse a case,** and their removal changes one.
-   They are the runtime's own checks, so the tool asks this across the domain. When an ingress
+   They are the runtime's own checks, so the tool asks this across the domain. When a command grant
    names an account, the account check is the gate, and the authorization need not refuse a case.
 9. **Every transition of every object type runs,** in an earlier request, in a case, or in a run a
    case's own event starts, which the case names in `delivers` and the runner checks.
@@ -68,6 +68,21 @@ from ledger_to_behavior import word  # noqa: E402
 
 TOOL = "tools/lanes/ledger_to_run_cases.py"
 AUTHORIZATION = "authorization"
+COMMAND = "command"
+
+
+def command_grant(desb: dict) -> dict:
+    """The authorization of a security binding's command grant (G1): what a caller's command must meet."""
+    found = [g["command"]["authorization"] for g in desb.get("grants") or [] if isinstance(g, dict) and g.get("command") is not None]
+    if len(found) != 1:
+        raise SystemExit(f"refused: a security binding holds {len(found)} command grants, and a run case needs one")
+    return found[0]
+
+
+def security_of(registry: Path, stem: str) -> tuple[str, dict]:
+    """The identity of an operation's security binding, and its command grant's authorization."""
+    b = block(registry / f"domain-binding/DOMAIN_SECURITY_BINDING/DESB_{stem}.yaml")
+    return b["envelope"]["identity"], command_grant(b["declaration"])
 
 
 def command_path(dbti: dict) -> dict:
@@ -194,9 +209,10 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         acts = [o for o in op["outcomes"] if o != "refused" and not o.startswith(("refused", "no change"))]
         dbwf = block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["declaration"]
         guard = next((st["guard"] for st in dbwf["steps"] if st.get("state") and st.get("guard")), None)
+        security, auth = security_of(registry, stem)
         behavior[name] = {
-            "ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"],
-            "auth": command_path(dbti)["authorization"], "inputs": [word(k) for k in op["inputs"]], "empty": empties(op),
+            "ingress": dbti_block["envelope"]["identity"], "security": security, "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"],
+            "auth": auth, "inputs": [word(k) for k in op["inputs"]], "empty": empties(op),
             "rules": [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                       for c in dpcn["declaration"].get("conditions", []) if c["over"] == "request" and c["operation"] == word(name)],
             "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
@@ -210,15 +226,15 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         b = behavior[name]
         auth = b["auth"]
         if drop != AUTHORIZATION and not cl.truth(value(auth["when"], {"admitted": {}, "actor": {"name": caller}})):
-            return f"{b['ingress']}#{AUTHORIZATION}", auth["refuses_with"]
+            return f"{b['security']}#{COMMAND}", auth["refuses_with"]
         account = auth.get("account")
         if drop != ACCOUNT and account and account["if_none"] == "refuse" and caller not in signed:
-            return f"{b['ingress']}#{ACCOUNT}", auth["refuses_with"]
+            return f"{b['security']}#{ACCOUNT}", auth["refuses_with"]
         if drop != ON_RECORD:
             for r in auth.get("on_record") or []:
                 ref = str(request.get(r["input"], ""))
                 if not (ref.startswith("@") and owner.get(ref[1:]) == caller and caller in signed):
-                    return f"{b['ingress']}#{ON_RECORD}", auth["refuses_with"]
+                    return f"{b['security']}#{ON_RECORD}", auth["refuses_with"]
         for r in b["rules"]:
             if r["rule"] != drop and not cl.truth(value(r["check"], {"admitted": {}, **filled(request, b["inputs"], b["empty"])})):
                 return r["rule"], value(r["says"], {"admitted": {}})
@@ -350,7 +366,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         mine = [n for n in results if results[n][0] == name]
         has_account = bool(b["auth"].get("account"))
         if not has_account:
-            labels.append((f"{b['ingress']}#{AUTHORIZATION}", AUTHORIZATION, mine))
+            labels.append((f"{b['security']}#{COMMAND}", AUTHORIZATION, mine))
         labels += [(rule["rule"], rule["rule"], mine) for rule in b["rules"]]
     if any(b["auth"].get("account") for b in behavior.values()):
         labels.append((f"{ns}: the caller's account", ACCOUNT, list(results)))
@@ -359,7 +375,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
     for label, drop, mine in labels:
         stops = {n: again(n, None)[0] for n in mine}
         # an authorization's guard runs at its state step, and counts as part of the authorization
-        guard_label = next((f"{b['workflow']}#{GUARD}" for b in behavior.values() if f"{b['ingress']}#{AUTHORIZATION}" == label), None)
+        guard_label = next((f"{b['workflow']}#{GUARD}" for b in behavior.values() if f"{b['security']}#{COMMAND}" == label), None)
         refused = [n for n in mine if stops[n] in (label, guard_label) or (drop in (ACCOUNT, ON_RECORD) and stops[n].endswith(f"#{drop}"))]
         reached = [n for n in mine if n not in refused]
         killed = [n for n in mine if disagrees(cases[n - 1], *again(n, drop), says_for(results[n][0], results[n][2]))]
@@ -434,7 +450,8 @@ def main(argv: list[str]) -> int:
         dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
         rules = [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                  for c in dpcn["declaration"].get("conditions", []) if c["over"] == "request" and c["operation"] == word(name)]
-        behavior[name] = {"ingress": dbti_block["envelope"]["identity"], "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"], "auth": command_path(dbti)["authorization"],
+        security, auth = security_of(registry, stem)
+        behavior[name] = {"ingress": dbti_block["envelope"]["identity"], "security": security, "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"], "auth": auth,
                           "rules": rules, "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
                           "inputs": [word(k) for k in op["inputs"]], "raw_inputs": list(op["inputs"]), "empty": empties(op)}
 
@@ -491,7 +508,7 @@ def main(argv: list[str]) -> int:
             "workflow": b["workflow"], "public_name": b["public"], "caller": str(case["caller"]),
             "request": request, "given": None if mailbox else case.get("given"), "runs_against": against,
             **({"mailbox": mailbox} if mailbox else {}),
-            "stops_at": (f"{b['ingress']}#{AUTHORIZATION}" if at == AUTHORIZATION else at) if at != "passes" else None,
+            "stops_at": (f"{b['security']}#{COMMAND}" if at == AUTHORIZATION else at) if at != "passes" else None,
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
                        "shows": case.get("shows"), "gives": case.get("gives"), "keeps": case.get("keeps"),
                        # an event that carries nothing announces whenever no rule refuses the run
@@ -509,7 +526,7 @@ def main(argv: list[str]) -> int:
         for rule, check in checks:
             results = {n: cl.truth(check(cases[n - 1])) for n in mine}
             killed = [n for n in mine if disagrees(cases[n - 1], *predict(cases[n - 1], rule))]
-            label = f"{b['ingress']}#{AUTHORIZATION}" if rule == AUTHORIZATION else rule
+            label = f"{b['security']}#{COMMAND}" if rule == AUTHORIZATION else rule
             if not any(results.values()):
                 findings.append(f"{label}: no case holds under it")
             if all(results.values()):

@@ -9,7 +9,8 @@ Then it writes, under <registry>/domain-policy/:
 - DOMAIN_AUTHORITY/DPAU_<DOMAIN>.yaml, from B-2, for a domain that claims authority. The domains
   authority constitutes it, and every artifact the ledger generates answers to it;
 - DOMAIN_CONSTITUTION/DPCN_<DOMAIN>.yaml, one row and one condition per rule of O-2, then one row
-  per standing policy of O-6 and O-7, which authorizes one operation on one event or deadline. It restates
+  per standing policy of O-6 and O-7, which states why one operation acts on one event or deadline.
+  The workflow's security binding grants the run, and names the row's condition over the event. It restates
   O-2 by digest, so a change elsewhere in the ledger leaves it as it is. Each row is the rule in
   force, and a refusal names it by constitution and requirement, as in
   `collatz_conjecture::DPCN_COLLATZ_CONJECTURE#CC-1`.
@@ -134,7 +135,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         dau = {"who": plain(domain), "constituted_by": "platform::PPAU_DOMAINS",
                "jurisdiction": {"subjects": ["domain_profile", "domain_constitution", "actor", "workflow", "capability_contract",
                                              "domain_capability_transform", "domain_capability_side_effect", "domain_event",
-                                             "domain_execution_runtime_binding", "transport_ingress", "transport_egress",
+                                             "domain_execution_runtime_binding", "domain_security_binding", "transport_ingress", "transport_egress",
                                              "subdomain", "object_type", "link_type"],
                                 "decisions": ["accept_domain_policy_change", "accept_domain_behavior_change", "accept_federation"]},
                "provenance": trace("B-2")}
@@ -156,33 +157,30 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
                      "refuses_when": plain(cond), "evidence": "observational"})
         conds.append({"condition": plain(cond), "over": "request", "operation": plain(word(op)),
                       "check": text(rule["holds"]), "says": text("'" + rule["refuses_with"] + "'")})
-    # each standing policy of O-6: a row that authorizes one operation on one event, numbered in its
-    # own band past the rules. Its condition over the event, when it gives one, decides each delivery
+    # each standing policy of O-6: a row that states why one operation acts on one event, numbered in
+    # its own band past the rules. Its condition over the event, when it gives one, decides each
+    # delivery. The security binding grants the run (ledger_to_behavior.py)
     listens, waits = a.get("O-6") or [], a.get("O-7") or []
     for pol, requirement in ledger.standing_policies(a):
         op = word(pol["operation"])
         if "request" in pol or "reply" in pol:
             # O-6: another member's request, or the reply to one the domain made, starts the operation
             if "request" in pol:
-                on = {"on_request": plain(word(pol["request"])), "from": plain(pol["from"])}
                 title = f"{pol['operation']} on {pol['from']}'s request for {pol['request']}"
             else:
-                on = {"on_reply": plain(f"{pol['from']}::DBSC_{word(pol['reply']).upper()}"), "outcome": plain(word(pol["outcome"]))}
                 title = f"{pol['operation']} on {pol['from']}'s reply {pol['outcome']} to {pol['reply']}"
             rows.append({"requirement": plain(requirement), "title": text(title), "checked": "execution", "evidence": "observational",
-                         "reason": text(pol["reason"]), "authorizes": {"operation": plain(op), **on}})
+                         "reason": text(pol["reason"])})
             continue
         if "event" not in pol:  # O-7: time starts the operation on a record that waited in a state
             rows.append({"requirement": plain(requirement), "title": text(f"{pol['operation']} on {pol['record']} {pol['state']} too long"),
-                         "checked": "execution", "evidence": "observational", "reason": text(pol["reason"]),
-                         "authorizes": {"operation": plain(op), "on_deadline": {"record": plain(word(pol["record"])), "state": plain(word(pol["state"]))}}})
+                         "checked": "execution", "evidence": "observational", "reason": text(pol["reason"])})
             continue
         ev = word(pol["event"])
         row = {"requirement": plain(requirement), "title": text(f"{pol['operation']} on {pol['event']}"), "checked": "execution",
-               "evidence": "observational", "reason": text(pol["reason"]), "authorizes": {"operation": plain(op), "on_event": plain(ev)}}
+               "evidence": "observational", "reason": text(pol["reason"])}
         if pol.get("from") is not None:
             row["title"] = text(f"{pol['operation']} on {pol['event']} from {pol['from']}")
-            row["authorizes"]["from"] = plain(pol["from"])
         if "holds" in pol:
             cond = f"{op}_on_{ev}"
             row["refuses_when"] = plain(cond)

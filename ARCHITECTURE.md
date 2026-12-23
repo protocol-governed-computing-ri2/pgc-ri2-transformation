@@ -302,7 +302,7 @@ question to fix. Construction applies the same conditions again.
 | K6 | An operation's changes commit as one whole | The runtime's record store (SM-7a) |
 | G1 | Each operation names who may call it, and each object type names its owner field | `PPKC_OBJECT_TYPE`; the ledger checker |
 | G2 | The domain owner holds a domain role, never a platform role | `PPKC_DOMAIN_PROFILE` |
-| G3 | An operation on a record checks that the caller owns that record | The ingress's `on_record`; the runtime |
+| G3 | An operation on a record checks that the caller owns that record | The command grant's `on_record`; the runtime |
 | N1 | A name mirrors the reference it rests on: a workflow's ingress and egress carry its name, a capability its contract's, a binding its capability's, and a check contract its workflow's | The workflow, transport, capability and binding kind contracts |
 | K9 | A check step runs at least one rule | `PPKC_WORKFLOW` |
 | K10 | A workflow that changes an existing record names it in `key`, through a reference input of that record's type | `PPKC_WORKFLOW` |
@@ -313,7 +313,10 @@ question to fix. Construction applies the same conditions again.
 | V4 | An event carries no field that an operation erases, so no trail and no other member holds an erasable value | `PPKC_DOMAIN_EVENT`; the ledger checker |
 | T1 | Each ingress path is one command or one event, at most one is a command, and each path fills its workflow's intent | `PPKC_TRANSPORT_INGRESS`; `PPKC_WORKFLOW` |
 | T2 | An event path takes only the records and fields its event carries | `PPKC_TRANSPORT_INGRESS` |
-| T3 | A row of the workflow's own constitution authorizes its operation on each event its ingress starts on | `PPKC_WORKFLOW`; `PPKC_TRANSPORT_INGRESS`; `PPKC_DOMAIN_CONSTITUTION` |
+| T3 | Each path of a workflow's ingress has a grant in the workflow's security binding, and each grant matches a path | `PPKC_DOMAIN_SECURITY_BINDING` |
+| U1 | Each grant of a security binding holds exactly one trigger under a name of its own, and a binding holds at most one command grant | `PPKC_DOMAIN_SECURITY_BINDING` |
+| U2 | A command grant names only actors its domain declares | `PPKC_DOMAIN_SECURITY_BINDING` |
+| U3 | A grant's condition is one its own domain's constitution states over the event, for the workflow's operation | `PPKC_DOMAIN_SECURITY_BINDING` |
 | C1 | An event path into a workflow with a key fills the key from a carried record of the key's type | `PPKC_WORKFLOW` |
 | W1 | A join waits on a record its event carries, in states of that record's lifecycle, of a type the workflow reads or changes | `PPKC_WORKFLOW` |
 | D1 | A deadline waits in a state its record can leave, for a positive time, and its key takes the record | `PPKC_WORKFLOW` |

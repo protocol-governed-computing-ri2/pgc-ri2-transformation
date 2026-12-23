@@ -9,8 +9,8 @@ clean. Then it writes, under <registry>/federation-policy/:
   item of F-3, and one request per item of F-4.
 
 The steward names each member by its release. The generator looks up the identity of the release's
-executable seal in the store's names index, so nobody copies a digest: its binding seal, or its
-behavior seal when the release binds no component. It refuses a release the store does not hold.
+executable seal in the store's names index, so nobody copies a digest: its binding seal. It
+refuses a release the store does not hold.
 The steward names each request by its caller, its provider and the provider's service, and the
 generator writes the service contract's identity. <baseline> is the sealed genesis the federation's manifest seals against, and
 <inspect> the inspector that reads it (`tools/lib/baseline.py`).
@@ -97,9 +97,9 @@ def main(argv: list[str]) -> int:
     names = {e["name"]: e["identity"] for e in store.index(store_dir)}
     listed = []
     for m in members:
-        seal = next((f"{m['release']}:{part}" for part in ("binding", "behavior") if f"{m['release']}:{part}" in names), None)
-        if seal is None:
-            print(f"refused: F-2 names the release {m['release']}, and the store {store_dir} holds no seal named {m['release']}:binding or {m['release']}:behavior")
+        seal = f"{m['release']}:binding"
+        if seal not in names:
+            print(f"refused: F-2 names the release {m['release']}, and the store {store_dir} holds no seal named {seal}")
             return 1
         listed.append({"domain": plain(m["domain"]), "release": plain(m["release"]), "seal": names[seal]})
 

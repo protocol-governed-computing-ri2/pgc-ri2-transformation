@@ -49,7 +49,10 @@ laws:
   - {law: V4, rule: "An event carries no field that an operation erases, so no trail and no other member holds an erasable value", stops_at: ledger}
   - {law: T1, rule: "Each ingress path is one command or one event, at most one is a command, and each path fills its workflow's intent", stops_at: construction}
   - {law: T2, rule: "An event path takes only the records and fields its event carries", stops_at: construction}
-  - {law: T3, rule: "A row of the workflow's own constitution authorizes its operation on each event its ingress starts on", stops_at: construction}
+  - {law: T3, rule: "Each path of a workflow's ingress has a grant in the workflow's security binding, and each grant matches a path", stops_at: construction}
+  - {law: U1, rule: "Each grant of a security binding holds exactly one trigger under a name of its own, and a binding holds at most one command grant", stops_at: construction}
+  - {law: U2, rule: "A command grant names only actors its domain declares", stops_at: construction}
+  - {law: U3, rule: "A grant's condition is one its own domain's constitution states over the event, for the workflow's operation", stops_at: construction}
   - {law: C1, rule: "An event path into a workflow with a key fills the key from a carried record of the key's type", stops_at: construction}
   - {law: W1, rule: "A join waits on a record its event carries, in states of that record's lifecycle, of a type the workflow reads or changes", stops_at: construction}
   - {law: D1, rule: "A deadline waits in a state its record can leave, for a positive time, and its key takes the record", stops_at: construction}

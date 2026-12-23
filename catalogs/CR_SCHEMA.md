@@ -9,15 +9,15 @@
 | `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `09bf2c27611aa7e1` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `c5aff7a1d54e9b61` |
 | `design/4c_design_condition_language.md` | `0b88cb7f35bb0473` |
-| `design/DESIGN.md` | `d2b475844ebb298e` |
-| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `228a93dfbe877b22` |
-| `tools/lib/ledger.py` | `46c7c92a94bc4612` |
-| `tools/lib/model_view.py` | `e341c4c68d1308bd` |
-| `tools/lanes/ledger_to_run_cases.py` | `17198c6c814e4b5d` |
-| `tools/lanes/ledger_to_behavior.py` | `695b5efe92080eb7` |
+| `design/DESIGN.md` | `6ee41b40b75111e1` |
+| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `eea4f96401842dd6` |
+| `tools/lib/ledger.py` | `6c24304dc471d888` |
+| `tools/lib/model_view.py` | `aac0072665d63912` |
+| `tools/lanes/ledger_to_run_cases.py` | `2c020f5667688097` |
+| `tools/lanes/ledger_to_behavior.py` | `1199134494e67e1e` |
 | `KIND_CONTRACT/PPKC_OBJECT_TYPE.md` | `0e8b18c31fa99111` |
 | `KIND_CONTRACT/PPKC_LINK_TYPE.md` | `51f6150d36d10101` |
-| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `ab63513c69ab4aee` |
+| `KIND_CONTRACT/PPKC_WORKFLOW.md` | `1e7e84ad13797ea9` |
 | `KIND_CONTRACT/PPKC_CAPABILITY_CONTRACT.md` | `10cf30fc28adf3fa` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_TRANSFORM.md` | `94f4fcbe6f05250f` |
 | `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md` | `ef1bc0f7294c54b8` |
@@ -449,9 +449,6 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - I2: … finds … by a field its object type keeps unique within no service
 - K10: … changes an existing … , and its key names no input that references it
 - T1: … has an ingress path that leaves a required input of its intent unfilled, or fills an input its intent lacks
-- T3: … starts on an event that no row of its own constitution authorizes it to act on
-- T3: … starts on a deadline that no row of its own constitution authorizes it to act on
-- T3: … starts on … from … , and no row of its own constitution authorizes it to act on that event
 - C1: … starts on … and fills its key from no record the event carries of the type the key takes
 - W1: … joins on a record its event does not carry, a state its lifecycle lacks, or a record type it neither reads nor changes
 - D1: … waits in a state its record type lacks or cannot leave, for no time, or without its key taking the record

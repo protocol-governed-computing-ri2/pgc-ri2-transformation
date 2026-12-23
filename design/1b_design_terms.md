@@ -104,8 +104,10 @@ ACID property keeps its own name, **atomicity**.
 | **Deadline** | A trigger the scheduler raises when a record has spent its declared time in a state |
 | **Ingress** | How each trigger fills an atomic workflow's intent (`TI_`, `DBTI`). Each atomic workflow has one |
 | **Egress** | What each outcome returns to the caller (`TE_`, `DBTE`). Each atomic workflow has one |
-| **Actor rule** | The rule of a constitution that lets an actor issue a command |
-| **Standing policy** | The rule of a constitution that lets an event or a deadline start a run |
+| **Security binding** | The binding that holds every grant of one atomic workflow (`DESB`). Each workflow has one, outside its membership |
+| **Grant** | One way a workflow may start, with the authority behind it: a command from the actors it names, or an event, request, reply or deadline. A run starts only through a grant |
+| **Actor rule** | The condition of a command grant over the actor who issues the command |
+| **Standing policy** | The constitution's row that states why an event or a deadline starts a run. The grant for that trigger admits the run |
 | **Join** | A wait for several events before a run starts |
 | **Listener** | The platform part that delivers each new event to the workflows that wait on it |
 | **Scheduler** | The platform part that alone reads the clock and raises deadlines |
@@ -144,7 +146,7 @@ ACID property keeps its own name, **atomicity**.
 | **Genesis** | A platform's first sealed snapshots |
 | **Baseline** | The sealed snapshot a proposal builds on |
 | **Manifest** | A federation's sealed list of member releases and permitted interactions (`FPMF`). "Manifest" alone always means this |
-| **Binding** | An artifact that ties a declaration to something operational: the component that realizes a step, or the placement where runs execute |
+| **Binding** | An artifact that ties a declaration to something operational: the component that realizes a step, the placement where runs execute, or the grants that let a workflow start |
 | **Placement** | Where runs execute: one node, several processes, or several federated nodes |
 | **Readiness** | The condition in which a deployment has verified its required record types, bindings, permissions and recovery facilities. It can be ready with zero business records |
 | **Evidence** | What the machines write about each decision. Only machines write it |

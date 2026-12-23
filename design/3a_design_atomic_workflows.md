@@ -37,11 +37,13 @@ The workflow names every member, and each member serves this atomic workflow alo
 
 Three parts stand outside the atomic workflow:
 
-- **Actors** (`AC`) may start it when an actor rule allows them. Any number of actors may.
+- **Actors** (`AC`) may start it when its command grant admits them. Any number of actors may.
 - **The state workflows** belong to the platform. Every atomic workflow calls them, and none owns
   them.
-- **Bindings** say which component realizes each step and where runs execute. A binding changes
-  where and how a step runs, and keeps the workflow's meaning and authority.
+- **Bindings** say which component realizes each step and where runs execute. A runtime binding
+  changes where and how a step runs, and keeps the workflow's meaning and authority.
+- **The security binding** (`DESB`) holds one grant for each way the workflow may start. A change to
+  a grant changes who and what may start the workflow, and keeps its meaning.
 
 ## 3. The workflow artifact
 

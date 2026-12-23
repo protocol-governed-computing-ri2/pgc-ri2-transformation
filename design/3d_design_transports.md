@@ -20,6 +20,8 @@ workflows store them.
 ## 2. Ingress: activation paths
 
 An ingress declares one or more paths. Each path holds one `command`, one `event` or one `deadline`.
+The ingress says how the workflow reads each stimulus. The workflow's security binding says whether
+the stimulus may start it (section 2.5).
 
 - **T1.** An ingress holds at most one command path. Each path fills every required input of the
   intent, and only inputs the intent declares.
@@ -31,12 +33,11 @@ An actor asks for the action.
 | Field | Holds |
 |---|---|
 | `operation_identity` | The public name a caller uses |
-| `authorization` | The actor rule, its refusal message, and the caller's account and owned records |
 | `normalization` | How the caller's entries become inputs |
 
 ### 2.2 Event path
 
-An event path names the event, the standing policy and the input mappings. A join adds `when`. For a
+An event path names the event and the input mappings. A join adds `when`. For a
 workflow that advances a waiting record, the input the intent names in `key` supplies the
 correlation (section 3.2).
 
@@ -44,7 +45,6 @@ correlation (section 3.2).
 |---|---|
 | `event` | The event that starts the run |
 | `from` | For an event of another federation member, that member's domain |
-| `authorized_by` | The standing policy: a constitution of the run's own domain, and the row that authorizes this operation on this event |
 | `inputs` | For each input, `carried` names a record the event carries. The optional `field` names one carried field. Without `field`, the input takes the record's identity. An input may instead take a fixed text, `value` |
 | `when` | The states the carried record must stand in for the path to start a run. Optional (section 3.3) |
 
@@ -52,8 +52,8 @@ Rules:
 
 - **T2. An input comes only from the event's carried values, or from a fixed value the path
   declares.**
-- **T3. A row of the workflow's own constitution authorizes its operation on each event its ingress
-  starts on.**
+- **T3. Each path of a workflow's ingress has a grant in the workflow's security binding, and each
+  grant matches a path.**
 - Every mapping is written out. Construction maps an input only where the path names it.
 - The listener uses the receiving workflow and the event's identity to apply each event once.
 
@@ -64,14 +64,12 @@ declaration:
   paths:
     - command:
         operation_identity: coverage.enroll_dependent
-        authorization: {when: 'actor.name == "clerk"', refuses_with: "Only a clerk may enroll."}
         normalization:
           - {input: dependent, from: "the dependent's person id"}
           - {input: guardian, from: "the guardian's person id"}
     - event:
         event: nhc.identity::DBEV_GUARDIANSHIP_ESTABLISHED
         from: nhc.identity
-        authorized_by: {constitution: nhc.coverage::DPCN_COVERAGE, requirement: NC-4}
         inputs:
           - {input: dependent, carried: child}
           - {input: guardian, carried: guardian}
@@ -86,11 +84,41 @@ Time starts the run: a record has stayed in one state for a declared time.
 | `record` | The record type that waits |
 | `state` | The state it waits in, which it can leave |
 | `after` | How long it may stay there, in whole seconds |
-| `authorized_by` | The standing policy that authorizes the action |
 | `inputs` | For each input, `from: record`: the identity of the record that waited |
 
 - **D1. A deadline path names a state its record type can leave, a positive time, and a workflow
   whose `key` takes that record type.**
+
+### 2.5 Security binding
+
+Each workflow has one security binding, `DESB_<WORKFLOW>`, in the domain's binding part. It holds
+one grant per way the workflow may start, and each grant carries the owner's reason. A command grant
+names the actors it admits by the word each actor declares, the condition over the actor, the
+refusal message, and any sign-in account and owned records. An event, request, reply or deadline
+grant names its trigger, and may name a condition over the event that the domain's constitution
+states. The runtime starts a run only through a grant, and names the grant as
+`<binding>#<grant>` in the run's rules.
+
+- **U1. Each grant holds exactly one trigger under a name of its own, and a binding holds at most one
+  command grant.**
+- **U2. A command grant names only actors its domain declares.**
+- **U3. A grant's condition is one its own domain's constitution states over the event, for the
+  workflow's operation.**
+
+```yaml
+# nhc.coverage::DESB_ENROLL_DEPENDENT
+declaration:
+  workflow: nhc.coverage::DBWF_ENROLL_DEPENDENT
+  grants:
+    - grant: command
+      command:
+        actors: [clerk]
+        authorization: {when: 'actor.name == "clerk"', refuses_with: "Only a clerk may enroll.", checked: before_the_entries}
+      reason: only a clerk enrolls a dependent
+    - grant: event_nhc_identity_guardianship_established
+      member_event: {from: nhc.identity, event: guardianship_established}
+      reason: a guardian established at nhc.identity enrolls the dependent
+```
 
 ## 3. Waiting for other events
 
@@ -157,13 +185,11 @@ declaration:
     - command: ...
     - event:
         event: web_shop::DBEV_ORDER_PAID
-        authorized_by: {constitution: web_shop::DPCN_WEB_SHOP, requirement: WS-101}
         inputs:
           - {input: unit, carried: unit}
         when: {carried: unit, in: [picked]}
     - event:
         event: web_shop::DBEV_ORDER_PICKED
-        authorized_by: {constitution: web_shop::DPCN_WEB_SHOP, requirement: WS-102}
         inputs:
           - {input: unit, carried: unit}
         when: {carried: unit, in: [picked]}
@@ -176,12 +202,12 @@ declaration:
         record: web_shop::DPOT_UNIT
         state: ordered
         after: 3600
-        authorized_by: {constitution: web_shop::DPCN_WEB_SHOP, requirement: WS-201}
         inputs:
           - {input: unit, from: record}
 ```
 
-The constitution's row `WS-201` authorizes `cancel_order` on the deadline of a unit in `ordered`. A
+The security binding `DESB_CANCEL_ORDER` grants `cancel_order` the deadline of a unit in `ordered`.
+The constitution's row `WS-201` states why. A
 payment reaches shipping while the unit stands paid, so its delivery is `not_taken`. A pick reaches
 it while the unit stands picked, so the unit ships at once.
 
@@ -211,7 +237,7 @@ leaves every other row's number as it was.
 ```text
 command, event or deadline
       │
-  ingress     picks the path, checks the actor rule or standing policy, fills the intent's inputs
+  ingress     picks the path, checks its grant in the security binding, fills the intent's inputs
       │
   workflow    runs its steps: component contracts, and state workflow calls guarded by conditions
       │       state workflow calls stage the transitions the intent declares
@@ -246,7 +272,7 @@ The event's envelope names the run, the snapshot, the actor and the cause.
 
 1. The workflow's intent holds the input schema, and the ingress maps each path onto it.
 2. Every path fills every required input, through mappings it writes out.
-3. Each path names who authorizes the action.
+3. Each path has one grant in its workflow's security binding, and nothing else starts a run.
 4. Transports carry values, and only state workflows store them.
 5. A reference locates a record, and declared reads decide access.
 6. Each run records its path and its trigger.

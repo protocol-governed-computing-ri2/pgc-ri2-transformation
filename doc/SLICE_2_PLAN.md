@@ -18,7 +18,10 @@ This sequence supersedes the original sweeps and checkpoints below.
    1. **Done.** `web_mail_client` `CR_0`: the owner's inbox, on its own. Its
       seals equal the legacy build's;
    2. **Done.** `web_wallet` and `web_shop` at their standalone `CR_0`;
-   3. the cross-member changes, in the order the federation took them: each
+   3. the [security binding](SECURITY_BINDING.md): every grant that starts a
+      workflow moves to one `DESB` per workflow, in the domain binding part,
+      proven on the four standalone `CR_0`s;
+   4. the cross-member changes, in the order the federation took them: each
       member's later CR, with the federation change that pins it, under the
       name `web`.
 

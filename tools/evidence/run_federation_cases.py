@@ -253,7 +253,7 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
         release = members[domain]
         if step.get("release"):
             names = {e["name"]: e["identity"] for e in snapshot_store.index(now["snaps"])}
-            seal = names.get(f"{step['release']}:binding") or names.get(f"{step['release']}:behavior")
+            seal = names.get(f"{step['release']}:binding")
             if seal is None:
                 raise Missed(f"the store holds no release {step['release']}")
             release = snapshot_store.where(now["snaps"], seal)

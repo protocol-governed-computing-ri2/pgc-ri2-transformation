@@ -17,7 +17,7 @@ These three records stay separate. A delivery leaves its event as it was.
 ## 2. Principles
 
 1. An event reports a fact. A command asks for an action.
-2. Each receiver authorizes its own action, under its own standing policy.
+2. Each receiver grants its own action, in its own security binding.
 3. Each atomic workflow has one event contract, and each successful run announces one event.
 4. A refused or failed run announces nothing, and its run record keeps the evidence.
 5. An event stays as it was announced. A correction is a new event linked to the old one.
@@ -76,10 +76,10 @@ A receiver needs two separate permissions.
 | Permission | Given by | When |
 |---|---|---|
 | Receive this event | The domain's snapshot, or the federation manifest for an event from another member | Admission |
-| Act on it now | The standing policy the receiver's event path names | Each run |
+| Act on it now | The grant in the receiver's security binding that names the event | Each run |
 
-The receiving run records the event's identity, the policy and the decision. The event path names
-its policy in `authorized_by`: a row of the receiving domain's own constitution.
+The receiving run records the event's identity, the grant and the decision. The receiving
+workflow's security binding holds the grant, and the binding belongs to the receiving domain.
 
 ## 6. Delivery guarantees
 
@@ -182,7 +182,7 @@ nodes unchanged: the platform raises the number and places the partitions.
 | Partition key | The event contract's `subject` |
 | Partition count and cursors | The platform behavior lane's listener |
 | Retry bound, parking and retention | The platform behavior lane |
-| Authority to act | The receiver's standing policy |
+| Authority to act | The grant in the receiver's security binding |
 | Queues, brokers and threads | The runtime |
 
 ## 9. Invariants
@@ -190,7 +190,7 @@ nodes unchanged: the platform raises the number and places the partitions.
 1. Each atomic workflow has one event contract, and each successful run announces one event.
 2. An event stays as it was announced, and its identity is global.
 3. Causality is recorded when present, and only as it happened.
-4. Each receiver's own standing policy authorizes its action.
+4. Each receiver's own security binding grants its action.
 5. A delivery leaves its event as it was.
 6. Retries and replays keep the event's identity.
 7. Events about one record arrive in commit order.
