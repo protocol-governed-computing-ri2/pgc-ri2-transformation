@@ -60,12 +60,18 @@ federation name `web`. Each grant a change adds goes into the receiver's securit
   from `web_contacts`, and `CR_3`, a wallet opens only under a known User_ID. No case needs their
   upgrade. Nine contracts, 85 elements and 28 run cases. Its full ledger equals the legacy `CR_3`
   one, apart from the new names.
+- `web_shop` holds two CRs. `CR_1` is the legacy `CR_1`: a wallet holder signs in through
+  web_contacts, joins the shop, and owns their orders. An order is its own record. Join the shop
+  replaces record a customer, so CR_1 removes that workflow, its event, rule, term and cases, and
+  renames three cases whose meaning changed. CR_1 starts on an empty store. Eleven contracts, 43 run
+  cases. Its full ledger equals the legacy one, apart from the new names and the order of the
+  renamed cases. Release 1 builds on release 0, the same as a build from scratch.
 - Federation changes pin `web_mail_client` release 0 where the legacy manifests pinned 1, and
   release 1 where they pinned 2 or 3. They pin `web_wallet` release 0 wherever the legacy manifests
-  pinned a wallet release.
+  pinned a wallet release, and `web_shop` the same release number as before.
 - `conform.sh` builds each chain from copies of the dossier that hold one CR more each time, and
-  proves each later release equals a build from scratch. It passes 52 of 52 checks: 611 behavior
-  cases, 19 of 19 planted defects, 60 of 60 removed rules noticed, and law coverage 4 of 50.
+  proves each later release equals a build from scratch. It passes 55 of 55 checks: 697 behavior
+  cases, 19 of 19 planted defects, 58 of 58 removed rules noticed, and law coverage 4 of 50.
 
 **Open.** The defect of an event grant outside the federation manifest waits for the federation.
 The `conformance` federation still holds legacy content, and the suite leaves it out until it
@@ -74,7 +80,7 @@ A replay that repeats a list, such as the game's sequence, is parked: a member t
 for it in its own CR, as a declared retention rule the construction checks. `testdrive.sh` waits
 for the federation. `web_fun`'s README still describes the pilot.
 
-**Next: `web_shop`'s `CR_1`**, then the federation `web` in three versions: contacts and
+**Next: the federation `web`** in three versions: contacts and
 mail, then the wallet, then the shop, with a mail successor for SF-08. The federation's planted
 defects return with it, and with them the rest of the law coverage. Take each legacy CR and the
 tools that read it from `72f0415`, through a temporary worktree of `pgc-ri2-transformation`.
