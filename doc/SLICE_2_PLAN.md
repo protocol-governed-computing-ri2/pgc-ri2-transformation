@@ -17,8 +17,7 @@ This sequence supersedes the original sweeps and checkpoints below.
    conversion, and add each to `conform.sh` as it builds:
    1. **Done.** `web_mail_client` `CR_0`: the owner's inbox, on its own. Its
       seals equal the legacy build's;
-   2. `web_wallet` and `web_shop` at their standalone `CR_0`. **`web_wallet`
-      is done;**
+   2. **Done.** `web_wallet` and `web_shop` at their standalone `CR_0`;
    3. the cross-member changes, in the order the federation took them: each
       member's later CR, with the federation change that pins it, under the
       name `web`.

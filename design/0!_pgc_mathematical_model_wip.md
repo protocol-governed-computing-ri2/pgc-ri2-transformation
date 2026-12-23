@@ -26,11 +26,11 @@ Composition has two aspects. **Allocation** assigns responsibility for a busines
 
 At each scale, policy artifacts express the **Semantic Model**, behavior artifacts express the **Kinetic Model**, and binding artifacts express the proposed **Engagement Model**. The three columns answer different questions about the same capability.
 
-| Scope | Policy · What is permitted? | Behavior · What can happen? | Binding · Who or what makes it happen, and how can we tell? |
+| Scope | Policy · What is permitted? | Behavior · What does it do? | Binding · Who or what makes it happen, and how can we tell? |
 |---|---|---|---|
 | Platform | **Platform policy** defines the admissible capabilities and constraints. | **Platform behavior** defines common operations, including the state workflows. | **Platform binding** identifies the admitted implementations and execution facilities. |
 | Domain | **Domain policy** narrows platform permissions and assigns ownership to subdomains. | **Domain behavior** defines business workflows and their interactions. | **Domain binding** connects declared capabilities to approved components and places of execution. |
-| Atom | **Atom policy** collects the permissions and obligations applicable to one workflow. | **Atom behavior** describes its steps, branches and outcomes. | **Atom binding** identifies the applicable actor, implementation and evidence obligations for a run. |
+| Atom | **Atom policy** bounds action, state ownership and invocation. | **Atom behavior** describes ingress, workflow and egress. | **Atom binding** connects a run to its authority, realizations, evidence and downstream workflows. |
 
 Each cell is a view of applicable declarations. For example, an Atom can inherit policy from its domain and use a component bound by the platform. An implementation may combine several declarations in one artifact or distribute one declaration across several artifacts. The nine cells describe viewpoints. Section 5 gives the tests for counting dimensions.
 
@@ -88,9 +88,48 @@ Declared behavior specifies a set of permitted trajectories, rather than being i
 
 Binding is the least developed part of this proposed model. Knowing that a trajectory $\gamma$ is permitted still leaves three questions about a particular run.
 
-1. **Security binding.** Who may initiate this Atom, and on what authority? Identification names the actor. Authentication establishes what supports that identity claim. Authorization determines whether the actor may invoke the workflow in the given context. An actor may be a person or another domain. The draft's proposed five-service classification places these three services here and assigns the remaining two to platform and domain policy and behavior. Their names and precise allocation remain open. A local profile that takes a supplied name on trust illustrates why identification and authentication need separate treatment.
+1. **Security binding.** Who may invoke this workflow, or what standing authority permits a mediated start? Identification names the actor. Authentication establishes what supports that identity claim. Authorization determines whether the actor may invoke the workflow in the given context. An actor may be a person or another domain. The draft's proposed five-service classification places these three services here and assigns the remaining two to platform and domain policy and behavior. Their names and precise allocation remain open. A local profile that takes a supplied name on trust illustrates why identification and authentication need separate treatment.
 2. **Runtime binding.** Which implementation may carry out each step? A runtime binding connects a step's declared capability to a permitted realization. One implementation might select a component when constructing a release. Another might allow a choice among qualified components at invocation. In either case the model must say who may make that choice, what constrains it and how to identify the component actually used.
-3. **Evidentiary binding (working hypothesis).** What must an observer be able to verify about this run? A candidate binding relates an obligation to the evidence that would discharge it. For example, a reviewer might need to establish which sealed release governed a decision, which workflow ran and what outcome it reached, while keeping private input values out of the evidence. The obligation exists before execution. The evidence becomes available as the run proceeds.
+3. **Evidentiary and workflow binding (working hypothesis).** Which declared interactions may follow an outcome? What must an observer be able to verify about this run? A candidate binding relates an obligation to the evidence that would discharge it. For example, a reviewer might need to establish which sealed release governed a decision, which workflow ran and what outcome it reached, while keeping private input values out of the evidence. The obligation exists before execution. The evidence becomes available as the run proceeds.
+
+#### Atom policy and behavior
+
+Consider an Atom $a$ with one workflow $w_a$. Let $h$ be a candidate operational history, including the invocation context, state accesses, transitions and outputs. Write $Q_a(h)$ for the conjunction of applicable inherited constraints and any local refinements, interpreted over that same history. This lets a rule about ownership constrain a write and a rule about disclosure constrain an output even when both runs project onto the same trajectory in $P$.
+
+Let $I_a$ index the inherited rules and $J_a$ the local rules. Let $H_a$ be the histories admitted by the declared behavior, including its refusal paths. The proposed containment test is
+
+$$
+Q_a(h)=\bigwedge_{i\in I_a}q_i(h)\land\bigwedge_{j\in J_a}q_j(h),
+\qquad H_a\subseteq\{h\mid Q_a(h)\}.
+$$
+
+Apply this test to complete histories. An obligation due later can still be pending on a prefix. Containment alone also holds for an empty $H_a$, so check required behavior for feasibility separately (§6.1).
+
+A local refinement may narrow a permission or add an obligation. Any discretion to choose an owner or delegate authority must itself have a policy basis. Inheriting a limit on who may invoke a workflow supplies no invocation grant. An inconsistent set of obligations leaves no compliant history in the affected case.
+
+The behavior declaration describes how ingress interprets a stimulus, how the workflow branches and acts, and how egress reports the outcome. The history test complements the point and transition tests above. A refusal is itself a possible history. It must respect policy even though the requested action was denied.
+
+#### Three relations for one engagement
+
+Fix an admitted configuration $b$. The following are candidate relations for GAP-08. They can be declared, checked and replaced separately. A replacement requires admission of the resulting combination.
+
+| Relation | Meaning | Limit |
+|---|---|---|
+| $S_b(u,w,t,c)$ | Authority basis $u$ permits workflow $w$ to start via trigger $t$ in context $c$. For a command, resolve the actor, the identity assurance required by policy and the applicable grant. For an event, resolve the receiver’s standing grant for that source and event. | Every grant must imply policy permission. A missing grant denies activation. The original actor remains part of the causal history. |
+| $R_b(k,r,c)$ | Realization $r$ may discharge contract $k$ under conditions $c$. | Substitution must preserve the declared business meaning, including observable effects. A component check alone grants no invocation rights. |
+| $D_b(e,L,T)$ | For occurrence $e$ in its context, $L$ gives the required evidence records and $T$ the declared candidate workflow activations, including their input mappings and guards. | Every target must be a declared interaction. Each activation requires its own $S_b$ check. |
+
+For an event $e$, a receiver $w'$ and context $c'$, eligibility requires both a matching, enabled edge and a grant in the same configuration.
+
+$$
+\operatorname{eligible}_b(e,w',c')
+\iff \exists L,T,u\;[D_b(e,L,T)\land
+\operatorname{enabled}(T,e,w',c')\land S_b(u,w',e,c')].
+$$
+
+Eligibility says nothing about eventual delivery or success. Holding the event fixed, one may require retention alone, activation alone or both, subject to policy. Even when the payload need not be retained, the run may still owe evidence of the decision. A refusal can incur that obligation without emitting a business event. For each claim, specify the record, authorized verifier and consequence of missing proof.
+
+The facets share variables. Separate declarations do not imply a Cartesian product of choices or three additional coordinates of $P$. For §6.1, retain only combinations that agree on the same history and satisfy policy together. A witness for one caller or branch gives no assurance for another.
 
 ### 3.2 One example across the three facets
 
@@ -98,7 +137,7 @@ Suppose an application has been approved and a notification is due. The authorit
 
 Suppose the system cannot find a delivery address. Evidence of approval still supports the original decision. A successful check of the delivery component establishes its fitness under the conditions tested. Neither establishes that the applicant was notified. Even a record that the component accepted a message may leave receipt by the applicant unresolved. The business claim determines which evidence matters.
 
-**Open issue [GAP-08]** Define the three binding relations, identify the source and scope of the five-service classification, and determine which obligations belong to each scope and when they must be resolved. For evidentiary binding, specify the claim, required record, authorized verifier and treatment of missing evidence. Test both a completed step and a branch that never reaches it.
+**Open issue [GAP-08]** Validate the proposed relations, identify the source and scope of the five-service classification, and determine which obligations belong to each scope and when they must be resolved. For evidentiary binding, specify the claim, required record, authorized verifier and treatment of missing evidence. Test both a completed step and a branch that never reaches it.
 
 ## 4. Giving concrete meaning to n
 
@@ -185,7 +224,7 @@ Here $\pi_i$ projects onto coordinate i. This is not necessarily the number of i
 
 A profile narrows the platform in three related ways. Platform policy limits the admissible configurations. Platform behavior specifies which paths may connect them. Platform bindings constrain how those paths can be realized and what evidence must accompany them. Two profiles could permit the same notification workflow while requiring different proof of the sender's identity or different evidence of delivery.
 
-For a profile $p$, let $\Gamma_p$ denote the trajectories its behavior admits within $P_p$. For a trajectory $\gamma\in\Gamma_p$, let $E_p(\gamma)$ be the set of compatible combinations of actor authority, runtime bindings and evidence obligations. A candidate test for a path intended to be executable is
+For a profile $p$, let $\Gamma_p$ denote the trajectories its behavior admits within $P_p$. For a trajectory $\gamma\in\Gamma_p$, let $E_p(\gamma)$ be the set of compatible combinations of invocation authority, runtime bindings, evidence obligations and workflow interactions. A candidate test for a path intended to be executable is
 
 $$
 E_p(\gamma)\ne\varnothing.
@@ -281,6 +320,25 @@ The platform profile (`PPNP` in RI-2) selects the conditions under which the pla
 
 The distinction becomes visible when the workflow cannot obtain an address. The component's check record still exists, yet the run can end with `no_address` before the send step. A reviewer needs evidence of the path actually taken to distinguish that outcome from `notice_sent`. This gives the Engagement Model a concrete test case.
 
+#### Atom anatomy in RI-2 · Gap analysis and proposed design patches
+
+Read the symbols below as roles. The [atomic workflow standard](3a_design_atomic_workflows.md#2-members) fixes the domain cardinalities. One business capability has one `WF_`, exactly one each of `TI_`, `TE_` and `EV_`, one or more `CC_` and zero or more each of `CT_` and `CS_`. Each member serves that workflow alone. Actors, shared platform state workflows and bindings remain outside its membership. Multiple ingress paths share one ingress. The three concerns in §3.1 impose no new registry lane or member count.
+
+| Design question | Existing mechanism and gap | Proposed patch |
+|---|---|---|
+| Where is Atom policy? | Platform rules and profile, domain constitution and profile, subdomain ownership and applicable actor, account and record restrictions jointly constrain a workflow. Its declared reads and changes describe what it attempts. They cannot establish their own authority. | Derive the effective policy for each workflow and path, tracing each constraint to its owner and source. Check local refinements against inherited limits. Add a declaration only for a normative decision that has no authoritative home. |
+| Does security need `XXSB_`? | [Ingress](3d_design_transports.md) already carries command authorization and references standing policy on mediated paths. The explicit security relation is distributed across these declarations. | Give $S$ a separately reviewable projection keyed by workflow and path. Reuse the existing rules as the sole source. Reserve a new kind for grants that need independent ownership, replacement or revocation beyond what those sources support. |
+| What does `XXRB_` bind? | A workflow step names `XXCC_`. The operational `XXCT_` (pure transform) or `XXCS_` (effect) points to the contract through `realizes`. The binding points to that operational declaration through `capability`. | Resolve the chain in both directions for review. For a domain component, `DERB_` selects the checked component digest and place and supplies measured execution limits. Resolve a required platform effect through its own `PERB_`. Keep business decisions in behavior. |
+| Is `XXEV_` sufficient? | [The event contract](3c_design_events.md) defines the fact and carried values. One successful run announces one event. Failure or refusal leaves run evidence without an announcement. | Derive $D$ from the contract, receiver ingress, applicable composition or federation declarations and retention policy. Distinguish the occurrence, delivery attempt and receiver decision. A delivery receipt cannot establish the receiver’s business outcome. |
+
+**Implementation checks.** The registry contracts below live under `pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/`. These observations concern the inspected code paths. The admission checks proposed here still need end-to-end verification.
+
+- **Construction.** `PPKC_TRANSPORT_INGRESS` specifies command authorization and the receiving constitution requirement for an event. In `pgc-ri2-construction/src/plan.rs`, command entries list namespace actors and point to ingress for a declared predicate. Event-only ingress skips that table. Treat the actor list as discovery data. Resolve each permitted `AC_` to `WF_` association or explicit actor predicate, trigger, conditions and authority source. Validate event edges separately against the receiving requirement. Reject unresolved or conflicting grants before sealing. Leave request-dependent tests for execution.
+- **Realization.** `PPKC_DOMAIN_CAPABILITY_TRANSFORM`, `PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT` and `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` specify the reference directions above. The component branch in `plan.rs` rejects multiple realizations and can represent missing references with zero. Verify closure at admission for every required executable step. A placeholder in a projection alone does not establish that an incomplete release can run.
+- **Execution and evidence.** In `pgc-ri2-execution/crates/runtime/src/lib.rs` a nonzero command authorization reference invokes the actor predicate. Caused runs use `listener.rs`’s `standing_policy`. Verify that no absent reference silently permits a command. Record the admitted snapshot, workflow, path, actor identity where applicable, authority source and decision, cause and correlation even on refusal. Preserve the initiating actor separately from the receiver’s authority. Link actual component use and delivery attempts to the run without exposing private inputs.
+
+**Acceptance tests for GAP-08.** For `SEND_NOTICE`, compare an authorized command with the same request from a declared but unauthorized actor. Check the service authority independently. On `no_address`, require branch evidence and no send invocation. On `notice_sent`, identify the component used and distinguish acceptance from receipt. Separately, hold an event and its retention rule fixed while withdrawing the receiver’s grant in a newly admitted configuration. The event remains evidence and the receiver must not start. Restore the grant but remove the edge and expect the same absence of activation.
+
 ### 8.6 Interpreting a mismatch
 
 | Finding | Question to resolve before revising the model |
@@ -337,7 +395,7 @@ Report the resulting count with its scope, source revisions and assumptions. A d
 | GAP-05 | State Atom mapping and snapshot authority boundary | Open |
 | GAP-06 | Normative accounting and empirical validation | Open |
 | GAP-07 | Matrix encoding and SLM evaluation | Open |
-| GAP-08 | Define security, runtime and evidentiary bindings and test them against an actual workflow | Open |
+| GAP-08 | Validate security, runtime and evidentiary/workflow relations against an actual workflow | Proposed in §3.1, tests pending in §8.5 |
 | GAP-09 | Separate general PGC concerns from profile and implementation choices through comparative tests | Open |
 | FIG-01 | Illustrative capability-space projection | Pending |
 

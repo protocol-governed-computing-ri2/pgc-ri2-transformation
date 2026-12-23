@@ -127,7 +127,8 @@ def main(argv: list[str]) -> int:
         row = next(l for l in child.read_text().splitlines() if l.startswith(f"| `{before}` |"))
         edit(child, row, f"| `{new}` | The request names the example domain | “Please use your own entries.” |\n{row}")
         text = tr.read_text()
-        at = text.index(f"{rule}:\n")
+        # the new element goes ahead of the refusal's own element, or last when the refusal has none
+        at = text.index(f"{rule}:\n") if f"\n{rule}:\n" in "\n" + text else len(text)
         element = (f"{wf}/{new}:\n  kind: rule\n  title: The entries are the person's own\n"
                    f"  from:\n    - {wf}/{new}\n  feeds:\n    - O-2\n  label: decision\n  since: CR_0\n"
                    f"  value:\n    applies_to: {b_op}\n    holds: \"true\"\n"
@@ -150,7 +151,7 @@ def main(argv: list[str]) -> int:
         copy = Path(t) / domain.name
         shutil.copytree(domain, copy, ignore=shutil.ignore_patterns("target"))
         blocks = project.compose(copy / "dossier" / "change_requests" / "cr_0" / f"CR_0_CONTRACT_{name}.md", ledger)
-        b_op = next(b["value"]["applies_to"] for b in blocks if b["id"] == rule)
+        b_op = next(b["value"]["operation"] for b in blocks if b["id"] == f"workflow.{wf}")
     case(f"insert: a refusal ahead of {before} keeps every earlier name", insert, moved)
 
     def untranslated(parent, child, tr):

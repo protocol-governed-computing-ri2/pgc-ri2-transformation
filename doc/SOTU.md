@@ -1,4 +1,4 @@
-# RI-2 handoff · 2026-12-22 · Contract CRs: web_contacts, web_mail_client and web_wallet at CR_0
+# RI-2 handoff · 2026-12-22 · Contract CRs: the four members at standalone CR_0
 
 - `dev/8` replaces the legacy CR format with contract CRs. A change holds a parent contract, one
   child contract per workflow and a translation. Every binding clause carries a permanent name,
@@ -28,14 +28,20 @@
   translation of 67 elements. Its conversion was mechanical, as for `web_contacts`: only the
   references in explanatory `reason` texts and the clarify trail changed, so the seals changed:
   policy `3a96489d…`, behavior `5a541e5d…`. Its `CR_1` to `CR_3` return with the cross-member changes.
-- `contract_cases.py` takes any domain, and runs on all three.
-- `conform.sh` covers the three domains, each standalone at `CR_0`, and passes 30 of 30 checks.
+- `web_shop` holds only `CR_0`, the shop and the wait for payment, as ten contracts and a translation
+  of 97 elements. Its conversion was exactly mechanical: its executable snapshot stays `d8638182…`.
+  Its `CR_1` and its scenario, which signs a shopper in through web_contacts, return with the
+  cross-member changes.
+- `contract_cases.py` takes any domain and any refusal, and runs on all four.
+- `conform.sh` covers the four domains, each standalone at `CR_0`, and passes 34 of 34 checks.
 
 **Open.** Law coverage reads 0 of 47: the explicit law identities came from the federation's planted
-defects, which return with the federation. `web_shop`, the `conformance` federation
-and the old `web_fun` folder still hold legacy CRs, and the suite leaves them out until each is
+defects, which return with the federation. The `conformance` federation
+and the old `web_fun` folder still hold legacy content, and the suite leaves them out until each is
 converted. `testdrive.sh` waits for the federation.
 
-**Next: restore `web_shop` at its standalone `CR_0`**, as the [Slice 2 plan](SLICE_2_PLAN.md)
-step 3.2 orders: build its baseline with the tools at `72f0415`, convert it by name, and add it to
-`conform.sh`. Then step 3.3: the cross-member changes and the federation, under the name `web`.
+**Next: step 3.3 of the [Slice 2 plan](SLICE_2_PLAN.md)**, the cross-member changes. Restore each
+member's later CR in the order the federation took them, with the federation change that pins it,
+under the name `web`. Take each legacy CR and the tools that read it from `72f0415`, through a
+temporary worktree of `pgc-ri2-transformation`, as the four `CR_0`s were. Bring back the federation's
+planted defects with it, and the law coverage returns.
