@@ -1,10 +1,11 @@
 # RI-2 handoff · 2026-12-22 · The security binding: every workflow starts only through a grant
 
-- `dev/8` holds the four members at their standalone `CR_0`, as contract CRs: a parent contract,
+- `dev/8` holds the four members at their standalone `CR_0`, as contract CRs: a parent, `CR_<n>_PARENT_<DOMAIN>.md`,
   one child contract per workflow and a translation. Every binding clause carries a permanent name,
   such as `register_contact/rule.valid_names`. `catalogs/CR_AUTHORING_GUIDELINES.md` states the
   rules, beside `CR_PARENT_TEMPLATE.md` and `CR_CHILD_TEMPLATE.md`. RI-2 keeps no support for the
-  legacy format.
+  legacy format. Each parent's notes link its five diagrams, which the machine draws beside it, and
+  the parent template carries the same line.
 - Each workflow now has one security binding, `DESB_<WORKFLOW>`, in the domain binding part
   (D149, `doc/SECURITY_BINDING.md`). It holds one grant per way the workflow may start: the command,
   with the actors it admits by their words, its condition, refusal, account and owned records; and
@@ -39,23 +40,41 @@
   request binding keeps no list or mapping, so no record content outlives a forget. `web_fun`'s
   `case.same_identity` states this: the replay leaves out the sequence.
 
+**Step 3.4 of the [Slice 2 plan](SLICE_2_PLAN.md)**, the cross-member changes, runs under the
+federation name `web`. Each grant a change adds goes into the receiver's security binding.
+- `web_mail_client` holds two CRs. `CR_0` folds in the legacy `CR_1`, the notice, and `CR_3`, the
+  wallet notice: six contracts, 100 elements, 36 run cases and the `send_notice` component.
+  `DESB_SEND_NOTICE` grants the command and the requests `notice` and `wallet notice`, each from
+  `web_contacts`. `CR_1` is the legacy `CR_2`, the notice's new words. Its diff changes O-1 alone.
+- `web_contacts` holds one CR per federation path, each built on the release before it:
+  - `CR_1`, the mail path, is the legacy `CR_1` and `CR_2`: registration waits for its notice, and
+    a person may be forgotten at every stage. 12 contracts, 49 run cases;
+  - `CR_2`, the wallet path, is the legacy `CR_3`, `CR_4` and `CR_5`: KYC, the enrollment, the
+    pseudonym, the wallet notice, and a forget that reaches `web_wallet`. 10 contracts, 66 run cases;
+  - `CR_3`, the shop path, is the legacy `CR_6`: web_contacts vouches to `web_shop` for a wallet
+    holder. 2 contracts, 68 run cases.
+
+  Each path's full ledger equals the legacy one it replaces, apart from the new names: the
+  federation `web`, and clause names where the legacy text cited question numbers.
+- `web_wallet`'s `CR_0` folds in the legacy `CR_1`, a person's own wallets, `CR_2`, the forget
+  from `web_contacts`, and `CR_3`, a wallet opens only under a known User_ID. No case needs their
+  upgrade. Nine contracts, 85 elements and 28 run cases. Its full ledger equals the legacy `CR_3`
+  one, apart from the new names.
+- Federation changes pin `web_mail_client` release 0 where the legacy manifests pinned 1, and
+  release 1 where they pinned 2 or 3. They pin `web_wallet` release 0 wherever the legacy manifests
+  pinned a wallet release.
+- `conform.sh` builds each chain from copies of the dossier that hold one CR more each time, and
+  proves each later release equals a build from scratch. It passes 52 of 52 checks: 611 behavior
+  cases, 19 of 19 planted defects, 60 of 60 removed rules noticed, and law coverage 4 of 50.
+
 **Open.** The defect of an event grant outside the federation manifest waits for the federation.
-The `conformance` federation still holds legacy content, and the suite leaves it out until it is
-converted. The pilot's graph page for the game waits, since `serve` moved on since the pilot. A replay that repeats a list, such as the game's sequence, is parked: a member that needs one
-asks for it in its own CR, as a declared retention rule the construction checks. `testdrive.sh` waits for the federation.
+The `conformance` federation still holds legacy content, and the suite leaves it out until it
+becomes `web`. The pilot's graph page for the game waits, since `serve` moved on since the pilot.
+A replay that repeats a list, such as the game's sequence, is parked: a member that needs one asks
+for it in its own CR, as a declared retention rule the construction checks. `testdrive.sh` waits
+for the federation. `web_fun`'s README still describes the pilot.
 
-**Next: step 3.4 of the [Slice 2 plan](SLICE_2_PLAN.md)**, the cross-member changes. Restore each
-member's later CR in the order the federation took them, with the federation change that pins it,
-under the name `web`. `web_mail_client` now holds two CRs:
-- `CR_0` folds in the legacy `CR_1`, the notice, and `CR_3`, the wallet notice: six contracts, 100
-  elements and 36 run cases, with the `send_notice` component back. `DESB_SEND_NOTICE` grants the
-  command and the requests `notice` and `wallet notice`, each from `web_contacts`.
-- `CR_1` is the legacy `CR_2`, the notice's new words. Its diff changes O-1 alone, and release 1
-  builds on release 0, the same as a build from scratch.
-
-Federation changes now pin `web_mail_client` release 0 where the legacy manifests pinned 1, and
-release 1 where they pinned 2 or 3. `conform.sh` passes 38 of 38. `web_contacts`' `CR_1` comes next.
-Take each legacy CR and the tools that read it from
-`72f0415`, through a temporary worktree of `pgc-ri2-transformation`. Each grant a cross-member
-change adds goes into the receiver's security binding. The federation's planted defects return with
-it, and with them the rest of the law coverage.
+**Next: `web_shop`'s `CR_1`**, then the federation `web` in three versions: contacts and
+mail, then the wallet, then the shop, with a mail successor for SF-08. The federation's planted
+defects return with it, and with them the rest of the law coverage. Take each legacy CR and the
+tools that read it from `72f0415`, through a temporary worktree of `pgc-ri2-transformation`.
