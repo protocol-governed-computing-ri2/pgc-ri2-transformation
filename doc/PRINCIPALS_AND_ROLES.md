@@ -40,12 +40,12 @@ in one role.
    a person (`signs_in_through`) passes the reference the person's own domain gives.
 3. **A grant names roles, never people.** A domain declares its roles in B-4, and each `DESB` grant
    names the roles it admits. A staffing change then reseals no policy and no behavior.
-4. **Each domain keeps its own role holdings, as governed records.** The platform gives every
-   domain a record type for role holdings, and two workflows, `assign role` and `revoke role`.
-   The domain owner holds the right to run both. Each assignment is a run with evidence, so the
-   evidence shows who gave whom a role, and when. A domain trusts only its own holdings: `web_shop`
-   never takes a role from `web_contacts`. No domain writes these workflows in its CRs: the platform
-   gives them to every domain, as it gives the eight state workflows.
+4. **The platform keeps each domain's role holdings, beside its store.** Who holds which role is
+   authority, not business data, so no domain writes or declares it. The platform offers two
+   operations, `assign role` and `revoke role`, which only the domain owner may run. Each one writes
+   a determination record, `role_change`, into the evidence: who, which role, by whom, and the
+   store's commit it took effect at. A domain trusts only its own holdings: `web_shop` never takes a
+   role from `web_contacts`.
 5. **One page manages every holding.** The web interface gives the owner one page, People and
    roles: a row per person, a column per role of each domain, and a switch in each cell. Each switch
    runs `assign role` or `revoke role` in the domain that owns the role, so one page covers the
@@ -125,11 +125,10 @@ who acts and in what role, and the runtime evaluates only `when`: it never check
    `actors`, and that the principal holds that role, before it evaluates `when`. A `when` then keeps
    only business conditions. A guard tells roles apart by `actor.role`:
    `actor.role == 'contacts administrator' || contact.current_email == actor.name`.
-4. **Every domain gets a `roles` subdomain without writing it.** The generators add, from B-4
-   alone:
-   - the record type `role holding`: `principal`, `role`, `assigned_by`, and the stages `active`
-     and `revoked`, which is final and keeps the record;
-   - the workflows `assign role` and `revoke role`, granted to the role `domain owner`.
+4. **The platform keeps the holdings.** Each domain's store keeps a platform part, `roles`, with one
+   entry per principal and role: who assigned it, and the commit it took effect at. `assign role`
+   adds an entry and `revoke role` removes it, each under the store's lock, and each writes a
+   `role_change` record. A holding lasts until revoked.
 5. **The domain owner is named once.** The domain's authority names its owner's principal. That
    principal holds `domain owner` with no record, and assigns every other role by a run.
 6. **The execution record keeps the principal and the role.** It keeps the principal as the
@@ -143,7 +142,7 @@ Step 1 lands in this order, each part checked before the next:
 
 1. The domain ledger template (B-4 `kind` and `apart_from`), and the kind contracts `PPKC_ACTOR`,
    `PPKC_DOMAIN_SECURITY_BINDING` and the authority's owner. This moves every derivation record.
-2. The generators, which add the `roles` subdomain to every domain.
+2. The store's `roles` part, `assign role` and `revoke role`, and the `role_change` record.
 3. Construction and the Python checker, kept in parity, with the new laws and planted defects.
 4. The runtime's admission by role, and the execution record.
 5. Genesis reseals. Each member takes a new CR that answers B-4's `kind` and rewrites its B-5
