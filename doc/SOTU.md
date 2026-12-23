@@ -1,9 +1,9 @@
-# RI-2 handoff · 2026-12-23 · Slice 2 is closed: the web federation on contract CRs
+# RI-2 handoff · 2026-12-23 · Instance 8 is published; slice 3 is planned
 
 ## Where RI-2 stands
 
-`dev/8` holds instance 8, ready to cut. `.github/INSTANCES.md` lists its snapshots, components and
-results, and `.github/process/cut_instance_8.sh` cuts it.
+Instance 8 is published, and every repository works on `dev/9`. `.github/INSTANCES.md` lists
+instance 8's snapshots, components and results.
 
 **The platform.** `local_unsigned` release 0 seals genesis, with the binding seal
 `local_unsigned.0:binding` `f1002f8d…`. `signed_federated` keeps its ledger, and seals no release
@@ -46,39 +46,42 @@ planted defects, 58 of 58 removed rules noticed, and law coverage 8 of 50 (T3, U
 F5, F6). The suite also runs the release test, the web interface probe and `web_shop`'s scenario.
 `testdrive.sh` drives the head manifest in the browser.
 
+**What `dev/9` adds, for people who use the federation.**
+- Every subdomain has a view beside its store, such as `web_wallet/wallet.json`, and only a caller
+  who may list all of a subdomain's records opens it on a page (D151).
+- The federation scenario registers every cast person and gives each wallet person their three
+  wallets. Its stores and views land in `data/federations/web/`.
+- The drive's mail works: `testdrive.sh --gmail` reaches a real Gmail mailbox, and the stand-in
+  starts with letters, delivers mail to itself and writes every message it sends to
+  `data/drive/mail_sent.json`.
+- A person signs in once, by email address, and acts in every role the cast gives them, through
+  `serve --roles`. Bhash Ganti holds every role. A service with nothing for a person names the
+  roles it serves. Part A of slice 3 replaces this stand-in with governed role holdings.
+- `conform.sh --clean` passes 89 of 89 checks on `dev/9`.
+
 ## Gaps
 
 1. **Law coverage is 8 of 50.** The other 42 laws have no planted defect.
-2. **F4 has no defect.** No member takes another member's event yet, so no release can leave out
-   the event grant the manifest gives.
-3. **No governed exit.** `web_fun` stays standalone. A member that joins, upgrades and leaves the
-   federation, with its pending work drained and every later call refused, remains unbuilt.
-4. **Evidence mismatch.** The runtime writes `determinative.run`, and the platform's determination
-   record omits it (runbook §7).
-5. **Confidentiality per record type.** One domain shares one store, inspector standing covers the
-   whole platform, and a request binding keeps plain values. RI-2 enforces separation through
-   declared reads alone.
-6. **Platform release 1.** The builder selects platform release 0 only, and the store may replace a
-   development name (`doc/RELEASES.md`).
-7. **Sign-in takes a role word as a name.** One field takes an email address or a role word such
-   as `contacts administrator`, on trust. A grant matches the word, so a role works as a group
-   account, and no run records which person acted. `doc/PRINCIPALS_AND_ROLES.md` proposes the fix.
-8. **A replay never repeats a list.** A member that needs one asks for it in its own CR, as a
-   declared retention rule.
-9. **The game's graph page** waits for `serve` to draw it.
-10. **Five roadmap questions** name slice 2 and remain unanswered: a retry after a refused commit
-    that changed the outside world, where a system declares its subsystems, what a caller receives
-    for a queued run, whether a cross-domain reference is checked, and where a projection's
-    freshness bound lives. The owner assigns each to a later slice.
+2. **F4 has no defect.** No member takes another member's event yet.
+3. **No governed exit.** `web_fun` stays standalone, and no member yet leaves the federation.
+4. **Roles are a stand-in.** `serve --roles` reads the cast, a grant still matches a role word, and
+   no run records which person acted. Slice 3 Part A fixes it.
+5. **The runtime runs one request at a time,** on one store file per domain. Slice 3 Part B fixes it.
+6. **Evidence mismatch.** The runtime writes `determinative.run`, and the platform's determination
+   record omits it (runbook §7). Slice 3 Part A closes it.
+7. **Confidentiality per record type.** One domain shares one store, inspector standing covers the
+   whole platform, and a request binding keeps plain values.
+8. **Platform release 1.** The builder selects platform release 0 only.
+9. **A replay never repeats a list,** and the game's graph page waits for `serve`.
+10. **Four roadmap questions** name slice 2 and remain unanswered. The owner assigns each to a
+    later slice.
+11. **Deferred usability:** a shopper's steps in the federation scenario, and a page that lists the
+    mail web_mail_client sent.
 
-## Next: cut instance 8
+## Next: slice 3
 
-1. The owner runs `conform.sh --clean` once more, since this session changed tools and docs.
-2. The owner drives the federation once through its pages (`pgc-ri2-conformance/testdrive.sh
-   --fresh`, then the Guide: register with a wallet, accept KYC, My wallets, join the shop, order,
-   pay, pick, shipped), and compares `snapshots/names.json` with the INSTANCES table.
-3. `bash .github/process/cut_instance_8.sh check`, then `publish`. Once the remote defaults are
-   `main`, `retire` deletes `dev/8`.
-4. On `dev/9`, the owner settles the open questions in `doc/PRINCIPALS_AND_ROLES.md`: every run
-   names the person or system who acted and the role they acted in. That work comes before
-   slice 3, runtime scaling (`doc/ROADMAP.md` §2).
+1. The owner settles the seven decisions in `doc/SLICE_3_PLAN.md`.
+2. Part A, principals and roles: the platform, the runtime, sign-in by link, the People and roles
+   page, a new CR per member, and the cases. Checkpoint A closes it.
+3. Part B, runtime scaling: stores per subdomain, the chain and identifiers, partitions and workers,
+   leases, queued runs, measures, and the proof under load.

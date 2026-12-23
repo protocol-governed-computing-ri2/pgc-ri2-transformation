@@ -104,5 +104,4 @@ governance role. It lists the system principals by name only, since the manifest
 ## 7. When
 
 The change touches the grants, sign-in, the execution record and every case, so every member
-reseals. It starts after the instance-8 cut, ahead of the runtime scaling work in slice 3. The
-owner decides whether it opens slice 3 or makes a slice of its own.
+reseals. It is Part A of slice 3, ahead of runtime scaling (`SLICE_3_PLAN.md`).

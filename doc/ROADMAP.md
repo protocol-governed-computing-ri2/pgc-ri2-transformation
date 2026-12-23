@@ -46,24 +46,17 @@ Slice 2 leaves three pieces of its scope open, and section 4 lists each:
 - law F4 gets its planted defect with the first cross-member event;
 - the platform keeps each record type apart in the store, the inspector and the traces.
 
-### Next — principals and roles
+### Slice 3 — principals and roles, then runtime scaling
 
-Every run names the person or system who acted, and the role they acted in. A person signs in as
-themselves, through a link sent to their email address, and picks one of the roles they hold. A grant names roles, never
-people. Each domain keeps who holds its roles as governed records, which its owner assigns by a
-run. The cast names a person for every role. [The design note](PRINCIPALS_AND_ROLES.md) states the
-gap, the proposed decisions and what each part changes.
+[The slice 3 plan](SLICE_3_PLAN.md) holds the steps, the owner's decisions and the checkpoints.
 
-**Done when** every execution record names a principal and a role, the web interface signs a
-person in through a link, and planted defects prove that construction and the runtime refuse an
-unheld role, a revoked role and a role held across a separation.
+**Part A, principals and roles.** Every run names the person or system who acted, and the role
+they acted in. A person signs in once, through a link sent to their email address, and acts in
+every role they hold. A grant names roles, never people. Each domain keeps its role holdings as
+governed records, and one page assigns and revokes them. [The design note](PRINCIPALS_AND_ROLES.md)
+states the decisions.
 
-The work starts after the instance-8 cut. The owner decides whether it opens slice 3 or makes a
-slice of its own.
-
-### Slice 3 — runtime scaling
-
-The runtime uses the boundaries the design already draws.
+**Part B, runtime scaling.** The runtime uses the boundaries the design already draws.
 
 | Work | Detail |
 |---|---|
@@ -72,16 +65,14 @@ The runtime uses the boundaries the design already draws.
 | Leases | A run across partitions waits behind a lease sized from its fuel. A hint only (design 3b §7.3) |
 | Listener at scale | More than one partition, placed across workers (design 3c §7.6) |
 | Workers and placement | A pool of workers runs atomic workflows from sealed snapshots, where the placement binding says |
+| Queued runs | A caller gets an acceptance and the request identity, and asks for the outcome later |
 | Measures | Throughput, commit latency and queue depth for each subdomain, in the evidence |
 
-**Done when** the conformance suite, run under load with many workers, gives the same records and
-run records as a serial run, with no lost or doubled commit.
+**Done when** every execution record names a principal and a role, and the conformance suite, run
+under load with many workers, gives the same outcomes and records as a serial run, with no lost or
+doubled commit.
 
 ## 3. Open questions
-
-**Evidence check.** Reconcile the runtime's `determinative.run` with the platform determination
-record definition. Runbook section 7 reproduces the mismatch. Verify the standalone and the
-federated `web_contacts` releases before closing it.
 
 Each question is answered when a slice reaches it.
 
@@ -90,7 +81,7 @@ Each question is answered when a slice reaches it.
 | Whether `registry` becomes a store class | Design 3b §15 | Slice 3 |
 | How a run that changed the outside world retries after a refused commit | Design 3b §15 | Slice 2 |
 | Where a system declares its subsystems and the capabilities expected of each | Design 2b §8 | Slice 2 |
-| What a caller receives for a run the platform queued | Design 3d §8 | Slice 2 |
+| What a caller receives for a run the platform queued | Design 3d §8 | Slice 3 |
 | Whether a reference into another domain is checked | Design 2b §8 | Slice 2 |
 | Where a projection's freshness bound lives | Design 2b §8 | Slice 2 |
 | A join over two steps in either order | Design 3d §8 | A member that needs it |
