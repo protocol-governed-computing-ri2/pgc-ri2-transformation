@@ -21,6 +21,9 @@
   - `again`: deliver the latest event the domain's trail relayed in a second time, as a broker might.
   - `stop`: on `run` or `deliver`, sets `PGC_STOP_AT` to `<point>@<operation>`, so the process stops
     there as a crash would. The step then expects the stop, and its own `expect` is not read.
+  - `assign` and `revoke`: the owner, `by`, gives `principal` the role the step names in `domain`,
+    or takes it away, as `roles assign` and `roles revoke` do. `refused` expects a refusal, with a
+    line that holds the text. A `run` step's `role` names the role its caller acts in.
   - `activate`: activates one member's release at the revision `ready` reports. With `release`, a
     release name such as `web_mail_client.1@local_unsigned.0`, it activates that release instead,
     and with `refused`, the step expects activation to refuse, with a line that holds the text.
@@ -212,7 +215,8 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
     if "run" in step:
         domain = step["domain"]
         env = {"PGC_STOP_AT": f"{step['stop']}@{step['run']}"} if step.get("stop") else None
-        done = call([bin_ / "run", members[domain], step["run"], "--caller", step["caller"], "--data", data, "--evidence", evidence,
+        role = ["--role", step["role"]] if step.get("role") else []
+        done = call([bin_ / "run", members[domain], step["run"], "--caller", step["caller"], *role, "--data", data, "--evidence", evidence,
                      "--fuel", fuel, *fed, *[f"{k}={value(v)}" for k, v in step.get("request", {}).items()]], env)
         if step.get("stop"):
             if done.returncode != STOPPED:
@@ -265,6 +269,16 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
         out = must([bin_ / "deliver", members[domain], domain, "--data", data, "--evidence", evidence, "--fuel", fuel, "--again", ids[-1], *fed])
         if not out.startswith("dropped 1 "):
             raise Missed(f"a second delivery of {ids[-1]} gave: {out.strip()}")
+    elif "assign" in step or "revoke" in step:
+        verb = "assign" if "assign" in step else "revoke"
+        done = call([bin_ / "roles", verb, members[step["domain"]], "--data", data, "--evidence", evidence,
+                     "--by", step["by"], step["principal"], step[verb]])
+        said = (done.stdout + done.stderr).strip()
+        if step.get("refused") is not None:
+            if done.returncode == 0 or step["refused"] not in said:
+                raise Missed(f"{verb} {step[verb]} should be refused with {step['refused']!r}, and gave: {said}")
+        elif done.returncode != 0:
+            raise Missed(f"{verb} {step[verb]} exited {done.returncode}: {said}")
     elif "activate" in step:
         domain = step["activate"]
         release = members[domain]

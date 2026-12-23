@@ -45,17 +45,20 @@ A published release's change requests never fold (D150). Each member therefore t
 changes in a new CR on top of its instance-8 chain.
 
 1. **The platform.**
-   - `PPKC_ACTOR` tells a principal from a role. A new kind contract covers role holdings.
-   - Each domain gets a role-holding record type and two workflows, `assign role` and `revoke
-     role`. No domain writes them in its CRs.
-   - `PPKC_DOMAIN_SECURITY_BINDING`: a grant names roles. A domain may declare two roles that one
-     principal never holds together.
-   - Construction checks that every grant names a declared role, and every separation two.
-   - The domain ledger template asks for roles and separations in B-4, and the role of each
-     command grant in B-5.
+   - `PPKC_ACTOR` gives each actor a kind: `person`, `role` or `member`. A role may name the roles
+     one principal never holds together, in `apart_from`.
+   - `PPKC_DOMAIN_AUTHORITY` names the domain's owner, the principal who assigns and revokes its
+     roles.
+   - The platform keeps each domain's role holdings in the `roles` part of its store, keyed by the
+     domain's own reference for the principal. `roles assign` and `roles revoke` change a holding,
+     and only the owner may run them. Each change writes a `role_change` record. No domain writes
+     holdings in its CRs.
+   - The domain ledger template asks for each actor's kind and separations in B-4, and the owner in
+     B-2.
    - Genesis reseals.
 2. **The runtime.**
-   - Before a run starts, the runtime finds the principal's holding for the chosen role.
+   - A grant whose actors declare a kind admits by role first. The caller acts in the role they
+     chose, or as the member or person they are, and a role needs a holding.
    - Each execution record keeps the principal, as the domain's own reference, and the role.
    - The evidence definition names both, and `run` (decision 7).
 3. **Sign-in by link.** `serve` sends a sign-in link through the platform's mail door: the stand-in
@@ -64,12 +67,14 @@ changes in a new CR on top of its instance-8 chain.
    with a switch in each cell. Each switch runs `assign role` or `revoke role` in the domain that
    owns the role.
 5. **The members.** Each member's new CR declares its roles and names them in its grants. Each
-   domain's scenario starts by assigning roles to cast people. Bhash Ganti owns every domain and
-   holds every role. The `--roles` stand-in in `serve` goes.
+   member is pinned by federation version 3, whose scenario starts by assigning roles to cast
+   people. Bhash Ganti owns every domain and holds every role but one of each pair kept apart. The
+   `--roles` stand-in in `serve` is gone.
 6. **The cases.**
-   - New planted defects: an unheld role, a revoked role, a role held across a separation, and a
-     person acting on their own record where a grant forbids it.
-   - Each run case names a cast person and a role.
+   - A run case whose caller is a role runs as the actor's sample person, acting in the role and
+     holding it. A case says `holding: none` or `holding: revoked` to start without it.
+   - New cases: an unheld role, a revoked role, a role held across a separation, and a person
+     acting on their own record where a grant forbids it.
 
 **Checkpoint A:** `conform.sh --clean` passes. Every execution record names a principal and a role.
 A drive signs a person in by link, and the People and roles page assigns and revokes a role.

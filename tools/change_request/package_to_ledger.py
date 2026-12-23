@@ -433,12 +433,15 @@ def refs(request: dict) -> set[str]:
 
 def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
     """Each O-5 case as RI-2's case generator reads it: caller, earlier requests, request, changes."""
-    callers = {}
+    callers, roles = {}, set()
     for b in blocks:
         if b["prefix"] == "AC":
             if "sample_name" not in b["value"]:
                 raise FormatError(f"{b['id']} names no `sample_name`, the person who calls in run cases")
             callers[b["value"]["actor"]] = str(b["value"]["sample_name"])
+            # a role's sample is the person who acts in it, and the run case acts as the role
+            if b["value"].get("kind") == "role":
+                roles.add(b["value"]["actor"])
     states = {st["state"]: st for st in answers.get("C-1") or []}
     ops = {o["operation"]: o for o in answers.get("O-1") or []}
     cases = [b for b in blocks if b["prefix"] == "RN" and "O-5" in b["feeds"]]
@@ -447,6 +450,10 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
     def caller(v) -> str:
         c = v.get("caller")
         return callers.get(c, "" if c is None else str(c))
+
+    def acting(v) -> str:
+        """`, acting_as: <role>` when the case's caller is a role, or nothing."""
+        return f", acting_as: {quoted(v['caller'])}" if v.get("caller") in roles else ""
 
     def done(op: dict) -> str | None:
         acts = [o for o in op.get("outcomes") or [] if not str(o).startswith(("refused", "no change"))]
@@ -519,12 +526,17 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
                 raise FormatError(f"{b['id']}: after names {e}, which is no run case that RI-2 runs")
             ev = by_id[e]["value"]
             keep_as = f", as: {word(e)}" if e in named else ""
-            given.append(f"{{caller: {quoted(caller(ev))}, operation: {ev['when']}, inputs: {flow(ev.get('request') or {})}{keep_as}}}")
+            given.append(f"{{caller: {quoted(caller(ev))}{acting(ev)}, operation: {ev['when']}, inputs: {flow(ev.get('request') or {})}{keep_as}}}")
         for r in named:
             if r not in (v.get("after") or []):
                 raise FormatError(f"{b['id']}: its requests name @{r}, which `after` does not list")
         made = changes(b, op) if str(v.get("then")) == done(op) else []
-        restated.append({"case": n, "id": b["id"], "cr": b["since"], "caller": caller(v), "given": given,
+        holding = v.get("holding", "held")
+        if holding not in ("held", "none", "revoked") or (holding != "held" and v.get("caller") not in roles):
+            raise FormatError(f"{b['id']}: holding {holding!r}; a case whose caller is a role says `held`, `none` or `revoked`")
+        restated.append({"case": n, "id": b["id"], "cr": b["since"], "caller": caller(v),
+                         "acting_as": v["caller"] if v.get("caller") in roles else None,
+                         "holding": holding, "given": given,
                          "request": flow(v.get("request") or {}), "changes": made})
     return restated
 
@@ -540,12 +552,24 @@ def case_requests_text(domain: str, blocks: list[dict], answers: dict) -> str:
              "- **`changes` lists every record the case's request changes,** from the workflow card's",
              "  `affects`, when the case ends in the operation's success outcome. A created record holds at",
              "  least the fields shown. An empty list means the store stays as it was.",
-             "", "## Machine block", "", "```yaml"]
-    for r in restated_cases(blocks, answers):
+             ]
+    restated = restated_cases(blocks, answers)
+    if any(r["acting_as"] for r in restated):
+        lines[8:8] = ["  When that actor is a role, the person acts in it (`acting_as`) and holds it when the case",
+                        "  starts. A case lists under `unheld` a role its caller never held, and under `revoked` a",
+                        "  role the owner revoked before its request runs."]
+    lines += ["", "## Machine block", "", "```yaml"]
+    for r in restated:
         lines.append(f"- case: {r['case']}")
         if r["cr"]:
             lines.append(f"  cr: {r['cr']}")
         lines.append(f"  caller: {quoted(r['caller'])}")
+        if r["acting_as"]:
+            lines.append(f"  acting_as: {quoted(r['acting_as'])}")
+        if r["holding"] == "none":
+            lines.append(f"  unheld: [{quoted(r['acting_as'])}]")
+        if r["holding"] == "revoked":
+            lines.append(f"  revoked: [{quoted(r['acting_as'])}]")
         lines.append("  given: []" if not r["given"] else "  given:")
         lines += [f"    - {g}" for g in r["given"]]
         lines.append(f"  request: {r['request']}")
@@ -774,9 +798,14 @@ def run(cr_file: Path, transformation: Path, out: Path | None = None, baseline: 
         diff, full = through_diff(cr_file, cr, domain, full, answers, template, ledger, dossier, baseline)
     led.write_text(full)
     dec.write_text(decisions_text(domain, log_entries(cr_file, cr, template, ledger), ledger))
-    if answers.get("C-1"):
+    # a domain that keeps records restates every case; any other restates its cases when one names a
+    # role, so the run finds the person who acts in it, and keeps no file otherwise
+    req = verification / f"CASE_REQUESTS_{name}.md"
+    restates = bool(answers.get("C-1")) or any(r["acting_as"] for r in restated_cases(blocks, answers))
+    if not restates and req.is_file():
+        req.unlink()
+    if restates:
         verification.mkdir(parents=True, exist_ok=True)
-        req = verification / f"CASE_REQUESTS_{name}.md"
         req.write_text(case_requests_text(domain, blocks, answers))
         restated = ledger.read_yaml(req.read_text().split("```yaml\n", 1)[1].split("```", 1)[0])
         if not isinstance(restated, list) or len(restated) != len(answers.get("O-5") or []):

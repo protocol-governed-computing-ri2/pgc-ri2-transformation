@@ -59,9 +59,10 @@ in one role.
 8. **A domain may keep roles apart.** A domain may declare two roles that one principal never holds
    together, and a grant may refuse a principal acting on their own record, such as reviewing their
    own KYC. Construction checks each declaration against the roles B-4 declares.
-9. **One person owns every conformance domain, and holds every role.** Bhash Ganti, the cast's
-   `bhash`, is the domain owner of each conformance domain and holds each of its roles, so the
-   owner can drive any page. RI-2 keeps no root account. Each of the owner's runs still records
+9. **One person owns every conformance domain, and holds every role a separation allows.** Bhash
+   Ganti, the cast's `bhash`, is the domain owner of each conformance domain and holds each of its
+   roles but one of each pair kept apart, so the owner can drive almost any page. web_shop keeps the
+   shopkeeper and the warehouse apart: Bhash keeps the shop, and Liam Adams ships. RI-2 keeps no root account. Each of the owner's runs still records
    "Bhash Ganti, acting as wallet operator", and every separation a domain declares applies to the
    owner too.
 10. **Governance roles have holders too.** A named person holds each domain owner, federation

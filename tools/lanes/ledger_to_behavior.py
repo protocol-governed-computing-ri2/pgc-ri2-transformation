@@ -260,14 +260,14 @@ STATE_GIVES = {"create": {"id": field("text")}, "read": {"record": field("mappin
 
 def guard_of(cel: str | None):
     """A B-5 `guard` in the structured form a workflow step holds (contract rule S5). Each
-    alternative tests the caller's name, or a field of the record against the caller. Any other
-    condition is refused, so a guard never grows into general logic."""
+    alternative tests the caller's name or the role they act in, or a field of the record against the
+    caller. Any other condition is refused, so a guard never grows into general logic."""
     if not cel:
         return None
     alternatives = []
     for term in str(cel).split("||"):
         t = term.strip()
-        m = re.fullmatch(r"actor\.name == '([^']+)'", t)
+        m = re.fullmatch(r"actor\.(?:name|role) == '([^']+)'", t)
         if m:
             alternatives.append({"caller_is": text(m.group(1))})
             continue
@@ -275,7 +275,7 @@ def guard_of(cel: str | None):
         if m:
             alternatives.append({"field": plain(m.group(1)), "equals": "caller"})
             continue
-        return f"the guard {cel!r} tests {t!r}, and a guard tests only the caller's name or a field against the caller"
+        return f"the guard {cel!r} tests {t!r}, and a guard tests only the caller's name or role, or a field against the caller"
     return alternatives
 
 
@@ -873,8 +873,14 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
 
     # actors
     for act in a["B-4"]:
+        kind = act.get("kind")
+        if kind is not None and kind not in ("person", "role", "member"):
+            return refuse(f"B-4 {act['actor']!r}: kind is person, role or member, not {kind!r}")
+        if act.get("apart_from"):
+            return refuse(f"B-4 {act['actor']!r}: a domain of one operation keeps no roles apart")
         add("ACTOR", ident("DBAC", act["actor"]), "actor", {
             "actor": plain(word(act["actor"])), "identified_by": plain(identified_by), "declared_as": text(act["actor"]),
+            **({"kind": plain(kind)} if kind else {}),
             "provenance": trace("B-4")})
 
     # the workflow, which carries the operation's intent

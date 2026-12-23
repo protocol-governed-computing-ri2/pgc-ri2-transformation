@@ -54,28 +54,31 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
 - The drive's mail works: `testdrive.sh --gmail` reaches a real Gmail mailbox, and the stand-in
   starts with letters, delivers mail to itself and writes every message it sends to
   `data/drive/mail_sent.json`.
-- A person signs in once, by email address, and acts in every role the cast gives them, through
-  `serve --roles`. Bhash Ganti holds every role. A service with nothing for a person names the
-  roles it serves. Part A of slice 3 replaces this stand-in with governed role holdings.
-- `conform.sh --clean` passes 89 of 89 checks on `dev/9`.
+- Every member declares its actors by kind: a person, a member or a role. Bhash Ganti owns every
+  member, and only the owner assigns or revokes a role, with `roles assign` and `roles revoke`. The
+  store keeps each holding under the member's own reference for the person, and each change writes a
+  `role_change` record. web_shop keeps the shopkeeper and the warehouse apart.
+- A person signs in once, by email address, and acts in every role their member's store says they
+  hold. Each execution record names the principal, as the member's reference, and the role.
+  Federation version 3 pins each member's roles release, and its scenario starts with the owner's
+  assignments. A service with nothing for a person names the roles it serves.
+- `conform.sh --clean` passes 113 of 113 checks on `dev/9` before federation version 3.
 
 ## Gaps
 
 1. **Law coverage is 8 of 50.** The other 42 laws have no planted defect.
 2. **F4 has no defect.** No member takes another member's event yet.
 3. **No governed exit.** `web_fun` stays standalone, and no member yet leaves the federation.
-4. **Roles are a stand-in.** `serve --roles` reads the cast, a grant still matches a role word, and
-   no run records which person acted. Slice 3 Part A fixes it.
+4. **Sign-in is taken on trust.** The platform believes the name a person signs in with. Slice 3
+   Part A adds sign-in by link, and the People and roles page.
 5. **The runtime runs one request at a time,** on one store file per domain. Slice 3 Part B fixes it.
-6. **Evidence mismatch.** The runtime writes `determinative.run`, and the platform's determination
-   record omits it (runbook §7). Slice 3 Part A closes it.
-7. **Confidentiality per record type.** One domain shares one store, inspector standing covers the
+6. **Confidentiality per record type.** One domain shares one store, inspector standing covers the
    whole platform, and a request binding keeps plain values.
-8. **Platform release 1.** The builder selects platform release 0 only.
-9. **A replay never repeats a list,** and the game's graph page waits for `serve`.
-10. **Four roadmap questions** name slice 2 and remain unanswered. The owner assigns each to a
+7. **Platform release 1.** The builder selects platform release 0 only.
+8. **A replay never repeats a list,** and the game's graph page waits for `serve`.
+9. **Four roadmap questions** name slice 2 and remain unanswered. The owner assigns each to a
     later slice.
-11. **Deferred usability:** a shopper's steps in the federation scenario, and a page that lists the
+10. **Deferred usability:** a shopper's steps in the federation scenario, and a page that lists the
     mail web_mail_client sent.
 
 ## Next: slice 3

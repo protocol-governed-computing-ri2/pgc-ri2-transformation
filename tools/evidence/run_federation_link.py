@@ -221,7 +221,8 @@ def play(step: dict, pair: Pair, key: str, kept: dict) -> None:
     if "run" in step:
         domain = step["domain"]
         env = {"PGC_STOP_AT": f"{step['stop']}@{step['run']}"} if step.get("stop") else None
-        done = call([pair.bin / "run", pair.members[domain], step["run"], "--caller", step["caller"], "--data", pair.data(domain), "--evidence", pair.evidence,
+        role = ["--role", step["role"]] if step.get("role") else []
+        done = call([pair.bin / "run", pair.members[domain], step["run"], "--caller", step["caller"], *role, "--data", pair.data(domain), "--evidence", pair.evidence,
                      "--fuel", pair.fuel, "--federation", pair.manifest, *[f"{k}={value(v)}" for k, v in step.get("request", {}).items()]], env)
         if step.get("stop"):
             if done.returncode != STOPPED:
@@ -236,6 +237,17 @@ def play(step: dict, pair: Pair, key: str, kept: dict) -> None:
         response = {line.strip().split(": ", 1)[0]: line.strip().split(": ", 1)[1] for line in lines if line.startswith("  ") and ": " in line and "→" not in line}
         if step.get("as"):
             kept[step["as"]] = response.get("id") or ""
+    elif "assign" in step or "revoke" in step:
+        # the owner changes a holding in the member's own data folder, as `roles` does
+        verb = "assign" if "assign" in step else "revoke"
+        done = call([pair.bin / "roles", verb, pair.members[step["domain"]], "--data", pair.data(step["domain"]), "--evidence", pair.evidence,
+                     "--by", step["by"], step["principal"], step[verb]])
+        said = (done.stdout + done.stderr).strip()
+        if step.get("refused") is not None:
+            if done.returncode == 0 or step["refused"] not in said:
+                raise Missed(f"{verb} {step[verb]} should be refused with {step['refused']!r}, and gave: {said}")
+        elif done.returncode != 0:
+            raise Missed(f"{verb} {step[verb]} exited {done.returncode}: {said}")
     elif "settle" in step or ("deliver" in step and not step.get("stop")):
         before = pair.runs()
         pair.start()

@@ -14,7 +14,10 @@
 - **A step names what it expects.** `expect` is the step's outcome. `then` lists each delivery the
   relay causes, as an operation and its outcome, and an empty list says nothing crosses. `domain`
   names the member that serves the operation, when its public name starts with another word. `as` keeps
-  the step's `id` output, and `@<name>` in a later request gives it back.
+  the step's `id` output, and `@<name>` in a later request gives it back. `role` names the role the
+  caller acts in.
+- **The owner assigns each role first.** An `assign` step has the owner, `by`, give `principal` the
+  role it names in `domain`, with `roles assign`, before any request acts in it.
 - **The data folder starts empty.** The runner refuses a data folder that holds records. It then
   activates each member's release on its empty store with `activate`, as a release does (decision 7).
 
@@ -69,7 +72,7 @@ def main(argv: list[str]) -> int:
     manifest, scenario = Path(a[0]), json.loads(Path(a[1]).read_text())
     snaps, data, evidence, fuel = Path(flags["--store"]), Path(flags["--data"]), Path(flags["--evidence"]), flags["--fuel"]
     ws = Path(flags["--workspace"])
-    run, relay, deliver, activate = (ws / "pgc-ri2-execution" / "target" / "release" / b for b in ("run", "relay", "deliver", "activate"))
+    run, relay, deliver, activate, roles = (ws / "pgc-ri2-execution" / "target" / "release" / b for b in ("run", "relay", "deliver", "activate", "roles"))
     inspect = ws / "pgc-ri2-snapshot" / "target" / "release" / "inspect"
     if data.is_dir() and any(data.glob("*/records.json")):
         print(f"refused: {data} holds records already. A scenario starts from an empty data folder")
@@ -88,15 +91,26 @@ def main(argv: list[str]) -> int:
     link = os.path.relpath(evidence.resolve(), data.resolve())
     rows, crossed = [], 0
     for n, step in enumerate(scenario["steps"], 1):
+        if "assign" in step:
+            # the owner gives a person a role before the requests that act in it
+            if step["domain"] not in members:
+                print(f"refused: step {n} assigns a role in {step['domain']}, and the manifest lists no member {step['domain']}")
+                return 1
+            record = call([roles, "assign", members[step["domain"]], "--data", data, "--evidence", evidence,
+                           "--by", step["by"], step["principal"], step["assign"]]).split("record ", 1)[1].split()[0]
+            rows.append(f"| {n} | {step['by']} | assign {step['assign']} to {step['principal']} in {step['domain']} | assigned | [{record[:12]}…]({link}/{record}.json) |")
+            continue
         domain = step.get("domain") or step["operation"].split(".", 1)[0]
         if domain not in members:
             print(f"refused: step {n} runs {step['operation']}, and the manifest lists no member {domain}")
             return 1
         # a yes or no value goes as `true` or `false`, the text the runtime reads as one
         inputs = [f"{k}={kept[v[1:]] if isinstance(v, str) and v.startswith('@') else v if isinstance(v, str) else json.dumps(v)}" for k, v in step.get("request", {}).items()]
-        outcome, ident, record = ran(call([run, members[domain], step["operation"], "--caller", step["caller"], "--data", data,
+        role = ["--role", step["role"]] if step.get("role") else []
+        outcome, ident, record = ran(call([run, members[domain], step["operation"], "--caller", step["caller"], *role, "--data", data,
                                            "--evidence", evidence, "--fuel", fuel, "--federation", manifest, *inputs]))
-        rows.append(f"| {n} | {step['caller']} | `{step['operation']}` | {outcome} | [{record[:12]}…]({link}/{record}.json) |")
+        who = f"{step['caller']}, as {step['role']}" if step.get("role") else step["caller"]
+        rows.append(f"| {n} | {who} | `{step['operation']}` | {outcome} | [{record[:12]}…]({link}/{record}.json) |")
         if outcome != step["expect"]:
             print(f"step {n}: {step['operation']} gave {outcome}, and the scenario expects {step['expect']}")
             return 1
