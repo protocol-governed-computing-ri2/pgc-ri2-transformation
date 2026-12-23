@@ -1,196 +1,84 @@
-# SOTU Handoff — RI-2
+# RI-2 handoff · 2026-12-23 · Slice 2 is closed: the web federation on contract CRs
 
-The newest entry is the current state. Read it before you start work, and replace it before you
-stop. Earlier entries live in the history of this repository.
+## Where RI-2 stands
 
-## SOTU Handoff — 2026-12-20 · a new CR model: the contract
+`dev/8` holds instance 8, ready to cut. `.github/INSTANCES.md` lists its snapshots, components and
+results, and `.github/process/cut_instance_8.sh` cuts it.
 
-### Where RI-2 stands
+**The platform.** `local_unsigned` release 0 seals genesis, with the binding seal
+`local_unsigned.0:binding` `f1002f8d…`. `signed_federated` keeps its ledger, and seals no release
+yet. Both platform ledgers admit the security binding, `DESB`.
 
-Nothing in the four sealed members changed. The owner ran `conform.sh --clean` on 2026-12-20: 116 of 116
-checks pass, in 400 seconds. The previous entry reported 128; nobody has checked why the count fell.
+**Change requests.** The owner states each domain in contract CRs: a parent,
+`CR_<n>_PARENT_<DOMAIN>.md`, one child contract per workflow and a translation. Every binding
+clause carries a permanent name, such as `register_contact/rule.valid_names`. The machine projects
+the ledger and the decision log from the contracts, and draws five diagrams beside each parent.
+`catalogs/` holds the rules and the templates: `CR_AUTHORING_GUIDELINES.md`, `CR_PARENT_TEMPLATE.md`,
+`CR_CHILD_TEMPLATE.md` and `CR_SCHEMA.md`. A published release's change requests never fold
+(D150), so every new requirement goes into a later CR.
 
-### What happened
+**The security binding.** Each workflow has one `DESB_<WORKFLOW>` in the domain binding part. It
+grants each way the workflow may start: the command, with the actors it admits, its condition,
+refusal, account and owned records; and each event, request, reply and deadline, with the owner's
+reason. Construction checks laws T3, U1, U2 and U3. The runtime starts a run only through a grant,
+and each run's rules name it, as in `web_wallet::DESB_ENROLL_USER#request_enroll`.
 
-- **CR template tips** (`catalogs/CR_TEMPLATE.md`, commit `409e14e`): the 27 quoted tips read as one person
-  explaining to another. The questions and tables are unchanged.
-- **An abandoned experiment.** Claude merged web_wallet's and web_shop's CRs into "master" CRs and drafted a
-  checklist that a tool expanded into ledger answers. The owner stopped it, and it was deleted. Two findings
-  survive, both in sealed web_wallet text, neither urgent: the term "forget" still says web_wallet "runs
-  nothing" (wrong since CR_2), and web_wallet says it compares references exactly, while the platform
-  ignores letter case for every unique field.
-- **The contract model**, in trial at `pgc-ri2-conformance/contract_trial/web_contacts/cr_0/`:
-  - A CR becomes a contract between the owner and the LLM: complete enough that the LLM needs no further
-    questions. The name is `CR_<n>_CONTRACT_<DOMAIN>.md`.
-  - **One workflow at a time** (design 4b, MR-18 and MR-21, revived). A parent contract says what things
-    are: purpose, actors, the workflow map and its order, records, lifecycle, rules for every workflow,
-    privacy. One child contract per workflow says what it does: entries, refusals in order with exact
-    messages, test cases. No fact appears in both. Children are signed one by one; CR_0 builds and seals
-    once, after the last child.
-  - **What binds:** numbered lines and table rows. The rest explains. Pictures are drawn from the tables.
-  - **Pipeline intended:** the contracts replace `diagrams/`; a tool builds the ledger from the tables; the
-    LLM translates each worded rule into a condition once, and a small committed record keeps it, so a
-    rebuild never changes it; the owner's test cases check that translation.
-  - **Figure of merit:** two blind LLM sessions build from the same contract and we count agreement;
-    decisions no line supports, and questions after sign-off, must both be zero.
-  - The trial holds web_contacts' parent and child 0.1, register contact, reconciled with an outside
-    expert's review. The owner kept it simple: no
-    Unicode detail, no extra boundary cases, no heavy sign-off process.
+**The members.** Each member runs under its own authority. The binding seal is the snapshot that
+runs.
 
-### The owner's decisions
-
-- Adopt the contract model, almost certainly. Keep the incremental CR process: CR_0 is a standalone
-  domain, and later CRs bring federation needs as they become known.
-- **Next: web_fun, with the new model.** It rehosts instance 6's `collatz_conjecture`. Nothing else is
-  refactored. If web_fun works, test for regression by writing web_contacts in the new model and checking
-  that `conform.sh` still passes. This lifts the 2026-12-19 hold on web_fun.
-- The suite is in development on test data, so the contacts file needs no read restriction.
-
-### Next Session Should Start With
-
-1. Read `pgc-ri2-conformance/contract_trial/web_contacts/cr_0/`: the parent and child 0.1.
-2. Read instance 6's collatz_conjecture requirements, then write web_fun's parent contract and its genesis
-   child. The owner signs each before the next.
-3. Decide how the tools read a contract. Nothing is refactored until web_fun proves the model.
-
----
-
-## SOTU Handoff — 2026-12-19 · four members: a wallet holder shops through one sign-in
-
-### Where RI-2 stands
-
-1. **The eight state workflows alone read and change records** (D104). `web_contacts`, in
-   `pgc-ri2-conformance`, runs every operation through them, with no component.
-2. **The commit is authoritative** (D105 to D111). A commit checks the store's revision under its
-   lock, and a request identity makes a retry safe.
-3. **The instance 7 review is answered** (D112 to D121). Each run returns one public response, built
-   from its egress, so no stored field leaks.
-4. **One web interface serves the whole system** (D122). A person signs in by name and sees only the
-   operations their name may call.
-5. **The pair closed** (D131 to D135). Replay keys on the run, forget works at every stage, the
-   notice carries its words, and the federation has an HTTP link.
-6. **web_wallet joined the federation** (D136, D137). It is the third member, under its own
-   authority. `web_contacts` enrolls a person there after KYC, and the person gets three wallets.
-7. **Sweep 3 closed** (D138 to D143). A person sees their own wallets through one server, KYC can be
-   rejected, a forget reaches web_wallet, and the person gets a wallet notice by mail.
-8. **web_shop joined as the fourth member** (D144 to D148). A wallet holder signs in to the shop
-   through web_contacts and owns their orders.
-9. **`conform.sh` is the regression.** It builds all four members and runs the federation on
-   manifest version 6.
-
-### The owner's decisions
-
-- A shopper must hold a wallet. The shop refuses anyone else.
-- Shopping stays fake. Payment moves no money until a later change takes money from a wallet.
-- An order became its own record, unique on its unit (the owner chose option A).
-- web_fun was ON HOLD at the owner's request (2026-12-19). The 2026-12-20 entry lifts the hold.
-- The owner approved every change request listed below, with its package.
-
-### What changed since the last entry
-
-**Sweep 3's remainder (D141 to D143).**
-
-- web_wallet CR_2 adds `forget user`. web_contacts' forget reaches it. The wallets stay under the
-  User_ID.
-- web_contacts CR_5 sends the wallet notice after enrollment. It adds the stages `wallet notice
-  pending` and `wallet holder`. Any reply other than `notice sent` leaves the contact pending, and
-  nothing retries it yet.
-- web_mail_client CR_3 serves `wallet notice`, and its listener holds the words.
-- Federation change 5 carries these. Cases SF-20 and SF-22 cover them.
-
-**Platform policy changes (D141, D142).** These resealed the genesis once.
-
-- Law I2 in `PPKC_WORKFLOW`: an input may find its record by `by`, a field unique in the service.
-- Law T2 in `PPKC_TRANSPORT_INGRESS`: a service path's input takes a fixed `value`.
-- D144 and D145 changed only tools and the runtime, with no reseal.
-
-**web_shop (D144 to D147).**
-
-- CR_0 rehosts instance 6's shop from the `instance-6` tag of the GitHub repository
-  `pgc-ri2-domains`. The workspace does not clone that repository.
-- CR_1 lets a wallet holder sign in through web_contacts' `shopper` service (web_contacts CR_6).
-  The holder joins once and owns their orders. An order is its own record, unique on its unit.
-- Payment moves no money. CR_1 starts on an empty store.
-
-**web_wallet CR_3 (D148).** A wallet opens only under a User_ID an active user holds.
-
-**Tool changes.**
-
-- `build.py` skips a retired file that is already gone.
-- A ledger case may name another signed-in person under a reference.
-- `web_stranger` is now the non-member in the planted federation defects and cases.
-- `FEDERATION_DEFECTS.json` names web_mail_client's release literally. A federation change that
-  moves that release must update the anchor.
-
-**The federation.** Manifest version 6 (`4b4e5011c332…`) holds four members under four authorities.
-The genesis is `58727f686cf2…`.
-
-| Member | Release | Identity |
+| Member | Releases | What it holds |
 |---|---|---|
-| web_contacts | 6 | `7040e5b93337…` |
-| web_mail_client | 3 | `d5968769b38c…` |
-| web_wallet | 3 | `5ff669aa8bc4…` |
-| web_shop | 1 | `24caf75cfe5f…` |
+| `web_contacts` | 0 to 3 | Registration (`CR_0`); the mail path: registration waits for its notice, and a person may be forgotten at every stage (`CR_1`); the wallet path: KYC, enrollment, the pseudonym, the wallet notice and a forget that reaches `web_wallet` (`CR_2`); the shop path: it vouches to `web_shop` for a wallet holder (`CR_3`) |
+| `web_mail_client` | 0 and 1 | The owner's inbox, the notice and the wallet notice (`CR_0`); the notice's words (`CR_1`) |
+| `web_wallet` | 0 | Identity and Wallet: an opaque User_ID per person, a person's own wallets, a wallet opens only under a known User_ID, and the forget from `web_contacts` |
+| `web_shop` | 0 and 1 | The shop (`CR_0`); a wallet holder signs in through `web_contacts`, joins the shop and owns their orders (`CR_1`) |
+| `web_fun` | 0 | The Collatz game, subdomain `collatz_conjecture`, standalone |
 
-**Approved change requests.**
+**The federation `web`** seals three manifest versions, one per path. Version 0 is the mail path,
+version 1 adds the wallet path, and version 2 adds the shop path under four authorities. Members
+reach each other only through the requests the manifest permits. One `serve` runs all four
+members, and two platforms join over an HTTP link.
 
-| Member | Change request | Package |
-|---|---|---|
-| web_contacts | CR_5 | `e45c85b8` |
-| web_contacts | CR_6 | `e78138e3` |
-| web_mail_client | CR_3 | `da9c89c5` |
-| web_wallet | CR_2 | `53af4da0` |
-| web_wallet | CR_3 | `e205c115` |
-| web_shop | CR_0 | `088f5a9c` |
-| web_shop | CR_1 | `26e6a9f9` |
+**Conformance.** `pgc-ri2-conformance/conform.sh` is the regression. It builds each member's chain
+one CR at a time, proves each later release equals a build from scratch, then seals and runs the
+federation. The owner's last `--clean` run passed 89 of 89 checks: 863 behavior cases, 28 of 28
+planted defects, 58 of 58 removed rules noticed, and law coverage 8 of 50 (T3, U1, U2, U3, F1, F3,
+F5, F6). The suite also runs the release test, the web interface probe and `web_shop`'s scenario.
+`testdrive.sh` drives the head manifest in the browser.
 
-### Build & Test Status
+## Gaps
 
-- The owner ran `conform.sh --clean` on 2026-12-19. All 128 of 128 checks pass. The front door passes
-  15 of 15. Unplanned escapes: 0. Law coverage still reads 0 of 47.
-- The run started on uncommitted changes. The owner then committed.
-- No run has yet started clean on these commits. The next run proves that every regenerated file
-  equals its committed bytes.
-- All work is committed on `dev/7` in all six repositories.
-- Check that each repository is pushed: `git status -sb` in each one shows no `ahead`.
+1. **Law coverage is 8 of 50.** The other 42 laws have no planted defect.
+2. **F4 has no defect.** No member takes another member's event yet, so no release can leave out
+   the event grant the manifest gives.
+3. **No governed exit.** `web_fun` stays standalone. A member that joins, upgrades and leaves the
+   federation, with its pending work drained and every later call refused, remains unbuilt.
+4. **Evidence mismatch.** The runtime writes `determinative.run`, and the platform's determination
+   record omits it (runbook §7).
+5. **Confidentiality per record type.** One domain shares one store, inspector standing covers the
+   whole platform, and a request binding keeps plain values. RI-2 enforces separation through
+   declared reads alone.
+6. **Platform release 1.** The builder selects platform release 0 only, and the store may replace a
+   development name (`doc/RELEASES.md`).
+7. **Sign-in takes a role word as a name.** One field takes an email address or a role word such
+   as `contacts administrator`, on trust. A grant matches the word, so a role works as a group
+   account, and no run records which person acted. `doc/PRINCIPALS_AND_ROLES.md` proposes the fix.
+8. **A replay never repeats a list.** A member that needs one asks for it in its own CR, as a
+   declared retention rule.
+9. **The game's graph page** waits for `serve` to draw it.
+10. **Five roadmap questions** name slice 2 and remain unanswered: a retry after a refused commit
+    that changed the outside world, where a system declares its subsystems, what a caller receives
+    for a queued run, whether a cross-domain reference is checked, and where a projection's
+    freshness bound lives. The owner assigns each to a later slice.
 
-### Open Issues
+## Next: cut instance 8
 
-- No list of units for sale exists, so a shopper orders by unit id.
-- Forgetting a person does not reach web_shop.
-- A failed wallet notice has no retry.
-- Law coverage reads 0 of 47. No planted defect names the law it breaks.
-- The link carries no TLS, so it stays on one host.
-- Sign-in is on trust until login arrives.
-- Real addresses from keys, and `sets`, wait.
-- The platform ledger owes three confidentiality gaps: a store kept apart by record type, standing
-  per record type, and traces that keep an identifier's keyed digest.
-
-### Next Session Should Start With
-
-1. Ask the owner whether web_fun resumes or slice 2 closes without it. `doc/SLICE_2_PLAN.md`
-   checkpoint 4 still asks for a five-member manifest and an exit manifest. Closing without web_fun
-   needs the owner to change that checkpoint.
-2. Do the work that does not depend on web_fun.
-   1. Planted defects name the law they break.
-   2. The report counts executed, failed and blocked cases apart.
-   3. The design batch: designs 2a, 3b, 3c, 3d, 4b and 1b.
-   4. `pgc-ri2-domains` and `pgc-ri2-federations` retire after their useful cases move.
-   5. The roadmap closes the slice.
-   6. `conform.sh --clean` passes twice.
-   7. The instance release commands.
-3. Then discuss slice 3 with the owner.
-
-The owner may test-drive with `pgc-ri2-conformance/testdrive.sh --fresh`. It prints a seven-step
-drive.
-
-**Rules for this work.** The owner runs `conform.sh` and other full test runs in the workspace and
-pastes back the result. Claude makes the changes and gives the commands. Sonnet subagents do
-mechanical work: regeneration, `conform.sh` wiring and the SOTU. Opus keeps CR design, kind contract
-rules and refusal diagnosis. Read the workspace `CLAUDE.md` first. Edit no tracked file while
-`conform.sh` runs. An edit to a generator in `tools/lanes/`, to `DOMAIN_LEDGER_TEMPLATE.md` or to
-`DOMAIN_LEDGER_LAWS.md` moves every derivation record. Commits are the owner's, with no co-author
-line. A platform change seals a new genesis, so each later CR's diff needs a rebase after the first
-run, and each federation change's baseline names the manifest version before it. Draft and build
-changes in a scratch copy of the workspace, and install them only after the owner approves the
-packages. Give one conform run per batch.
+1. The owner runs `conform.sh --clean` once more, since this session changed tools and docs.
+2. The owner drives the federation once through its pages (`pgc-ri2-conformance/testdrive.sh
+   --fresh`, then the Guide: register with a wallet, accept KYC, My wallets, join the shop, order,
+   pay, pick, shipped), and compares `snapshots/names.json` with the INSTANCES table.
+3. `bash .github/process/cut_instance_8.sh check`, then `publish`. Once the remote defaults are
+   `main`, `retire` deletes `dev/8`.
+4. On `dev/9`, the owner settles the open questions in `doc/PRINCIPALS_AND_ROLES.md`: every run
+   names the person or system who acted and the role they acted in. That work comes before
+   slice 3, runtime scaling (`doc/ROADMAP.md` §2).

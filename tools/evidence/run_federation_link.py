@@ -27,7 +27,7 @@ own, and the members joined over HTTP (D135, SF-13).
     signed with the link key, or with a wrong one when `key` is `wrong`, and expects the answer to
     hold `expect`.
 
-It prints one line per case, then `<n> cases, <m> failed`, and exits 1 when any case fails. Uses only
+The summary separates executed cases from blocked ones. A failure sets exit code 1. Uses only
 the Python standard library.
 """
 
@@ -90,8 +90,8 @@ class Pair:
             self.procs[m] = subprocess.Popen([str(self.bin / "serve"), str(self.members[m]), "--data", str(self.data(m)), "--evidence", str(self.evidence),
                                               "--fuel", self.fuel, "--port", str(self.ports[m]), "--federation", str(self.manifest), "--peers", peers],
                                              stdout=log, stderr=subprocess.STDOUT, env=env)
-        # each start appends to the member's log, so a server listens once its own start says so
-        for m in self.procs:
+            # each start appends to the member's log, so a server listens once its own start says so.
+            # The next server starts only then, so an ask it makes at start finds every earlier peer listening
             for _ in range(100):
                 if self.procs[m].poll() is not None or "at http://" in logs[m].read_text()[began[m]:]:
                     break
@@ -157,7 +157,7 @@ def main(argv: list[str]) -> int:
                             "platform::PBRO_ARTIFACT_BY_IDENTITY", f"identity={fed}::FPMF_{fed.upper()}"]))["declaration"]
     members = {m["domain"]: snapshot_store.where(snaps, m["seal"]) for m in decl["members"]}
     cases = [c for c in spec["cases"] if "link" in c.get("transports", [])]
-    failed = 0
+    failed = blocked = setup_errors = 0
     for n, case in enumerate(cases, 1):
         root = work / str(n)
         shutil.rmtree(root, ignore_errors=True)
@@ -177,13 +177,19 @@ def main(argv: list[str]) -> int:
         secrets_file = root / "web_mail_client" / "web_mail_client" / "mailbox.secrets"
         stand_in = subprocess.Popen([str(bin_ / "stand-in"), str(mailbox), "--secrets", str(secrets_file)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         kept: dict[str, str] = {}
+        started = False
         try:
             for _ in range(50):
                 if secrets_file.is_file() and secrets_file.stat().st_size:
                     break
+                if stand_in.poll() is not None:
+                    raise Missed("the stand-in mail server exited during setup")
                 time.sleep(0.1)
+            else:
+                raise Missed("the stand-in mail server did not start during setup")
             for m in sorted(members):
                 must([bin_ / "activate", members[m], "--data", pair.data(m)])
+            started = True
             for k, step in enumerate(case["steps"], 1):
                 try:
                     play(step, pair, key, kept)
@@ -193,13 +199,21 @@ def main(argv: list[str]) -> int:
                     pair.stop()
             print(f"ok    {case['name']}  (over the link)")
         except Missed as e:
-            failed += 1
-            print(f"FAIL  {case['name']}  (over the link)\n      {e}")
+            if not started:
+                blocked += 1
+                setup_errors += 1
+                print(f"BLOCK {case['name']}\n      setup failed: {e}")
+            elif case.get("open"):
+                blocked += 1
+                print(f"open  {case['name']}  (over the link)\n      {e}\n      open because {case['open']}")
+            else:
+                failed += 1
+                print(f"FAIL  {case['name']}  (over the link)\n      {e}")
         finally:
             pair.stop()
             stand_in.kill()
-    print(f"\n{len(cases)} cases, {failed} failed")
-    return 1 if failed else 0
+    print(f"\nfederation link: {len(cases) - blocked} cases, {failed} failed, {blocked} blocked")
+    return 1 if failed or setup_errors else 0
 
 
 def play(step: dict, pair: Pair, key: str, kept: dict) -> None:

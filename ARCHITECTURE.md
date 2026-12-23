@@ -55,10 +55,11 @@ Every platform and every domain answers one ledger, through one process
 
 A domain takes its answers one of two ways:
 
-- **From a signed CR** (`design/4b_design_change_requests.md`). The owner signs `CR_<n>_REQUEST_<DOMAIN>.md`: plain
-  prose, every line numbered, and YAML elements under the lines they rest on. A later CR holds only
-  what it changes (D57). The tools compose `CR_0` to `CR_<n>` and project the ledger, the decision
-  log and, from `CR_1` on, the ledger diff. Nobody edits what they project.
+- **From an approved change request** (`catalogs/CR_AUTHORING_GUIDELINES.md`). The owner approves a
+  parent contract, one child contract per workflow, and their translation. Every binding clause
+  carries a permanent name, and each translated element names the clauses it rests on. A later
+  change holds only what it changes (D57). The tools compose `CR_0` to `CR_<n>` and project the
+  ledger, the decision log and, from `CR_1` on, the ledger diff. Nobody edits what they project.
 - **From a ledger answered directly.** A designer answers a copy of the template, and a worker logs
   each confirmed answer. `address_book` and `book_library` work this way.
 
@@ -132,20 +133,18 @@ flowchart TB
   SEEDS & SHARED --> CLM
 
   subgraph CRS["1 · Change request · change_request/"]
-    CRF["cr_n/CR_n_REQUEST_DOMAIN.md<br/>signed by the owner"]:::person
-    NL[["number_lines.py"]]:::tool
-    CTP[["cr_to_package.py"]]:::tool
-    PKG["cr_n/package.yaml<br/>CR_0 to CR_n composed"]:::leaf
+    CRF["cr_n/ parent and child contracts<br/>and their translation, approved by the owner"]:::person
+    CRD[["contract.py"]]:::tool
+    REV["the owner review<br/>refusals in order, ends, cases"]:::leaf
     DD[["draw_diagrams.py"]]:::tool
     DIA["cr_n/diagrams/"]:::leaf
     CCR{{"check_cr.py"}}:::gate
-    REP["cr_n/carry/CHECK_REPORT"]:::leaf
+    REP["CHECK_REPORT"]:::leaf
     TTS[["template_to_schema.py"]]:::tool
     SCH["catalogs/CR_SCHEMA.md"]:::leaf
     PTL[["package_to_ledger.py"]]:::tool
   end
-  NL -- "numbers every line" --> CRF
-  CRF --> CTP --> PKG
+  CRF --> CRD --> REV
   CRF --> DD --> DIA
   CRF --> CCR --> REP
   TTS --> SCH
@@ -252,7 +251,7 @@ flowchart TB
 | Stage | What happens | Where it stops |
 |---|---|---|
 | 0 · Platform genesis | `ledger_to_seeds.py` turns the platform ledger into one seed per lane. `seeds_to_platform_lanes.py` applies `catalogs/PLATFORM_LANE_MAP.md` and writes the platform's own lane artifacts. The genesis proposal adds the shared registry's kind contracts and constitutions, and must match the capability map. Construction seals it | A ledger answer not decided yet; a proposal that differs from the capability map |
-| 1 · Change request | `number_lines.py` numbers every line. `package_to_ledger.py` composes `CR_0` to `CR_<n>` and projects the ledger. `cr_to_package.py`, `draw_diagrams.py` and `check_cr.py` write views and a report for people | A CR that breaks the format; a committed projection that differs from a fresh one |
+| 1 · Change request | `contract.py` reads the contracts by permanent name. `package_to_ledger.py` composes `CR_0` to `CR_<n>` from the translations and projects the ledger. `draw_diagrams.py` and `check_cr.py` write views and a report for people | A contract that breaks the format; an untranslated clause; a committed projection that differs from a fresh one |
 | 2 · Ledger | From `CR_1` on, `diff_to_ledger.py` applies the diff to the ledger before it, and must give the projection byte for byte. `check_ledger.py check` applies the kind contracts and the ledger laws | Any finding |
 | 3 · Derive | Five generators read the ledger, and the platform through the inspector. They write the domain policy, the domain behavior, the generated Rust components and the run cases | A generator that refuses an answer |
 | 4 · Seal | `registry_to_proposal.py` drafts the policy proposal, then the behavior proposal. Construction seals each on the snapshot before it. A change lists only the artifacts that differ, and removes what the ledger no longer gives | Construction's refusal, naming its rule |
@@ -303,7 +302,7 @@ question to fix. Construction applies the same conditions again.
 | K6 | An operation's changes commit as one whole | The runtime's record store (SM-7a) |
 | G1 | Each operation names who may call it, and each object type names its owner field | `PPKC_OBJECT_TYPE`; the ledger checker |
 | G2 | The domain owner holds a domain role, never a platform role | `PPKC_DOMAIN_PROFILE` |
-| G3 | An operation on a record checks that the caller owns that record | The ingress's `on_record`; the runtime |
+| G3 | An operation on a record checks that the caller owns that record | The command grant's `on_record`; the runtime |
 | N1 | A name mirrors the reference it rests on: a workflow's ingress and egress carry its name, a capability its contract's, a binding its capability's, and a check contract its workflow's | The workflow, transport, capability and binding kind contracts |
 | K9 | A check step runs at least one rule | `PPKC_WORKFLOW` |
 | K10 | A workflow that changes an existing record names it in `key`, through a reference input of that record's type | `PPKC_WORKFLOW` |
@@ -314,7 +313,10 @@ question to fix. Construction applies the same conditions again.
 | V4 | An event carries no field that an operation erases, so no trail and no other member holds an erasable value | `PPKC_DOMAIN_EVENT`; the ledger checker |
 | T1 | Each ingress path is one command or one event, at most one is a command, and each path fills its workflow's intent | `PPKC_TRANSPORT_INGRESS`; `PPKC_WORKFLOW` |
 | T2 | An event path takes only the records and fields its event carries | `PPKC_TRANSPORT_INGRESS` |
-| T3 | A row of the workflow's own constitution authorizes its operation on each event its ingress starts on | `PPKC_WORKFLOW`; `PPKC_TRANSPORT_INGRESS`; `PPKC_DOMAIN_CONSTITUTION` |
+| T3 | Each path of a workflow's ingress has a grant in the workflow's security binding, and each grant matches a path | `PPKC_DOMAIN_SECURITY_BINDING` |
+| U1 | Each grant of a security binding holds exactly one trigger under a name of its own, and a binding holds at most one command grant | `PPKC_DOMAIN_SECURITY_BINDING` |
+| U2 | A command grant names only actors its domain declares | `PPKC_DOMAIN_SECURITY_BINDING` |
+| U3 | A grant's condition is one its own domain's constitution states over the event, for the workflow's operation | `PPKC_DOMAIN_SECURITY_BINDING` |
 | C1 | An event path into a workflow with a key fills the key from a carried record of the key's type | `PPKC_WORKFLOW` |
 | W1 | A join waits on a record its event carries, in states of that record's lifecycle, of a type the workflow reads or changes | `PPKC_WORKFLOW` |
 | D1 | A deadline waits in a state its record can leave, for a positive time, and its key takes the record | `PPKC_WORKFLOW` |
@@ -332,15 +334,19 @@ A law that judges answers outside the model view, such as result classes, bindin
 lives in `catalogs/DOMAIN_LEDGER_LAWS.md`, again as a condition. The ledger checker applies these
 too, and reports a breach under `laws`.
 
-Each law has a planted defect that a real ledger carries in one small edit. A law that cannot fail
-does not count. `catalogs/COHERENCE_LAWS.md` lists the laws as data, with the stage where each
-stops a defect: the ledger, construction or the runtime. The regression reports four measures from
-it (`tests/measures.py`):
+The regression aims to exercise every law in `catalogs/COHERENCE_LAWS.md`
+at its declared stage. The case runners report their outcomes in fixture
+order. `tools/tests/measures.py` matches each report to the exact fixture
+and reports four measures (D121).
 
-- law coverage: the laws with a planted defect;
-- defect detection: the planted defects the suites refuse;
-- mutation detection: the runtime checks removed from a run that some run case notices;
-- escapes: the defects that pass the ledger, by design or not.
+- Law coverage counts explicit `law` references on defects refused as expected.
+- Defect detection counts expected refusals. Controls must succeed separately.
+- Mutation detection reports the run-case model's predictions for removed rules.
+- Escapes count missed refusals. A law can deliberately stop a defect later
+  than the ledger.
+
+Runtime, state and federation case counts describe behavior. A case with an
+unresolved declared blocker earns no pass. Repeated executions count each time.
 
 When construction refuses a generated candidate, the build names the ledger questions behind it,
 from the candidate's provenance.
@@ -349,7 +355,7 @@ from the candidate's provenance.
 
 No tool holds a rule about a particular platform or domain.
 
-- **The templates hold the questions.** `catalogs/CR_TEMPLATE.md`,
+- **The templates hold the questions.** `catalogs/CR_PARENT_TEMPLATE.md`, `catalogs/CR_CHILD_TEMPLATE.md`,
   `catalogs/PLATFORM_LEDGER_TEMPLATE.md` and `catalogs/DOMAIN_LEDGER_TEMPLATE.md` list every
   question, its shape and the kinds it feeds. A question keeps its id for life. Each template is
   one file with no version, and every ledger answers the current one.
@@ -446,10 +452,9 @@ A tool's folder names its stage, and its file name names its kind (D56): a trans
 ```text
 tools/
     build.py               one command: every stage in order, each refusal with its cause
-    change_request/        number_lines.py         a CR → every line numbered
-                           cr_to_package.py        CR_0 to CR_n → package.yaml, composed
+    change_request/        contract.py             a change's contracts → every clause by name, and the owner review
                            package_to_ledger.py    CR_0 to CR_n → ledger, decision log, case requests, diff
-                           check_cr.py             a CR → its check report
+                           check_cr.py             a change → its check report
                            draw_diagrams.py        CR_0 to CR_n → diagrams/
                            template_to_schema.py   RI-2's template and laws → catalogs/CR_SCHEMA.md
     ledger/                check_ledger.py         check · next · digest · view · rebase, for every template
@@ -520,4 +525,4 @@ what it should fails the run.
 ## 13. Where to read more
 
 `design/README.md` lists every design document and says when to read it. `doc/` holds the
-work in progress: `SOTU.md`, `ROADMAP.md` and `PROPOSED_STANDARD_REVISION.md`.
+work in progress: `SOTU.md`, `ROADMAP.md`, `RELEASES.md`, `PROPOSED_STANDARD_REVISION.md` and design notes for work not yet started, such as `PRINCIPALS_AND_ROLES.md`.

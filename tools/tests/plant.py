@@ -17,6 +17,8 @@ It uses only the Python standard library.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import shutil
 from pathlib import Path
@@ -74,3 +76,16 @@ def proposal_and_profile(proposal: Path) -> tuple[str, str]:
     """A proposal's name and the profile it claims."""
     text = proposal.read_text()
     return re.search(r"^proposal: (\S+)$", text, re.M).group(1), re.search(r"^  claimed_profile: (\S+)$", text, re.M).group(1)
+
+
+def report(cases: list[dict], results: list[bool]) -> int:
+    """Bind observed outcomes to the exact ordered fixture, including controls and law IDs."""
+    digest = fixture_id(cases)
+    failed = results.count(False)
+    print("defect results " + json.dumps({"fixture": digest, "passed": results}))
+    print(f"{len(cases)} cases, {failed} failed")
+    return 1 if failed else 0
+
+
+def fixture_id(cases: list[dict]) -> str:
+    return hashlib.sha256(json.dumps(cases, sort_keys=True).encode()).hexdigest()

@@ -45,8 +45,9 @@ door (C14). Then it builds in seven stages:
    transform's outcome needs its planted component, `PLANTED_<OUTCOME>.json`, built with its feature.
    A side effect is checked against its `INPUT_SETS.json`, with the platform component each of its
    `imports` names;
-6. bind: the execution runtime bindings (`DERB`) from the passing check records, then their
-   proposal and seal, on the behavior;
+6. bind: the security bindings (`DESB`), and the execution runtime bindings (`DERB`) from the
+   passing check records, then their proposal and seal, on the behavior. Every domain seals a
+   binding, since every workflow starts only through a grant;
 7. run: the run cases against the executable snapshot, then the derivation record;
 8. with `--package <dir>`, the release package (`tools/release/snapshot_to_package.py`): the chain of seals,
    the dossier, the run cases, the derivation record, and the record of each
@@ -673,10 +674,11 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     bindings = wrote(stage(6, "the bindings", gen("ledger_to_behavior.py") + lt + ["registry"] + base + ["--checks", *checks],
                            folder, "ledger"), folder)
     bound = sorted(f for f in bindings if f.startswith("registry/domain-binding/"))
-    # a domain with no component binds nothing, so its behavior seal is the snapshot that runs (D104)
-    b = seal(6, "binding", s, bound) if bound else s
-    if not bound:
-        print("6. nothing to bind: the behavior seal runs")
+    # every workflow has a security binding, so every domain seals its binding part, and the binding
+    # seal is the snapshot that runs
+    if not any("/DOMAIN_SECURITY_BINDING/" in f for f in bound):
+        raise Refused("refused at stage 6: the generator wrote no security binding, and no workflow starts without one")
+    b = seal(6, "binding", s, bound)
     done(6)
 
     # 7. run, and derive

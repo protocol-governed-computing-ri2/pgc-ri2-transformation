@@ -39,7 +39,7 @@
 - **Every member runs under the manifest.** `run` and `deliver` each get it, so an ask step reaches
   each interactive service the manifest permits.
 
-It prints one line per case, then `<n> cases, <m> failed`, and exits 1 when any case fails. The
+The summary separates executed cases from blocked ones. A failure sets exit code 1. The
 records in the evidence folder stay the truth. Uses only the Python standard library.
 """
 
@@ -113,7 +113,7 @@ def main(argv: list[str]) -> int:
         before = json.loads(must([inspect, flags["--earlier"], "--evidence", evidence, "--token", flags["--token"],
                                   "platform::PBRO_ARTIFACT_BY_IDENTITY", f"identity={fed}::FPMF_{fed.upper()}"]))["declaration"]
         earlier = (Path(flags["--earlier"]), {m["domain"]: snapshot_store.where(snaps, m["seal"]) for m in before["members"]})
-    failed = 0
+    failed = blocked = setup_errors = 0
     # a case names its transports; one with none runs on one platform, and the link runner takes `link`
     cases = [c for c in spec["cases"] if "one" in c.get("transports", ["one"])]
     for n, case in enumerate(cases, 1):
@@ -136,19 +136,26 @@ def main(argv: list[str]) -> int:
         kept: dict[str, str] = {}
         on = earlier if case.get("starts_on") == "earlier" else (manifest, members)
         if on is None:
-            failed += 1
-            print(f"FAIL  {case['name']}\n      the case starts on the earlier manifest, and the runner was given no --earlier")
+            blocked += 1
+            setup_errors += 1
+            print(f"BLOCK {case['name']}\n      the case starts on the earlier manifest, and the runner was given no --earlier")
             stand_in.kill()
             continue
         now = {"manifest": on[0], "members": dict(on[1]), "head": (manifest, members), "snaps": snaps}
+        started = False
         try:
             for _ in range(50):
                 if secrets_file.is_file() and secrets_file.stat().st_size:
                     break
+                if stand_in.poll() is not None:
+                    raise Missed("the stand-in mail server exited during setup")
                 time.sleep(0.1)
+            else:
+                raise Missed("the stand-in mail server did not start during setup")
             if not case.get("seeded"):
                 for m in sorted(now["members"]):
                     must([bin_ / "activate", now["members"][m], "--data", data])
+            started = True
             for k, step in enumerate(case["steps"], 1):
                 try:
                     play(step, now, bin_, data, evidence, fuel, kept)
@@ -156,15 +163,20 @@ def main(argv: list[str]) -> int:
                     raise Missed(f"step {k}: {e}")
             print(f"ok    {case['name']}{'  (an open case that now holds)' if case.get('open') else ''}")
         except Missed as e:
-            if case.get("open"):
+            if not started:
+                blocked += 1
+                setup_errors += 1
+                print(f"BLOCK {case['name']}\n      setup failed: {e}")
+            elif case.get("open"):
+                blocked += 1
                 print(f"open  {case['name']}\n      {e}\n      open because {case['open']}")
             else:
                 failed += 1
                 print(f"FAIL  {case['name']}\n      {e}")
         finally:
             stand_in.kill()
-    print(f"\n{len(cases)} cases, {failed} failed")
-    return 1 if failed else 0
+    print(f"\nfederation one: {len(cases) - blocked} cases, {failed} failed, {blocked} blocked")
+    return 1 if failed or setup_errors else 0
 
 
 def ready_then_activate(bin_: Path, release: Path, data: Path) -> subprocess.CompletedProcess:
@@ -241,7 +253,7 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
         release = members[domain]
         if step.get("release"):
             names = {e["name"]: e["identity"] for e in snapshot_store.index(now["snaps"])}
-            seal = names.get(f"{step['release']}:binding") or names.get(f"{step['release']}:behavior")
+            seal = names.get(f"{step['release']}:binding")
             if seal is None:
                 raise Missed(f"the store holds no release {step['release']}")
             release = snapshot_store.where(now["snaps"], seal)

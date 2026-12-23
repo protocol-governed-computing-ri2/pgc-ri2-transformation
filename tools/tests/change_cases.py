@@ -34,8 +34,9 @@ def main(argv: list[str]) -> int:
         return 1
     construct, registry, snapshots, baseline, cases_file = str(Path(argv[1]).resolve()), Path(argv[2]), Path(argv[3]).resolve(), argv[4], Path(argv[5])
     spec = json.loads(cases_file.read_text())
-    failed = 0
-    for case in spec["cases"]:
+    results = []
+    cases = spec["cases"]
+    for case in cases:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             shutil.copytree(registry, root / "registry")
@@ -55,12 +56,11 @@ def main(argv: list[str]) -> int:
                 said, code = ran.stdout + ran.stderr, ran.returncode
             expect = case["expect"]
             ok = code == 0 if expect is None else (code != 0 and expect in said)
-            failed += not ok
+            results.append(ok)
             print(f"{'ok  ' if ok else 'FAIL'} {case['name']}")
             if not ok:
                 print("     " + said.strip().replace("\n", "\n     "))
-    print(f"\n{len(spec['cases'])} cases, {failed} failed")
-    return 1 if failed else 0
+    return plant.report(cases, results)
 
 
 if __name__ == "__main__":

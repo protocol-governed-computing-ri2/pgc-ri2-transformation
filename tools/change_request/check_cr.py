@@ -1,32 +1,30 @@
-"""Check a change's CR and its package, and write the check report (D-17, D-58).
+"""Check a change's contracts and translation, and write the check report (design 4b).
 
-    python3 -I check_cr.py <CR> <RI-2 root> <out>
+    python3 -I check_cr.py <parent contract> <RI-2 root> <out>
 
-<CR> is a CR file, `<domain>/dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. A tool refuses
-a file whose name disagrees with its folder `cr_<n>` or with the domain its DN-1 declares. The CR holds the package as YAML blocks
-under its lines (D-68). The check writes `package.yaml` beside the CR with `cr_to_package.py`.
-<RI-2 root> is the `protocol-governed-computing-ri2` folder. <out>, the change's `carry/`, receives
-`CHECK_REPORT_CR_<n>_<DOMAIN>.md`. The check projects the CR again into a temporary folder, and
-compares it with the committed ledger, decision log, case requests and diff.
+<parent contract> is `<domain>/dossier/change_requests/cr_<n>/CR_<n>_PARENT_<DOMAIN>.md`. Beside it sit
+the change's child contracts and its translation, as `contract.py` and `package_to_ledger.py` read
+them. <RI-2 root> is the `protocol-governed-computing-ri2` folder. <out> receives
+`CHECK_REPORT_CR_<n>_<DOMAIN>.md`. The check projects the change again into a temporary folder, and
+compares it with the committed ledger, decision log and case requests.
 
-The report is the evidence the owner accepts a package on. It shows:
-- the trace both ways: every element names the CR's lines it rests on, every question
-  reaches an element, and each example, term, status, field and name reaches one. An example that
-  runs in a later change has a package-only run case;
-- the format: ids, prefixes, labels and the element's keys, no field left as `~`, a success
-  outcome named for its event, a condition in every rule, no erased field that is required, and
-  refusals named `refused` or `refused, …`;
+The report is the evidence the owner approves a change on. It shows:
+- the trace both ways: every element names the clauses it rests on, and every binding clause
+  feeds an element;
+- the format: names, kinds, labels and the element's keys, no field left as `~`, a success outcome
+  named for its event, a condition in every rule, no erased field that is required, and refusals
+  named `refused` or `refused, …`;
 - the state-by-event check over the whole domain, with its matrix;
 - the run cases against their operations and outcomes, and each case run through its operation's
   authorization and rules with RI-2's own condition language, so a wrong outcome or message is refused;
-- the labels, with every default listed for the owner, and the package-only blocks;
+- the labels, with every default listed for the owner, and the package-only elements;
 - the extension test against the change before, when there is one;
 - the projection, checked by RI-2's own ledger checker with every kind contract and the ledger laws;
-- the decision register and trace (P10).
+- the decision register and trace.
 
-A problem blocks acceptance. A notice is for the owner to read. The report holds no time, so the
-same package always gives the same report. It exits 0 with no problem, 1 with any, and 3 on a defect
-of its own.
+A problem blocks approval. A notice is for the owner to read. The report holds no time, so the same
+change always gives the same report. It exits 0 with no problem, 1 with any, and 3 on a defect of
+its own.
 """
 from __future__ import annotations
 
@@ -47,49 +45,6 @@ def load(name: str, path: Path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
-
-# ---------- the CR ----------
-
-def cr_text(text: str) -> str:
-    """The CR as its answers read: without line numbers (D-56), `Clarify` tables, which hold a
-    worker's open proposals, or the package's YAML blocks (D-68)."""
-    text = re.sub(r"^```yaml\n.*?^```\n?", "", text, flags=re.M | re.S)
-    kept, lines, n = [], text.split("\n"), 0
-    while n < len(lines):
-        cells = [c.strip() for c in lines[n].strip().strip("|").split("|")]
-        if lines[n].strip().startswith("|") and cells[0] == "Clarify":
-            while n < len(lines) and lines[n].strip().startswith("|"):
-                n += 1
-            continue
-        kept.append(lines[n])
-        n += 1
-    return re.sub(r"`Q\d+\.\d+` ", "", "\n".join(kept))
-
-
-def cr_sections(path: Path) -> dict[str, str]:
-    text = cr_text(path.read_text())
-    parts = re.split(r"^## (Q\d+) · [^\n]*\n", text, flags=re.M)
-    return {parts[i]: parts[i + 1] for i in range(1, len(parts), 2)}
-
-
-def table_rows(section: str, first_header: str) -> list[list[str]]:
-    """The body rows of the first table in a section whose first header cell is `first_header`."""
-    lines = section.splitlines()
-    for n, line in enumerate(lines):
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if line.strip().startswith("|") and cells and cells[0] == first_header:
-            rows = []
-            for row in lines[n + 2:]:
-                if not row.strip().startswith("|"):
-                    break
-                rows.append([c.strip() for c in row.strip().strip("|").split("|")])
-            return rows
-    return []
-
-
-def snake_upper(words: str) -> str:
-    return re.sub(r"[^A-Z0-9]+", "_", words.upper()).strip("_")
 
 
 # ---------- the checks ----------
@@ -162,77 +117,13 @@ def check_rules_of_form(blocks: list[dict], rep: Report):
                     rep.problem("form", f"{b['id']}: {field} is erased when {f['erased_when']}, so it cannot be required (D-33)")
 
 
-def cr_lines(text: str, here: Path) -> dict[str, str]:
-    """Each numbered line of the CR, by its number, as written."""
-    number = load("number_lines", here / "number_lines.py")
-    raw = text.split("\n")
-    lines = {}
-    for i, _, at in number.items(raw):
-        m = number.MARK.match(raw[i][at:])
-        if m:
-            lines[f"Q{m.group(1)}.{m.group(2)}"] = raw[i][at + len(m.group(0)):].strip()
-    return lines
-
-
-def check_trace(blocks: list[dict], lines: dict[str, str], sections: dict[str, str], answers: dict,
-                rep: Report, own: list[dict]) -> dict:
-    # `own` holds this CR's elements, which trace to its lines; `blocks` holds the full package (D57)
-    reached: dict[str, list[str]] = {q: [] for q in sections}
+def check_trace(blocks: list[dict], clauses: dict, own: list[dict]) -> dict[str, list[str]]:
+    """Each binding clause, with the elements of this change that rest on it. The package reader
+    already refuses an element that rests on no clause, and a clause that feeds no element."""
+    reached: dict[str, list[str]] = {k: [] for k in clauses}
     for b in own:
         for ref in b["lines"]:
-            if ref == "header":
-                continue
-            if ref not in lines:
-                rep.problem("trace", f"{b['id']}: from {ref}, which the CR does not have")
-                continue
-            reached.setdefault(ref.split(".")[0], []).append(b["id"])
-    for q, ids in reached.items():
-        if not ids:
-            rep.problem("trace", f"{q} of the CR reaches no element")
-
-    wf = [b for b in blocks if b["prefix"] == "WF"]
-    # each example of Q10 is one run case's line; D-36: one that runs later is package-only
-    examples = {k: v for k, v in lines.items() if k.startswith("Q10.") and v.endswith("|")}
-    for lid, row in examples.items():
-        cases = [b for b in own if b["prefix"] == "RN" and lid in b["lines"]]
-        if len(cases) != 1:
-            rep.problem("trace", f"the example {lid} has {len(cases)} run cases, not one")
-            continue
-        b, cells = cases[0], [c.strip() for c in row.strip("|").split("|")]
-        later = len(cells) > 3 and cells[3] and not cells[3].lower().startswith("this change")
-        if later and (b["feeds"] or not b["value"].get("runs_from")):
-            rep.problem("trace", f"{b['id']}: its example runs in {cells[3]}, so the case is package-only "
-                                 f"(`feeds: []`) and names that change in `runs_from` (D-36)")
-        if not later and not b["feeds"]:
-            rep.problem("trace", f"{b['id']}: its example runs in this change, so the case feeds O-5")
-
-    terms = {r[0].lower() for r in table_rows(sections.get("Q6", ""), "Term") if r and r[0]}
-    tm = {str(b["value"].get("term", "")).lower() for b in blocks if b["prefix"] == "TM"}
-    for t in sorted(terms - tm):
-        rep.problem("trace", f"the term `{t}` of Q6 has no TM block")
-
-    statuses = {r[0] for r in table_rows(sections.get("Q4", ""), "Status") if r and r[0]}
-    given = set()
-    for b in wf:
-        given |= set((b["value"].get("statuses") or {}).keys())
-    for s in sorted(statuses - given):
-        rep.problem("trace", f"status {s} of Q4 is in no workflow card's `statuses`")
-
-    fields = [r[0].lower() for r in table_rows(sections.get("Q4", ""), "Field") if r and r[0]]
-    inputs = [i for b in wf for i in (b["value"].get("inputs") or {})]
-    for f in fields:
-        if not any(f.startswith(i) for i in inputs):
-            rep.problem("trace", f"the field `{f}` of Q4 is no workflow card's input")
-
-    names = {r[0]: r[1].strip("`") for r in table_rows(sections.get("Q8", ""), "Kind") if len(r) > 1}
-    ops = {snake_upper(b["value"]["operation"]) for b in wf}
-    events = {snake_upper(str(e.get("event", ""))) for e in answers.get("O-4") or []}
-    actors = {snake_upper(str(a.get("actor", ""))) for a in answers.get("B-4") or []}
-    for kind, prefix, have in (("Workflow", "DBWF_", ops),
-                               ("Event", "DBEV_", events), ("Actor", "DBAC_", actors)):
-        name = names.get(kind, "")
-        if name.startswith(prefix) and name[len(prefix):] not in have:
-            rep.problem("trace", f"Q8 names the {kind.lower()} {name}, which no block gives")
+            reached.setdefault(ref.split(":", 1)[-1], []).append(b["id"])
     return reached
 
 
@@ -398,7 +289,7 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     authorization, refuses some case and passes another, and removing it changes some case.
 
     An authorization's `guard` (design 3b) runs after its `when`, over the caller and each record the
-    request names as `@RN-<n>`: the record that case's request made, with the inputs of each later case
+    request names as `@<workflow>/case.<name>`: the record that case's request made, with the inputs of each later case
     in `after` that names it again. A caller named as an actor calls under that actor's sample name."""
     cl = load("ri2_condition_language", ri2 / "pgc-ri2-transformation" / "tools" / "lib" / "condition_language.py")
 
@@ -419,7 +310,7 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         return samples.get(c, c)
 
     def record_of(v, ref: str) -> dict:
-        """The record `@RN-<n>` names: what RN-<n>'s request made, changed by each later case in `after`."""
+        """The record a case reference names: what that case's request made, changed by each later case in `after`."""
         rid = ref[1:]
         rec = {word(k): str(x) for k, x in ((made.get(rid) or {}).get("request") or {}).items()}
         order = v.get("after") or []
@@ -525,6 +416,11 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         v = b["value"]
         if v.get("when") not in ops:
             continue  # check_cases names it
+        if "O-5" not in b["feeds"] and v.get("runs_from"):
+            # a package-only case that names where it runs: that runner checks it, since its
+            # outcome may rest on the platform, such as a request identity, as well as the rules
+            lines.append(f"| {b['id']} | {v.get('then')} | runs from {v['runs_from']} | — |")
+            continue
         try:
             stopped, message = stop(v)
         except cl.Fault as e:
@@ -584,7 +480,7 @@ def check_after(answers: dict, blocks: list[dict], rep: Report):
             if missing:
                 rep.problem("cases", f"{bid}: after names {e} before {', '.join(missing)}, which {e} runs after (D-47)")
         if "O-5" in b["feeds"]:
-            named = [x for x in re.findall(r"\bRN-\d+\b", str(v.get("given") or "")) if x not in after]
+            named = [x for x in re.findall(r"\b[a-z][a-z0-9_]*/case\.[a-z][a-z0-9_]*", str(v.get("given") or "")) if x not in after]
             if named:
                 rep.problem("cases", f"{bid}: given names {', '.join(named)}, and after does not (D-47)")
 
@@ -624,7 +520,7 @@ def projection_against(project_mod, cr_file: Path, ri2: Path, out: Path, rep: Re
         rep.problem("projection", "package_to_ledger.py did not write the ledger")
         return []
     cr = project_mod.change_of(cr_file)
-    name = project_mod.CR_FILE.fullmatch(cr_file.name).group(2)
+    name = project_mod.read_change(cr_file)["domain"]
     led, dec = out / f"CR_{cr}_FULL_DOMAIN_LEDGER_{name}.md", out / f"DOMAIN_DECISIONS_{name}.md"
     contracts = sorted((ri2 / "pgc-ri2-platforms" / "registry" / "platform-policy" / "KIND_CONTRACT").glob("PPKC_*.md"))
     cmd = [sys.executable, "-I", str(transformation / "tools" / "ledger" / "check_ledger.py"), "check",
@@ -695,12 +591,6 @@ def check_diagrams(cr_file: Path, blocks: list[dict], here: Path, rep: Report):
             rep.problem("diagrams", f"diagrams/{f.name} is not a diagram draw_diagrams.py draws")
 
 
-def package_digest(blocks: list[dict]) -> str:
-    data = [[b["id"], b["feeds"], b["from"], b["label"], b["since"], b["value"]] for b in blocks]
-    return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-                          .encode("utf-8")).hexdigest()
-
-
 # ---------- the report ----------
 
 def run(cr_file: Path, ri2: Path, out: Path) -> int:
@@ -714,22 +604,21 @@ def run(cr_file: Path, ri2: Path, out: Path) -> int:
         print(f"refused: {e}")
         return 1
     rep = Report()
-    generate = load("cr_to_package", here / "cr_to_package.py")
     try:
-        _, blocks = generate.generate(cr_file, ri2 / "pgc-ri2-transformation", project)
+        blocks = project.compose(cr_file, ledger)
         answers, _ = project.project(blocks, template)
+        clauses = project.read_change(cr_file)["clauses"]
+        digest = project.approval_digest(cr_file, ledger)
     except project.FormatError as e:
         print(f"refused: {e}")
         return 1
-    domain = next(b["value"]["name"] for b in blocks if b["id"] == "DN-1")
-    sections = cr_sections(cr_file)
-    lines = cr_lines(cr_file.read_text(), here)
+    domain = next(b["value"]["name"] for b in blocks if b["id"] == "profile.domain")
 
     check_format(blocks, cr, rep)
     check_unfilled(blocks, rep)
     check_rules_of_form(blocks, rep)
     own = project.read_blocks(cr_file, ledger) if cr else blocks
-    reached = check_trace(blocks, lines, sections, answers, rep, own)
+    reached = check_trace(blocks, clauses, own)
     matrix = check_states(answers, blocks, rep)
     check_cases(answers, blocks, rep)
     check_after(answers, blocks, rep)
@@ -747,19 +636,17 @@ def run(cr_file: Path, ri2: Path, out: Path) -> int:
     r = [f"# Check Report · `{domain}` · `CR_{cr}`", "",
          "Written by `check_cr.py`. The owner accepts the package with this report. It holds no time: the",
          "same package always gives the same report.", "",
-         "| Package | Digest | Blocks | Problems | Notices |", "| --- | --- | --- | --- | --- |",
-         f"| `cr_{cr}/package.yaml` | `{package_digest(blocks)[:16]}…` | {len(blocks)} | "
+         "| Change | Approval digest | Elements | Problems | Notices |", "| --- | --- | --- | --- | --- |",
+         f"| `CR_{cr}` | `{digest[:16]}…` | {len(blocks)} | "
          f"{len(rep.problems)} | {len(rep.notices)} |", "",
          "## Problems", ""]
     r += [f"- **{a}:** {w}" for a, w in rep.problems] or ["None."]
     r += ["", "## Notices", ""]
     r += [f"- **{a}:** {w}" for a, w in rep.notices] or ["None."]
-    r += ["", "## Trace: the CR to the package", "",
-          "| Answer | Blocks |", "| --- | --- |"]
-    r += [f"| {q} | {', '.join(ids) if ids else '**none**'} |" for q, ids in reached.items()]
-    r += ["", "The check also matches each Q10 example to one run case, each Q6 term to a TM element, each",
-          "Q4 status and field to a workflow card, and each Q8 name to the element that gives it.", "",
-          "## The state-by-event matrix", ""] + matrix
+    r += ["", "## Trace: each clause to the package", "",
+          "| Clause | Elements |", "| --- | --- |"]
+    r += [f"| `{q}` | {', '.join(ids) if ids else '**none**'} |" for q, ids in reached.items()]
+    r += ["", "## The state-by-event matrix", ""] + matrix
     r += ["## The run cases, run", "",
           "Each case runs through its operation's authorization and rules, in RI-2's order, with RI-2's own",
           "condition language. A case a rule stops shows that rule's message (D-39). Then RI-2's coverage",
@@ -769,19 +656,19 @@ def run(cr_file: Path, ri2: Path, out: Path) -> int:
     r += [f"| `{l}` | {len(ids)}: {', '.join(ids)} |" for l, ids in sorted(labels.items())]
     r += ["", "Every `accepted default` and `popular choice` is the analyst's proposal that the owner "
           "confirmed. The owner reviews them here.", "",
-          "## Package-only blocks", "", "RI-2 has no question for these yet (design 4b).", ""]
+          "## Package-only elements", "", "RI-2 has no question for these yet (design 4b).", ""]
     r += [f"- {b['id']}, {b['title']}" for b in only] or ["None."]
     r += ["", "## The extension test", ""] + extension
     r += ["", "## The projection", ""] + projection
     r += ["", "## Decision register and trace (P10)", "",
-          "| Block | Title | Label | From | Feeds | Since |", "| --- | --- | --- | --- | --- | --- |"]
+          "| Element | Title | Label | From | Feeds | Since |", "| --- | --- | --- | --- | --- | --- |"]
     r += [f"| {b['id']} | {b['title']} | `{b['label']}` | {b['from']} | {', '.join(b['feeds']) or 'none'} | "
           f"CR_{b['since']} |" for b in blocks]
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"CHECK_REPORT_CR_{cr}_{name}.md"
     path.write_text("\n".join(r) + "\n")
-    print(f"wrote {path.name}: {len(blocks)} blocks, {len(rep.problems)} problems, {len(rep.notices)} notices; "
-          f"package digest {package_digest(blocks)}")
+    print(f"wrote {path.name}: {len(blocks)} elements, {len(rep.problems)} problems, {len(rep.notices)} notices; "
+          f"approval digest {digest}")
     for a, w in rep.problems:
         print(f"  problem  {a}: {w}")
     return 1 if rep.problems else 0

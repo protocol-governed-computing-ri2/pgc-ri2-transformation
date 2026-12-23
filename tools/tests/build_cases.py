@@ -34,7 +34,7 @@ def main(argv: list[str]) -> int:
         return 2
     domain, platform, workspace = Path(argv[1]).resolve(), Path(argv[2]).resolve(), Path(argv[3]).resolve()
     cases = json.loads(Path(argv[4]).read_text())
-    failed = 0
+    results = []
     for case in cases:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -56,14 +56,13 @@ def main(argv: list[str]) -> int:
             ok = (r.returncode == 0 and refusal is None) if want is None else (r.returncode == 1 and refusal == want)
             if "names" in case and case["names"] not in [line.strip() for line in out.splitlines()]:
                 ok, refusal = False, f"{refusal}, without the line {case['names']!r}"
+            results.append(ok)
             if ok:
                 print(f"ok       {case['name']}" + (f" → {refusal}" if refusal else " → builds"))
             else:
-                failed += 1
                 print(f"FAILED   {case['name']}: expected {want or 'a build'}, got {refusal or f'exit {r.returncode}'}")
                 print("\n".join(f"         {line}" for line in out.strip().splitlines()[-8:]))
-    print(f"\n{len(cases)} cases, {failed} failed")
-    return 1 if failed else 0
+    return plant.report(cases, results)
 
 
 if __name__ == "__main__":
