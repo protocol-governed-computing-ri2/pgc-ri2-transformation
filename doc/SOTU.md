@@ -36,10 +36,16 @@ leaves them out until each is converted. `testdrive.sh` waits for the federation
 
 **Next: step 3.4 of the [Slice 2 plan](SLICE_2_PLAN.md)**, the cross-member changes. Restore each
 member's later CR in the order the federation took them, with the federation change that pins it,
-under the name `web`. `web_mail_client`'s `CR_1`, the notice, now sits in its `CR_0` in place: six
-contracts, 97 elements and 36 run cases, with the `send_notice` component back, and the suite
-passes 35 of 35. Federation change 0 now pins `web_contacts` release 1 and `web_mail_client` release
-0, so `web_contacts`' `CR_1` comes next. Take each legacy CR and the tools that read it from
+under the name `web`. `web_mail_client` now holds two CRs:
+- `CR_0` folds in the legacy `CR_1`, the notice, and `CR_3`, the wallet notice: six contracts, 100
+  elements and 36 run cases, with the `send_notice` component back. `DESB_SEND_NOTICE` grants the
+  command and the requests `notice` and `wallet notice`, each from `web_contacts`.
+- `CR_1` is the legacy `CR_2`, the notice's new words. Its diff changes O-1 alone, and release 1
+  builds on release 0, the same as a build from scratch.
+
+Federation changes now pin `web_mail_client` release 0 where the legacy manifests pinned 1, and
+release 1 where they pinned 2 or 3. `conform.sh` passes 38 of 38. `web_contacts`' `CR_1` comes next.
+Take each legacy CR and the tools that read it from
 `72f0415`, through a temporary worktree of `pgc-ri2-transformation`. Each grant a cross-member
 change adds goes into the receiver's security binding. The federation's planted defects return with
 it, and with them the rest of the law coverage.

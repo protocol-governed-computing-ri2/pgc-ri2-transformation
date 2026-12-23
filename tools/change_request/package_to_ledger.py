@@ -227,7 +227,9 @@ def compose(parent: Path, ledger, upto: int | None = None) -> list[dict]:
     in order, by name. A later change's element with a new name adds it, with `since` naming that
     change. One with an earlier name replaces that element's whole value and keeps its `since`, and
     one whose value is `removed` takes that element out. Each clause a later change's element rests
-    on is qualified with its change, so `CR_0`'s package stays as it was."""
+    on is qualified with its change, so `CR_0`'s package stays as it was. A replaced element keeps its
+    place, and a new one follows every element of the changes before it, so a later change moves no
+    answer it leaves alone."""
     upto = change_of(parent) if upto is None else upto
     held: dict[str, dict] = {}
     for k, f in enumerate(parents(parent, upto)):
@@ -238,6 +240,7 @@ def compose(parent: Path, ledger, upto: int | None = None) -> list[dict]:
                                       f"so it keeps `since: CR_{held[b['id']]['since']}`")
                 if b["id"] not in held and b["since"] != k:
                     raise FormatError(f"CR_{k}: {b['id']} is new in CR_{k}, so it gives `since: CR_{k}`")
+                b["num"] = held[b["id"]]["num"] if b["id"] in held else (k, b["num"])
                 b["lines"] = [f"CR_{k}:{x}" for x in b["lines"]]
                 b["from"] = ", ".join(b["lines"])
                 if b["value"] == "removed":
@@ -247,6 +250,8 @@ def compose(parent: Path, ledger, upto: int | None = None) -> list[dict]:
                     continue
             elif b["value"] == "removed":
                 raise FormatError(f"CR_0: {b['id']} removes an element, and CR_0 has nothing to remove")
+            else:
+                b["num"] = (0, b["num"])
             held[b["id"]] = b
     return sorted(held.values(), key=lambda b: (b["prefix"], b["num"]))
 

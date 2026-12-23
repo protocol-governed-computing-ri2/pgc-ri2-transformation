@@ -25,8 +25,8 @@ This sequence supersedes the original sweeps and checkpoints below.
       member's later CR, with the federation change that pins it, under the
       name `web`. Each grant a change adds goes into the receiver's security
       binding. A later CR folds into the member's `CR_0` in place when no case
-      needs its upgrade. `web_mail_client`'s `CR_1`, the notice, now sits in
-      its `CR_0`.
+      needs its upgrade. `web_mail_client`'s `CR_0` holds the notice and the
+      wallet notice, and its `CR_1` the notice's words.
 
    Keep `web_fun` standalone. The federation's planted defects return with
    step 3.4, and with them the law coverage.
