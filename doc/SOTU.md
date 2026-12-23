@@ -60,8 +60,9 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
    declared reads alone.
 6. **Platform release 1.** The builder selects platform release 0 only, and the store may replace a
    development name (`doc/RELEASES.md`).
-7. **Sign-in by name** serves the test cast only. Login with a link waits for a member that serves
-   people outside the cast.
+7. **Sign-in takes a role word as a name.** One field takes an email address or a role word such
+   as `contacts administrator`, on trust. A grant matches the word, so a role works as a group
+   account, and no run records which person acted. `doc/PRINCIPALS_AND_ROLES.md` proposes the fix.
 8. **A replay never repeats a list.** A member that needs one asks for it in its own CR, as a
    declared retention rule.
 9. **The game's graph page** waits for `serve` to draw it.
@@ -69,8 +70,6 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
     that changed the outside world, where a system declares its subsystems, what a caller receives
     for a queued run, whether a cross-domain reference is checked, and where a projection's
     freshness bound lives. The owner assigns each to a later slice.
-11. **Old CR numbers in the decision log.** D133 to D148 cite the CR numbers the members held
-    before their CRs were folded, such as `web_contacts`' `CR_6`.
 
 ## Next: cut instance 8
 
@@ -80,4 +79,6 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
    pay, pick, shipped), and compares `snapshots/names.json` with the INSTANCES table.
 3. `bash .github/process/cut_instance_8.sh check`, then `publish`. Once the remote defaults are
    `main`, `retire` deletes `dev/8`.
-4. Slice 3, runtime scaling, starts on `dev/9` (`doc/ROADMAP.md` §2).
+4. On `dev/9`, the owner settles the open questions in `doc/PRINCIPALS_AND_ROLES.md`: every run
+   names the person or system who acted and the role they acted in. That work comes before
+   slice 3, runtime scaling (`doc/ROADMAP.md` §2).

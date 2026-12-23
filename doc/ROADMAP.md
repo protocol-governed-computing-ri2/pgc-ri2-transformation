@@ -46,6 +46,21 @@ Slice 2 leaves three pieces of its scope open, and section 4 lists each:
 - law F4 gets its planted defect with the first cross-member event;
 - the platform keeps each record type apart in the store, the inspector and the traces.
 
+### Next — principals and roles
+
+Every run names the person or system who acted, and the role they acted in. A person signs in as
+themselves, by email address, and picks one of the roles they hold. A grant names roles, never
+people. Each domain keeps who holds its roles as governed records, which its owner assigns by a
+run. The cast names a person for every role. [The design note](PRINCIPALS_AND_ROLES.md) states the
+gap, the proposed decisions and what each part changes.
+
+**Done when** every execution record names a principal and a role, the web interface has one
+sign-in by email address, and planted defects prove that construction and the runtime refuse an
+unheld role, a revoked role and a role held across a separation.
+
+The work starts after the instance-8 cut. The owner decides whether it opens slice 3 or makes a
+slice of its own.
+
 ### Slice 3 — runtime scaling
 
 The runtime uses the boundaries the design already draws.
