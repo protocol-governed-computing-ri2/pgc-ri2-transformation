@@ -126,7 +126,12 @@ Each step keeps `conform.sh --clean` passing before the next one starts.
    move with the chain and the identifiers, the plan's step 2. A commit attaches every subdomain's
    database to the domain's, so one transaction writes them all.
 3. **The per-record revision check**, with attached reads across sibling subdomains.
-4. **Indexes**, on unique values and the owner field, with lookup by field reading them.
+4. **Indexes**, on unique values and the owner field. Readiness records each type's owner field,
+   unique fields and reservation fields in the store's `types` part. Each subdomain's database keeps
+   an index row for each value the rules keep unique, so the database itself refuses a commit that
+   breaks one, and an indexed `owner` column on each record. Every attempt still loads the whole
+   store, so lookups read the index once `serve` keeps each store open and checks its digest once per
+   process, with the workers of the plan's step 3.
 5. **The readers**: the Python tools, the inspector's store explorer and the web pages. Then
    `records.json` and `records.guard` go.
 
