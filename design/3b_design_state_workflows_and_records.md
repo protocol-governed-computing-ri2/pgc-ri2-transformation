@@ -284,9 +284,18 @@ in parallel, through three layers. The first guarantees correctness. The other t
 - A retry is safe for the run's own records, because a run changes no record before it commits.
 - A retry is bounded. A run that loses every retry ends `unavailable`, and its run record says why.
 
-RI-2 takes the store's lock at commit and checks the store's revision as a whole. Any commit since
-the run opened the store refuses its commit, so the check is stricter than one check per record the
-run read. A run takes three attempts in all. Partitions and finer checks wait for runtime scaling.
+RI-2 takes the store's lock at commit. When another run committed since this run opened the store,
+the store checks only what this run read or changed:
+
+- each record it read or changed, and every record of a type it read whole, as a list does;
+- the records whose field holds a value it looked up, as a uniqueness check or an account lookup does;
+- the counter of each type it created, and the binding of its request identity;
+- the trail, when it read it, and every other part of the store it read or changed.
+
+When none of these moved, the run's changes go on top of the other run's, and the merged store must
+keep every declared rule. When one moved, the store refuses the commit. A run takes three attempts in
+all. Two runs on different records of one subdomain therefore both commit, and two runs on one
+record commit one after the other.
 
 **An attempt opens its store once.** Readiness, the request identity lookup and every step read the
 same opened store. The commit's revision check therefore covers the lookup too, so two requests
