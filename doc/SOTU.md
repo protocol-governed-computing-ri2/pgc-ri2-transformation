@@ -1,9 +1,10 @@
-# RI-2 handoff · Instance 9 is published
+# RI-2 handoff · Slice 4, law coverage, is under way
 
 ## Where RI-2 stands
 
 Instance 9 is published, and every repository works on `dev/10`. `.github/INSTANCES.md` lists
-instance 9's snapshots, components and results.
+instance 9's snapshots, components and results. Slice 4 proves every coherence law with a planted
+defect (`doc/SLICE_4_PLAN.md`), and cuts no instance.
 
 **The platform.** `local_unsigned` release 0 seals genesis in three snapshots, policy, behavior and
 binding, with the binding seal `local_unsigned.0:binding` `13881d98…`. The interaction binding sits
@@ -51,15 +52,25 @@ through the requests the manifest permits. One `serve` runs all four members, an
 over an HTTP link. The federation scenario tells a story over ten cast people, and its stores seed
 each test drive (D155).
 
-**Conformance.** `pgc-ri2-conformance/conform.sh --clean` passes 116 of 116 checks in about four
-minutes, one run at a time: 1411 behavior cases, 28 of 28 planted defects, 58 of 58 removed rules
-noticed, and law coverage 8 of 50 (T3, U1, U2, U3, F1, F3, F5, F6). `testdrive.sh` drives the head
-manifest in the browser, on the stand-in mail server or a real Gmail mailbox.
+**Conformance.** `pgc-ri2-conformance/conform.sh --clean` runs one regression at a time, in about
+four minutes. Law coverage stands at 46 of 50: each covered law has a planted defect that the build
+refuses at its declared stage, naming the law. The ledger laws start from a planted breach in a copy
+of a contract CR (`CR_DEFECTS.json`). The construction laws start from a planted generator edit
+(`BUILD_DEFECTS.json`), and O1 from a planted kind contract. `testdrive.sh` drives the head manifest
+in the browser, on the stand-in mail server or a real Gmail mailbox.
 
 ## Gaps
 
-1. **Law coverage is 8 of 50.** The other 42 laws have no planted defect.
-2. **F4 has no defect.** No member takes another member's event yet.
+1. **Law coverage is 46 of 50.** K6, G3, M5 and F4 have no planted defect yet. K6, G3 and M5 need run
+   cases: a run's changes commit as one whole, a caller acts on a record they do not own, and an
+   operation reads a record type it does not declare.
+2. **A release that drops a member event path does not seal.** The F4 trial gave TEST_CR_1 a
+   listener on web_wallet's `wallet opened` event, and TEST_CR_2 removed it with the note. Release 1
+   seals, and it holds the member event path. Release 2 then fails at the binding seal:
+   "integrity: leaf platform::PPAD … is kept by no release down the chain". Without the listener,
+   release 2 seals. Construction or the store's chain check mishandles a grant that a later release
+   removes. F4's defect waits on this fix: a manifest that lists release 1 and no subscription
+   refuses under F4 as expected.
 3. **No governed exit.** `web_fun` stays standalone, and no member yet leaves the federation.
 4. **One worker per process.** Each subdomain keeps its own SQLite database, lock and chain, so two
    processes commit in different subdomains side by side. No pool of workers or partitions exists:
@@ -85,6 +96,11 @@ manifest in the browser, on the stand-in mail server or a real Gmail mailbox.
 
 ## Next
 
-Slice 3 is done. The roadmap names no slice 4 yet: the owner picks the next work from roadmap §4,
-*What waits*, or from the gaps above. Candidates that serve the research: law coverage beyond 8 of
-50, F4's planted defect, a governed exit for `web_fun`, and the four members' `identified_by` text.
+1. Find why release 2 of the release test fails its binding seal once release 1 holds a member event
+   path, and fix it in construction or the store. Then restore the F4 work: the listener in TEST_CR_1
+   and its removal in TEST_CR_2, `${<name>}` markers in `change_cases.py`, and
+   `web/verification/defects/MEMBER_EVENT_DEFECTS.json`, checked in the release test.
+2. Add the run cases for K6, G3 and M5, so law coverage reaches 50 of 50.
+3. Slice 4 change 3: web_fun's scenario writes `data/web_fun/`, and the runbook maps `data/`.
+4. After slice 4: the owner's cleanups, a freeze, then a rebaseline to one release per domain, with
+   web_contacts keeping a release 1, before the repositories go public.

@@ -5,7 +5,8 @@ the right stage and names the right cause.
 
 Each case copies the domain folder, and the transformation's `tools/` and `catalogs/`, into a scratch
 folder. It applies its steps there (`tools/tests/plant.py`), and runs the copied build against the
-real platform. A step's `file` starts with `domain/` or `tools/`. Each case names the refusal line
+real platform. A step's `file` starts with `domain/`, `tools/` or `platforms/`, the platforms repository, which the case
+then copies and builds on. Each case names the refusal line
 the build must print, `refused at stage <n>, <step>: the cause is <cause>`, or `null` for a copy the
 build must finish. A case may also give `names`, a line the build's output must hold, such as the
 ledger questions behind a candidate construction refuses. A case that plants a mistake in a change
@@ -54,6 +55,12 @@ def run(case: dict, domain: Path, platform: Path, workspace: Path) -> tuple[bool
             shutil.copytree(TRANSFORMATION / part, root / "transformation" / part,
                             ignore=shutil.ignore_patterns("__pycache__"))
         places = {"domain": copy, "tools": root / "transformation" / "tools"}
+        # a step in `platforms/` plants in a copy of the platforms repository, and the case builds on that copy
+        if any(step["file"].startswith("platforms/") for step in case["steps"]):
+            repo = platform.parents[1]
+            shutil.copytree(repo, root / "platforms", ignore=shutil.ignore_patterns(".git", "target", "__pycache__"))
+            places["platforms"] = root / "platforms"
+            platform = root / "platforms" / platform.relative_to(repo)
         for step in case["steps"]:
             head, _, rest = step["file"].partition("/")
             plant.apply(step, lambda f, h=head, r=rest: places[h] / r)
