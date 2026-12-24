@@ -479,7 +479,6 @@ tools/
                            check_records.py        each record against the shape the platform defines
                            check_chain.py          a domain's chain of execution records
                            check_parity.py         the reference checker and construction, report for report
-                           run_federation_scenario.py  a federation's scenario, across its members, and its report
                            ri2_sloc.py             how much of RI-2 is declared behavior, and how much is code
     release/               snapshot_to_package.py  a chain of seals → a release package
                            package_to_public_copy.py  a package → a copy with the decision logs withheld

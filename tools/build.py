@@ -6,6 +6,8 @@
     python3 -I tools/build.py federation <federation folder> --workspace <dir> [--into <dir>] [--log <file>]
 
 The workspace is the RI-2 root. It holds the machine repositories and the component cache `component_cache/`.
+The build first builds the three machine repositories, unless `PGC_MACHINES_BUILT=1` says its caller
+built and tested them already, as `conform.sh` does once before its streams run side by side.
 The build seals snapshots into `<into>/snapshots` and writes records into `<into>/evidence`. `<into>`
 is the workspace unless given. `--fuel` bounds each component run in the checks and the run cases,
 and is 1000000000 unless given. `--through <stage>` stops the build once that stage completes: a platform
@@ -305,6 +307,10 @@ def build_component(n: int, crate: Path, cache: Path | None, feature: str | None
 
 
 def machines(workspace: Path) -> None:
+    # a caller that built the machines once keeps builds that run side by side from relinking them
+    # while another build runs one
+    if os.environ.get("PGC_MACHINES_BUILT") == "1":
+        return
     for repo in ("pgc-ri2-construction", "pgc-ri2-snapshot", "pgc-ri2-execution"):
         stage(0, f"build {repo}", ["cargo", "build", "--release", "-q"], workspace / repo, "construction")
 
