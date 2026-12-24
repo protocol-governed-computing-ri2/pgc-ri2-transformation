@@ -81,7 +81,10 @@ A drive signs a person in by link, and the People and roles page assigns and rev
 
 ## Part B — runtime scaling
 
-Each step keeps `conform.sh --clean` passing on one worker before the next one starts.
+The owner closed Part B after step 2 on 2026-12-23. Runtime scaling changes only the execution
+engine, and the research needs no more of it. Steps 1 and 2 stand: each subdomain keeps its own
+database, revision check and chain. Steps 3 to 7 are out of scope, and the platform keeps one
+listener partition and one worker.
 
 1. **Stores per subdomain** (decision 4).
    - Each subdomain gets its own store, behind its store class.
@@ -110,14 +113,15 @@ Each step keeps `conform.sh --clean` passing on one worker before the next one s
 ## Done when
 
 - Every execution record names a principal and a role, and a person signs in once, by link.
-- The conformance suite, run under load with many workers, gives the same outcomes and records as a
-  serial run, with no lost or doubled commit, including when a worker stops mid-run.
-- The evidence holds each subdomain's throughput, commit latency and queue depth.
+- Each subdomain keeps its own database and its own chain of execution records, and a run writes
+  only its subdomain's database.
 - `conform.sh --clean` passes, and instance 9 is published.
 
 ## Outside this slice
 
-- Several nodes, and members on different platforms. Part B stays on one node.
+- Several nodes, and members on different platforms.
+- Partitions and workers, leases, queued runs, measures, and the proof under load: Part B's steps 3
+  to 7, which the owner closed.
 - Signed releases, the consent domain and the other entries in roadmap §4.
 - The usability items deferred from `dev/9`: a shopper's steps in the federation scenario, and a
   page that lists the mail web_mail_client sent.

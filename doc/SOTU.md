@@ -1,4 +1,4 @@
-# RI-2 handoff · 2026-12-23 · Instance 8 is published; slice 3 Checkpoint A is closed
+# RI-2 handoff · 2026-12-23 · Instance 8 is published; slice 3 is done
 
 ## Where RI-2 stands
 
@@ -47,6 +47,10 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
 `testdrive.sh` drives the head manifest in the browser.
 
 **What `dev/9` adds, for people who use the federation.**
+- Each subdomain keeps its records in a SQLite database of its own, `data/<domain>/<subdomain>.db`,
+  with its own trail, revision check and chain of execution records (D157). A commit checks only
+  what its run read, and the database's unique indexes refuse a broken rule. `show_store.py` prints
+  a whole store, and `conform.sh` takes one run at a time and runs in about four minutes.
 - Every subdomain has a view beside its store, such as `web_wallet/wallet.json`, and only a caller
   who may list all of a subdomain's records opens it on a page (D151).
 - The federation scenario tells a story over ten cast people: registrations, KYC accepted and
@@ -83,7 +87,9 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
 1. **Law coverage is 8 of 50.** The other 42 laws have no planted defect.
 2. **F4 has no defect.** No member takes another member's event yet.
 3. **No governed exit.** `web_fun` stays standalone, and no member yet leaves the federation.
-4. **The runtime runs one request at a time,** on one store file per domain. Slice 3 Part B fixes it.
+4. **One worker per process.** Each subdomain keeps its own SQLite database, lock and chain, so two
+   processes commit in different subdomains side by side. No pool of workers or partitions exists:
+   the owner closed runtime scaling as outside the research.
 5. **Confidentiality per record type.** One domain shares one store, inspector standing covers the
    whole platform, and a request binding keeps plain values.
 6. **Platform release 1.** The builder selects platform release 0 only.
@@ -99,13 +105,11 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
     web_shop and web_fun describe their `identified_by` as awaiting login. Each member's next CR
     restates it for sign-in by link, as web_contacts' CR_5 did.
 
-## Next: slice 3
+## Next: instance 9
 
-Part A, principals and roles, is done, and Checkpoint A holds: every execution record names a
+Slice 3 is done. Part A, principals and roles, holds Checkpoint A: every execution record names a
 principal and a role, a drive signs a person in by link, and the People and roles page assigns and
-revokes a role. Part B, runtime scaling, comes next, in the steps of `doc/SLICE_3_PLAN.md`:
-
-1. Stores per subdomain, in SQLite, one database per subdomain. Its design note comes first, for the
-   owner's approval.
-2. The chain and the identifiers, then partitions and workers, leases, queued runs, measures, and the
-   proof under load.
+revokes a role. Part B gives each subdomain its own SQLite database, revision check and chain of
+execution records (D157), and the owner closed the rest of runtime scaling. Next comes the cut of
+instance 9, after the runbook and the process documents come current. The slice's working notes in
+`doc/`, `SLICE_3_PLAN.md`, `STORES_PER_SUBDOMAIN.md` and `CHAIN_AND_IDENTIFIERS.md`, go with the cut.
