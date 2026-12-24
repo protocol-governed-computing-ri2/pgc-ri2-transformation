@@ -48,13 +48,13 @@ Slice 2 leaves three pieces of its scope open, and section 4 lists each:
 
 ### Slice 3 — principals and roles, then stores per subdomain
 
-[The slice 3 plan](SLICE_3_PLAN.md) holds the steps, the owner's decisions and the checkpoints.
+Slice 3 is done, and instance 9 publishes it.
 
 **Part A, principals and roles.** Every run names the person or system who acted, and the role
 they acted in. A person signs in once, through a link sent to their email address, and acts in
 every role they hold. A grant names roles, never people. Each domain keeps its role holdings as
-governed records, and one page assigns and revokes them. [The design note](PRINCIPALS_AND_ROLES.md)
-states the decisions.
+governed records, and one page assigns and revokes them. [Design 2c §9](../design/2c_design_system_actors_framework.md)
+states the design.
 
 **Part B, stores per subdomain.** Each subdomain keeps its own SQLite database: its records, its
 trail, its revision check and its chain of execution records. A run writes only its subdomain's

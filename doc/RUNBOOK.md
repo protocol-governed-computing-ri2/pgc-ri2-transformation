@@ -1,8 +1,8 @@
 # RI-2 runbook
 
-Use `dev/8` for current development. Instance 7 is the published baseline.
-`pgc-ri2-conformance` holds the four domains and the `conformance` federation.
-Section 11 records the completed instance 7 cut. Its script targets that instance only.
+Use `dev/10` for current development. Instance 9 is the published baseline.
+`pgc-ri2-conformance` holds the five domains and the `web` federation.
+Section 11 cuts an instance. Its script takes the instance number.
 
 | Task | Section |
 |---|---|
@@ -91,8 +91,9 @@ The federation has its own release sequence. See
 ## 4. Rebuild and check everything
 
 The runner builds the machines and both platforms, then exercises `web_contacts`,
-`web_mail_client`, `web_wallet`, `web_shop`, their federation and the web interface.
-It tests two release changes on a copy of Contacts and reports the measures.
+`web_mail_client`, `web_wallet`, `web_shop`, `web_fun`, their federation and the web interface.
+It tests two release changes on a copy of Contacts and reports the measures. One run holds the
+workspace at a time: a second run refuses to start. A clean run takes about four minutes.
 
 ```sh
 cd ~/protocol-governed-computing-ri2
@@ -221,9 +222,17 @@ the exact hashes under `STAND_IN_SECRET`, which Python's `hmac` gives.
 counter and the secret, so the platform must offer the keyed-hash door. A field the store numbers
 within a key says `numbered_within` (D50), and a created record's fixed values are O-1 `sets` (D51).
 
-**A domain's execution records form a chain (D52).** Each names the one before it in `previous`, and
-the platform keeps the head in `data/platform/heads/<domain>.head`. Walk it:
-`python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py data <domain> evidence`.
+**Each subdomain's execution records form a chain (D52, D157).** Each names the one before it in
+`previous`, and the platform keeps each head in `data/platform/heads/<domain>.<subdomain>.head`, and
+the domain's own in `<domain>.head`. Walk one:
+`python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py data <domain>.<subdomain> evidence`.
+
+**Read a store.** Each subdomain keeps its records in a SQLite database of its own,
+`data/<domain>/<subdomain>.db`, and `domain.db` keeps the types, the roles and the domain's own trail
+(D157). The runtime refuses a database it did not write. Print a whole store as one JSON text:
+`python3 -I pgc-ri2-transformation/tools/evidence/show_store.py data/<domain>`. Open any database
+read-only with `sqlite3`, or in DB Browser for SQLite. The views beside the databases, such as
+`data/web_contacts/contacts.json`, are read-only copies for people.
 
 **Open the snapshot explorer**
 
@@ -721,7 +730,7 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
 | `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it. Deleting it costs only a rebuild |
-| `data/` | What runs keep: the platform's intent log and debug log, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members, and `keys/`, a signed platform's operator key |
+| `data/` | What runs keep: the platform's intent log and debug log, each domain's databases and views, the chain heads in `platform/heads/`, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members, and `keys/`, a signed platform's operator key |
 | `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/web_contacts/releases/0/binding/`, holding its root and projections, inside one folder per system that stores each version of each artifact and component once (D43, D61); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |

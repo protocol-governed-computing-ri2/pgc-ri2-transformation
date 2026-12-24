@@ -1,4 +1,4 @@
-"""Admission by role, as the runtime admits a caller (doc/PRINCIPALS_AND_ROLES.md §8).
+"""Admission by role, as the runtime admits a caller (design 2c §9.3).
 
 A command grant whose actors declare a kind (B-4) admits by role first. The caller acts in one of
 the grant's actors: the role they chose, or, with none chosen, the member whose name they bear or

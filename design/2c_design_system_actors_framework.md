@@ -273,3 +273,84 @@ request into a specification.
 | Q7: events, requests between domains, time and outside systems | Software architect | Federation steward, the other domain's software architect | Domain owner |
 | Q11: operating limits and where capabilities run | Delivery platform architect | Platform architect, platform operator | Domain owner |
 | Q9: what waits and what is undecided | Domain owner | Every lead | Domain owner |
+
+## 9. Principals and roles at run time
+
+Every run answers one question: who authorized it? The platform answers with a principal, one
+person or one system, who acted in one role (D153, D154).
+
+### 9.1 Three terms
+
+| Term | Meaning |
+|---|---|
+| **Principal** | Who acts: one person, or one system. Each principal has its own identity, and nobody shares one |
+| **Role** | What a principal may do in one domain. A grant names roles. A role is never a principal, and nobody signs in as one |
+| **Role holding** | A record that a principal holds a role in a domain, from a given commit, assigned by a given principal |
+
+A system principal is a federation member. The manifest names each member, and its link key proves
+it. A member that acts for a person, through `signs_in_through`, passes the reference the person's
+own domain gives.
+
+### 9.2 Sign-in by link
+
+A person signs in as themselves. The web interface takes a person's email address alone, and mails
+a one-time link to it. Only opening the link starts a session, and the browser holds only the
+session's random identifier. A link works once, within fifteen minutes. A session lasts until the
+person signs out or the server stops. On a test drive, a stand-in mail server carries the links, and
+the server shows its sent letters at `/outbox`.
+
+### 9.3 Admission by role
+
+1. **A condition sees two fields.** `actor.name` names the principal: a person's email address, or
+   a member's name. `actor.role` names the role the run acts in.
+2. **Each actor declares a kind,** in domain ledger B-4:
+   - `person`: any signed-in principal, acting as themselves. Nobody assigns it.
+   - `role`: a principal acts in it only while they hold it.
+   - `member`: a federation member, which the manifest and its link key prove.
+
+   A `role` may name `apart_from`, the roles one principal never holds together with it.
+3. **The platform admits a command by role.** It checks that the run's role is one of the grant's
+   `actors`, and that the principal holds that role, before it evaluates `when`. A `when` keeps only
+   business conditions, and a guard tells roles apart by `actor.role`.
+4. **The platform refuses** an unheld role, a revoked role, and a holding that breaks `apart_from`.
+   Construction refuses a grant that names an undeclared actor, and an `apart_from` that names an
+   undeclared role.
+
+A person acts in each role they hold. The page offers each operation the person may call as
+themselves or in one of those roles, and says which role acted.
+
+### 9.4 Holdings and the domain owner
+
+Who holds which role is authority, not business data, so no domain writes or declares it. The
+platform keeps each domain's holdings in the `roles` part of its store, keyed by the domain's own
+reference for the principal. Two platform operations change them, `roles assign` and `roles revoke`,
+and only the domain owner runs them. Each writes a `role_change` record into the evidence: who,
+which role, by whom, and the commit it took effect at. A holding lasts until revoked. A domain trusts
+only its own holdings: `web_shop` never takes a role from `web_contacts`.
+
+The domain's authority names its owner. The owner holds `domain owner` with no record, and assigns
+every other role by a run. A CR changes policy. An owner is replaced by a run that the federation
+steward co-signs, which RI-2 does not offer yet.
+
+### 9.5 The People and roles page
+
+The web interface gives each person who owns a domain one page: a row per person, a column per role
+of each domain they own, and a switch in each cell. Each switch runs `roles assign` or `roles revoke`
+in the domain that owns the role, so one page covers the federation while each domain keeps its own
+holdings and evidence.
+
+### 9.6 The execution record
+
+Each execution record keeps the principal and the role the grant matched. It keeps the principal as
+the domain's own reference, a keyed hash of the name under the domain's secret, so no email address
+appears in evidence. It names `run`, the run's identity, which `PPCN_EVIDENCE_ATTESTATION_PROVENANCE`
+defines.
+
+### 9.7 The cast
+
+`CAST.json` lists every person the suite and the drive use, each with a first name and a last name.
+A person who needs no working mailbox gets an `@omnibachi.org` address. Each conformance scenario
+starts by assigning the cast's roles, so the tests drive the same path people use. One person owns
+every conformance domain and holds every role but one of each pair kept apart. RI-2 keeps no root
+account: each of the owner's runs records the owner and the role, and every separation applies to
+the owner too.

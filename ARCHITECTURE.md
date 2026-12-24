@@ -527,4 +527,5 @@ what it should fails the run.
 ## 13. Where to read more
 
 `design/README.md` lists every design document and says when to read it. `doc/` holds the
-work in progress: `SOTU.md`, `ROADMAP.md`, `RELEASES.md`, `PROPOSED_STANDARD_REVISION.md` and design notes for work not yet started, such as `PRINCIPALS_AND_ROLES.md`.
+work in progress: `SOTU.md`, `ROADMAP.md`, `RELEASES.md`, `PROPOSED_STANDARD_REVISION.md` and the working notes of the slice under way, which go when the
+slice closes.
