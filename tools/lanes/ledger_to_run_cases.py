@@ -257,6 +257,14 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         # the state step's guard, on the record the request names, after the rules (design 3b, S5)
         if b["guard"] and drop not in (AUTHORIZATION, GUARD):
             ref = next((str(v) for v in request.values() if str(v).startswith("@")), None)
+            # an input that finds its record by a field (O-1 `by`) names the earlier record whose
+            # field holds the value, the latest one first
+            for k, d in ((ops[name].get("inputs") or {}).items() if ref is None else ()):
+                x = request.get(word(k))
+                if isinstance(d, dict) and d.get("by") and isinstance(x, str) and x:
+                    ref = next(("@" + n for n, r in reversed(list((records or {}).items())) if str(r.get(word(d["by"]))) == x), None)
+                    if ref:
+                        break
             # with no record named, as on a create or a selection, only the caller is tested; construction
             # refuses a record test there (S10)
             alts = b["guard"] if ref else [{k: v for k, v in a.items() if k == "caller_is"} for a in b["guard"]]

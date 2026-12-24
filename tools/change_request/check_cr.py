@@ -407,6 +407,15 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         # the state step's guard, after the rules, as the runtime runs it
         if a and a.get("guard") and drop != "the authorization":
             records = {word(k): record_of(v, str(x)) for k, x in (v.get("request") or {}).items() if str(x).startswith("@")}
+            # an input that finds its record by a field (O-1 `by`) names the earlier case whose
+            # request gave that field the value, the latest one first
+            for k, d in ((ops.get(v["when"]) or {}).get("inputs") or {}).items():
+                x = str((v.get("request") or {}).get(k, ""))
+                if isinstance(d, dict) and d.get("by") and x and not x.startswith("@"):
+                    holder = next((e for e in reversed(v.get("after") or [])
+                                   if str(((made.get(e) or {}).get("request") or {}).get(d["by"], "")) == x), None)
+                    if holder is not None:
+                        records[word(k)] = record_of(v, "@" + holder)
             if not cl.truth(value(a["guard"], {"admitted": {}, "actor": actor, **records})):
                 return "the authorization", a.get("refuses_with")
         return "passes", None

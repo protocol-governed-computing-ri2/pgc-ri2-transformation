@@ -49,8 +49,10 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
 **What `dev/9` adds, for people who use the federation.**
 - Every subdomain has a view beside its store, such as `web_wallet/wallet.json`, and only a caller
   who may list all of a subdomain's records opens it on a page (D151).
-- The federation scenario registers every cast person and gives each wallet person their three
-  wallets. Its stores and views land in `data/federations/web/`.
+- The federation scenario tells a story over ten cast people: registrations, KYC accepted and
+  rejected, wallets, a changed email, a forgotten person, shop stock and orders at each stage. Its
+  stores and views land in `data/federations/web/`, and each new test drive starts on them as its
+  seed. A drive keeps what people change until `--fresh` reseeds it or `--empty` clears it (D155).
 - The drive's mail works: `testdrive.sh --gmail` reaches a real Gmail mailbox, and the stand-in
   starts with letters, delivers mail to itself and writes every message it sends to
   `data/drive/mail_sent.json`.
@@ -65,7 +67,9 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
   platform checks every separation (D154). Each execution record names the principal, as the member's reference, and the role.
   Federation version 3 pins each member's roles release, and its scenario starts with the owner's
   assignments. A service with nothing for a person names the roles it serves.
-- `conform.sh --clean` passes 113 of 113 checks on `dev/9` before federation version 3.
+- Since web_contacts' release 5, every workflow on an existing contact takes the contact's current
+  email address, never a record number. Federation version 4 pins that release (D155).
+- `conform.sh --clean` passes 116 of 116 checks on `dev/9` with federation version 4.
 
 ## Gaps
 
@@ -79,8 +83,8 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
 7. **A replay never repeats a list,** and the game's graph page waits for `serve`.
 8. **Four roadmap questions** name slice 2 and remain unanswered. The owner assigns each to a
     later slice.
-9. **Deferred usability:** a shopper's steps in the federation scenario, and a page that lists the
-    mail web_mail_client sent.
+9. **Deferred usability:** a page that lists the mail web_mail_client sent. The shop still names
+    items, units and orders by record number.
 
 ## Next: slice 3
 

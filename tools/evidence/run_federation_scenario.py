@@ -15,7 +15,8 @@
   relay causes, as an operation and its outcome, and an empty list says nothing crosses. `domain`
   names the member that serves the operation, when its public name starts with another word. `as` keeps
   the step's `id` output, and `@<name>` in a later request gives it back. `role` names the role the
-  caller acts in.
+  caller acts in. `signed_in`, in place of `caller`, names a person by the address they signed in
+  with, and the step reaches the member under the member's own reference for them, as a page does.
 - **The owner assigns each role first.** An `assign` step has the owner, `by`, give `principal` the
   role it names in `domain`, with `roles assign`, before any request acts in it.
 - **The data folder starts empty.** The runner refuses a data folder that holds records. It then
@@ -107,9 +108,12 @@ def main(argv: list[str]) -> int:
         # a yes or no value goes as `true` or `false`, the text the runtime reads as one
         inputs = [f"{k}={kept[v[1:]] if isinstance(v, str) and v.startswith('@') else v if isinstance(v, str) else json.dumps(v)}" for k, v in step.get("request", {}).items()]
         role = ["--role", step["role"]] if step.get("role") else []
-        outcome, ident, record = ran(call([run, members[domain], step["operation"], "--caller", step["caller"], *role, "--data", data,
+        # a person who signed in reaches a member as the member knows them (D138)
+        caller = ["--signed-in", step["signed_in"]] if step.get("signed_in") else ["--caller", step["caller"]]
+        outcome, ident, record = ran(call([run, members[domain], step["operation"], *caller, *role, "--data", data,
                                            "--evidence", evidence, "--fuel", fuel, "--federation", manifest, *inputs]))
-        who = f"{step['caller']}, as {step['role']}" if step.get("role") else step["caller"]
+        who = step.get("signed_in") or step["caller"]
+        who = f"{who}, as {step['role']}" if step.get("role") else who
         rows.append(f"| {n} | {who} | `{step['operation']}` | {outcome} | [{record[:12]}…]({link}/{record}.json) |")
         if outcome != step["expect"]:
             print(f"step {n}: {step['operation']} gave {outcome}, and the scenario expects {step['expect']}")
