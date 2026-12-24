@@ -75,7 +75,7 @@ def main(argv: list[str]) -> int:
     ws = Path(flags["--workspace"])
     run, relay, deliver, activate, roles = (ws / "pgc-ri2-execution" / "target" / "release" / b for b in ("run", "relay", "deliver", "activate", "roles"))
     inspect = ws / "pgc-ri2-snapshot" / "target" / "release" / "inspect"
-    if data.is_dir() and any(data.glob("*/records.json")):
+    if data.is_dir() and any(data.glob("*/domain.db")):
         print(f"refused: {data} holds records already. A scenario starts from an empty data folder")
         return 1
     data.mkdir(parents=True, exist_ok=True)

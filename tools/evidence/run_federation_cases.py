@@ -59,6 +59,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 import store as snapshot_store  # noqa: E402
+import stores  # noqa: E402
 
 USAGE = __doc__.split("\n\n")[1]
 FLAGS = ("--store", "--work", "--evidence", "--fuel", "--workspace", "--token", "--secrets")
@@ -262,7 +263,7 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
             raise Missed(f"delivering to {domain} gave {got}, and the case expects {step.get('expect', [])}")
     elif "again" in step:
         domain = step["again"]
-        log = json.loads((data / domain / "records.json").read_text())["log"]
+        log = stores.trail(data / domain)
         ids = [e[k]["event_id"] for e in log for k in ("relayed_request", "relayed_reply", "relayed_event") if k in e]
         if not ids:
             raise Missed(f"{domain}'s trail holds no relayed entry to deliver again")
@@ -306,7 +307,7 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
     elif "check" in step:
         c = step["check"]
         if "stage" in c:
-            records = json.loads((data / c["domain"] / "records.json").read_text())["records"]
+            records = stores.records(data / c["domain"])
             ids = [value(c["id"])] if c.get("id") else sorted(records.get(c["type"], {}))
             for i in ids:
                 stage = records.get(c["type"], {}).get(i, {}).get("stage")
@@ -318,7 +319,7 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
             if sends != c["sends"]:
                 raise Missed(f"the mail door began {sends} sends, and the case expects {c['sends']}")
         if "requests" in c:
-            log = json.loads((data / c["requests"]["domain"] / "records.json").read_text())["log"]
+            log = stores.trail(data / c["requests"]["domain"])
             made = sum(len(e["requested"]) for e in log if "requested" in e)
             if made != c["requests"]["count"]:
                 raise Missed(f"{c['requests']['domain']}'s trail holds {made} requests, and the case expects {c['requests']['count']}")
@@ -338,12 +339,12 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
                 if not r["determinative"].get("run") or named != 1:
                     raise Missed(f"a restored record names run {r['determinative'].get('run')!r}, which {named} records of the chain name")
         if "count" in c:
-            records = json.loads((data / c["count"]["domain"] / "records.json").read_text())["records"]
+            records = stores.records(data / c["count"]["domain"])
             n = len(records.get(c["count"]["type"], {}))
             if n != c["count"]["count"]:
                 raise Missed(f"{c['count']['domain']} holds {n} {c['count']['type']} records, and the case expects {c['count']['count']}")
         if "store_holds_no" in c:
-            text = (data / c["store_holds_no"]["domain"] / "records.json").read_text()
+            text = stores.text(data / c["store_holds_no"]["domain"])
             held = [v for v in c["store_holds_no"]["values"] if v in text]
             if held:
                 raise Missed(f"{c['store_holds_no']['domain']}'s store holds {held}")

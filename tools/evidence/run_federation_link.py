@@ -47,6 +47,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 import store as snapshot_store  # noqa: E402
+import stores  # noqa: E402
 
 USAGE = __doc__.split("\n\n")[1]
 FLAGS = ("--store", "--work", "--evidence", "--fuel", "--workspace", "--token", "--secrets")
@@ -107,7 +108,7 @@ class Pair:
         return codes
 
     def state(self) -> tuple:
-        files = [self.data(m) / m / "records.json" for m in self.members] + [self.data(m) / "platform" / "intents_and_receipts" for m in self.members]
+        files = [f for m in self.members for f in sorted((self.data(m) / m).glob("*.db"))] + [self.data(m) / "platform" / "intents_and_receipts" for m in self.members]
         return tuple((f.stat().st_size, f.stat().st_mtime_ns) if f.is_file() else None for f in files)
 
     def quiet(self, until=None) -> None:
@@ -130,8 +131,7 @@ class Pair:
         inside the asking run, and no entry starts it, so it is no delivery."""
         out = {}
         for m in self.members:
-            f = self.data(m) / m / "records.json"
-            log = json.loads(f.read_text()).get("log", []) if f.is_file() else []
+            log = stores.trail(self.data(m) / m)
             started = {v["event_id"] for e in log if "outcome" not in e for v in e.values() if isinstance(v, dict) and "event_id" in v}
             out[m] = [e["outcome"] for e in log if e.get("event") in started and "outcome" in e]
         return out
@@ -265,7 +265,7 @@ def play(step: dict, pair: Pair, key: str, kept: dict) -> None:
             raise Missed(f"{domain}'s server should stop at {point}, and {'kept running' if proc.poll() is None else f'exited {proc.poll()}'}")
     elif "again" in step:
         domain = step["again"]
-        log = json.loads((pair.data(domain) / domain / "records.json").read_text())["log"]
+        log = stores.trail(pair.data(domain) / domain)
         ids = [e[k]["event_id"] for e in log for k in ("relayed_request", "relayed_reply", "relayed_event") if k in e]
         if not ids:
             raise Missed(f"{domain}'s trail holds no relayed entry to deliver again")
@@ -290,7 +290,7 @@ def play(step: dict, pair: Pair, key: str, kept: dict) -> None:
     elif "check" in step:
         c = step["check"]
         if "stage" in c:
-            records = json.loads((pair.data(c["domain"]) / c["domain"] / "records.json").read_text())["records"]
+            records = stores.records(pair.data(c["domain"]) / c["domain"])
             ids = [value(c["id"])] if c.get("id") else sorted(records.get(c["type"], {}))
             for i in ids:
                 stage = records.get(c["type"], {}).get(i, {}).get("stage")
@@ -302,7 +302,7 @@ def play(step: dict, pair: Pair, key: str, kept: dict) -> None:
             if sends != c["sends"]:
                 raise Missed(f"the mail door began {sends} sends, and the case expects {c['sends']}")
         if "requests" in c:
-            log = json.loads((pair.data(c["requests"]["domain"]) / c["requests"]["domain"] / "records.json").read_text())["log"]
+            log = stores.trail(pair.data(c["requests"]["domain"]) / c["requests"]["domain"])
             made = sum(len(e["requested"]) for e in log if "requested" in e)
             if made != c["requests"]["count"]:
                 raise Missed(f"{c['requests']['domain']}'s trail holds {made} requests, and the case expects {c['requests']['count']}")

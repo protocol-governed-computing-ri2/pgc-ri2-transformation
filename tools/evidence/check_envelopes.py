@@ -1,7 +1,7 @@
 """Check that every record a domain's store keeps carries its record envelope (design 3b §2.3),
 and every event its log announces carries the envelope the platform declares (design 3c §4).
 
-    python3 -I tools/evidence/check_envelopes.py <records.json> <namespace> <snapshot identity> <platform evidence .yaml>
+    python3 -I tools/evidence/check_envelopes.py <domain folder> <namespace> <snapshot identity> <platform evidence .yaml>
 
 The runtime keeps each record's fields in `records` and its envelope beside them in `envelopes`, by
 the same type and identifier. The check holds when:
@@ -39,6 +39,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("lanes", "lib")]
 import check_lanes  # noqa: E402
+import stores  # noqa: E402
 
 DIGEST = re.compile(r"^[0-9a-f]{64}$")
 ENVELOPE = {"revision", "state", "written_by", "snapshot"}
@@ -62,7 +63,7 @@ def main(argv: list[str]) -> int:
     if len(argv) != 5:
         print(__doc__)
         return 2
-    store = json.loads(Path(argv[1]).read_bytes())
+    store = stores.read(Path(argv[1])) or {}
     ns, snapshot = argv[2], argv[3]
     declared = check_lanes.read_block(check_lanes.blocks_in(Path(argv[4]))[0])["declaration"]["event_envelope"]
     records, envelopes = store.get("records", {}), store.get("envelopes", {})

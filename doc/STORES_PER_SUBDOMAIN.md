@@ -132,7 +132,8 @@ Each step keeps `conform.sh --clean` passing before the next one starts.
    breaks one, and an indexed `owner` column on each record. Every attempt still loads the whole
    store, so lookups read the index once `serve` keeps each store open and checks its digest once per
    process, with the workers of the plan's step 3.
-5. **The readers**: the Python tools, the inspector's store explorer and the web pages. Then
+5. **The readers**: the Python tools, through `tools/lib/stores.py`, and the checks and the web pages,
+   through the runtime. `tools/evidence/show_store.py` prints a whole store. Then
    `records.json` and `records.guard` go.
 
 ## Done when
