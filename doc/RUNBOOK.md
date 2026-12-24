@@ -325,17 +325,17 @@ W=~/protocol-governed-computing-ri2
 C=$W/pgc-ri2-conformance
 T=$W/pgc-ri2-transformation/tools
 X=$W/pgc-ri2-execution/target/release
-B=$W/snapshots/local_unsigned.0/web_contacts/releases/3/binding
+B=$W/snapshots/local_unsigned.0/web_contacts/releases/5/binding
 Q=$(mktemp -d)
 "$X/run-cases" "$B" "$C/web_contacts/verification/RUN_CASES_WEB_CONTACTS.json" --evidence "$Q/evidence" --fuel 1000000 > "$Q/run.log"
 tail -2 "$Q/run.log"
 R=$(awk '/^record /{print $2}' "$Q/run.log")
 ```
 
-**Check the record shape separately.** The current platform definition
-omits `determinative.run`, which the runtime writes on committed executions.
-The following diagnostic reports this mismatch even when all run cases
-pass. Keep the finding visible until the platform and runtime agree.
+**Check the record shape separately.** The diagnostic checks each execution record against the
+platform's evidence definition, `PPCN_EVIDENCE_ATTESTATION_PROVENANCE`, which names every field the
+runtime writes, `run`, `principal` and `role` among them. It reports each record and its misses, and
+a run that agrees reports `0 misses`.
 
 ```sh
 python3 -I "$T/evidence/check_records.py" "$W/pgc-ri2-platforms/registry" --executions-of "$Q/evidence/$R.json"

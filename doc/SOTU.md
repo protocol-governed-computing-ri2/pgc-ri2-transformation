@@ -1,4 +1,4 @@
-# RI-2 handoff · 2026-12-23 · Instance 8 is published; slice 3 is planned
+# RI-2 handoff · 2026-12-23 · Instance 8 is published; slice 3 Checkpoint A is closed
 
 ## Where RI-2 stands
 
@@ -69,6 +69,13 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
   assignments. A service with nothing for a person names the roles it serves.
 - Since web_contacts' release 5, every workflow on an existing contact takes the contact's current
   email address, never a record number. Federation version 4 pins that release (D155).
+- The interaction binding sits in the platform binding lane as `PEIB`, filled from a third seed,
+  `SEED_BINDING_<platform>`. The transports stay in domain behavior. On `dev/9` the genesis binding
+  seal is `local_unsigned.0:binding` `13881d98…` (D156).
+- `.github` holds only the organization's shell. The runbook lives in `pgc-ri2-transformation/doc/`,
+  and the process tools in `tools/release/` and `tools/evidence/`, with one `cut_instance.sh <N>`.
+- Every execution record matches the platform's evidence definition, which names `run`, `principal`
+  and `role`.
 - `conform.sh --clean` passes 116 of 116 checks on `dev/9` with federation version 4.
 
 ## Gaps
@@ -85,11 +92,20 @@ F5, F6). The suite also runs the release test, the web interface probe and `web_
     later slice.
 9. **Deferred usability:** a page that lists the mail web_mail_client sent. The shop still names
     items, units and orders by record number.
+10. **No grant forbids self-service.** A grant can hold a person to their own record, and the cases
+    refuse a person acting on another's. No rule yet stops a person acting on their own record, such
+    as the contacts administrator accepting their own KYC.
+11. **Four members' actors still say identity is taken on trust.** web_mail_client, web_wallet,
+    web_shop and web_fun describe their `identified_by` as awaiting login. Each member's next CR
+    restates it for sign-in by link, as web_contacts' CR_5 did.
 
 ## Next: slice 3
 
-1. The owner settles the seven decisions in `doc/SLICE_3_PLAN.md`.
-2. Part A, principals and roles: the platform, the runtime, sign-in by link, the People and roles
-   page, a new CR per member, and the cases. Checkpoint A closes it.
-3. Part B, runtime scaling: stores per subdomain, the chain and identifiers, partitions and workers,
-   leases, queued runs, measures, and the proof under load.
+Part A, principals and roles, is done, and Checkpoint A holds: every execution record names a
+principal and a role, a drive signs a person in by link, and the People and roles page assigns and
+revokes a role. Part B, runtime scaling, comes next, in the steps of `doc/SLICE_3_PLAN.md`:
+
+1. Stores per subdomain, in SQLite, one database per subdomain. Its design note comes first, for the
+   owner's approval.
+2. The chain and the identifiers, then partitions and workers, leases, queued runs, measures, and the
+   proof under load.
