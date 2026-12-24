@@ -8,8 +8,11 @@ folder. It applies its steps there (`tools/tests/plant.py`), and runs the copied
 real platform. A step's `file` starts with `domain/` or `tools/`. Each case names the refusal line
 the build must print, `refused at stage <n>, <step>: the cause is <cause>`, or `null` for a copy the
 build must finish. A case may also give `names`, a line the build's output must hold, such as the
-ledger questions behind a candidate construction refuses. Snapshots and records go to the scratch folder, and components to the workspace's
-component store, under their digests. Uses only the Python standard library.
+ledger questions behind a candidate construction refuses. A case that plants a mistake in a change
+request gives `project`, the domain's owner: after the steps, the copied tools project the domain's
+latest change request again and record the owner's approval of it, so the build judges the planted
+answer itself. Snapshots and records go to the scratch folder, and components to the workspace's
+component store, under their digests. Four cases build at once. Uses only the Python standard library.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -26,6 +30,48 @@ sys.path[:0] = [str(HERE)]
 import plant  # noqa: E402
 
 TRANSFORMATION = HERE.parent.parent
+WORKERS = 4
+
+
+def project(domain: Path, transformation: Path, owner: str) -> None:
+    """Project the domain's latest change request and record its owner's approval. A projection
+    that refuses leaves the ledger as it was, and the build then names the cause."""
+    parent = sorted(domain.glob("dossier/change_requests/cr_*/CR_*_PARENT_*.md"),
+                    key=lambda p: int(p.parent.name.removeprefix("cr_")))[-1]
+    tool = transformation / "tools" / "change_request" / "package_to_ledger.py"
+    for extra in ([], ["--approve", owner]):
+        subprocess.run([sys.executable, "-I", tool, parent, transformation, *extra], capture_output=True, text=True)
+
+
+def run(case: dict, domain: Path, platform: Path, workspace: Path) -> tuple[bool, str]:
+    """Plant one case in its own scratch copy and build it. Give whether the build did what the case
+    expects, and the lines that report it."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        copy = root / domain.name
+        shutil.copytree(domain, copy)
+        for part in ("tools", "catalogs"):
+            shutil.copytree(TRANSFORMATION / part, root / "transformation" / part,
+                            ignore=shutil.ignore_patterns("__pycache__"))
+        places = {"domain": copy, "tools": root / "transformation" / "tools"}
+        for step in case["steps"]:
+            head, _, rest = step["file"].partition("/")
+            plant.apply(step, lambda f, h=head, r=rest: places[h] / r)
+        if "project" in case:
+            project(copy, root / "transformation", case["project"])
+        r = subprocess.run([sys.executable, "-I", root / "transformation" / "tools" / "build.py", "domain", copy,
+                            "--platform", platform, "--workspace", workspace, "--into", root / "into"],
+                           capture_output=True, text=True)
+    out = r.stdout + r.stderr
+    want = case["expect"]
+    refusal = next((line for line in out.splitlines() if line.startswith("refused")), None)
+    ok = (r.returncode == 0 and refusal is None) if want is None else (r.returncode == 1 and refusal == want)
+    if "names" in case and case["names"] not in [line.strip() for line in out.splitlines()]:
+        ok, refusal = False, f"{refusal}, without the line {case['names']!r}"
+    if ok:
+        return True, f"ok       {case['name']}" + (f" → {refusal}" if refusal else " → builds")
+    return False, (f"FAILED   {case['name']}: expected {want or 'a build'}, got {refusal or f'exit {r.returncode}'}\n"
+                   + "\n".join(f"         {line}" for line in out.strip().splitlines()[-8:]))
 
 
 def main(argv: list[str]) -> int:
@@ -34,35 +80,12 @@ def main(argv: list[str]) -> int:
         return 2
     domain, platform, workspace = Path(argv[1]).resolve(), Path(argv[2]).resolve(), Path(argv[3]).resolve()
     cases = json.loads(Path(argv[4]).read_text())
-    results = []
-    for case in cases:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            copy = root / domain.name
-            shutil.copytree(domain, copy)
-            for part in ("tools", "catalogs"):
-                shutil.copytree(TRANSFORMATION / part, root / "transformation" / part,
-                                ignore=shutil.ignore_patterns("__pycache__"))
-            places = {"domain": copy, "tools": root / "transformation" / "tools"}
-            for step in case["steps"]:
-                head, _, rest = step["file"].partition("/")
-                plant.apply(step, lambda f, h=head, r=rest: places[h] / r)
-            r = subprocess.run([sys.executable, "-I", root / "transformation" / "tools" / "build.py", "domain", copy,
-                                "--platform", platform, "--workspace", workspace, "--into", root / "into"],
-                               capture_output=True, text=True)
-            out = r.stdout + r.stderr
-            want = case["expect"]
-            refusal = next((line for line in out.splitlines() if line.startswith("refused")), None)
-            ok = (r.returncode == 0 and refusal is None) if want is None else (r.returncode == 1 and refusal == want)
-            if "names" in case and case["names"] not in [line.strip() for line in out.splitlines()]:
-                ok, refusal = False, f"{refusal}, without the line {case['names']!r}"
-            results.append(ok)
-            if ok:
-                print(f"ok       {case['name']}" + (f" → {refusal}" if refusal else " → builds"))
-            else:
-                print(f"FAILED   {case['name']}: expected {want or 'a build'}, got {refusal or f'exit {r.returncode}'}")
-                print("\n".join(f"         {line}" for line in out.strip().splitlines()[-8:]))
-    return plant.report(cases, results)
+    # each case builds in its own scratch folder, so WORKERS cases build at once; the report keeps the cases' order
+    with ThreadPoolExecutor(WORKERS) as pool:
+        done = list(pool.map(lambda c: run(c, domain, platform, workspace), cases))
+    for _, said in done:
+        print(said)
+    return plant.report(cases, [ok for ok, _ in done])
 
 
 if __name__ == "__main__":

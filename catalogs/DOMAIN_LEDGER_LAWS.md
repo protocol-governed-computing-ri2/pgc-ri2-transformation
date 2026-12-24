@@ -17,6 +17,7 @@ question to its answer, so `get(x, "answers.O-1")` reads O-1.
 | K7 | Each M-1 binding of an operation that keeps its state in the domain's records places it in `domain_records` |
 | B-6 | Every sentence B-6 `says` belongs to one of its operation's result classes |
 | P-3 | Every message a person sees has a source: a B-5 or O-2 `refuses_with`, or a B-6 `says`. A message may add words after its source |
+| S1 | A change operation that keeps its record writes neither the key of the record it changes nor a field with the role identity. It writes each input named after a field, each field it copies and each field it erases |
 | E1 | Each operation announces exactly one event in O-4 (D-77). An event that carries nothing takes the name of one of its operation's outcomes, the only outcome it announces on (D53) |
 
 ## Machine block
@@ -88,4 +89,14 @@ ledger_laws:
     check: 'as_list(get(x, "answers.O-1")).exists(op, op.operation == it.operation && as_list(get(op, "outcomes")).exists(o, o == it.event))'
     at: answers.O-4
     says: '"E1: " + it.operation + " announces " + it.event + ", which carries nothing and takes the name of none of its outcomes, so it never announces"'
+  - condition: ledger_law_breached
+    over: block
+    question: O-1, C-1
+    let:
+      - name: states
+        value: 'as_list(get(x, "answers.C-1"))'
+    each: 'flatten(as_list(get(x, "answers.O-1")).filter(op, get(op, "does") == "change" && get(op, "thing") in states.map(s, get(s, "state")) && get(op, "affects." + op.thing + ".change") != "deleted").map(op, flatten([keys(get(op, "inputs")), keys(get(op, "affects." + op.thing + ".copies")), as_list(get(op, "affects." + op.thing + ".erases"))]).filter(f, f in keys(lookup(states, "state", op.thing, "fields"))).map(f, {"operation": op.operation, "state": op.thing, "field": f, "fixed": f == lookup(states, "state", op.thing, "key") || get(lookup(states, "state", op.thing, "fields"), f + ".role") == "identity"})))'
+    check: '!it.fixed'
+    at: answers.O-1
+    says: '"S1: " + it.operation + " writes " + it.field + ", which keys or identifies " + it.state + " and never changes"'
 ```

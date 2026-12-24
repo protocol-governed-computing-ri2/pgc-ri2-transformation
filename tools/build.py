@@ -100,6 +100,7 @@ import sys
 import tempfile
 import time
 import datetime
+import fcntl
 
 
 def leaves_of(root: dict) -> list:
@@ -209,7 +210,10 @@ def stage(n: int, name: str, cmd: list, cwd: Path, cause: str, env: dict | None 
             cause = "generator"
         elif cause == "construction" and re.search(r"^refused: (the proposal names baseline |baseline \w+: |the proposal claims .*, and its baseline claims)", out, re.M):
             cause = "baseline"
-        tail = "\n".join(f"   {line}" for line in out.strip().splitlines()[-12:])
+        # a refused seal shows every refused candidate with its reasons; any other refusal, its last lines
+        said = out.strip().splitlines()
+        first = next((i for i, line in enumerate(said) if re.match(r"\s+refused \S+$", line)), None)
+        tail = "\n".join(f"   {line}" for line in (said[first:] if first is not None else said[-12:]))
         origin = "".join(f"\n{line}" for line in behind(out, proposal)) if proposal and cause == "construction" else ""
         raise Refused(f"refused at stage {n}, {name}: the cause is {CAUSES[cause]}{origin}\n{tail}")
     return out
@@ -294,14 +298,20 @@ def build_component(n: int, crate: Path, cache: Path | None, feature: str | None
     if feature:
         cmd += ["--features", feature, "--target-dir", f"target/{feature}"]
         target = target / feature
-    stage(n, f"build {crate.name}" + (f", planted {feature}" if feature else ""), cmd, crate, "construction", wasm_env(crate))
-    wasm = target / "wasm32-unknown-unknown" / "release" / f"{m.group(1).replace('-', '_')}.wasm"
-    digest = hashlib.sha256(wasm.read_bytes()).hexdigest()
+    # cargo links its output again on every build, so two builds of one crate at once take turns: each
+    # holds the crate's lock until it has read its component
+    target.mkdir(parents=True, exist_ok=True)
+    with open(target / ".pgc-build.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        stage(n, f"build {crate.name}" + (f", planted {feature}" if feature else ""), cmd, crate, "construction", wasm_env(crate))
+        wasm = target / "wasm32-unknown-unknown" / "release" / f"{m.group(1).replace('-', '_')}.wasm"
+        data = wasm.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
     if cache is not None:
         cache.mkdir(parents=True, exist_ok=True)
         # copy beside, then rename: two builds that run at once never leave a half-written component
         part = cache / f".{digest}.{os.getpid()}.part"
-        shutil.copyfile(wasm, part)
+        part.write_bytes(data)
         os.replace(part, cache / f"{digest}.wasm")
     return wasm, digest
 
