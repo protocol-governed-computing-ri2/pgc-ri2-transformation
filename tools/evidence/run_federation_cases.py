@@ -324,13 +324,17 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
             if made != c["requests"]["count"]:
                 raise Missed(f"{c['requests']['domain']}'s trail holds {made} requests, and the case expects {c['requests']['count']}")
         if "restored" in c:
+            # each place of the domain keeps its own chain: the domain's, and each subdomain's
             chain = []
-            head = data / "platform" / "heads" / f"{c['restored']['domain']}.head"
-            at = head.read_text().strip() if head.is_file() else None
-            while at:
-                record = json.loads((evidence / f"{at}.json").read_text())
-                chain.append(record)
-                at = record["observational"].get("previous")
+            domain = c["restored"]["domain"]
+            for place, _ in stores.trails(data / domain):
+                name = f"{domain}.head" if place == "domain" else f"{domain}.{place}.head"
+                head = data / "platform" / "heads" / name
+                at = head.read_text().strip() if head.is_file() else None
+                while at:
+                    record = json.loads((evidence / f"{at}.json").read_text())
+                    chain.append(record)
+                    at = record["observational"].get("previous")
             restored = [r for r in chain if r["observational"].get("restored")]
             if len(restored) != c["restored"]["count"]:
                 raise Missed(f"{c['restored']['domain']}'s chain holds {len(restored)} restored records, and the case expects {c['restored']['count']}")

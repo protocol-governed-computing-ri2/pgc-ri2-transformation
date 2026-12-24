@@ -1,10 +1,12 @@
-"""Walk a domain's chain of execution records, so a removed or altered record shows (D52).
+"""Walk a chain of execution records, so a removed or altered record shows (D52).
 
-    python3 -I tools/evidence/check_chain.py <state> <domain> <evidence>
+    python3 -I tools/evidence/check_chain.py <state> <chain> <evidence>
 
-The runtime keeps the head of each domain's chain in `<state>/platform/heads/<domain>.head`: the
-digest of the domain's newest execution record. Each execution record names the one before it in
-its observational part, `previous`; the domain's first record leaves the field out. The checker
+Each subdomain that keeps records has a chain of its own, and the domain's own place keeps one more.
+The runtime keeps the head of each in `<state>/platform/heads/<chain>.head`, where `<chain>` is
+`<domain>.<subdomain>` or `<domain>`: the digest of the chain's newest execution record. Each
+execution record names the one before it in its observational part, `previous`; the chain's first
+record leaves the field out. The checker
 starts at the head and follows `previous` until a record names none. It refuses the chain when a
 record is missing, when a record's file does not hash to its name, when a record is not an
 execution record, or when a record appears twice.
@@ -18,11 +20,11 @@ import sys
 from pathlib import Path
 
 
-def walk(state: Path, domain: str, evidence: Path) -> tuple[int, str | None]:
+def walk(state: Path, chain: str, evidence: Path) -> tuple[int, str | None]:
     """The number of records in the chain, and what broke it, or None."""
-    head = state / "platform" / "heads" / f"{domain}.head"
+    head = state / "platform" / "heads" / f"{chain}.head"
     if not head.is_file():
-        return 0, f"{domain} has no chain head at {head}"
+        return 0, f"{chain} has no chain head at {head}"
     at, seen = head.read_text().strip(), set()
     while at is not None:
         if at in seen:
