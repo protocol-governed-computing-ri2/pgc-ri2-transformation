@@ -45,7 +45,8 @@ def declared(text: str, line: re.Pattern, generated: bool = False) -> str:
     blocks = [text] if generated else re.findall(r"^```yaml\n(.*?)^```", text, re.S | re.M)
     if len(blocks) != 1:
         return "undeclared"
-    found = line.findall(blocks[0])
+    # the envelope declares the identity and the kind; a declaration may hold fields of the same names
+    found = line.findall(re.split(r"^declaration:$", blocks[0], maxsplit=1, flags=re.M)[0])
     return found[0] if len(found) == 1 else "undeclared"
 
 

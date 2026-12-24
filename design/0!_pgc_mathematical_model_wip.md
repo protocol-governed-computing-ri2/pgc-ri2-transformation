@@ -24,7 +24,7 @@ Composition has two aspects. **Allocation** assigns responsibility for a busines
 
 ### 1.2 Three models at each scale
 
-At each scale, policy artifacts express the **Semantic Model**, behavior artifacts express the **Kinetic Model**, and binding artifacts express the proposed **Engagement Model**. The three columns answer different questions about the same capability.
+At each scale, policy artifacts express the **Semantic Model**, behavior artifacts express the **Kinetic Model**, and binding artifacts express the proposed **Binding Model**. The three columns answer different questions about the same capability.
 
 | Scope | Policy · What is permitted? | Behavior · What does it do? | Binding · Who or what makes it happen, and how can we tell? |
 |---|---|---|---|
@@ -84,7 +84,7 @@ Declared behavior specifies a set of permitted trajectories, rather than being i
 
 **Figure placeholder [FIG-01]:** Three-dimensional projection showing ambient capability space, admissible policy subset, and execution trajectory entirely inside it. This is illustrative, not a claim of Euclidean geometry.
 
-### 3.1 Engagement Model · Three facets of binding
+### 3.1 Binding Model · Three facets
 
 Binding is the least developed part of this proposed model. Knowing that a trajectory $\gamma$ is permitted still leaves three questions about a particular run.
 
@@ -109,7 +109,7 @@ A local refinement may narrow a permission or add an obligation. Any discretion 
 
 The behavior declaration describes how ingress interprets a stimulus, how the workflow branches and acts, and how egress reports the outcome. The history test complements the point and transition tests above. A refusal is itself a possible history. It must respect policy even though the requested action was denied.
 
-#### Three relations for one engagement
+#### Three binding relations for one configuration
 
 Fix an admitted configuration $b$. The following are candidate relations for GAP-08. They can be declared, checked and replaced separately. A replacement requires admission of the resulting combination.
 
@@ -230,7 +230,7 @@ $$
 E_p(\gamma)\ne\varnothing.
 $$
 
-An empty set would flag a path that policy and behavior allow but for which no compatible engagement has been specified. A nonempty set means at least one combination satisfies the declared constraints. Verifying what happened in a particular run is the separate evidentiary question in GAP-08.
+An empty set would flag a path that policy and behavior allow but for which no compatible combination of bindings has been specified. A nonempty set means at least one combination satisfies the declared constraints. Verifying what happened in a particular run is the separate evidentiary question in GAP-08.
 
 This test assumes that $\gamma$ identifies the steps relevant to binding. If two paths project onto the same capability coordinates but invoke different components, apply the test to the underlying operational paths in GAP-01. Otherwise a valid binding for one path could conceal a missing binding for the other.
 
@@ -318,7 +318,7 @@ The platform profile (`PPNP` in RI-2) selects the conditions under which the pla
 
 **A binding example.** Consider the Mail domain's `web_mail_client::DBWF_SEND_NOTICE` workflow. Its ingress, `DBTI_SEND_NOTICE`, restricts the command path to `web_contacts` and names the governing authority for the service path. The send step calls the contract `DBCC_SEND_NOTICE`. The capability `DBCS_SEND_NOTICE` realizes that contract, and its binding `DERB_SEND_NOTICE` identifies the component, its check record and the mailbox placement.
 
-The distinction becomes visible when the workflow cannot obtain an address. The component's check record still exists, yet the run can end with `no_address` before the send step. A reviewer needs evidence of the path actually taken to distinguish that outcome from `notice_sent`. This gives the Engagement Model a concrete test case.
+The distinction becomes visible when the workflow cannot obtain an address. The component's check record still exists, yet the run can end with `no_address` before the send step. A reviewer needs evidence of the path actually taken to distinguish that outcome from `notice_sent`. This gives the Binding Model a concrete test case.
 
 #### Atom anatomy in RI-2 · Gap analysis and proposed design patches
 
@@ -370,7 +370,7 @@ The earlier capability matrix may acquire a rigorous interpretation: columns rep
 
 > A software system can be modeled as an n-dimensional capability space whose dimensions represent semantically independent architectural concerns. Normative policy defines the admissible subspace through constraints on individual dimensions and their permissible compositions. Behavior specifies authorized execution paths within that subspace. Canonical Domain Atoms own mutually exclusive business capability regions and governed entity-attribute state. Explicitly authorized interactions compose these independently owned capabilities. Construction establishes the admissibility and closure of the specification; execution realizes its declared behavior without departing from its normative boundaries.
 
-**Proposed extension.** The Semantic Model defines the permissions a capability inherits. The Kinetic Model describes the paths it may take. The Engagement Model connects those paths to actors, implementations and evidence obligations. Together they let a reviewer ask three distinct questions about a run. Was it authorized? How was it carried out? What evidence supports those answers?
+**Proposed extension.** The Semantic Model defines the permissions a capability inherits. The Kinetic Model describes the paths it may take. The Binding Model connects those paths to invocation authority, implementations, evidence obligations and downstream workflows. Together they let a reviewer ask three distinct questions about a run. Was it authorized? How was it carried out? What evidence supports those answers?
 
 ## 11. Next research step
 

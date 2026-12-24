@@ -1,84 +1,90 @@
-# RI-2 handoff · 2026-12-23 · Slice 2 is closed: the web federation on contract CRs
+# RI-2 handoff · Instance 9 is published
 
 ## Where RI-2 stands
 
-`dev/8` holds instance 8, ready to cut. `.github/INSTANCES.md` lists its snapshots, components and
-results, and `.github/process/cut_instance_8.sh` cuts it.
+Instance 9 is published, and every repository works on `dev/10`. `.github/INSTANCES.md` lists
+instance 9's snapshots, components and results.
 
-**The platform.** `local_unsigned` release 0 seals genesis, with the binding seal
-`local_unsigned.0:binding` `f1002f8d…`. `signed_federated` keeps its ledger, and seals no release
-yet. Both platform ledgers admit the security binding, `DESB`.
+**The platform.** `local_unsigned` release 0 seals genesis in three snapshots, policy, behavior and
+binding, with the binding seal `local_unsigned.0:binding` `13881d98…`. The interaction binding sits
+in the platform binding lane as `PEIB`, filled from a third seed, `SEED_BINDING_<platform>` (D156).
+`signed_federated` keeps its ledger, and seals no release yet.
 
 **Change requests.** The owner states each domain in contract CRs: a parent,
-`CR_<n>_PARENT_<DOMAIN>.md`, one child contract per workflow and a translation. Every binding
-clause carries a permanent name, such as `register_contact/rule.valid_names`. The machine projects
-the ledger and the decision log from the contracts, and draws five diagrams beside each parent.
-`catalogs/` holds the rules and the templates: `CR_AUTHORING_GUIDELINES.md`, `CR_PARENT_TEMPLATE.md`,
-`CR_CHILD_TEMPLATE.md` and `CR_SCHEMA.md`. A published release's change requests never fold
+`CR_<n>_PARENT_<DOMAIN>.md`, one child contract per workflow and a translation. Every binding clause
+carries a permanent name, such as `register_contact/rule.valid_names`. The machine projects the
+ledger and the decision log from the contracts. A published release's change requests never fold
 (D150), so every new requirement goes into a later CR.
 
-**The security binding.** Each workflow has one `DESB_<WORKFLOW>` in the domain binding part. It
-grants each way the workflow may start: the command, with the actors it admits, its condition,
-refusal, account and owned records; and each event, request, reply and deadline, with the owner's
-reason. Construction checks laws T3, U1, U2 and U3. The runtime starts a run only through a grant,
-and each run's rules name it, as in `web_wallet::DESB_ENROLL_USER#request_enroll`.
+**The security binding.** Each workflow has one `DESB_<WORKFLOW>` in the domain binding lane. It
+grants each way the workflow may start: the command, with the actors and roles it admits, its
+condition and refusal; and each event, request, reply and deadline. The runtime starts a run only
+through a grant, and each run's rules name it.
+
+**Principals and roles** (design 2c §9). A person signs in by link: the server mails a one-time link
+to the address they give, and only opening it starts a session (D153). Every member declares its
+actors by kind: a person, a member or a role. The domain owner assigns and revokes each role, with
+`roles assign` and `roles revoke` or on the People and roles page (D154), and the platform checks
+every separation. Each execution record names the principal, as the member's own reference, and the
+role.
+
+**The store** (D157). Each subdomain keeps its records in a SQLite database of its own,
+`data/<domain>/<subdomain>.db`, with its own trail, revision check, lock and chain of execution
+records. A run writes only its subdomain's database. A commit checks only what its run read, and the
+database's unique indexes refuse a broken rule. `show_store.py` prints a whole store, and each
+subdomain's view sits beside it (D151).
 
 **The members.** Each member runs under its own authority. The binding seal is the snapshot that
 runs.
 
 | Member | Releases | What it holds |
 |---|---|---|
-| `web_contacts` | 0 to 3 | Registration (`CR_0`); the mail path: registration waits for its notice, and a person may be forgotten at every stage (`CR_1`); the wallet path: KYC, enrollment, the pseudonym, the wallet notice and a forget that reaches `web_wallet` (`CR_2`); the shop path: it vouches to `web_shop` for a wallet holder (`CR_3`) |
-| `web_mail_client` | 0 and 1 | The owner's inbox, the notice and the wallet notice (`CR_0`); the notice's words (`CR_1`) |
-| `web_wallet` | 0 | Identity and Wallet: an opaque User_ID per person, a person's own wallets, a wallet opens only under a known User_ID, and the forget from `web_contacts` |
-| `web_shop` | 0 and 1 | The shop (`CR_0`); a wallet holder signs in through `web_contacts`, joins the shop and owns their orders (`CR_1`) |
-| `web_fun` | 0 | The Collatz game, subdomain `collatz_conjecture`, standalone |
+| `web_contacts` | 0 to 5 | Registration; the mail path; the wallet path: KYC, enrollment, the wallet notice and a forget that reaches `web_wallet`; the shop path; the contacts administrator as a role (`CR_4`); every workflow finds its contact by the current email (`CR_5`) |
+| `web_mail_client` | 0 to 2 | The owner's inbox and the notices; the notice's words; the mailbox owner as a role |
+| `web_wallet` | 0 and 1 | Identity and Wallet under an opaque User_ID; the wallet operator as a role |
+| `web_shop` | 0 to 2 | The shop; a wallet holder joins and owns their orders; the shopkeeper and the warehouse as roles kept apart |
+| `web_fun` | 0 and 1 | The Collatz game, standalone; the collatz user as a role |
 
-**The federation `web`** seals three manifest versions, one per path. Version 0 is the mail path,
-version 1 adds the wallet path, and version 2 adds the shop path under four authorities. Members
-reach each other only through the requests the manifest permits. One `serve` runs all four
-members, and two platforms join over an HTTP link.
+**The federation `web`** seals five manifest versions: the mail path, the wallet path, the shop
+path, each member's roles release, and contacts found by email. Members reach each other only
+through the requests the manifest permits. One `serve` runs all four members, and two platforms join
+over an HTTP link. The federation scenario tells a story over ten cast people, and its stores seed
+each test drive (D155).
 
-**Conformance.** `pgc-ri2-conformance/conform.sh` is the regression. It builds each member's chain
-one CR at a time, proves each later release equals a build from scratch, then seals and runs the
-federation. The owner's last `--clean` run passed 89 of 89 checks: 863 behavior cases, 28 of 28
-planted defects, 58 of 58 removed rules noticed, and law coverage 8 of 50 (T3, U1, U2, U3, F1, F3,
-F5, F6). The suite also runs the release test, the web interface probe and `web_shop`'s scenario.
-`testdrive.sh` drives the head manifest in the browser.
+**Conformance.** `pgc-ri2-conformance/conform.sh --clean` passes 116 of 116 checks in about four
+minutes, one run at a time: 1411 behavior cases, 28 of 28 planted defects, 58 of 58 removed rules
+noticed, and law coverage 8 of 50 (T3, U1, U2, U3, F1, F3, F5, F6). `testdrive.sh` drives the head
+manifest in the browser, on the stand-in mail server or a real Gmail mailbox.
 
 ## Gaps
 
 1. **Law coverage is 8 of 50.** The other 42 laws have no planted defect.
-2. **F4 has no defect.** No member takes another member's event yet, so no release can leave out
-   the event grant the manifest gives.
-3. **No governed exit.** `web_fun` stays standalone. A member that joins, upgrades and leaves the
-   federation, with its pending work drained and every later call refused, remains unbuilt.
-4. **Evidence mismatch.** The runtime writes `determinative.run`, and the platform's determination
-   record omits it (runbook §7).
-5. **Confidentiality per record type.** One domain shares one store, inspector standing covers the
-   whole platform, and a request binding keeps plain values. RI-2 enforces separation through
-   declared reads alone.
-6. **Platform release 1.** The builder selects platform release 0 only, and the store may replace a
-   development name (`doc/RELEASES.md`).
-7. **Sign-in takes a role word as a name.** One field takes an email address or a role word such
-   as `contacts administrator`, on trust. A grant matches the word, so a role works as a group
-   account, and no run records which person acted. `doc/PRINCIPALS_AND_ROLES.md` proposes the fix.
-8. **A replay never repeats a list.** A member that needs one asks for it in its own CR, as a
-   declared retention rule.
-9. **The game's graph page** waits for `serve` to draw it.
-10. **Five roadmap questions** name slice 2 and remain unanswered: a retry after a refused commit
-    that changed the outside world, where a system declares its subsystems, what a caller receives
-    for a queued run, whether a cross-domain reference is checked, and where a projection's
-    freshness bound lives. The owner assigns each to a later slice.
+2. **F4 has no defect.** No member takes another member's event yet.
+3. **No governed exit.** `web_fun` stays standalone, and no member yet leaves the federation.
+4. **One worker per process.** Each subdomain keeps its own SQLite database, lock and chain, so two
+   processes commit in different subdomains side by side. No pool of workers or partitions exists:
+   the owner closed runtime scaling as outside the research.
+5. **Confidentiality per record type.** Each subdomain has its own database, but inspector
+   standing covers the whole platform, and a request binding keeps plain values.
+6. **Platform release 1.** The builder selects platform release 0 only.
+7. **A replay never repeats a list,** and the game's graph page waits for `serve`.
+8. **Four roadmap questions** name slice 2 and remain unanswered. The owner assigns each to a
+    later slice.
+9. **Deferred usability:** a page that lists the mail web_mail_client sent. The shop still names
+    items, units and orders by record number.
+10. **No grant forbids self-service.** A grant can hold a person to their own record, and the cases
+    refuse a person acting on another's. No rule yet stops a person acting on their own record, such
+    as the contacts administrator accepting their own KYC.
+11. **Four members' actors still say identity is taken on trust.** web_mail_client, web_wallet,
+    web_shop and web_fun describe their `identified_by` as awaiting login. Each member's next CR
+    restates it for sign-in by link, as web_contacts' CR_5 did.
+12. **No run replaces a domain owner.** The owner's acceptance of slice 3 decision 1 says a run
+    that the federation steward co-signs does it. RI-2 offers no such run yet (design 2c §9.4).
+13. **One store engine.** The runtime stores records in SQLite only. A JSON store could return
+    beside it behind the same `RecordStore`, chosen by an operator flag or a platform answer.
 
-## Next: cut instance 8
+## Next
 
-1. The owner runs `conform.sh --clean` once more, since this session changed tools and docs.
-2. The owner drives the federation once through its pages (`pgc-ri2-conformance/testdrive.sh
-   --fresh`, then the Guide: register with a wallet, accept KYC, My wallets, join the shop, order,
-   pay, pick, shipped), and compares `snapshots/names.json` with the INSTANCES table.
-3. `bash .github/process/cut_instance_8.sh check`, then `publish`. Once the remote defaults are
-   `main`, `retire` deletes `dev/8`.
-4. On `dev/9`, the owner settles the open questions in `doc/PRINCIPALS_AND_ROLES.md`: every run
-   names the person or system who acted and the role they acted in. That work comes before
-   slice 3, runtime scaling (`doc/ROADMAP.md` §2).
+Slice 3 is done. The roadmap names no slice 4 yet: the owner picks the next work from roadmap §4,
+*What waits*, or from the gaps above. Candidates that serve the research: law coverage beyond 8 of
+50, F4's planted defect, a governed exit for `web_fun`, and the four members' `identified_by` text.

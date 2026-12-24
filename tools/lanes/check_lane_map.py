@@ -1,6 +1,6 @@
 """Check that every artifact the platform lane map can write fits its kind contract (D58).
 
-    python3 -I tools/lanes/check_lane_map.py <template> <lane map> <policy seed> <behavior seed> <registry file>...
+    python3 -I tools/lanes/check_lane_map.py <template> <lane map> <policy seed> <behavior seed> <binding seed> <registry file>...
 
 The lane map turns a platform's answers into artifacts, and the kind contracts judge those
 artifacts. The two are written apart, so they can drift. This check finds the drift before a
@@ -120,19 +120,19 @@ def tried(base: dict, rules: dict, dependents: dict):
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 6:
+    if len(argv) < 7:
         print(__doc__)
         return 2
-    template, lane_map_file, policy_file, behavior_file = (Path(a) for a in argv[1:5])
+    template, lane_map_file, policy_file, behavior_file, binding_file = (Path(a) for a in argv[1:6])
     rules = {qid: q["facts"]["when"] for qid, q in ledger.questions(template).items() if q["facts"]["when"]}
     lane_map = ledger.read_yaml(re.search(r"^```yaml\n(.*?)^```", lane_map_file.read_text(), re.S | re.M).group(1))
-    policy, behavior = read_seed(policy_file.read_text())["seed"], read_seed(behavior_file.read_text())["seed"]
+    policy, behavior, binding = (read_seed(p.read_text())["seed"] for p in (policy_file, behavior_file, binding_file))
     platform = re.fullmatch(r"platform::SEED_POLICY_(\w+)", policy["identity"]).group(1)
-    seeds = {"policy": policy["identity"], "behavior": behavior["identity"]}
+    seeds = {"policy": policy["identity"], "behavior": behavior["identity"], "binding": binding["identity"]}
     authorities = {"platform": lane_map["platform_authority"], "owner": lane_map["owner_authority"]}
 
     registry, contracts = {}, {}
-    for f in argv[5:]:
+    for f in argv[6:]:
         for text in check_lanes.blocks_in(Path(f)):
             b = check_lanes.read_block(text)
             registry[b["envelope"]["identity"]] = b
@@ -148,7 +148,7 @@ def main(argv: list[str]) -> int:
     except KeyError as e:
         print(f"refused: the registry files hold no {e.args[0]}, which the shared writer reads")
         return 1
-    base = {**policy["items"], **behavior["items"]}
+    base = {**policy["items"], **behavior["items"], **binding["items"]}
     dependents: dict[str, list[str]] = {}
     for qid, item in base.items():
         for r in item.get("requires") or []:

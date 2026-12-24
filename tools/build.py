@@ -6,6 +6,8 @@
     python3 -I tools/build.py federation <federation folder> --workspace <dir> [--into <dir>] [--log <file>]
 
 The workspace is the RI-2 root. It holds the machine repositories and the component cache `component_cache/`.
+The build first builds the three machine repositories, unless `PGC_MACHINES_BUILT=1` says its caller
+built and tested them already, as `conform.sh` does once before its streams run side by side.
 The build seals snapshots into `<into>/snapshots` and writes records into `<into>/evidence`. `<into>`
 is the workspace unless given. `--fuel` bounds each component run in the checks and the run cases,
 and is 1000000000 unless given. `--through <stage>` stops the build once that stage completes: a platform
@@ -297,11 +299,18 @@ def build_component(n: int, crate: Path, cache: Path | None, feature: str | None
     digest = hashlib.sha256(wasm.read_bytes()).hexdigest()
     if cache is not None:
         cache.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(wasm, cache / f"{digest}.wasm")
+        # copy beside, then rename: two builds that run at once never leave a half-written component
+        part = cache / f".{digest}.{os.getpid()}.part"
+        shutil.copyfile(wasm, part)
+        os.replace(part, cache / f"{digest}.wasm")
     return wasm, digest
 
 
 def machines(workspace: Path) -> None:
+    # a caller that built the machines once keeps builds that run side by side from relinking them
+    # while another build runs one
+    if os.environ.get("PGC_MACHINES_BUILT") == "1":
+        return
     for repo in ("pgc-ri2-construction", "pgc-ri2-snapshot", "pgc-ri2-execution"):
         stage(0, f"build {repo}", ["cargo", "build", "--release", "-q"], workspace / repo, "construction")
 
@@ -382,7 +391,7 @@ def platform_locked(folder: Path, workspace: Path, into: Path) -> tuple[str, str
     stage(1, "seeds", py + [TOOLS / "ledger" / "ledger_to_seeds.py", template_of(led), led, dec, seeds], folder, "ledger")
     done(1)
     stage(2, "lanes", py + [TOOLS / "lanes" / "seeds_to_platform_lanes.py", seeds / f"SEED_POLICY_{name}.yaml",
-                            seeds / f"SEED_BEHAVIOR_{name}.yaml", LANE_MAP, folder / "registry",
+                            seeds / f"SEED_BEHAVIOR_{name}.yaml", seeds / f"SEED_BINDING_{name}.yaml", LANE_MAP, folder / "registry",
                             folder.parent.parent / "registry"], folder, "ledger")
     done(2)
     proposal = f"construction_proposals/GENESIS_{name}.yaml"
@@ -502,9 +511,11 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     release = f"{folder.name}.{number}@{platform_folder.name}.0"
     template = template_of(led)
     answers = {q: (ledger.read_yaml(v["raw"]) if v["raw"] is not None else None) for q, v in ledger.questions(led).items()}
-    keeps_records = bool(answers.get("C-1"))
     run_cases = verification / f"RUN_CASES_{name}.json"
     requests = verification / f"CASE_REQUESTS_{name}.md"
+    keeps_records = bool(answers.get("C-1"))
+    # a domain that keeps records restates its cases, and so does one whose cases name a role
+    restated = keeps_records or requests.is_file()
     profile = f"platform::PPNP_{pname}"
     snaps, evidence, cache = into / "snapshots", into / "evidence", workspace / "component_cache"
     inspect = workspace / "pgc-ri2-snapshot" / "target" / "release" / "inspect"
@@ -525,7 +536,8 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
                 stage(1, "the signed change request", [sys.executable, "-I", TOOLS / "change_request" / "package_to_ledger.py",
                                                          dossier / signed_cr["request"], TOOLS.parent, tmp], folder, "ledger")
                 for f in (led, dec, requests_of(verification, name)):
-                    if f.is_file() and (Path(tmp) / f.name).read_bytes() != f.read_bytes():
+                    made = Path(tmp) / f.name
+                    if f.is_file() != made.is_file() or (f.is_file() and made.read_bytes() != f.read_bytes()):
                         raise Refused(f"refused at stage 1, the signed change request: {f.name} differs from what {signed_cr['request']} projects. "
                                       "Project the CR again with package_to_ledger.py")
     # 1. the owner's approval: each signed change request up to this release carries the approval of
@@ -565,7 +577,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     written += wrote(stage(2, "the behavior, without bindings", gen("ledger_to_behavior.py") + lt + ["registry"] + base
                            + ["--before-checks"], folder, "ledger"), folder)
     stage(2, "the run cases", gen("ledger_to_run_cases.py") + lt + ["registry", run_cases.relative_to(folder)]
-          + (["--requests", requests.relative_to(folder)] if keeps_records else []), folder, "ledger")
+          + (["--requests", requests.relative_to(folder)] if restated else []), folder, "ledger")
     policy = sorted({f for f in written if f.startswith("registry/domain-policy/")})
     behavior = sorted({f for f in written if f.startswith("registry/domain-behavior/")})
     done(2)
@@ -698,7 +710,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     print(f"run {run.stem}")
     out = stage(7, "the derivation record", [sys.executable, "-I", TOOLS / "evidence" / "registry_to_derivation.py", *lt, "registry", *base,
                                              verification / f"DERIVATION_{name}.json", "--cases", run_cases,
-                                             *(["--requests", requests] if keeps_records else []),
+                                             *(["--requests", requests] if restated else []),
                                              *(["--checks", *checks] if checks else []), "--runs", run], folder, "ledger")
     verdict = [line for line in out.splitlines() if line.endswith(("is complete", "is not complete"))]
     print(verdict[-1] if verdict else "derivation gives no verdict")

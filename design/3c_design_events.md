@@ -111,9 +111,13 @@ retention.
 How events travel:
 
 - Each subdomain's store keeps its own trail, so the outbox stays one local commit.
-- Inside a domain, each listener reads the trail with its own cursor.
-- Between members, the relay copies each subscribed event into the subscriber's trail, under the
-  federation manifest, with the same five guarantees.
+- The domain keeps one more trail of its own, for what the platform writes beside the runs: time
+  events and relayed entries.
+- The domain's request log is its trails taken together. Each trail keeps its commit order, and no
+  order holds between two trails.
+- Inside a domain, each listener reads every trail, with a cursor of its own into each.
+- Between members, the relay reads each trail of the publisher, and copies each subscribed event into
+  the subscriber's own trail, under the federation manifest, with the same five guarantees.
 
 ## 7. Parallel listening
 
@@ -129,9 +133,11 @@ both.
 - The platform hashes the key into one of a fixed number of partitions. Its behavior lane declares
   the number, and a snapshot fixes it.
 
-### 7.2 One cursor per atomic workflow and partition
+### 7.2 One cursor per atomic workflow, partition and trail
 
-- The listener keeps one cursor for each listening atomic workflow and each partition.
+- The listener keeps one cursor for each listening atomic workflow, each partition and each trail it
+  reads. An event one subdomain announces can start a workflow in another, so the listening
+  workflow's subdomain keeps the cursor into the announcing subdomain's trail.
 - Within one partition, the listener delivers in commit order. Across partitions, it delivers in
   parallel.
 - Two atomic workflows that listen to the same event keep separate cursors, so a slow one delays

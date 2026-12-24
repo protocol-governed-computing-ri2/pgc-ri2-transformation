@@ -56,31 +56,44 @@ People decide what the system must do and what must hold. Machines compile that 
 it. Authoritative artifacts are the only bridge between the two sides.
 
 ```text
-HUMAN SIDE — one transformation engine, four lanes, one shared semantic model
+HUMAN SIDE — one transformation engine, three lanes per system, one shared semantic model
 
-                    Behavior lane                  Policy lane
-   Platform    platform artifacts           profiles, constitutions
-   Domain      the nine domain families     domain policy, domain profiles
-                         │                               │
-                         └───────────────┬───────────────┘
+                Policy lane               Behavior lane               Binding lane
+   Platform    profiles, constitutions   platform artifacts          component bindings
+   Domain      domain policy, profiles   the nine domain families    grants, component bindings
+                      │                         │                           │
+                      └─────────────────────────┼───────────────────────────┘
                 AUTHORITATIVE ARTIFACTS — Markdown with YAML machine blocks
                                          │
 MACHINE SIDE — mechanized and worker-neutral
           construction  →  snapshot  →  execution  →  evidence
 ```
 
-### The four lanes
+### The lanes
+
+The platform and each domain have three lanes: policy, behavior and binding. Federation policy is a
+lane of its own, and holds what a federation composes (D152).
 
 | Lane | Owner | Decides | Produces |
 |---|---|---|---|
-| **Platform behavior** | Platform designer | How nodes are organized and federated, containers and orchestration, the failure model, performance, scaling, environments | Platform artifacts |
 | **Platform policy** | Platform authority | What every platform under it must satisfy | Platform profiles (`6a`), environment profiles (`6b`), constitutions |
-| **Domain behavior** | Application developer | What a domain does | The domain behavior kinds (Part IV) |
+| **Platform behavior** | Platform designer | How nodes are organized and federated, containers and orchestration, the failure model, performance, scaling, environments | Platform artifacts |
+| **Platform binding** | Platform architect | Which component realizes each platform capability, and which protocols reach the interaction boundary | `PERB`, `PEIB` |
 | **Domain policy** | Business authority | The rules that limit business behavior, such as caps and thresholds | Domain policy artifacts and domain profiles (`6c`) |
+| **Domain behavior** | Application developer | What a domain does | The domain behavior kinds (Part IV) |
+| **Domain binding** | Business authority, through the domain's ledger | Who may start each workflow, in which role, and which component and place realize each capability | `DESB`, `DERB` |
+| **Federation policy** | Federation steward | Which member releases compose, and what each may ask of another | `FPNP`, `FPMF` |
+
+**The three lanes express three models of one system.** Policy expresses the semantic model: the
+states a record may hold, the transitions between them that the rules permit, and the limits that
+always hold. Behavior expresses the kinetic model: the workflows that make those transitions happen,
+and the order of their steps. Binding expresses the binding model: who may start each workflow and
+in which role, the component that realizes each step, and the place that serves it. A transition's
+permission is semantic, and its occurrence is kinetic.
 
 ### Rules of the spine
 
-1. **One engine, four lanes.** Each lane declares its own registers and rule sets. All four use
+1. **One engine, every lane.** Each lane declares its own registers and rule sets. Every lane uses
    one transformation engine and one shared semantic model. The lanes are not separate compilers,
    so they handle refusal and evidence the same way.
 2. **One lane, one family.** Each lane has a closed family of artifact kinds. Each kind belongs
@@ -89,7 +102,7 @@ MACHINE SIDE — mechanized and worker-neutral
    authored set. The machine side reads nothing else.
 4. **Policy judges behavior.** A behavior lane produces proposal `π` of
    `determine(S, π, C)`. A policy lane produces the closure `C` that judges it. The policy lane
-   seals before the behavior it judges.
+   seals before the behavior it judges, and the binding lane seals after the behavior it binds.
 5. **Domain policy narrows platform policy.** It never widens it.
 6. **Two parties accept a profile change, as a change of its own.** The platform architect proposes
    every profile change through the platform policy lane. A domain-side party also accepts it: a
@@ -266,7 +279,7 @@ compile and run it.**
 | D49 | **A record type may be identified by a keyed address.** A C-1 `identity` that reads `the service assigns, as a keyed address` gives the object type `identified_by: keyed_address`. The store makes each identifier from its counter for the type: HMAC-SHA-256 of the counter, as decimal text, with the domain's secret (D47); the last 40 hex digits; and the letters in Ethereum's mixed-case check (EIP-55, Keccak-256), so the identifier is an Ethereum-form address. It leaves out Ethereum's `0x`, as `web_wallet`'s Ethereum account address does, because a record refuses a word that a YAML reader takes as a hexadecimal number (`pgc-ri2-snapshot` SPECIFICATION §1.3); a reader writes `0x` in front where it shows the address. The runtime gives the store the domain's secret from the platform's secrets folder; checks and run cases give it `STAND_IN_SECRET`. A store without the secret cannot assign one. A replay that holds the same secret assigns the same addresses, so EX-17 holds for a replay with the secret. The generator refuses a keyed address on a baseline whose platform serves no `keyed_hash`. Amends EX-17's identifier and D47 | Instance 4 |
 | D50 | **The store numbers a field within a key.** A C-1 field may give `numbered_within`, other fields of its record. The object type carries it, and law S7 requires a whole number, within other fields of its type. On create, the store gives the field the next whole number, from 1, among the records of the type that hold the same values in the key fields; a component that writes the field is refused. A type whose records are never removed never gives a number twice. An identity may hold a whole number, and two identities compare its value as text. Amends D24: a value that needs both the store and the domain's secret is split, the secret's part to a computation and the count to the store | Instance 4 |
 | D51 | **A created record may take fixed values.** An O-1 `affects` entry for a record the operation creates may give `sets`, each a field of that record and its value. The ledger check refuses `sets` on a record the operation does not create, or a field the record lacks. The store component writes the values with the record | Instance 4 |
-| D52 | **A domain's execution records form a chain.** Each execution record names the domain's execution record before it, by digest, in its observational part, `previous`; the domain's first record leaves the field out, since a word such as `none` could be a request's own value, which no record may hold. The record field classification lists it. The platform keeps the head of each domain's chain in `data/platform/heads/<domain>.head`, beside the secrets and apart from the domain's places, and the runtime moves it once the record is written. `previous` is observational: it depends on what ran before, so a replay's determination stays the same (EV-6). `tools/evidence/check_chain.py` walks the chain from the head, and refuses a record that is missing, that does not hash to its name, that is no execution record, or that appears twice. Removing a record unseen is no longer possible without rewriting every record after it. Amends EV-18's evidence | Instance 4 |
+| D52 | **A domain's execution records form a chain.** Each execution record names the domain's execution record before it, by digest, in its observational part, `previous`; the domain's first record leaves the field out, since a word such as `none` could be a request's own value, which no record may hold. The record field classification lists it. The platform keeps the head of each domain's chain in `data/platform/heads/<domain>.head`, beside the secrets and apart from the domain's places, and the runtime moves it once the record is written. `previous` is observational: it depends on what ran before, so a replay's determination stays the same (EV-6). `tools/evidence/check_chain.py` walks the chain from the head, and refuses a record that is missing, that does not hash to its name, that is no execution record, or that appears twice. Removing a record unseen is no longer possible without rewriting every record after it. D157 gives each subdomain a chain of its own. Amends EV-18's evidence | Instance 4 |
 | D53 | **An event that carries nothing announces only on its own outcome.** An event that carries records announces when the run changed a record of each state it carries, as before. An event that carries nothing has no such gate, so it announces only when the run ends in the outcome of its own name: `DBEV_INBOX_LISTED` on `inbox_listed`. PGSpec-RI1 names each workflow's success outcome for its event (its D-33) and gives every workflow one event (its D-77). Before, a mail server's `no_such_page` or Collatz's `stopped_by_the_step_budget` also announced | Instance 4 |
 | D54 | **A page past the last message is no such page.** The mail client's list answers `not_found` for any page after the first that starts past the last message, so the person sees "No such page." rather than an empty page. Page 1 of an empty inbox still lists nothing. The runtime already removes spaces at either end of a page, and takes an empty page as 1 | Instance 4 |
 | D55 | **The mail page offers what the domain declares, as its declared actor.** `serve`'s mail page needs only a list operation. It links each message only when the domain can open one, offers the marks only when it can mark, and the send form only when it can send; the message page answers 404 without an open operation. Each mail operation runs as the actor the list operation declares, such as `mailbox owner`, and the name in the secrets file stays the person's name on the page and on the mail they send. `webmail` declares `mailbox owner` and admits any name, so it runs as before | Instance 4 |
@@ -312,7 +325,7 @@ compile and run it.**
 | D95 | **The relay copies a subscribed event into the subscriber's trail, and the subscriber's listener does the rest.** `relay <manifest snapshot> --data <dir>` reads the manifest only from its sealed, accepted snapshot. For each subscription it appends each event the publisher's trail holds to the subscriber's trail, as `relayed_event` in an entry of its own, as the scheduler adds a time event (D85). It skips an event the trail holds already, by its `event_id`. The listener then delivers it like any event, and the subscriber's own constitution authorizes the run. The relayed event keeps the fields it carries, so the subscriber's trail holds them (KISS: no consent step yet) | Instance 6 |
 | D96 | **Each question numbers its own constitution rows.** Rules of O-2 take requirements 1 to 100, standing policies of O-6 start at 101, and those of O-7 at 201. A change request that adds a rule, a listener or a deadline then leaves every other row's requirement as it was. Sealed behavior names each row by requirement, so a row that moved would break a behavior the change does not touch | Instance 6 |
 | D97 | **A member joins or leaves through a manifest version.** A member joins when a version lists it, and leaves when a later one does not. Each version passes F1 to F6 on its own, and the earlier versions stay in the store, accepted. The generator refuses a version whose subscription names a member it no longer lists. D99 says how each version is numbered and what it seals on | Instance 6 |
-| D98 | **A federation's scenario tells one story across its members.** `SCENARIO_<FEDERATION>.json` sits in the federation's `verification/`, and its people come from the cast, `CAST.json`. `run_federation_scenario.py` runs each step on the binding the manifest names, then relays once and delivers to each subscriber. Each step names its outcome and each delivery the relay causes. The runner writes `SCENARIO_REPORT.md` into `data/federations/<federation>/`, which must start empty | Instance 6 |
+| D98 | **A federation's scenario tells one story across its members.** `SCENARIO_<FEDERATION>.json` sits in the federation's `verification/`, and its people come from the cast, `CAST.json`. `run-federation-scenario`, in `pgc-ri2-execution`, runs each step on the binding the manifest names, in one process, then relays and delivers to each subscriber until nothing more crosses. Each step names its outcome and each delivery the relay causes. The runner writes `SCENARIO_REPORT.md` into `data/federations/<federation>/`, which must start empty | Instance 6 |
 | D99 | **The federation's change number is its manifest version, and each version seals on the one before it (law F5).** `CR_<n>` of the federation's ledger seals `<federation>.<n>@<platform>.0:manifest`, as a domain's `CR_<n>` seals its release `n`. Version 0 seals on the genesis. Version `n` seals on version `n-1`'s manifest, which its diff names as its baseline, so the seal's root names the version it replaces. Construction refuses any other baseline. `build.py federation` builds each change in order, and `--version` is gone | Instance 6 |
 | D100 | **Each member accepts the federation (law F6).** The domain ledger asks B-8: which federations may compose the domain. The profile carries the answer in `federations`, each by its word, so the domain seals before any manifest that lists it. Construction refuses a manifest whose member's sealed profile does not name the manifest's federation | Instance 6 |
 | D101 | **A domain may be an authority of its own.** B-2 `authority`, with its basis, generates the domain authority, `DPAU`. The domains authority constitutes it, and the platform profile governs it, so it stands before anything that answers to it. Every other artifact the ledger generates names it as its authority. The envelope's `authority` may name an `authority` or a `domain_authority`. `web_wallet` and `web_shop` are authorities | Instance 6 |
@@ -363,8 +376,15 @@ compile and run it.**
 | D146 | **web_shop rehosts instance 6's shop, and every customer holds a wallet.** Its `CR_0` states the whole of instance 6's shop. The shopkeeper records a customer by a wallet address, which web_wallet shows the person, and the shop refuses an order from anyone else. Payment moves no money. A shopper is the person who signs in, and a customer is a shopper the shop recorded. The shop runs alone until web_contacts signs its shoppers in | Slice 2, web_shop |
 | D147 | **A wallet holder signs in to web_shop, and owns their orders.** web_contacts' `CR_3` serves `shopper`: it gives web_shop its own reference for a person at wallet holder, and nothing for anyone else. web_shop's `CR_1` signs a shopper in through it. A person joins the shop once, and the platform makes them the owner of each order they place, so they pay for, cancel and list only their own. An order is its own record, unique on its unit, so a unit sells once. Time or the shopkeeper expires an unpaid order. In the ledger a case may name another person under a reference, when an actor who signs in through a member may call the operation. Version 2 of `web` pins web_contacts release 3, web_wallet release 0 and web_shop release 1, under four authorities | Slice 2, web_shop |
 | D148 | **A wallet opens only under a user web_wallet knows.** The store checks no reference, so web_wallet's `CR_0` guards it: all four operations that open a wallet find the user first (D144), and the wallet operator cannot open a wallet under a User_ID nobody holds | Slice 2, web_wallet |
-| D149 | **A security binding grants each way a workflow starts.** Each workflow has one `DESB_<WORKFLOW>` in the domain's binding part, outside the atom's membership. It holds one grant per trigger: the command, with the actors it admits by their words, its condition, refusal, account and owned records; and each event, request, reply or deadline, with the owner's reason. The ingress keeps only the mechanics of each path, and the constitution's rows drop `authorizes`. Construction matches each path to one grant (law T3, now in `PPKC_DOMAIN_SECURITY_BINDING`), and the plan names each operation's binding. The runtime starts a run only through a grant, so every domain seals its binding part. It supersedes the grant parts of D75 and D84 | Slice 2, step 3.3 |
+| D149 | **A security binding grants each way a workflow starts.** Each workflow has one `DESB_<WORKFLOW>` in the domain binding lane, outside the atom's membership. It holds one grant per trigger: the command, with the actors it admits by their words, its condition, refusal, account and owned records; and each event, request, reply or deadline, with the owner's reason. The ingress keeps only the mechanics of each path, and the constitution's rows drop `authorizes`. Construction matches each path to one grant (law T3, now in `PPKC_DOMAIN_SECURITY_BINDING`), and the plan names each operation's binding. The runtime starts a run only through a grant, so every domain seals its binding part. It supersedes the grant parts of D75 and D84 | Slice 2, step 3.3 |
 | D150 | **A published release's change requests never fold.** An owner may fold a later change into an earlier one in place only while no instance has published a release built from either. Slice 2 folded web_mail_client's notice and wallet notice, and web_wallet's three later changes, into their `CR_0`, and grouped web_contacts' six into one change per federation path, since no store had run those releases. From instance 8 on, every new requirement goes into a later change, so a store that ran a release upgrades along the chain that built it | Slice 2, step 3.4 |
+| D151 | **Every subdomain has a view, and only a full listing opens it.** After each commit, the runtime writes one view per subdomain that owns a record type, such as `data/web_wallet/wallet.json`. A type with a `key` keys its records by it (D109), and any other type by the record's identifier. The web interface offers a view only to a caller admitted to an operation that lists that subdomain's records without finding the caller's account, so a person who lists their own wallets never reads everyone's. The federation scenario writes its members' stores and views to `data/federations/web/` (D98) | Instance 9 |
+| D152 | **Binding is a lane.** The platform and each domain have three lanes: policy, behavior and binding, and federation policy is a lane of its own. The kind vocabulary names each kind's `lane`, and the field `part` goes: `PERB` sits in `platform_binding`, and `DERB` and `DESB` in `domain_binding`. D41 kept binding out of the lanes because it held no business decision. Since D149 the security binding grants each way a workflow starts, with the actors and roles it admits and their condition, so the binding lane carries governed decisions of its own. Policy, behavior and binding express the semantic, kinetic and binding models of one system. Codes, folders and the order of sealing stay as D41 set them, and each snapshot keeps its three parts. Amends D41 | dev/9 |
+| D153 | **A person signs in by link.** The web interface takes a person's email address alone, and mails a one-time link to it through the mailbox `--signin-mail` names. Only opening the link starts a session: the link works once, within fifteen minutes, and the browser's cookie holds only the session's random identifier. The session lasts until the person signs out or the server stops. A server with no sign-in mailbox signs no one in, and serves only what members send it. On a test drive, the stand-in that carries the links writes each letter it sent, and the server's outbox page shows it, so a cast address with no mailbox still reaches its link; a real deployment has no outbox. A principal is then proven, not merely named, and a cookie that names a person names no one. Amends D122 and D138 | dev/9 |
+| D154 | **A domain's owner manages its role holdings on one page.** The web interface gives each person who owns a domain it serves a People and roles page: one grid per domain, a row per person and a column per role the domain declares, with each role's separations named. Each cell says whether the person holds the role, and its button assigns or revokes it through the same call as `roles assign` and `roles revoke`, so the platform checks the owner, the role and every separation, and writes a `role_change` record either way. The store keeps each holding under the domain's own reference for the person, so the page cannot list holders by name: its rows are the owner, each person who signed in since the server started, and each address the owner adds. A person who owns no domain sees no grid and changes no holding | dev/9 |
+| D155 | **A workflow finds a contact by its current email, and the drive starts on a seed.** Since web_contacts' release 5, each workflow that names an existing contact takes the contact's current email address as its input (`by: current email`), and the runtime finds the one record that holds it. A person types an address they know, never a record number. `run --signed-in <address>` runs a request for the person who signed in with that address, through the same lookup as the web interface. The federation's scenario registers the ten people of the cast, decides their KYC, opens wallets, stocks the shop and leaves orders at each stage, and `testdrive.sh` starts each new drive on the stores it leaves. A drive keeps every change people make until `--fresh` reseeds it or `--empty` clears it, so a demonstration and slice 3's database both start from data that tells a story | dev/9 |
+| D156 | **The interaction binding is a binding.** The interaction binding names the protocols that reach the platform's boundary, how the platform knows who an actor is, and who can reach it, so it ties behavior to the outside world. It moves to the platform binding lane as `PEIB`, and its answers, C7-1 to C7-3, fill a third seed, `SEED_BINDING_<platform>`. The transports stay in domain behavior: they carry what a workflow takes in and gives out, and the boundary constitution keeps each one free of any protocol and of any executable target (IB-1, IB-2). One test sets a kind's lane: a kind whose ends both lie inside the system's own motion is behavior, and a kind with one end outside it, a protocol, a person, a component or a place, is binding. No kind is evidential: a run produces what occurred, and nobody authors or seals it. Amends D152 | dev/9 |
+| D157 | **Each subdomain keeps what its runs write, and its own chain.** Each subdomain that keeps record types has a SQLite database of its own: its types' records, envelopes and counters, and its own trail, commit sequence, request bindings, listener part and `owed`. `domain.db` keeps the readiness types, the release marker, the role holdings and the domain's own trail, where the platform writes time events and relayed entries. A run commits in its workflow's subdomain, so it writes one database under that database's lock, and two runs in different subdomains never wait for each other. A run's identity takes its subdomain. Each subdomain's execution records form one chain, with its head in `data/platform/heads/<domain>.<subdomain>.head`, and the domain's own place keeps `<domain>.head`. A run publishes its record under the subdomain's lock, right after its commit, and a commit that replaces `owed` first publishes what the last commit still owes. The listener keeps one cursor per workflow, partition and trail. The domain's request log is its trails taken together, with no order between two. The runtime refuses a store of an earlier layout. Amends D52 | Instance 9 |
 
 ### 2a. Decisions from PGSpec-RI1
 
@@ -633,10 +653,11 @@ domain's behavior.
 | `DBTI` | Transport ingress | How a request comes in through the interaction boundary |
 | `DBTE` | Transport egress | How a result goes out through the interaction boundary |
 
-**The domain binding part holds one kind beside the family** (D41). `DERB`, the domain execution
-runtime binding, names the component that realizes each component contract, its passing check record, and the
-place on this platform that serves it. It holds no business decision, so it belongs to no lane. The
-platform's binding part holds `PERB`, which names the component behind each platform component contract.
+**The domain binding lane holds two kinds beside the family** (D41, D152). `DESB`, the security
+binding, grants each way a workflow may start (D149). `DERB`, the domain execution runtime binding,
+names the component that realizes each component contract, its passing check record, and the place
+on this platform that serves it. The platform binding lane holds `PERB`, which names the component
+behind each platform component contract.
 
 ### 14. Concepts that two lanes need
 
@@ -645,7 +666,7 @@ mixes two lanes' concerns.
 
 | Concept | Platform | Domain |
 |---|---|---|
-| Structure: layers, configuration, storage layout | Platform behavior | The domain binding part, inside `DERB` |
+| Structure: layers, configuration, storage layout | Platform behavior | The domain binding lane, inside `DERB` |
 | Vocabulary: declared terms and outcomes | Platform behavior | Built from declared outcomes (Part V) |
 | Constitutions | Platform policy | Domain policy, where a business authority owns the rule |
 | Component transforms and side effects | `PBCT`, `PBCS` | `DBCT`, `DBCS` |
@@ -666,18 +687,18 @@ domain. Rule 8 of the spine follows that line:
 
 ### 16. Family codes
 
-Every kind code has four letters: two for the lane, or for the binding part, then two for the kind. The code starts the
+Every kind code has four letters: two for the lane, then two for the kind. The code starts the
 artifact's name, as in `blockchain::DBWF_CREATE_WALLET`.
 
 | Lane | Prefix | Codes |
 |---|---|---|
 | Platform policy | `PP` | `PPNP` platform profile, including its trust root and read policy · `PPEP` environment profile · `PPKV` kind vocabulary · `PPKC` kind contract · `PPEC` record field classification · `PPAD` admissibility table · `PPPJ` projection contract · `PPAU` authority · `PPCN` constitution |
-| Platform behavior | `PB` | `PBSW` state workflow · `PBPL` placement · `PBSC` scheduling · `PBST` state and storage · `PBRC` recovery · `PBCT` platform component transform · `PBCS` platform component side effect · `PBEF` external effects · `PBBD` interaction binding · `PBRO` read operation · `PBEV` evidence · `PBBG` budget · `PBUP` change and versioning |
+| Platform behavior | `PB` | `PBSW` state workflow · `PBPL` placement · `PBSC` scheduling · `PBST` state and storage · `PBRC` recovery · `PBCT` platform component transform · `PBCS` platform component side effect · `PBEF` external effects · `PBRO` read operation · `PBEV` evidence · `PBBG` budget · `PBUP` change and versioning |
 | Domain policy | `DP` | `DPNP` domain profile · `DPAU` domain authority · `DPCN` domain constitution · `DPSD` subdomain · `DPOT` object type · `DPLT` link type |
 | Federation policy | `FP` | `FPNP` federation profile · `FPMF` federation manifest |
 | Domain behavior | `DB` | The eight of §13 |
-| Platform binding part | `PE` | `PERB` platform execution runtime binding |
-| Domain binding part | `DE` | `DERB` domain execution runtime binding |
+| Platform binding | `PE` | `PERB` platform execution runtime binding · `PEIB` interaction binding |
+| Domain binding | `DE` | `DESB` domain security binding · `DERB` domain execution runtime binding |
 
 The platform codes are closed. **A concept earns its own kind only through a separate owner, a
 separate rhythm of change, or reuse across artifacts.** The trust root and the read policy pass none

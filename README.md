@@ -50,7 +50,7 @@ python3 -I $T/tools/ledger/ledger_to_seeds.py <template> <ledger> <decisions> do
 python3 -I $T/tools/lanes/check_lanes.py construction_proposals/<genesis>.yaml
 ```
 
-The runbook, `.github/process/RUNBOOK.md`, gives every command in full, in the order a platform or
+The runbook, `pgc-ri2-transformation/doc/RUNBOOK.md`, gives every command in full, in the order a platform or
 domain runs them.
 
 ## What it produces

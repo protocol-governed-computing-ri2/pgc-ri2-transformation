@@ -284,9 +284,32 @@ in parallel, through three layers. The first guarantees correctness. The other t
 - A retry is safe for the run's own records, because a run changes no record before it commits.
 - A retry is bounded. A run that loses every retry ends `unavailable`, and its run record says why.
 
-RI-2 takes the store's lock at commit and checks the store's revision as a whole. Any commit since
-the run opened the store refuses its commit, so the check is stricter than one check per record the
-run read. A run takes three attempts in all. Partitions and finer checks wait for runtime scaling.
+**Each subdomain keeps what its runs write in a database of its own,** `data/<domain>/<subdomain>.db`:
+its record types' records, envelopes and counters, and its own trail, commit sequence, request
+bindings, listener part and `owed`. `domain.db` keeps what no run writes: the readiness types, the
+release marker, the role holdings, and the domain's own trail, where the platform writes time events
+and relayed entries. Each database records its own commits and the digest of its part of the store,
+and the runtime refuses a database whose tables no longer give that digest. A run commits in its
+workflow's subdomain, so it writes one database, and two runs in different subdomains never wait for
+each other.
+
+RI-2 takes the lock of each database a commit writes. It also takes the lock of each other
+subdomain's database the run read from, in one order, so two commits never wait on each other's
+locks. When another run committed to one of those databases since this run opened the store, the
+store checks only what this run read or changed there:
+
+- each record it read or changed, and every record of a type it read whole, as a list does;
+- the records whose field holds a value it looked up, as a uniqueness check or an account lookup does;
+- the counter of each type it created, and the binding of its request identity;
+- the trail, when it read it, and every other part of the store it read or changed.
+
+When none of these moved, the run's changes go on top of the other run's, and the merged store must
+keep every declared rule. When one moved, the store refuses the commit. A run takes three attempts in
+all. The last attempt holds its subdomain's lock from its start through its commit, so no other commit
+in the subdomain slips in, and a run that lost twice, as creates of one type do when many arrive at
+once, commits on its third. A run whose attempts all lose commits nothing, and its record names no
+run. Two runs on different records of one subdomain therefore both commit, and two runs on one
+record commit one after the other.
 
 **An attempt opens its store once.** Readiness, the request identity lookup and every step read the
 same opened store. The commit's revision check therefore covers the lookup too, so two requests
@@ -294,10 +317,18 @@ under one identity commit at most once. The binding keeps the response's plain v
 identifier or an answer, and never a record's content.
 
 **The commit is the truth.** A run that does not commit shows nothing it staged. The runtime checks
-the evidence folder before the run starts. It writes the views under the store's lock, in commit
+the evidence folder before the run starts. It writes the views under the subdomain's lock, in commit
 order. A view that fails to write leaves the commit in place, and the next run writes it again. A
-run's identity comes from its interaction, the snapshot and the store's commit sequence, so no
-clock enters it.
+run's identity comes from its interaction, the snapshot, its subdomain and the subdomain's commit
+sequence, so no clock enters it.
+
+**Each subdomain's execution records form one chain, in commit order** (D52, D157). A run that writes
+publishes its execution record under the subdomain's lock, right after its commit, and the record names
+the subdomain's record before it in `previous`. The commit also carries the record's determinative
+part as the subdomain's `owed`. A commit that replaces `owed` first publishes what the last commit
+still owes, when the chain lacks it, and so does each start. So a process that stops between its
+commit and its record loses none. The operating system holds each lock for its process, and lets it
+go when the process ends.
 
 Law M2 keeps the check local: a run commits in one subdomain, so one store checks every revision in
 one transaction.
@@ -398,7 +429,8 @@ checks again that it still has authority to act.
 
 - A subdomain owns record types. The platform's storage binding owns the stores.
 - The platform maps each subdomain to a store class: `mutable_record` or `append_only_log`.
-- Several subdomains may share one physical store, and each run still commits in one subdomain.
+- Several subdomains may share one physical store, and each run still commits in one subdomain. RI-2
+  gives each subdomain that keeps record types a SQLite database of its own (section 7.1).
 - Replicas, indexes and projections copy records, and ownership stays with the subdomain.
 - A replacement storage binding gives the same outcomes for the same requests, including conflicts,
   refusals and recovery.

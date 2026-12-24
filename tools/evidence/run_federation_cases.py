@@ -2,7 +2,7 @@
 
     python3 -I tools/evidence/run_federation_cases.py <manifest snapshot> <cases> --store <snapshots>
         --work <dir> --evidence <dir> --fuel <units> --workspace <dir> --token <file> --secrets <dir>
-        [--seed <data dir>] [--earlier <manifest snapshot>]
+        [--seed <data dir>] [--earlier <manifest snapshot>] [--jobs <n>]
 
 - **Each case starts from nothing.** The runner gives each case a data folder of its own under
   `--work`, copies each member's secret from `--secrets` into it, and starts a stand-in mail server
@@ -21,6 +21,9 @@
   - `again`: deliver the latest event the domain's trail relayed in a second time, as a broker might.
   - `stop`: on `run` or `deliver`, sets `PGC_STOP_AT` to `<point>@<operation>`, so the process stops
     there as a crash would. The step then expects the stop, and its own `expect` is not read.
+  - `assign` and `revoke`: the owner, `by`, gives `principal` the role the step names in `domain`,
+    or takes it away, as `roles assign` and `roles revoke` do. `refused` expects a refusal, with a
+    line that holds the text. A `run` step's `role` names the role its caller acts in.
   - `activate`: activates one member's release at the revision `ready` reports. With `release`, a
     release name such as `web_mail_client.1@local_unsigned.0`, it activates that release instead,
     and with `refused`, the step expects activation to refuse, with a line that holds the text.
@@ -51,10 +54,12 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 import store as snapshot_store  # noqa: E402
+import stores  # noqa: E402
 
 USAGE = __doc__.split("\n\n")[1]
 FLAGS = ("--store", "--work", "--evidence", "--fuel", "--workspace", "--token", "--secrets")
@@ -91,7 +96,7 @@ def same(got: list, want: list) -> bool:
 
 def main(argv: list[str]) -> int:
     a, flags = list(argv[1:]), {}
-    for f in FLAGS + ("--seed", "--earlier"):
+    for f in FLAGS + ("--seed", "--earlier", "--jobs"):
         if f in a:
             i = a.index(f)
             flags[f] = a[i + 1]
@@ -116,7 +121,10 @@ def main(argv: list[str]) -> int:
     failed = blocked = setup_errors = 0
     # a case names its transports; one with none runs on one platform, and the link runner takes `link`
     cases = [c for c in spec["cases"] if "one" in c.get("transports", ["one"])]
-    for n, case in enumerate(cases, 1):
+    def one(n: int, case: dict) -> dict:
+        """Run one case on its own data folder and stand-in, and give back its counts and lines."""
+        res = {"failed": 0, "blocked": 0, "setup": 0, "lines": []}
+        say = res["lines"].append
         data = work / str(n) / "data"
         shutil.rmtree(work / str(n), ignore_errors=True)
         (data / "platform" / "secrets").mkdir(parents=True)
@@ -136,11 +144,11 @@ def main(argv: list[str]) -> int:
         kept: dict[str, str] = {}
         on = earlier if case.get("starts_on") == "earlier" else (manifest, members)
         if on is None:
-            blocked += 1
-            setup_errors += 1
-            print(f"BLOCK {case['name']}\n      the case starts on the earlier manifest, and the runner was given no --earlier")
+            res['blocked'] += 1
+            res['setup'] += 1
+            say(f"BLOCK {case['name']}\n      the case starts on the earlier manifest, and the runner was given no --earlier")
             stand_in.kill()
-            continue
+            return res
         now = {"manifest": on[0], "members": dict(on[1]), "head": (manifest, members), "snaps": snaps}
         started = False
         try:
@@ -161,20 +169,33 @@ def main(argv: list[str]) -> int:
                     play(step, now, bin_, data, evidence, fuel, kept)
                 except Missed as e:
                     raise Missed(f"step {k}: {e}")
-            print(f"ok    {case['name']}{'  (an open case that now holds)' if case.get('open') else ''}")
+            say(f"ok    {case['name']}{'  (an open case that now holds)' if case.get('open') else ''}")
         except Missed as e:
             if not started:
-                blocked += 1
-                setup_errors += 1
-                print(f"BLOCK {case['name']}\n      setup failed: {e}")
+                res['blocked'] += 1
+                res['setup'] += 1
+                say(f"BLOCK {case['name']}\n      setup failed: {e}")
             elif case.get("open"):
-                blocked += 1
-                print(f"open  {case['name']}\n      {e}\n      open because {case['open']}")
+                res['blocked'] += 1
+                say(f"open  {case['name']}\n      {e}\n      open because {case['open']}")
             else:
-                failed += 1
-                print(f"FAIL  {case['name']}\n      {e}")
+                res['failed'] += 1
+                say(f"FAIL  {case['name']}\n      {e}")
         finally:
             stand_in.kill()
+        return res
+
+    # the cases are independent, each on its own folder and stand-in, so they run side by side;
+    # each case's lines print whole, in case order
+    jobs = max(1, int(flags.get("--jobs", os.cpu_count() or 1)))
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        results = list(pool.map(lambda nc: one(*nc), enumerate(cases, 1)))
+    for res in results:
+        failed += res["failed"]
+        blocked += res["blocked"]
+        setup_errors += res["setup"]
+        for line in res["lines"]:
+            print(line)
     print(f"\nfederation one: {len(cases) - blocked} cases, {failed} failed, {blocked} blocked")
     return 1 if failed or setup_errors else 0
 
@@ -195,7 +216,8 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
     if "run" in step:
         domain = step["domain"]
         env = {"PGC_STOP_AT": f"{step['stop']}@{step['run']}"} if step.get("stop") else None
-        done = call([bin_ / "run", members[domain], step["run"], "--caller", step["caller"], "--data", data, "--evidence", evidence,
+        role = ["--role", step["role"]] if step.get("role") else []
+        done = call([bin_ / "run", members[domain], step["run"], "--caller", step["caller"], *role, "--data", data, "--evidence", evidence,
                      "--fuel", fuel, *fed, *[f"{k}={value(v)}" for k, v in step.get("request", {}).items()]], env)
         if step.get("stop"):
             if done.returncode != STOPPED:
@@ -241,13 +263,23 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
             raise Missed(f"delivering to {domain} gave {got}, and the case expects {step.get('expect', [])}")
     elif "again" in step:
         domain = step["again"]
-        log = json.loads((data / domain / "records.json").read_text())["log"]
+        log = stores.trail(data / domain)
         ids = [e[k]["event_id"] for e in log for k in ("relayed_request", "relayed_reply", "relayed_event") if k in e]
         if not ids:
             raise Missed(f"{domain}'s trail holds no relayed entry to deliver again")
         out = must([bin_ / "deliver", members[domain], domain, "--data", data, "--evidence", evidence, "--fuel", fuel, "--again", ids[-1], *fed])
         if not out.startswith("dropped 1 "):
             raise Missed(f"a second delivery of {ids[-1]} gave: {out.strip()}")
+    elif "assign" in step or "revoke" in step:
+        verb = "assign" if "assign" in step else "revoke"
+        done = call([bin_ / "roles", verb, members[step["domain"]], "--data", data, "--evidence", evidence,
+                     "--by", step["by"], step["principal"], step[verb]])
+        said = (done.stdout + done.stderr).strip()
+        if step.get("refused") is not None:
+            if done.returncode == 0 or step["refused"] not in said:
+                raise Missed(f"{verb} {step[verb]} should be refused with {step['refused']!r}, and gave: {said}")
+        elif done.returncode != 0:
+            raise Missed(f"{verb} {step[verb]} exited {done.returncode}: {said}")
     elif "activate" in step:
         domain = step["activate"]
         release = members[domain]
@@ -275,7 +307,7 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
     elif "check" in step:
         c = step["check"]
         if "stage" in c:
-            records = json.loads((data / c["domain"] / "records.json").read_text())["records"]
+            records = stores.records(data / c["domain"])
             ids = [value(c["id"])] if c.get("id") else sorted(records.get(c["type"], {}))
             for i in ids:
                 stage = records.get(c["type"], {}).get(i, {}).get("stage")
@@ -287,18 +319,22 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
             if sends != c["sends"]:
                 raise Missed(f"the mail door began {sends} sends, and the case expects {c['sends']}")
         if "requests" in c:
-            log = json.loads((data / c["requests"]["domain"] / "records.json").read_text())["log"]
+            log = stores.trail(data / c["requests"]["domain"])
             made = sum(len(e["requested"]) for e in log if "requested" in e)
             if made != c["requests"]["count"]:
                 raise Missed(f"{c['requests']['domain']}'s trail holds {made} requests, and the case expects {c['requests']['count']}")
         if "restored" in c:
+            # each place of the domain keeps its own chain: the domain's, and each subdomain's
             chain = []
-            head = data / "platform" / "heads" / f"{c['restored']['domain']}.head"
-            at = head.read_text().strip() if head.is_file() else None
-            while at:
-                record = json.loads((evidence / f"{at}.json").read_text())
-                chain.append(record)
-                at = record["observational"].get("previous")
+            domain = c["restored"]["domain"]
+            for place, _ in stores.trails(data / domain):
+                name = f"{domain}.head" if place == "domain" else f"{domain}.{place}.head"
+                head = data / "platform" / "heads" / name
+                at = head.read_text().strip() if head.is_file() else None
+                while at:
+                    record = json.loads((evidence / f"{at}.json").read_text())
+                    chain.append(record)
+                    at = record["observational"].get("previous")
             restored = [r for r in chain if r["observational"].get("restored")]
             if len(restored) != c["restored"]["count"]:
                 raise Missed(f"{c['restored']['domain']}'s chain holds {len(restored)} restored records, and the case expects {c['restored']['count']}")
@@ -307,12 +343,12 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
                 if not r["determinative"].get("run") or named != 1:
                     raise Missed(f"a restored record names run {r['determinative'].get('run')!r}, which {named} records of the chain name")
         if "count" in c:
-            records = json.loads((data / c["count"]["domain"] / "records.json").read_text())["records"]
+            records = stores.records(data / c["count"]["domain"])
             n = len(records.get(c["count"]["type"], {}))
             if n != c["count"]["count"]:
                 raise Missed(f"{c['count']['domain']} holds {n} {c['count']['type']} records, and the case expects {c['count']['count']}")
         if "store_holds_no" in c:
-            text = (data / c["store_holds_no"]["domain"] / "records.json").read_text()
+            text = stores.text(data / c["store_holds_no"]["domain"])
             held = [v for v in c["store_holds_no"]["values"] if v in text]
             if held:
                 raise Missed(f"{c['store_holds_no']['domain']}'s store holds {held}")

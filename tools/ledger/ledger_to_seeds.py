@@ -3,8 +3,8 @@
     python3 -I tools/ledger/ledger_to_seeds.py <template> <ledger> <decisions> <output-dir>
 
 The tool checks the ledger first (`tools/ledger/check_ledger.py`), then writes one seed per platform lane: the
-policy seed holds every question that seeds a `PP` kind, and the behavior seed every question that
-seeds a `PB` kind. A `configuration` question seeds no kind, and goes to the deployment file, which
+policy seed holds every question that seeds a `PP` kind, the behavior seed every question that
+seeds a `PB` kind, and the binding seed every question that seeds a `PE` kind. A `configuration` question seeds no kind, and goes to the deployment file, which
 stays out of the snapshot. A question that seeds nothing, such as the platform's purpose, goes to no
 seed. Every output is generated, never edited.
 
@@ -29,8 +29,8 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import ledger  # noqa: E402
 
-LANES = {"PP": "platform_policy", "PB": "platform_behavior", "DEPLOY": "deployment"}
-SEED_PREFIX = {"PP": "SEED_POLICY_", "PB": "SEED_BEHAVIOR_", "DEPLOY": "DEPLOYMENT_"}
+LANES = {"PP": "platform_policy", "PB": "platform_behavior", "PE": "platform_binding", "DEPLOY": "deployment"}
+SEED_PREFIX = {"PP": "SEED_POLICY_", "PB": "SEED_BEHAVIOR_", "PE": "SEED_BINDING_", "DEPLOY": "DEPLOYMENT_"}
 BLOCKING = ("template", "shape", "decisions")
 
 

@@ -46,42 +46,25 @@ Slice 2 leaves three pieces of its scope open, and section 4 lists each:
 - law F4 gets its planted defect with the first cross-member event;
 - the platform keeps each record type apart in the store, the inspector and the traces.
 
-### Next — principals and roles
+### Slice 3 — principals and roles, then stores per subdomain
 
-Every run names the person or system who acted, and the role they acted in. A person signs in as
-themselves, through a link sent to their email address, and picks one of the roles they hold. A grant names roles, never
-people. Each domain keeps who holds its roles as governed records, which its owner assigns by a
-run. The cast names a person for every role. [The design note](PRINCIPALS_AND_ROLES.md) states the
-gap, the proposed decisions and what each part changes.
+Slice 3 is done, and instance 9 publishes it.
 
-**Done when** every execution record names a principal and a role, the web interface signs a
-person in through a link, and planted defects prove that construction and the runtime refuse an
-unheld role, a revoked role and a role held across a separation.
+**Part A, principals and roles.** Every run names the person or system who acted, and the role
+they acted in. A person signs in once, through a link sent to their email address, and acts in
+every role they hold. A grant names roles, never people. Each domain keeps its role holdings as
+governed records, and one page assigns and revokes them. [Design 2c §9](../design/2c_design_system_actors_framework.md)
+states the design.
 
-The work starts after the instance-8 cut. The owner decides whether it opens slice 3 or makes a
-slice of its own.
+**Part B, stores per subdomain.** Each subdomain keeps its own SQLite database: its records, its
+trail, its revision check and its chain of execution records. A run writes only its subdomain's
+database (D157). The rest of runtime scaling, workers, leases, queued runs and measures, changes
+only the execution engine, and the owner closed it as outside the research.
 
-### Slice 3 — runtime scaling
-
-The runtime uses the boundaries the design already draws.
-
-| Work | Detail |
-|---|---|
-| Subdomain stores | One store per subdomain, behind its store class. A commit writes only what changed |
-| One writer per key | Each run goes to a partition by the record it changes, or by a unique value it creates (design 3b §7.2) |
-| Leases | A run across partitions waits behind a lease sized from its fuel. A hint only (design 3b §7.3) |
-| Listener at scale | More than one partition, placed across workers (design 3c §7.6) |
-| Workers and placement | A pool of workers runs atomic workflows from sealed snapshots, where the placement binding says |
-| Measures | Throughput, commit latency and queue depth for each subdomain, in the evidence |
-
-**Done when** the conformance suite, run under load with many workers, gives the same records and
-run records as a serial run, with no lost or doubled commit.
+**Done when** every execution record names a principal and a role, each subdomain keeps its own
+database and chain, and instance 9 is published.
 
 ## 3. Open questions
-
-**Evidence check.** Reconcile the runtime's `determinative.run` with the platform determination
-record definition. Runbook section 7 reproduces the mismatch. Verify the standalone and the
-federated `web_contacts` releases before closing it.
 
 Each question is answered when a slice reaches it.
 
@@ -90,7 +73,7 @@ Each question is answered when a slice reaches it.
 | Whether `registry` becomes a store class | Design 3b §15 | Slice 3 |
 | How a run that changed the outside world retries after a refused commit | Design 3b §15 | Slice 2 |
 | Where a system declares its subsystems and the capabilities expected of each | Design 2b §8 | Slice 2 |
-| What a caller receives for a run the platform queued | Design 3d §8 | Slice 2 |
+| What a caller receives for a run the platform queued | Design 3d §8 | Slice 3 |
 | Whether a reference into another domain is checked | Design 2b §8 | Slice 2 |
 | Where a projection's freshness bound lives | Design 2b §8 | Slice 2 |
 | A join over two steps in either order | Design 3d §8 | A member that needs it |
@@ -102,7 +85,8 @@ Each question is answered when a slice reaches it.
 |---|---|
 | Consent: a consent domain, consent projections and the stale-consent policy | An event that must carry a person's name or address |
 | Namespaces `<owner>.<domain>`, with an owner registry | Two members that share a domain name |
-| Several nodes, and members on different platforms | Slice 3's workers |
+| Runtime scaling: workers and partitions, leases, queued runs, measures and a proof under load | A use of RI-2 that needs throughput; the research needs none |
+| Several nodes, and members on different platforms | Runtime scaling |
 | Signed releases: the package carries the operator's signatures, and the verifier checks them | A federation member on a signed platform |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |
 | A governed exit: `web_fun` joins, upgrades and leaves the federation, and every call, delivery and replay after its exit is refused | Slice 3, or the first member that leaves |
@@ -113,7 +97,7 @@ Each question is answered when a slice reaches it.
 | Large-object payloads, retention classes and resolvers | A member that needs them |
 | Bounded pages: a query reads at most one page of a declared size | A member that needs a ceiling on one request's work |
 | Fuel as a time slice | Profile data showing that parallel load needs it |
-| More component languages, under the same rules | Slice 3's workers |
+| More component languages, under the same rules | A member that needs one |
 | The independent conformance checker, built from the written formats alone (D10) | A stable design set. Its repository's name is open |
 | Standard revision `v2`, from `PROPOSED_STANDARD_REVISION.md` | The owner's cut |
 

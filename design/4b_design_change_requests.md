@@ -203,7 +203,7 @@ CR that gives nothing for it.
 | Draw the diagrams | `draw_diagrams.py` |
 | Draw `CR_SCHEMA.md` from RI-2 | `template_to_schema.py` |
 
-The runbook, `.github/process/RUNBOOK.md` §9a, gives their commands.
+The runbook, `pgc-ri2-transformation/doc/RUNBOOK.md` §9a, gives their commands.
 
 ## 9. Domain modeling rules
 

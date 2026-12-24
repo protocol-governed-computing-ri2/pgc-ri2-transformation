@@ -1,6 +1,6 @@
 """Generate a platform's own lane artifacts from its seeds (TR-11).
 
-    python3 -I tools/lanes/seeds_to_platform_lanes.py <policy seed> <behavior seed> <lane map> <registry> <platform registry>
+    python3 -I tools/lanes/seeds_to_platform_lanes.py <policy seed> <behavior seed> <binding seed> <lane map> <registry> <platform registry>
 
 The seeds hold every platform answer as data (`tools/ledger/ledger_to_seeds.py`). The lane map,
 `catalogs/PLATFORM_LANE_MAP.md`, holds the rules that turn answers into declaration fields. The
@@ -180,22 +180,22 @@ def artifact(spec: dict, items: dict, platform: str, seeds: dict, authorities: d
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 6:
+    if len(argv) != 7:
         print(__doc__)
         return 2
-    policy, behavior = read_seed(Path(argv[1]).read_text())["seed"], read_seed(Path(argv[2]).read_text())["seed"]
+    policy, behavior, binding = (read_seed(Path(a).read_text())["seed"] for a in argv[1:4])
     m = re.fullmatch(r"platform::SEED_POLICY_(\w+)", policy["identity"])
-    if not m or behavior["identity"] != f"platform::SEED_BEHAVIOR_{m.group(1)}":
-        print(f"refused: {policy['identity']} and {behavior['identity']} are not one platform's policy and behavior seeds")
+    if not m or behavior["identity"] != f"platform::SEED_BEHAVIOR_{m.group(1)}" or binding["identity"] != f"platform::SEED_BINDING_{m.group(1)}":
+        print(f"refused: {policy['identity']}, {behavior['identity']} and {binding['identity']} are not one platform's policy, behavior and binding seeds")
         return 1
     platform = m.group(1)
-    text = Path(argv[3]).read_text()
+    text = Path(argv[4]).read_text()
     block = re.search(r"^```yaml\n(.*?)^```", text, re.S | re.M)
     lane_map = ledger.read_yaml(block.group(1))
-    items = {**policy["items"], **behavior["items"]}
-    seeds = {"policy": policy["identity"], "behavior": behavior["identity"]}
+    items = {**policy["items"], **behavior["items"], **binding["items"]}
+    seeds = {"policy": policy["identity"], "behavior": behavior["identity"], "binding": binding["identity"]}
     authorities = {"platform": lane_map["platform_authority"], "owner": lane_map["owner_authority"]}
-    kinds = writer.Kinds.from_registry(Path(argv[5]))
+    kinds = writer.Kinds.from_registry(Path(argv[6]))
     written, refusals = [], []
     for spec in lane_map["artifacts"]:
         try:
@@ -205,7 +205,7 @@ def main(argv: list[str]) -> int:
     if refusals:
         print("\n".join(f"refused: {r}" for r in refusals))
         return 1
-    registry = Path(argv[4])
+    registry = Path(argv[5])
     for rel, body in written:
         if body is None:
             if (registry / rel).exists():

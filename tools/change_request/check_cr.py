@@ -292,6 +292,7 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     request names as `@<workflow>/case.<name>`: the record that case's request made, with the inputs of each later case
     in `after` that names it again. A caller named as an actor calls under that actor's sample name."""
     cl = load("ri2_condition_language", ri2 / "pgc-ri2-transformation" / "tools" / "lib" / "condition_language.py")
+    roles = load("ri2_roles", ri2 / "pgc-ri2-transformation" / "tools" / "lib" / "roles.py")
 
     def value(expr, env):
         cl._steps[0] = 0
@@ -304,6 +305,19 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     samples = {b["value"].get("actor"): str(b["value"].get("sample_name", b["value"].get("actor")))
                for b in blocks if b["prefix"] == "AC"}
     made = {b["id"]: b["value"] for b in blocks if b["prefix"] == "RN"}
+
+    # each actor's kind (B-4), for admission by role; a role's declared name is its actor
+    kinds = {a.get("actor"): a.get("kind") for a in answers.get("B-4") or [] if isinstance(a, dict)}
+    declared = {str(a) for a in kinds}
+
+    def admission(v):
+        """What the runtime says when it refuses the case's caller by role, or None, and the actor
+        the grant's condition reads."""
+        a = auth.get(v["when"]) or {}
+        typed = [(kinds[w], str(w)) for w in a.get("actors") or [] if kinds.get(w)]
+        role = v.get("caller") if kinds.get(v.get("caller")) == "role" else None
+        held = {role} if role and v.get("holding", "held") == "held" else set()
+        return roles.admit(typed, declared, caller_of(v), role, held, a.get("refuses_with"))
 
     def caller_of(v) -> str:
         c = "" if v.get("caller") is None else str(v.get("caller"))
@@ -376,7 +390,10 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
             return "passes", None  # RI-2 runs it against a planted defect (ledger_to_run_cases.py, check 5)
         entries = entries_of(v)
         a = auth.get(v["when"])
-        actor = {"name": caller_of(v)}
+        refused, actor = admission(v)
+        if a and drop != "the authorization" and refused is not None:
+            return "the authorization", refused
+        actor = actor or {"name": caller_of(v)}
         if a and drop != "the authorization" and not cl.truth(value(a.get("when", "true"), {"admitted": {}, "actor": actor})):
             return "the authorization", a.get("refuses_with")
         # an operation that names its caller's account refuses a caller no account holds: the
@@ -390,6 +407,15 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         # the state step's guard, after the rules, as the runtime runs it
         if a and a.get("guard") and drop != "the authorization":
             records = {word(k): record_of(v, str(x)) for k, x in (v.get("request") or {}).items() if str(x).startswith("@")}
+            # an input that finds its record by a field (O-1 `by`) names the earlier case whose
+            # request gave that field the value, the latest one first
+            for k, d in ((ops.get(v["when"]) or {}).get("inputs") or {}).items():
+                x = str((v.get("request") or {}).get(k, ""))
+                if isinstance(d, dict) and d.get("by") and x and not x.startswith("@"):
+                    holder = next((e for e in reversed(v.get("after") or [])
+                                   if str(((made.get(e) or {}).get("request") or {}).get(d["by"], "")) == x), None)
+                    if holder is not None:
+                        records[word(k)] = record_of(v, "@" + holder)
             if not cl.truth(value(a["guard"], {"admitted": {}, "actor": actor, **records})):
                 return "the authorization", a.get("refuses_with")
         return "passes", None
