@@ -480,9 +480,12 @@ tools/
                            check_chain.py          a domain's chain of execution records
                            check_parity.py         the reference checker and construction, report for report
                            run_federation_scenario.py  a federation's scenario, across its members, and its report
+                           ri2_sloc.py             how much of RI-2 is declared behavior, and how much is code
     release/               snapshot_to_package.py  a chain of seals → a release package
                            package_to_public_copy.py  a package → a copy with the decision logs withheld
                            package_to_tag.py       a package → a signed tag
+                           rebase_on_genesis.sh    after a platform policy change: rebase every chain onto the new genesis
+                           cut_instance.sh         cut instance N: the release commits, the tag and dev/N+1
     lib/                   ledger.py baseline.py condition_language.py model_view.py  what the tools import
     tests/                 *_cases.py plant.py plant_component.py measures.py  the planted defects and the measures
 
@@ -490,8 +493,8 @@ catalogs/                  the CR template, the ledger templates, the capability
                            map, the ledger laws, the coherence laws and the CR schema
 design/                    the design, the dossier process, the CR format, the condition language and
                            the release package (design/README.md lists them)
-doc/                       the workspace: the session handoff, the roadmap and the proposed standard
-                           revision
+doc/                       the workspace: the session handoff, the runbook, the roadmap and the proposed
+                           standard revision
 ```
 
 ## 11. Rules this repo enforces

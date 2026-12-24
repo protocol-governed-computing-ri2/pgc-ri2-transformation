@@ -183,11 +183,11 @@ artifacts:
       credentials: {one: C6-4, values: [["no credentials", none], ["a local secrets file", local_secrets_file]]}
       answers_in_evidence: {one: C6-5, values: [["the whole answer", whole_answer], ["identifiers and outcomes only", identifiers_and_outcomes]]}
       run_cases_reach: {one: C6-6, values: [["the live system", live_system], ["a local stand-in", local_stand_in], ["not applicable", not_applicable]]}
-  - name: PBBD_{P}
+  - name: PEIB_{P}
     kind: interaction_binding
-    lane: platform-behavior
+    lane: platform-binding
     governed_by: [platform::PPNP_{P}]
-    seed: behavior
+    seed: binding
     items: [C7-1, C7-2, C7-3]
     only_when: [A-1, "interaction boundary"]
     fields:

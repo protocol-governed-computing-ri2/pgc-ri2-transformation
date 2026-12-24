@@ -82,7 +82,7 @@ options: interaction boundary · inspection read surface · transformation · fe
 
 ### A-2 · Which artifact kinds does the platform admit?
 `many` · seeds `PPKV` · traces `6a` §7, KV-9
-options: PPNP platform profile · PPEP environment profile · PPKV kind vocabulary · PPKC kind contract · PPEC record field classification · PPAD admissibility table · PPPJ projection contract · PPAU authority · PPCN constitution · PBPL placement · PBSC scheduling · PBST state and storage · PBRC recovery · PBCT platform capability transform · PBCS platform capability side effect · PBSW state workflow · PBEF external effects · PBDL debug log · PBBD interaction binding · PBRO read operation · PBAC platform actor · PBEV evidence · PBBG budget · PBLS listener · PBUP change and versioning · PERB platform execution runtime binding · DBAC actor · DBWF workflow · DBCC capability contract · DBCT capability transform · DBCS capability side effect · DBEV event · DBSC service contract · DBTI transport ingress · DBTE transport egress · DPNP domain profile · DPCN domain constitution · DPAU domain authority · DPSD subdomain · DPOT object type · DPLT link type · DERB domain execution runtime binding · DESB domain security binding · FPNP federation profile · FPMF federation manifest
+options: PPNP platform profile · PPEP environment profile · PPKV kind vocabulary · PPKC kind contract · PPEC record field classification · PPAD admissibility table · PPPJ projection contract · PPAU authority · PPCN constitution · PBPL placement · PBSC scheduling · PBST state and storage · PBRC recovery · PBCT platform capability transform · PBCS platform capability side effect · PBSW state workflow · PBEF external effects · PBDL debug log · PEIB interaction binding · PBRO read operation · PBAC platform actor · PBEV evidence · PBBG budget · PBLS listener · PBUP change and versioning · PERB platform execution runtime binding · DBAC actor · DBWF workflow · DBCC capability contract · DBCT capability transform · DBCS capability side effect · DBEV event · DBSC service contract · DBTI transport ingress · DBTE transport egress · DPNP domain profile · DPCN domain constitution · DPAU domain authority · DPSD subdomain · DPOT object type · DPLT link type · DERB domain execution runtime binding · DESB domain security binding · FPNP federation profile · FPMF federation manifest
 ```yaml
 ~
 ```
@@ -512,21 +512,21 @@ options: the live system · a local stand-in · not applicable
 ### C7. Interaction boundary
 
 #### C7-1 · Which protocols connect to the boundary?
-`many` · seeds `PBBD` · requires A-1 · traces `5a`, P21
+`many` · seeds `PEIB` · requires A-1 · traces `5a`, P21
 options: HTTP · CLI · MCP
 ```yaml
 ~
 ```
 
 #### C7-2 · How does the platform establish who an actor is?
-`one` · seeds `PBBD` · requires A-1 · when `("interaction boundary" in as_list(answer["A-1"])) == (answer["C7-2"] != "not applicable")` · traces `5a`
+`one` · seeds `PEIB` · requires A-1 · when `("interaction boundary" in as_list(answer["A-1"])) == (answer["C7-2"] != "not applicable")` · traces `5a`
 options: declared by caller · verified credential at the adapter · not applicable
 ```yaml
 ~
 ```
 
 #### C7-3 · Who can reach the boundary?
-`one` · seeds `PBBD` · requires A-1 · when `("interaction boundary" in as_list(answer["A-1"])) == (answer["C7-3"] != "not applicable")` · traces `5a`, `industry`
+`one` · seeds `PEIB` · requires A-1 · when `("interaction boundary" in as_list(answer["A-1"])) == (answer["C7-3"] != "not applicable")` · traces `5a`, `industry`
 options: this host only · the local network · anyone · not applicable
 ```yaml
 ~

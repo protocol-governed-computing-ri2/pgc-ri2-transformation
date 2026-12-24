@@ -57,5 +57,5 @@ Two documents stand beside the set.
 - `PROPOSED_STANDARD_REVISION.md`, the changes RI-2 asks of the standard, kept until the standard's
   next revision.
 
-`.github/process/RUNBOOK.md` gives every command, and `.github/INSTANCES.md` records what each
+`pgc-ri2-transformation/doc/RUNBOOK.md` gives every command, and `.github/INSTANCES.md` records what each
 instance holds.

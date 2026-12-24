@@ -385,7 +385,7 @@ def platform_locked(folder: Path, workspace: Path, into: Path) -> tuple[str, str
     stage(1, "seeds", py + [TOOLS / "ledger" / "ledger_to_seeds.py", template_of(led), led, dec, seeds], folder, "ledger")
     done(1)
     stage(2, "lanes", py + [TOOLS / "lanes" / "seeds_to_platform_lanes.py", seeds / f"SEED_POLICY_{name}.yaml",
-                            seeds / f"SEED_BEHAVIOR_{name}.yaml", LANE_MAP, folder / "registry",
+                            seeds / f"SEED_BEHAVIOR_{name}.yaml", seeds / f"SEED_BINDING_{name}.yaml", LANE_MAP, folder / "registry",
                             folder.parent.parent / "registry"], folder, "ledger")
     done(2)
     proposal = f"construction_proposals/GENESIS_{name}.yaml"
