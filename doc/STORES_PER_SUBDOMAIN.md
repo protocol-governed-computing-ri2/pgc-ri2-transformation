@@ -120,8 +120,11 @@ Each step keeps `conform.sh --clean` passing before the next one starts.
 
 1. **The same store, in SQLite.** One database per domain, behind the `RecordStore` interface, with
    the whole-store check kept. This proves the engine alone, since every outcome stays the same.
-2. **Split by subdomain**, with `domain.db` beside them, the per-subdomain sequence and the chain
-   heads.
+2. **Split by subdomain.** Each subdomain's database holds its record types' records and
+   envelopes, and `domain.db` holds the rest. The domain's trail, sequence, counters and listener stay
+   whole in `domain.db`: splitting them changes run identities and the listener's places, so they
+   move with the chain and the identifiers, the plan's step 2. A commit attaches every subdomain's
+   database to the domain's, so one transaction writes them all.
 3. **The per-record revision check**, with attached reads across sibling subdomains.
 4. **Indexes**, on unique values and the owner field, with lookup by field reading them.
 5. **The readers**: the Python tools, the inspector's store explorer and the web pages. Then
