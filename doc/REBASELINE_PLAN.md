@@ -85,11 +85,24 @@ change requests: web_shop's third, web_wallet's second, web_contacts' sixth and 
 
 ## 5. Steps 4 and 5 — the rebaseline
 
+Step 3 is done. The owner's cleanups are in, and RI-2 now changes only through this plan.
+
 **Fold first.** Every later change request folds into its domain's `CR_0`, except the one web_contacts
 keeps. The federation keeps two manifest versions, one for each release of web_contacts, so the
 upgrade cases still run. The folded contracts must generate the registry RI-2 had before the fold, file
 by file, apart from provenance and identities. That check shows that the fold lost nothing. After the
 fold, a change to the platform moves far fewer releases.
+
+**Step 4 is done.** Each domain holds `CR_0` alone, except web_contacts. Its `CR_0` is the mail path, and
+its `CR_1` the wallet and shop paths (D162). The federation seals version 0 on web_contacts' release 0,
+and version 1 on its release 1.
+
+| What shows that the fold lost nothing | Result |
+|---|---|
+| The elements | Every domain composes the same elements, with the same values, in the same order |
+| The registry | 337 of its 344 files equal the files from before the fold, byte for byte. The other 7 bind a component each, and name its new check record |
+| The snapshots | web_wallet, web_shop, and web_contacts built from scratch seal the identities they had |
+| The cases | Every run case, state case, scenario, federation case and planted defect holds on the folded releases |
 
 **Then five groups.** Each one ends with a clean regression.
 

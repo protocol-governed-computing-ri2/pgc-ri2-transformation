@@ -9,9 +9,9 @@
 | `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `4a2791b661d8638f` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `c87507ea902c37d2` |
 | `design/4c_design_condition_language.md` | `0b88cb7f35bb0473` |
-| `design/DESIGN.md` | `4bbb1ba9d4f8fbe9` |
-| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `a15b9ee1c28cbd06` |
-| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `fe21ef6f7794d6b7` |
+| `design/DESIGN.md` | `c111e6bbf98d69a9` |
+| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `bc9f366dcb222aa2` |
+| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `93278c74d93197fe` |
 | `tools/lib/ledger.py` | `8ef7322976fe3e46` |
 | `tools/lib/model_view.py` | `489c608cf1197809` |
 | `tools/lanes/ledger_to_run_cases.py` | `6ad4fe357ee1b633` |
@@ -217,7 +217,7 @@ A worked example of each shape, drawn from a domain ledger RI-2 builds. Write th
   affects:
     contact:
       change: created
-      to: registered
+      to: awaiting notice
       copies:
         registration email: current email
   ```
@@ -267,7 +267,7 @@ A worked example of each shape, drawn from a domain ledger RI-2 builds. Write th
 - **B-5 `when`**, an authorization's condition. From `web_contacts`:
 
   ```yaml
-  when: actor.name != '' && actor.name != 'contacts administrator' && actor.name != 'member domain'
+  when: actor.role == 'person'
   ```
 
 - **B-6 `result_classes`**, each outcome's result class. From `web_contacts`:
@@ -290,8 +290,9 @@ A worked example of each shape, drawn from a domain ledger RI-2 builds. Write th
 - **B-2**, whether the domain is an authority, or a concern of one. From `web_contacts`:
 
   ```yaml
-  concern:
-    of: platform::PPAU_DOMAINS
+  authority:
+    basis: web_contacts holds people's names and email addresses, so its owner decides every change to its rules.
+    owner: bachipeachy@gmail.com
   ```
 
 - **C-1 `identity`**, a record's identity, assigned by the service. From `web_contacts`:
@@ -307,19 +308,46 @@ A worked example of each shape, drawn from a domain ledger RI-2 builds. Write th
   ```yaml
   lifecycle:
     states:
+      - awaiting notice
       - registered
+      - notice failed
+      - notice uncertain
       - deleted
     initial:
-      - registered
+      - awaiting notice
     final:
       - deleted
     transitions:
-      - to: registered
+      - to: awaiting notice
         by: register contact
+      - from: awaiting notice
+        to: registered
+        by: complete registration
+      - from: awaiting notice
+        to: notice failed
+        by: fail notice
+      - from: awaiting notice
+        to: notice uncertain
+        by: mark notice uncertain
+      - from: notice failed
+        to: awaiting notice
+        by: retry notice
+      - from: notice uncertain
+        to: notice failed
+        by: confirm non-delivery
       - from: registered
         to: registered
         by: change contact email
       - from: registered
+        to: deleted
+        by: forget contact
+      - from: awaiting notice
+        to: deleted
+        by: forget contact
+      - from: notice failed
+        to: deleted
+        by: forget contact
+      - from: notice uncertain
         to: deleted
         by: forget contact
   ```

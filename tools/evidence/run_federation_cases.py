@@ -2,14 +2,13 @@
 
     python3 -I tools/evidence/run_federation_cases.py <manifest snapshot> <cases> --store <snapshots>
         --work <dir> --evidence <dir> --fuel <units> --workspace <dir> --token <file> --secrets <dir>
-        [--seed <data dir>] [--earlier <manifest snapshot>] [--jobs <n>]
+        [--earlier <manifest snapshot>] [--jobs <n>]
 
 - **Each case starts from nothing.** The runner gives each case a data folder of its own under
   `--work`, copies each member's secret from `--secrets` into it, and starts a stand-in mail server
   for the case. A case's `mailbox` is what the stand-in holds and how it answers, in the form run
   cases name a mailbox's `given`: `"server": "loses_ack"` takes each message and breaks off before
-  it acknowledges it. The runner activates each member's release on the empty store. A case marked
-  `seeded` copies the stores of `--seed` instead, and activates nothing until a step says so.
+  it acknowledges it. The runner activates each member's release on the empty store.
 - **A case states what it expects before it runs.** Each step names one action and what it must
   give:
   - `run`: one request, with `domain`, `caller` and `request`. `expect` is its outcome. `gives`
@@ -31,12 +30,11 @@
   - `unpark`: the operator releases the one event parked at the member it names. `expect` lists
     the deliveries.
   - `activate`: activates one member's release at the revision `ready` reports. With `release`, a
-    release name such as `web_mail_client.1@local_unsigned.0`, it activates that release instead,
+    release name such as `web_contacts.0@local_unsigned.0`, it activates that release instead,
     and with `refused`, the step expects activation to refuse, with a line that holds the text.
   - `upgrade`: a case that names `starts_on: earlier` runs under the `--earlier` manifest and its
-    members until this step, and one that names a manifest version, such as
-    `web.4@local_unsigned.0`, runs under that version. The step moves the case to the head manifest,
-    and activates each member whose release changed.
+    members until this step. The step moves the case to the head manifest, and activates each
+    member whose release changed.
   - `check`: `stage` names a record by `domain`, `type` and `id`, and the stage it must stand in;
     `sends` is how many sends the platform's mail door has begun in the case; `requests` is how many
     service requests a member's trail holds; `restored` names a `domain` and how many execution
@@ -104,7 +102,7 @@ def same(got: list, want: list) -> bool:
 
 def main(argv: list[str]) -> int:
     a, flags = list(argv[1:]), {}
-    for f in FLAGS + ("--seed", "--earlier", "--jobs"):
+    for f in FLAGS + ("--earlier", "--jobs"):
         if f in a:
             i = a.index(f)
             flags[f] = a[i + 1]
@@ -118,24 +116,18 @@ def main(argv: list[str]) -> int:
     bin_ = ws / "pgc-ri2-execution" / "target" / "release"
     inspect = ws / "pgc-ri2-snapshot" / "target" / "release" / "inspect"
     fed = spec["federation"]
-    decl = json.loads(must([inspect, manifest, "--evidence", evidence, "--token", flags["--token"],
-                            "platform::PBRO_ARTIFACT_BY_IDENTITY", f"identity={fed}::FPMF_{fed.upper()}"]))["declaration"]
-    members = {m["domain"]: snapshot_store.where(snaps, m["seal"]) for m in decl["members"]}
 
-    def version(at: Path) -> tuple[Path, dict]:
-        """A sealed manifest version, and the release it pins for each member."""
-        pinned = json.loads(must([inspect, at, "--evidence", evidence, "--token", flags["--token"],
-                                  "platform::PBRO_ARTIFACT_BY_IDENTITY", f"identity={fed}::FPMF_{fed.upper()}"]))["declaration"]
-        return at, {m["domain"]: snapshot_store.where(snaps, m["seal"]) for m in pinned["members"]}
+    def pins(at: Path) -> dict:
+        """The release a sealed manifest version pins for each member."""
+        decl = json.loads(must([inspect, at, "--evidence", evidence, "--token", flags["--token"],
+                                "platform::PBRO_ARTIFACT_BY_IDENTITY", f"identity={fed}::FPMF_{fed.upper()}"]))["declaration"]
+        return {m["domain"]: snapshot_store.where(snaps, m["seal"]) for m in decl["members"]}
 
-    # the manifest version each case starts on: the head, `--earlier`, or a version the case names
+    members = pins(manifest)
+    # the manifest version each case starts on: the head, or the one `--earlier` names
     starts = {None: (manifest, members)}
     if "--earlier" in flags:
-        starts["earlier"] = version(Path(flags["--earlier"]))
-    named = {e["name"]: e["identity"] for e in snapshot_store.index(snaps)}
-    for on in {c.get("starts_on") for c in spec["cases"]} - {None, "earlier"}:
-        if f"{on}:manifest" in named:
-            starts[on] = version(snapshot_store.where(snaps, named[f"{on}:manifest"]))
+        starts["earlier"] = (Path(flags["--earlier"]), pins(Path(flags["--earlier"])))
     failed = blocked = setup_errors = 0
     # a case names its transports; one with none runs on one platform, and the link runner takes `link`
     cases = [c for c in spec["cases"] if "one" in c.get("transports", ["one"])]
@@ -150,10 +142,6 @@ def main(argv: list[str]) -> int:
             secret = Path(flags["--secrets"]) / f"{m}.secret"
             if secret.is_file():
                 shutil.copy(secret, data / "platform" / "secrets")
-        if case.get("seeded"):
-            for m in members:
-                if (Path(flags["--seed"]) / m).is_dir():
-                    shutil.copytree(Path(flags["--seed"]) / m, data / m)
         mailbox = work / str(n) / "mailbox.json"
         mailbox.write_text(json.dumps(case.get("mailbox", {"inbox": []})))
         secrets_file = data / "web_mail_client" / "mailbox.secrets"
@@ -178,9 +166,8 @@ def main(argv: list[str]) -> int:
                 time.sleep(0.1)
             else:
                 raise Missed("the stand-in mail server did not start during setup")
-            if not case.get("seeded"):
-                for m in sorted(now["members"]):
-                    must([bin_ / "activate", now["members"][m], "--data", data])
+            for m in sorted(now["members"]):
+                must([bin_ / "activate", now["members"][m], "--data", data])
             started = True
             for k, step in enumerate(case["steps"], 1):
                 try:
