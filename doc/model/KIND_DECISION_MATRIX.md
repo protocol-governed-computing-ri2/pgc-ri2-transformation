@@ -252,6 +252,5 @@ answer Q7 for `DESB` and L4 to L7 together.
 
 1. The owner reviews Sections 4 and 5.
 2. Design 1a §2.1 and §16 take the corrections in Section 5.
-3. `MODEL_REALIGNMENT_PLAN.md` takes the twelve questions as wave 0 tests, and drops or narrows the
-   items Section 5 settles.
+3. Each of the twelve questions gets a test on paper. `DESIGN_SCOPE.md` §4 records the answers.
 4. Each test in Section 4 runs on paper first, and changes no artifact until the owner decides.

@@ -55,8 +55,8 @@ Two documents stand beside the set.
 - `SOTU.md`, the state of the current work, replaced at the end of every session;
 - `ROADMAP.md`, the open work and ideas, updated with each slice;
 - a slice's working plan, deleted when the slice closes;
-- `model/`, the five exact lists behind design 1c, and `DESIGN_SCOPE.md`, the register of what the model
-  still has to settle. They go once the artifacts and designs 2a to 4d hold their content;
+- `model/`, the five exact lists behind design 1c, and `DESIGN_SCOPE.md`, the register of what the
+  design settled and what it asks of RI-2. They go once the artifacts and designs 2a to 4d hold their content;
 - `PROPOSED_STANDARD_REVISION.md`, the changes RI-2 asks of the standard, kept until the standard's
   next revision.
 

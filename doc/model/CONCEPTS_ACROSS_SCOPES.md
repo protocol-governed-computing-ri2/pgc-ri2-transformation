@@ -2,7 +2,7 @@
 
 This note tests three concepts that appear at both the platform and the domain scope: authority
 (`PPAU`, `DPAU`), execution runtime binding (`PERB`, `DERB`) and constitution (`PPCN`, `DPCN`). It
-is stage A4 of wave 0 in `MODEL_REALIGNMENT_PLAN.md`. It reads the same 424 artifacts as the atom
+reads the same 424 artifacts as the atom
 census, and it changes no artifact.
 
 ## 1. The test

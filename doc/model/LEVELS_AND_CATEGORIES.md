@@ -2,7 +2,7 @@
 
 This note gives each kind its level (design 1a §2.6), tests the six semantic categories against
 every link the artifacts use, and rules on the seven kinds that break the lane rule (matrix §6). It
-is stage A3 of wave 0 in `MODEL_REALIGNMENT_PLAN.md`. It reads the same 424 artifacts as the atom
+reads the same 424 artifacts as the atom
 census, and it changes no artifact. Each ruling is a proposal for the owner.
 
 ## 1. Levels

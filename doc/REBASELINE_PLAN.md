@@ -1,0 +1,157 @@
+# Rebaseline plan — RI-2 implements the model
+
+The model design is closed. This plan brings RI-2 in line with it, proves the result on the running
+system, and makes RI-2 ready to publish. Section 8 of `model/DESIGN_SCOPE.md` lists each change the
+model asks for, R1 to R37. This plan says when each one lands and how RI-2 proves it.
+
+## 1. How the work runs
+
+1. **Test first.** Each change to behavior starts with a test that fails on today's system. A test that
+   passes today shows that RI-2 already keeps the rule, and the change falls away.
+2. **Both readers change together.** Construction and the Python checker take each new check in one
+   change, so `check_parity.py` still holds.
+3. **Each piece of work ends the same way.** `conform.sh --clean` passes, and the owner gets one set of
+   commit commands.
+4. **A rule that fails reopens the design.** The work stops at that rule until the owner decides.
+5. **A platform change moves every release.** `tools/release/rebase_on_genesis.sh` moves them, and then the
+   regression runs.
+
+## 2. The steps
+
+| Step | What happens | Ends when |
+|---|---|---|
+| 1 · What slice 4 left open | The last four laws get their planted defects, and web_fun's scenario keeps its data | The measures report 50 of 50 laws |
+| 2 · Two rules first | Unique values, then forgetting a person, on today's releases | Both failing tests pass |
+| 3 · Cleanups and freeze | The owner's cleanups. After them, RI-2 changes only through this plan | The owner says so |
+| 4 · Fold the releases | Each domain keeps one release, and web_contacts keeps a second | The folded contracts generate the registry RI-2 had before the fold |
+| 5 · The other changes | Five groups, one after another | Each group's regression passes |
+| 6 · Proof as built | RI-2 shows that it keeps the model's rules | Every row of Section 6 holds |
+| 7 · Publish | The instance, then the standard, then the public repositories | The owner publishes |
+
+## 3. Step 1 — what slice 4 left open
+
+The regression proves 46 of the 50 coherence laws, each with a planted defect that RI-2 refuses.
+
+| Open | Work |
+|---|---|
+| F4, a member takes only the events the manifest grants | Fix a fault first. When a release drops a member event path that the release before it held, its binding seal fails: "leaf … is kept by no release down the chain". The cause sits in construction or in the store's chain check. Then let TEST_CR_1 listen to web_wallet's `wallet opened` event and TEST_CR_2 remove the listener, and plant a manifest that lists release 1 and no subscription, in `web/verification/defects/MEMBER_EVENT_DEFECTS.json` |
+| K6, a run's changes commit as one | A run that stops after its first write leaves no record |
+| G3, a caller acts only on their own record | The runtime refuses a caller who names someone else's record, before any step |
+| M5, an operation reads only what it declares | The runtime refuses a read of any other record type. A planted component shows it, because the machine works out what an operation reads |
+| web_fun's data | Its scenario writes its result log to `data/web_fun/`, and the runbook says where each member's data sits |
+
+K6, G3 and M5 sit in web_contacts' run cases.
+
+## 4. Step 2 — two rules first
+
+These two carry the most risk. They show early whether the design works on the running system.
+
+### Unique values (R16, R19)
+
+**The test.** One record ends in a final state, and a second record takes its unique value. Today the
+store refuses the second one. The shop avoids this by deleting each cancelled order, so it keeps no
+history of them.
+
+| Part | Change |
+|---|---|
+| Record type | Names the states in which a record holds its unique value |
+| The shop's constitution | States the rule once: a unit sits in at most one live order |
+| Construction and the Python checker | Check three premises of the uniqueness proof on every release: a new record holds its value, every live state holds it, and no transition takes it back |
+| The store | Frees the value in the commit that moves the record out of those states. Tests cover the proof's two premises about the store |
+| The shop | Keeps a cancelled or expired order on record, and lets another order take its unit |
+| The proof | Gains a delete. RI-2's store deletes records, and the proof leaves that out. It then moves beside the checks that rely on it |
+
+### Forgetting a person (R20, R21, R22)
+
+**The test.** A person's enrollment at web_wallet fails once, so the platform parks it. The person is
+then forgotten, and the operator releases the parked enrollment. The code suggests that web_wallet
+then keeps a user for a forgotten person. No run has shown it yet.
+
+| Part | Change |
+|---|---|
+| web_contacts | Asks web_wallet to forget the person again when it reports an enrollment for someone already forgotten. Keeps a record of each request to forget until every bound member has answered |
+| web_wallet | Closes a forgotten user's wallets, and erases their link to the person |
+| web_shop | Erases the customer's reference to the person. The orders stay, and nobody can name their customer |
+| The federation | States the duty to forget in a constitution of its own, which is a new kind: which members it binds, by when, and who answers for a missing reply |
+| The federation cases | Gain a step that makes a delivery fail once, and a step that releases a parked one |
+
+Each member answers "settled", whether or not it knew the person.
+
+Step 2 writes four change requests, and the owner accepts each one: web_contacts, web_wallet, the
+federation, and web_shop, which carries both rules.
+
+## 5. Steps 4 and 5 — the rebaseline
+
+**Fold first.** Every later change request folds into its domain's `CR_0`, except the one web_contacts
+keeps. The federation keeps two manifest versions, one for each release of web_contacts, so the
+upgrade cases still run. The folded contracts must generate the registry RI-2 had before the fold, file
+by file, apart from provenance and identities. That check shows that the fold lost nothing. After the
+fold, a change to the platform moves far fewer releases.
+
+**Then five groups.** Each one ends with a clean regression.
+
+| Group | Changes | What RI-2 gains |
+|---|---|---|
+| 5.1 · Kinds, bindings and rows | R12, R18, R23, R27 to R33 | The platform's own declarations say what the model says |
+| 5.2 · Who may start a workflow | R1, R2, R3, R9, R11 | Each grant names the facts about a caller that the platform must prove |
+| 5.3 · Late, repeated and failed work | R5, R6, R7, R10, R13, R24 | Every arrival gets an answer, and RI-2 neither loses nor repeats an outside change |
+| 5.4 · What people may see | R4's marks, R17 | Each protected field is marked, and only a stated disclosure opens it |
+| 5.5 · The machines and the documents | R14, R15, R25, R26, R34 | Construction judges whether a change is safe, and designs 1a to 4d state the model |
+
+`model/` goes when group 5.5 ends, because the artifacts and the designs then hold its content.
+
+## 6. Step 6 — the proof as built
+
+**The paper tests checked the design. They prove nothing about RI-2 as built.** RI-2 proves the model when
+every row here holds.
+
+| What | Proved when |
+|---|---|
+| A rule on a specification | Construction and the Python checker both refuse its planted defect |
+| A rule on a run | The runtime refuses or reports its planted run. The planted runs repeat, arrive late, commit in another order and stop halfway |
+| A rule that rests on a proof or a search | Each premise holds in the sealed release, shown by construction or by a test of the state operations |
+| The whole system | `conform.sh --clean` passes |
+
+Each change adds its own planted defect or run, so this step gathers proof that already exists. The
+measures list each of the model's 122 rules with what proves it, as they list the coherence laws today.
+
+## 7. Step 7 — publish
+
+1. The owner cuts the instance (runbook §11).
+2. The standard proposal gains the text of Changes 20 to 22, drawn from what RI-2 then does, and the
+   owner cuts `v2`.
+3. The repositories go public.
+
+**What waits until RI-2 is public:** the mechanism behind R4's marks, the operator's stop (R8), the
+records that evidence obligations ask for (R35), and the tests that need a second platform or a new
+member (R36, R37). Each stays a named gap, and the standard proposal keeps its rule as planned.
+
+## 8. Risks
+
+| Risk | Guard |
+|---|---|
+| The fold loses a requirement | The folded contracts must generate the same registry as before |
+| A rule holds on paper and fails as built | The two riskiest rules come first, and a failure stops the work at that rule |
+| The freeze grows | Only this plan passes the freeze. Any other idea goes to `ROADMAP.md` |
+| The two readers drift apart | They change together, and `check_parity.py` compares every report |
+
+## 9. Decisions for the owner
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | Published change requests never fold (D150). Do they fold once, for this rebaseline? | Yes. The repositories are not public yet, so no outside store ran an earlier release |
+| 2 | May this plan change behavior after the freeze? | Yes. Several rules do, such as an expired request. The freeze stops everything else |
+| 3 | Which change does web_contacts keep as its release 1? | The wallet and shop paths. They add states and fields to stored contacts, so the upgrade cases still prove something |
+| 4 | What happens when an enrollment arrives after its person was forgotten? | web_contacts asks web_wallet to forget again. Otherwise web_wallet would have to remember the people it forgot |
+| 5 | May the shop keep a forgotten customer's orders? | Yes, without the reference. An order holds a unit and a stage, and nothing else about the person |
+| 6 | May the register form tell a stranger that an address is registered (R17)? | No. Both cases get one answer, and a mail to the address itself says the rest |
+
+Step 2 needs decisions 4 and 5. The others can wait until step 3.
+
+## Done when
+
+- Each change R1 to R37 is built and proved, or waits by name.
+- Each domain has one release, and web_contacts has two.
+- Every row of Section 6 holds.
+- Designs 1a to 4d state the model, and `model/` is gone.
+- `conform.sh --clean` passes on clean repositories.

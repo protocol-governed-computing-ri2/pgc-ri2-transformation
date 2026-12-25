@@ -1,7 +1,7 @@
 # Atom census
 
 This note sorts every RI-2 artifact into the ontology of design 1a §2.7: atomic workflows, state
-atoms, ports, interaction atoms and rules. It is stage A1 of wave 0 in `MODEL_REALIGNMENT_PLAN.md`.
+atoms, ports, interaction atoms and rules.
 It asks one question: does the ontology cover everything a system declares? It changes no artifact.
 
 ## 1. Population and method

@@ -1,9 +1,8 @@
 # Link shapes and aggregates
 
 This note works out the link half of the vocabulary: every link between kinds, with its target,
-its count and its inverse, and every aggregate, with its members and their counts. It is stage A2
-of wave 0 in `MODEL_REALIGNMENT_PLAN.md`, and it drafts the structures of design 1a §2.6. It changes
-no artifact.
+its count and its inverse, and every aggregate, with its members and their counts. It drafts the
+structures of design 1a §2.6, and it changes no artifact.
 
 ## 1. Method
 

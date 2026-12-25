@@ -64,19 +64,21 @@ only the execution engine, and the owner closed it as outside the research.
 **Done when** every execution record names a principal and a role, each subdomain keeps its own
 database and chain, and instance 9 is published.
 
+### The rebaseline
+
+`REBASELINE_PLAN.md` finishes slice 4's law coverage, brings RI-2 in line with the closed model design
+(design 1c), folds each domain to one release, and proves the result on the running system before RI-2
+goes public.
+
 ## 3. Open questions
 
-Each question is answered when a slice reaches it.
+Each question is answered when a slice reaches it. The model design answered five more, and the
+rebaseline carries those answers into designs 2b, 3b and 3d.
 
 | Question | Where it is stated | Reached by |
 |---|---|---|
-| Whether `registry` becomes a store class | Design 3b §15 | Slice 3 |
-| How a run that changed the outside world retries after a refused commit | Design 3b §15 | Slice 2 |
-| Where a system declares its subsystems and the capabilities expected of each | Design 2b §8 | Slice 2 |
-| What a caller receives for a run the platform queued | Design 3d §8 | Slice 3 |
-| Whether a reference into another domain is checked | Design 2b §8 | Slice 2 |
-| Where a projection's freshness bound lives | Design 2b §8 | Slice 2 |
-| A join over two steps in either order | Design 3d §8 | A member that needs it |
+| Whether `registry` becomes a store class | Design 3b §15 | The rebaseline's pass over the designs |
+| Where a system declares its subsystems and the capabilities expected of each | Design 2b §8 | The rebaseline's pass over the designs |
 | Synchronous queries, consent bounds, the owner registry, nested federations, contract mappings and members on different platforms | Design 2a §13 | The NHC-OS case |
 
 ## 4. What waits
@@ -99,7 +101,7 @@ Each question is answered when a slice reaches it.
 | Fuel as a time slice | Profile data showing that parallel load needs it |
 | More component languages, under the same rules | A member that needs one |
 | The independent conformance checker, built from the written formats alone (D10) | A stable design set. Its repository's name is open |
-| Standard revision `v2`, from `PROPOSED_STANDARD_REVISION.md` | RI-2 implementing the model, then the owner's cut |
+| Standard revision `v2`, from `PROPOSED_STANDARD_REVISION.md` | The rebaseline's proof as built, then the owner's cut |
 
 ## 5. Rules that hold throughout
 

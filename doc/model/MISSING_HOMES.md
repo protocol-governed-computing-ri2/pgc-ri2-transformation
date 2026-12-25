@@ -1,8 +1,8 @@
 # What the vocabulary cannot yet say
 
 This note looks for decisions the model needs and no kind can carry. It covers three: evidence
-obligations, rules that span record types, and a federation's own rules. It is stage A5 of wave 0
-in `MODEL_REALIGNMENT_PLAN.md`. It reads the same 424 artifacts as the atom census, the store's
+obligations, rules that span record types, and a federation's own rules.
+It reads the same 424 artifacts as the atom census, the store's
 execution records, and the `web` federation's dossier. It changes no artifact.
 
 ## 1. Evidence obligations, worked through one workflow
