@@ -7,7 +7,9 @@ which supersedes `v1` and is fully aligned with RI-2. RI-2 then cites `v2`.
 It is written in the form of the standard's `revisions.md`, so the owner can carry each change into
 that record and into `spec/` as written. Changes 1 to 9 are drafted, and the standard's branch
 `v2-draft` carries them, together with a restatement of Parts I to VII in plain, active wording that
-changes no obligation. §"Changes still to draft" lists what RI-2 has found and not yet written up.
+changes no obligation. Change 19 is drafted here, and the branch does not carry it yet. §"Changes
+still to draft" lists what RI-2 has found and not yet written up. Changes 20 to 22 wait there until
+RI-2 implements its new model.
 
 ## Why
 
@@ -34,8 +36,8 @@ own `VERSION` is for the family.
 
 **Predecessor:** `v1`.
 
-**In sum.** Six obligations are added: ID-16, SU-13, EX-19, EX-20, EX-21 and IB-16. Five
-obligations change: ID-5, KV-8, SU-11, NP-9 and the envelope rule of `2c` §6. Two definitions in
+**In sum.** Six obligations are added: ID-16, SU-13, EX-19, EX-20, EX-21 and IB-16. Six
+obligations change: ID-5, KV-8, SU-11, NP-9, EX-11 and the envelope rule of `2c` §6. Two definitions in
 `1a` are corrected. The envelope loses one element, `version`. A claim discharged
 against `v1` keeps standing against `v1` (SU-10, `0z` §5.1).
 
@@ -240,9 +242,46 @@ among distinct authorities, and leaves open whether it is also a governed subjec
 new rule renumbered rows that sealed behavior named. RI-2 bands the numbers (D96). A stable
 requirement, assigned once and never reused, would fix the cause, in the spirit of Change 1.
 
+### Change 19 — an event starts a run only along a declared path
+
+**Documents:** `3a` §8 and §15 (EX-11 revised).
+
+**Occasioned by** event paths. In RI-2 a workflow may declare that it waits on an event, and a grant
+admits the start. `3a` §8 already lets later activity arise "from a declared interaction". EX-11
+says, without that condition, that an event must not trigger execution. The two read as a conflict.
+
+**What changes.**
+
+- **EX-11 is revised:** "An event MUST NOT by itself trigger execution. A run MAY begin on an event
+  only along a start path its receiver declares, under a grant the receiver's governance admits. The
+  determination to start MUST rest on that path, that grant and the current governed state (§8)."
+- **`3a` §8 replaces "No subscription exists by which recording something causes something else to
+  happen"** with "Recording an event causes nothing. A subscription is a declared interaction. It
+  delivers the event to a receiver, and the receiver's own governance decides whether a run starts."
+
+**What stays.** An event is still evidential, and it still governs nothing. The reason in §8 holds:
+history never becomes a rule. The event supplies the occasion and its declared values. The
+receiver's declarations and the current state decide. EN-13 and EV-4 stay as they are, because no
+determination reads the evidence record of an earlier one.
+
+**What it invalidates.** Nothing that conforms to `v1`, where no event starts a run. Change 16 adds
+the manifest's permission when an event crosses between members.
+
 ## Changes still to draft
 
 Changes 7 to 9 give the coherence laws S1, S3, S4 and G3 their requirement text. K2 and N1 need
 none. Four editorial changes wait to be drafted, from writing the constitution rows: one
 requirement format in every part, a title on every requirement, a table of the decisions each part
 leaves to a profile, and the evidence for the parked provenance ruling.
+
+### Changes 20 to 22 — bindings, grants and the model's own rules (planned)
+
+**RI-2 implements these first.** The drafting starts from what RI-2 then holds, so the standard changes
+once. Until then, each rule RI-2 adds ahead of the standard is a constitution row that names its change
+here.
+
+| Change | Documents | What RI-2 will propose |
+|---|---|---|
+| 20 · A category for bindings | `1a`, `2b` §3 and §4, `3d` §6 | The standard describes two bindings: a contract to its realization, and a protocol to an operation. RI-2 also binds a caller to a principal, a start path to whoever may use it, and a claim to the records that prove it. Each element needs exactly one category (GO-1), and none of the six fits an element that only connects. RI-2 will propose a seventh, *binding*. A binding names what it connects and why the connection can be trusted, and it adds no meaning |
+| 21 · A grant for every start | `1a`, `3a` §8, `5a` §6 | Change 19 relies on a *grant*, and the standard does not define one. A grant lets a principal or an event start a run along one declared path, within what governance allows. No run starts without one |
+| 22 · The model's own rules | Parts II to VI | About 50 rules of the model restate no requirement. They cover repeated requests, outside changes that may have happened, waiting and late events, roles kept apart, consent, disclosure, duties between members, and stopping a workflow. Each rule gets one answer: a new requirement, a requirement that already covers it, or a place in RI-2's own kinds, since the family requires no particular kind (KV-9) |

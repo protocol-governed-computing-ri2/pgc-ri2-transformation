@@ -99,7 +99,7 @@ Each question is answered when a slice reaches it.
 | Fuel as a time slice | Profile data showing that parallel load needs it |
 | More component languages, under the same rules | A member that needs one |
 | The independent conformance checker, built from the written formats alone (D10) | A stable design set. Its repository's name is open |
-| Standard revision `v2`, from `PROPOSED_STANDARD_REVISION.md` | The owner's cut |
+| Standard revision `v2`, from `PROPOSED_STANDARD_REVISION.md` | RI-2 implementing the model, then the owner's cut |
 
 ## 5. Rules that hold throughout
 
