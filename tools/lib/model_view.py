@@ -122,6 +122,8 @@ def _object(st: dict, ns: str, sub: str | None = None) -> dict:
             out["refuses_with"] = f["refuses_with"]
         if f.get("numbered_within") is not None:
             out["numbered_within"] = [word(k) for k in f["numbered_within"]] if isinstance(f["numbered_within"], list) else f["numbered_within"]
+        if f.get("held_in") is not None:
+            out["held_in"] = [word(s) for s in f["held_in"]] if isinstance(f["held_in"], list) else f["held_in"]
         fields.append(out)
     life = st.get("lifecycle") if isinstance(st.get("lifecycle"), dict) else {}
     moves = []
@@ -169,15 +171,28 @@ def deletes(affect: dict, state: dict) -> bool:
     return affect.get("change") == "deleted" and affect.get("to") in ((state.get("lifecycle") or {}).get("final") or [])
 
 
+def owner_of(name: str, change: dict, states: dict) -> str | None:
+    """The C-1 state that owns the records a change with `every` moves: the state the field `every`
+    names refers to (D158). None for a change that names no such field."""
+    field = ((states.get(name) or {}).get("fields") or {}).get(change.get("every"))
+    return field.get("of") if isinstance(field, dict) else None
+
+
 def key(op: dict, states: dict) -> str | None:
     """The input that names the existing record an operation changes (K10): the one C-1 state its
-    O-1 `affects` moves from a state. It refuses an operation that moves several, or that takes no
-    input of that state's name."""
+    O-1 `affects` moves from a state, or with `every`, the state that owns each record it moves
+    (D158). It refuses an operation that moves several, or that takes no input of that state's name."""
     moved = [n for n, c in (op.get("affects") or {}).items() if n in states and isinstance(c, dict) and c.get("from") is not None]
     if len(moved) > 1:
         raise SystemExit(f"refused: O-1 {op.get('operation')}: it moves {', '.join(moved)} from a state, and a workflow changes one existing record")
     if not moved:
         return None
+    change = op["affects"][moved[0]]
+    if change.get("every") is not None:
+        owner = owner_of(moved[0], change, states)
+        if owner not in (op.get("inputs") or {}):
+            raise SystemExit(f"refused: O-1 {op.get('operation')}: it changes every {moved[0]} by {change['every']!r}, and takes no input named after the state that field refers to")
+        return word(owner)
     if moved[0] not in (op.get("inputs") or {}):
         raise SystemExit(f"refused: O-1 {op.get('operation')}: it changes an existing {moved[0]}, and takes no input named {moved[0]} to find it")
     return word(moved[0])
@@ -210,6 +225,8 @@ def _intent(op: dict, ns: str, links: set, comps: dict, states: dict | None = No
                       for end in ("from", "to") if change.get(end) is not None})
             if name in links and change.get("link") in ("adds", "ends"):
                 a["link"] = change["link"]
+            if change.get("every") is not None:
+                a["every"] = word(change["every"])
             affects.append(a)
         decl["affects"] = affects
     read = reads(op, states or {}, link_map or {}, ns)

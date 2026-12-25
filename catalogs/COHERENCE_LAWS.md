@@ -19,6 +19,7 @@ laws:
   - {law: S2, rule: "Each field has a type from a closed list", stops_at: ledger}
   - {law: S3, rule: "Each link joins two declared object types and states its cardinality", stops_at: ledger}
   - {law: S4, rule: "Each state is reachable from an initial state, and each non-final state has a way out", stops_at: ledger}
+  - {law: S11, rule: "A record holds its unique value from its first state through every live state, and no transition takes a value back once a state frees it", stops_at: construction}
   - {law: K1, rule: "An operation takes only fields of what it changes, or the records it names", stops_at: ledger}
   - {law: K2, rule: "Each state change is a declared transition", stops_at: ledger}
   - {law: K3, rule: "Every outcome has a result class", stops_at: ledger}
@@ -35,13 +36,13 @@ laws:
   - {law: M2, rule: "A workflow changes only its own subdomain's record types", stops_at: ledger}
   - {law: M3, rule: "A link joins object types of its own subdomain", stops_at: ledger}
   - {law: M4, rule: "Each transition belongs to a workflow of its record type's subdomain", stops_at: ledger}
-  - {law: M5, rule: "A workflow declares every record type it reads, each of its own domain, and the runtime refuses any other read", stops_at: ledger}
+  - {law: M5, rule: "A workflow declares every record type it reads, each of its own domain, and the runtime refuses any other read", stops_at: construction}
   - {law: M6, rule: "A term has one meaning in its subdomain", stops_at: construction}
   - {law: A1, rule: "Each capability contract serves one workflow", stops_at: construction}
   - {law: N1, rule: "A name mirrors the reference it rests on: a workflow's ingress and egress carry its name, a capability its contract's, a binding its capability's, and a check contract its workflow's", stops_at: construction}
   - {law: E1, rule: "Each workflow announces exactly one event, and an event that carries nothing takes the name of one of its outcomes", stops_at: ledger}
   - {law: K9, rule: "A check step runs at least one rule", stops_at: construction}
-  - {law: K10, rule: "A workflow that changes an existing record names it in key, through a reference input of that record's type", stops_at: construction}
+  - {law: K10, rule: "A workflow that changes an existing record names it in key, through a reference input of that record's type. One that changes every record of one owner names the owner, and no event carries those records", stops_at: construction}
   - {law: I1, rule: "An input that holds a reference names the object type it refers to", stops_at: construction}
   - {law: V1, rule: "An event that carries a record names one of its carried records as its subject", stops_at: construction}
   - {law: V2, rule: "An event carries only references to record types its workflow changes", stops_at: construction}
@@ -63,6 +64,8 @@ laws:
   - {law: F4, rule: "Each member event path of a member is listed as a subscription in the manifest", stops_at: construction}
   - {law: F5, rule: "Each manifest version seals on the version before it, and version 0 on its platform's genesis", stops_at: construction}
   - {law: F6, rule: "Each member's sealed profile accepts the federation its manifest composes", stops_at: construction}
+  - {law: F9, rule: "Each member can do its part of each duty in the federation's constitution: the starting member announces the event, asks each bound member, takes the answer owed and sets a deadline within the duty's time, and each bound member's service gives that answer", stops_at: construction}
+  - {law: F10, rule: "No two duties order one member to do opposite things to the same thing, unless one names the other as an exception", stops_at: construction}
   - {law: P1, rule: "A field an operation erases is an attribute that no record requires, of the record the operation changes", stops_at: ledger}
   - {law: O1, rule: "Each field of a kind contract has a position, numbered 1 to n among its siblings", stops_at: construction}
 ```

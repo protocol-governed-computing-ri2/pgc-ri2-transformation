@@ -369,10 +369,12 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
                 if str(x) != name:
                     continue
                 d = (op.get("inputs") or {}).get(k)
-                # a delete that finds the account by its key field removes it (I2)
-                if change == "deleted" and isinstance(d, dict) and d.get("by") is not None and word(d["by"]) == key:
+                # a change that finds the account by its key field, and deletes it or erases that field,
+                # removes it (I2)
+                gone = change == "deleted" or (isinstance(touched, dict) and key in {word(f) for f in touched.get("erases") or []})
+                if gone and isinstance(d, dict) and d.get("by") is not None and word(d["by"]) == key:
                     held = False
-                elif change != "deleted" and owner in (op.get("affects") or {}) and word(k) == key:
+                elif not gone and owner in (op.get("affects") or {}) and word(k) == key:
                     held = True
         return held
 

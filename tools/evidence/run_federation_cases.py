@@ -14,6 +14,8 @@
   give:
   - `run`: one request, with `domain`, `caller` and `request`. `expect` is its outcome. `gives`
     names response fields and their values. `as` keeps its `id` output, and `@<name>` gives it back.
+    `signed_in`, in place of `caller`, names a person by the address they signed in with, so the run
+    reaches the member under the member's own reference for them.
   - `settle`: relay with `relay`, and deliver with `deliver` to every member, until a round delivers
     nothing, at most five rounds. `expect` lists each delivery as an operation and its outcome.
   - `deliver`: deliver to one `domain` once, after one relay, with `now` passed to the scheduler.
@@ -24,18 +26,24 @@
   - `assign` and `revoke`: the owner, `by`, gives `principal` the role the step names in `domain`,
     or takes it away, as `roles assign` and `roles revoke` do. `refused` expects a refusal, with a
     line that holds the text. A `run` step's `role` names the role its caller acts in.
+  - `loses_secret` and `regains_secret`: takes a member's secret away, and gives it back. A run that
+    must assign a keyed address then stops, so the platform parks the delivery that started it.
+  - `unpark`: the operator releases the one event parked at the member it names. `expect` lists
+    the deliveries.
   - `activate`: activates one member's release at the revision `ready` reports. With `release`, a
     release name such as `web_mail_client.1@local_unsigned.0`, it activates that release instead,
     and with `refused`, the step expects activation to refuse, with a line that holds the text.
   - `upgrade`: a case that names `starts_on: earlier` runs under the `--earlier` manifest and its
-    members until this step. The step moves the case to the head manifest, and activates each member
-    whose release changed.
+    members until this step, and one that names a manifest version, such as
+    `web.4@local_unsigned.0`, runs under that version. The step moves the case to the head manifest,
+    and activates each member whose release changed.
   - `check`: `stage` names a record by `domain`, `type` and `id`, and the stage it must stand in;
     `sends` is how many sends the platform's mail door has begun in the case; `requests` is how many
     service requests a member's trail holds; `restored` names a `domain` and how many execution
     records its chain holds that a start restored, each for a run no other record in the chain
     names; `log_holds_no` lists values the platform's intents and receipts log must not hold;
-    `count` names a `domain`, a record `type` and how many records of it the store holds;
+    `count` names a `domain`, a record `type` and how many records of it the store holds, or with
+    `stage`, how many stand in that stage;
     `store_holds_no` names a `domain` and the `values` its store must not hold.
 - **A case may stay open.** A case that names `open`, the reason it is blocked, runs like any
   other. When it misses, the runner prints what it observed and the reason, and counts no failure.
@@ -113,11 +121,21 @@ def main(argv: list[str]) -> int:
     decl = json.loads(must([inspect, manifest, "--evidence", evidence, "--token", flags["--token"],
                             "platform::PBRO_ARTIFACT_BY_IDENTITY", f"identity={fed}::FPMF_{fed.upper()}"]))["declaration"]
     members = {m["domain"]: snapshot_store.where(snaps, m["seal"]) for m in decl["members"]}
-    earlier = None
-    if "--earlier" in flags:
-        before = json.loads(must([inspect, flags["--earlier"], "--evidence", evidence, "--token", flags["--token"],
+
+    def version(at: Path) -> tuple[Path, dict]:
+        """A sealed manifest version, and the release it pins for each member."""
+        pinned = json.loads(must([inspect, at, "--evidence", evidence, "--token", flags["--token"],
                                   "platform::PBRO_ARTIFACT_BY_IDENTITY", f"identity={fed}::FPMF_{fed.upper()}"]))["declaration"]
-        earlier = (Path(flags["--earlier"]), {m["domain"]: snapshot_store.where(snaps, m["seal"]) for m in before["members"]})
+        return at, {m["domain"]: snapshot_store.where(snaps, m["seal"]) for m in pinned["members"]}
+
+    # the manifest version each case starts on: the head, `--earlier`, or a version the case names
+    starts = {None: (manifest, members)}
+    if "--earlier" in flags:
+        starts["earlier"] = version(Path(flags["--earlier"]))
+    named = {e["name"]: e["identity"] for e in snapshot_store.index(snaps)}
+    for on in {c.get("starts_on") for c in spec["cases"]} - {None, "earlier"}:
+        if f"{on}:manifest" in named:
+            starts[on] = version(snapshot_store.where(snaps, named[f"{on}:manifest"]))
     failed = blocked = setup_errors = 0
     # a case names its transports; one with none runs on one platform, and the link runner takes `link`
     cases = [c for c in spec["cases"] if "one" in c.get("transports", ["one"])]
@@ -142,11 +160,11 @@ def main(argv: list[str]) -> int:
         stand_in = subprocess.Popen([str(bin_ / "stand-in"), str(mailbox), "--secrets", str(secrets_file)],
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         kept: dict[str, str] = {}
-        on = earlier if case.get("starts_on") == "earlier" else (manifest, members)
+        on = starts.get(case.get("starts_on"))
         if on is None:
             res['blocked'] += 1
             res['setup'] += 1
-            say(f"BLOCK {case['name']}\n      the case starts on the earlier manifest, and the runner was given no --earlier")
+            say(f"BLOCK {case['name']}\n      the case starts on {case['starts_on']}, and the runner has no such manifest")
             stand_in.kill()
             return res
         now = {"manifest": on[0], "members": dict(on[1]), "head": (manifest, members), "snaps": snaps}
@@ -217,7 +235,8 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
         domain = step["domain"]
         env = {"PGC_STOP_AT": f"{step['stop']}@{step['run']}"} if step.get("stop") else None
         role = ["--role", step["role"]] if step.get("role") else []
-        done = call([bin_ / "run", members[domain], step["run"], "--caller", step["caller"], *role, "--data", data, "--evidence", evidence,
+        who = ["--signed-in", step["signed_in"]] if step.get("signed_in") else ["--caller", step["caller"]]
+        done = call([bin_ / "run", members[domain], step["run"], *who, *role, "--data", data, "--evidence", evidence,
                      "--fuel", fuel, *fed, *[f"{k}={value(v)}" for k, v in step.get("request", {}).items()]], env)
         if step.get("stop"):
             if done.returncode != STOPPED:
@@ -261,6 +280,19 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
         got = deliveries(done.stdout, domain)
         if not same(got, step.get("expect", [])):
             raise Missed(f"delivering to {domain} gave {got}, and the case expects {step.get('expect', [])}")
+    elif "loses_secret" in step or "regains_secret" in step:
+        secret = data / "platform" / "secrets" / f"{step.get('loses_secret') or step['regains_secret']}.secret"
+        away = secret.with_suffix(".away")
+        (secret.rename(away) if "loses_secret" in step else away.rename(secret))
+    elif "unpark" in step:
+        domain = step["unpark"]
+        parked = [p["event_id"] for part in (stores.read(data / domain) or {}).get("subdomains", {}).values()
+                  for p in (part.get("listener") or {}).get("parked") or []]
+        if len(parked) != 1:
+            raise Missed(f"{domain} holds {len(parked)} parked events, and an unpark step releases one")
+        got = deliveries(must([bin_ / "deliver", members[domain], domain, "--data", data, "--evidence", evidence, "--fuel", fuel, "--release", parked[0], *fed]), domain)
+        if not same(got, step.get("expect", [])):
+            raise Missed(f"unparking at {domain} gave {got}, and the case expects {step.get('expect', [])}")
     elif "again" in step:
         domain = step["again"]
         log = stores.trail(data / domain)
@@ -344,9 +376,10 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
                     raise Missed(f"a restored record names run {r['determinative'].get('run')!r}, which {named} records of the chain name")
         if "count" in c:
             records = stores.records(data / c["count"]["domain"])
-            n = len(records.get(c["count"]["type"], {}))
+            stage = c["count"].get("stage")
+            n = sum(1 for r in records.get(c["count"]["type"], {}).values() if stage is None or r.get("stage") == stage)
             if n != c["count"]["count"]:
-                raise Missed(f"{c['count']['domain']} holds {n} {c['count']['type']} records, and the case expects {c['count']['count']}")
+                raise Missed(f"{c['count']['domain']} holds {n} {c['count']['type']} records{f' at {stage}' if stage else ''}, and the case expects {c['count']['count']}")
         if "store_holds_no" in c:
             text = stores.text(data / c["store_holds_no"]["domain"])
             held = [v for v in c["store_holds_no"]["values"] if v in text]

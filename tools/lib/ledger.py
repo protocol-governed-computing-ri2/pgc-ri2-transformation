@@ -374,10 +374,16 @@ def service_rules(answers: dict) -> list[tuple[dict, str]]:
 
 
 def key_of(op: dict, states: dict) -> str | None:
-    """The C-1 state an operation moves from a state, when it moves exactly one and takes an input of
-    its name: the record its key finds (K10). The model view refuses every other case."""
+    """The C-1 state whose record an operation's key finds (K10): the state it moves from a state, or
+    with `every`, the state that owns the records it moves (D158). The operation moves exactly one
+    state and takes an input of that name. The model view refuses every other case."""
+    import model_view
     moved = [n for n, c in (op.get("affects") or {}).items() if n in states and isinstance(c, dict) and c.get("from") is not None]
-    return moved[0] if len(moved) == 1 and moved[0] in (op.get("inputs") or {}) else None
+    if len(moved) != 1:
+        return None
+    change = op["affects"][moved[0]]
+    found = model_view.owner_of(moved[0], change, states) if change.get("every") is not None else moved[0]
+    return found if found in (op.get("inputs") or {}) else None
 
 
 def touched(op: dict) -> set:
@@ -653,6 +659,11 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                     for k in sets:
                         if k not in fields:
                             found.append(("references", "O-1", f"{name!r} sets {k!r} on {target!r}, which is no field of {target!r}"))
+            if isinstance(change, dict) and change.get("every") is not None:
+                # a change to every record of one owner: the field that holds the owner (D158)
+                f = ((states_of.get(target) or {}).get("fields") or {}).get(change["every"])
+                if change.get("from") is None or not isinstance(f, dict) or f.get("type") != "reference" or not f.get("required") or f.get("of") not in (op.get("inputs") or {}):
+                    found.append(("references", "O-1", f"{name!r} changes every {target!r} by {change['every']!r}, which is no required reference of an existing {target!r} to a record the operation takes (K10)"))
             erases = (change or {}).get("erases") if isinstance(change, dict) else None
             if erases is not None:
                 # the fields a change erases: optional attributes of the record it changes (P1)

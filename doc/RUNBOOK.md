@@ -730,7 +730,7 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
 | `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it. Deleting it costs only a rebuild |
-| `data/` | What runs keep: the platform's intent log and debug log, each domain's databases and views, the chain heads in `platform/heads/`, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members, and `keys/`, a signed platform's operator key |
+| `data/` | What runs keep: the platform's intent log and debug log, each domain's databases and views (`web_contacts/`, `web_shop/` and `web_fun/`, from their own scenarios), the chain heads in `platform/heads/`, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members (`web/` holds the four members' stores), and `keys/`, a signed platform's operator key |
 | `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/web_contacts/releases/0/binding/`, holding its root and projections, inside one folder per system that stores each version of each artifact and component once (D43, D61); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |

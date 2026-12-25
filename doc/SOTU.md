@@ -1,4 +1,4 @@
-# RI-2 handoff · The model design is closed, and the rebaseline comes next
+# RI-2 handoff · Steps 1 and 2 of the rebaseline are done
 
 ## Where RI-2 stands
 
@@ -7,7 +7,8 @@ instance 9's snapshots, components and results.
 
 **The design.** The owner closed the model design. Design 1c explains the model in five layers.
 `doc/model/` holds its exact lists, and `DESIGN_SCOPE.md` there lists the 37 changes the model asks of
-RI-2. RI-2 implements none of them yet, and the paper tests checked the design alone.
+RI-2. RI-2 implements R16 and R20 to R22, and the federation's constitution from R29. The
+paper tests checked the design alone.
 
 **The plan.** `doc/REBASELINE_PLAN.md` says how RI-2 takes the model and proves it on the running system.
 It also holds what slice 4 left open, so it is the only working plan.
@@ -16,7 +17,7 @@ It also holds what slice 4 left open, so it is the only working plan.
 proves the model as built.
 
 **The platform.** `local_unsigned` release 0 seals genesis in three snapshots, policy, behavior and
-binding, with the binding seal `local_unsigned.0:binding` `13881d98…`. The interaction binding sits
+binding, with the binding seal `local_unsigned.0:binding` `4a16f640…`. The interaction binding sits
 in the platform binding lane as `PEIB`, filled from a third seed, `SEED_BINDING_<platform>` (D156).
 `signed_federated` keeps its ledger, and seals no release yet.
 
@@ -49,20 +50,22 @@ runs.
 
 | Member | Releases | What it holds |
 |---|---|---|
-| `web_contacts` | 0 to 5 | Registration; the mail path; the wallet path: KYC, enrollment, the wallet notice and a forget that reaches `web_wallet`; the shop path; the contacts administrator as a role (`CR_4`); every workflow finds its contact by the current email (`CR_5`) |
+| `web_contacts` | 0 to 6 | Registration; the mail path; the wallet path: KYC, enrollment, the wallet notice and a forget that reaches `web_wallet`; the shop path; the contacts administrator as a role (`CR_4`); every workflow finds its contact by the current email (`CR_5`); a forget that reaches every member and waits for each answer (`CR_6`) |
 | `web_mail_client` | 0 to 2 | The owner's inbox and the notices; the notice's words; the mailbox owner as a role |
-| `web_wallet` | 0 and 1 | Identity and Wallet under an opaque User_ID; the wallet operator as a role |
-| `web_shop` | 0 to 2 | The shop; a wallet holder joins and owns their orders; the shopkeeper and the warehouse as roles kept apart |
+| `web_wallet` | 0 to 2 | Identity and Wallet under an opaque User_ID; the wallet operator as a role; a forgotten user keeps no link to the person, and their wallets close |
+| `web_shop` | 0 to 3 | The shop; a wallet holder joins and owns their orders; the shopkeeper and the warehouse as roles kept apart; a cancelled order stays and frees its unit, and a forgotten customer's orders stay |
 | `web_fun` | 0 and 1 | The Collatz game, standalone; the collatz user as a role |
 
-**The federation `web`** seals five manifest versions: the mail path, the wallet path, the shop
-path, each member's roles release, and contacts found by email. Members reach each other only
+**The federation `web`** seals six manifest versions: the mail path, the wallet path, the shop
+path, each member's roles release, contacts found by email, and the duty to forget. Its constitution,
+`FPCN_WEB`, states that duty: web_wallet and web_shop answer within a day, and the contacts
+administrator answers for a missing reply (D160, D161). Members reach each other only
 through the requests the manifest permits. One `serve` runs all four members, and two platforms join
 over an HTTP link. The federation scenario tells a story over ten cast people, and its stores seed
 each test drive (D155).
 
 **Conformance.** `pgc-ri2-conformance/conform.sh --clean` runs one regression at a time, in about
-four minutes. Each covered law has a planted defect that the build refuses at its declared stage,
+five minutes. Each covered law has a planted defect that the build refuses at its declared stage,
 naming the law. The ledger laws start from a planted breach in a copy
 of a contract CR (`CR_DEFECTS.json`). The construction laws start from a planted generator edit
 (`BUILD_DEFECTS.json`), and O1 from a planted kind contract. `testdrive.sh` drives the head manifest
@@ -70,35 +73,36 @@ in the browser, on the stand-in mail server or a real Gmail mailbox.
 
 ## What changed this session
 
-Only documents changed, all in `pgc-ri2-transformation`. No code, artifact or test did.
-
-| File | Change |
+| Area | Change |
 |---|---|
-| `design/1c_design_model_layers.md` | New: the model in five layers, told through one small shop |
-| `doc/model/LIST_1` to `LIST_5` | New: the exact kinds, rules, releases, runs and bindings behind design 1c |
-| `doc/model/DESIGN_SCOPE.md` | New: where each design question went, and the 37 changes |
-| `doc/model/proofs/` | New: the uniqueness proof, two searches and the script that runs them |
-| `doc/REBASELINE_PLAN.md` | New. It replaces `MODEL_REALIGNMENT_PLAN.md` and `SLICE_4_PLAN.md` |
-| `doc/PROPOSED_STANDARD_REVISION.md` | Drafts Change 19, and names Changes 20 to 22 as planned |
-| `design/README.md`, `doc/ROADMAP.md` | Point to the new documents. The roadmap drops five questions the design answered |
-| The analysis notes in `doc/model/` | Moved there from `doc/` |
+| Forgetting a person | web_contacts asks web_wallet and web_shop to forget the person, and keeps each request until the member settles it. After a late enrollment it asks web_wallet again. web_wallet closes the wallets, web_shop keeps the orders, and neither keeps a link to the person |
+| Unique values | A record type's `held_in` names the states in which a record holds its unique value (S11, D159). web_shop uses it: a cancelled order stays on record, and its unit may be ordered again |
+| One run, several records | A change may say `every`, and then moves every record of the one owner its key names, in one commit (D158) |
+| The federation's constitution | A new kind, `FPCN`, holds the duties that bind members. Construction checks each duty against the members' seals (F9, F10) |
+| The runtime | An activation accepts a release that makes a required field optional, as design 3b says. An input that names a record crosses to another member as that member's own reference |
+| Laws | F4, K6, G3 and M5 have planted defects. S11, F9 and F10 are new, and K10 and S1 cover the wider rules |
+| Tools | `run_federation_cases.py` runs a request as a signed-in person, starts a case on any manifest version, and counts records by stage. `rebase_on_genesis.sh` rebuilds the members side by side |
+| web_fun | Its scenario leaves its result log in `data/web_fun/` |
+| Every release | Moved onto the new genesis |
 
 ## Build and tests
 
-**Passing.** `conform.sh` ran into a scratch folder on clean repositories, before the last documents
-changed. All 121 checks passed. Law coverage is 46 of 50: K6, G3, M5 and F4 have no planted defect yet.
+`conform.sh --clean` ran in the workspace on these changes, and all 133 of its checks
+passed. Law coverage is 53 of 53, and RI-2 refuses all 84 planted defects. The run started on
+uncommitted changes, so the next clean run has to prove that each regenerated file equals its
+committed bytes.
 
 ## Gaps
 
-1. **A release that drops a member event path does not seal.** Release 2 of the F4 trial fails with
-   "leaf platform::PPAD … is kept by no release down the chain", at
-   `pgc-ri2-snapshot/crates/format/src/accept.rs:191`. F4's defect waits for this fix.
-2. **A forgotten person may stay enrolled at web_wallet** (R20). The enrollment must be parked and then
-   released after the forget. This comes from reading the code, and no run has shown it.
-3. **web_wallet keeps a forgotten user's wallets open, and web_shop keeps its customer record** (R21,
-   R22).
-4. **The uniqueness proof does not describe RI-2's store** (R16, R19). The store holds a unique value in
-   every state, and it deletes records.
+1. **A forget from before these releases stays as it was.** The earlier releases deleted the contact,
+   left the wallets open and told web_shop nothing. The new releases find no contact to ask about, so they
+   refuse and record it. The fold ends this gap, because no store from an earlier release remains.
+2. **Some documents still describe the system before step 2:** the READMEs, the runbook, the
+   repositories' `ARCHITECTURE.md` files, and designs 1b and 2a. They wait until the key steps
+   are done, as the owner asked. `DESIGN.md` is current (D158 to D161).
+3. **The uniqueness proof leaves out deletes** (R19). Changing it needs a Lean checker, which this
+   machine lacks. Runtime tests cover the store: a record that ends, changes its value or goes frees it.
+4. **No live member uses an `on_record` grant.** G3's planted run therefore meets the workflow's guard.
 5. **No governed exit.** `web_fun` stays standalone, and no member yet leaves the federation.
 6. **One worker per process.** Two processes commit in different subdomains side by side. No pool of
    workers or partitions exists: the owner closed runtime scaling as outside the research.
@@ -116,18 +120,19 @@ changed. All 121 checks passed. Law coverage is 46 of 50: K6, G3, M5 and F4 have
 13. **No run replaces a domain owner** (design 2c §9.4). The design says who co-signs.
 14. **One store engine.** The runtime stores records in SQLite only. A JSON store could return beside
     it behind the same `RecordStore`, chosen by an operator flag or a platform answer.
+15. **Some platform fixtures are stale.** The checks of runbook §5 run outside `conform.sh`, and nobody
+    noticed. Four parity cases plant into text or a component the platform no longer has, two more
+    parity cases miss the row they expect, and two baseline cases expect a refusal that no longer comes. The same
+    cases fail on the last commit. Construction and the Python checker agree on the 80 parity cases that
+    run.
 
 ## Open questions for the owner
 
-Section 9 of the plan holds six decisions, each with a recommendation. Step 2 needs two of them: what
-happens to a late enrollment, and whether the shop keeps a forgotten customer's orders.
+None. The owner accepted all six recommendations in Section 9 of the plan, and the four change requests of
+step 2.
 
 ## Next
 
-**Start with gap 1.** Find why release 2 fails its binding seal once release 1 holds a member event path,
-and fix it in construction or in the chain check. Then restore the F4 work: the listener in TEST_CR_1 and
-its removal in TEST_CR_2, `${<name>}` markers in `change_cases.py`, and
-`web/verification/defects/MEMBER_EVENT_DEFECTS.json`, checked in the release test.
-
-Then finish step 1 of the plan: the run cases for K6, G3 and M5, and web_fun's data. Step 2 follows, with
-unique values first and forgetting a person second.
+1. Step 3: the owner names the cleanups. After them, RI-2 changes only through the plan.
+2. Step 4: fold each domain's change requests into its `CR_0`. web_contacts keeps `CR_0` and `CR_1`.
+3. Steps 5 to 7 follow: the five groups, the proof as built, and publication.

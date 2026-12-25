@@ -1,4 +1,5 @@
-"""Generate a federation's policy lane from its ledger and the store: the profile and the manifest.
+"""Generate a federation's policy lane from its ledger and the store: the profile, the manifest and,
+when the federation creates a duty, the constitution.
 
     python3 -I tools/lanes/ledger_to_federation.py <template> <ledger> <decisions> <registry> <inspect> <baseline> <store>
 
@@ -6,7 +7,8 @@ It checks the ledger first (tools/ledger/check_ledger.py) and writes nothing unl
 clean. Then it writes, under <registry>/federation-policy/:
 - FEDERATION_PROFILE/FPNP_<FEDERATION>.yaml, from F-1;
 - FEDERATION_MANIFEST/FPMF_<FEDERATION>.yaml, one member per item of F-2, one subscription per
-  item of F-3, and one request per item of F-4.
+  item of F-3, and one request per item of F-4;
+- FEDERATION_CONSTITUTION/FPCN_<FEDERATION>.yaml, one duty per item of F-5, when F-5 has any.
 
 The steward names each member by its release. The generator looks up the identity of the release's
 executable seal in the store's names index, so nobody copies a digest: its binding seal. It
@@ -70,7 +72,7 @@ def main(argv: list[str]) -> int:
     qs = ledger.questions(led)
     a = {q: ledger.read_yaml(v["raw"]) for q, v in qs.items()}
     led_id = ledger.header(led)["identity"]
-    f1, members, subs, asks = a["F-1"], a["F-2"], a.get("F-3") or [], a.get("F-4") or []
+    f1, members, subs, asks, duties = a["F-1"], a["F-2"], a.get("F-3") or [], a.get("F-4") or [], a.get("F-5") or []
     named = {m["domain"] for m in members}
     for x in subs:
         if x["publisher"] not in named or x["subscriber"] not in named or x["publisher"] == x["subscriber"]:
@@ -80,9 +82,14 @@ def main(argv: list[str]) -> int:
         if x["caller"] not in named or x["provider"] not in named or x["caller"] == x["provider"]:
             print(f"refused: F-4 lets {x['caller']} ask {x['provider']}. Each must be a member F-2 names, and the two must differ")
             return 1
+    for x in duties:
+        for m in [x["starts"]["member"], *(b["member"] for b in x["binds"])]:
+            if m not in named:
+                print(f"refused: F-5 {x['duty']!r} names {m}, and F-2 names no such member")
+                return 1
     name = f1["name"]
     ns, upper = name, name.upper()
-    fpnp, fpmf = f"{ns}::FPNP_{upper}", f"{ns}::FPMF_{upper}"
+    fpnp, fpmf, fpcn = f"{ns}::FPNP_{upper}", f"{ns}::FPMF_{upper}", f"{ns}::FPCN_{upper}"
     baseline = Baseline(inspect, snapshot)
     claimed = baseline.profile()
     if f1["platform"] != claimed:
@@ -117,6 +124,17 @@ def main(argv: list[str]) -> int:
                          + [{"question": "F-3", "digest": ledger.digest(x)} for x in subs]
                          + [{"question": "F-4", "digest": ledger.digest(x)} for x in asks]}}),
     ]
+    constitution = Path(registry) / "federation-policy" / "FEDERATION_CONSTITUTION" / f"FPCN_{upper}.yaml"
+    if duties:
+        written.append((constitution, envelope(fpcn, "federation_constitution", fpnp), {"federation": fpnp, "duties": [{
+            "duty": plain(word(x["duty"])), "rule": text(x["rule"]), "concerns": plain(word(x["concerns"])), "covers": text(x["covers"]), "action": plain(x["action"]),
+            **({"recipient": text(x["recipient"])} if x.get("recipient") else {}),
+            "starts": {"member": plain(x["starts"]["member"]), "event": plain(word(x["starts"]["event"]))},
+            "binds": [{"member": plain(b["member"]), "contract": plain(f"{b['member']}::DBSC_{word(b['service']).upper()}"), "owes": plain(word(b["owes"]))} for b in x["binds"]],
+            "within": x["within"], "exceptions": [plain(word(e)) for e in x["exceptions"]], "answers": plain(word(x["answers"])), "reason": text(x["reason"])} for x in duties],
+            "provenance": {"ledger": led_id, "answers": [{"question": "F-5", "digest": ledger.digest(x)} for x in duties]}}))
+    elif constitution.exists():
+        constitution.unlink()
     kinds = Kinds.from_baseline(baseline)
     for path, env, decl in written:
         path.parent.mkdir(parents=True, exist_ok=True)

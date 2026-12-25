@@ -113,6 +113,11 @@ def object_type(st: dict, ns: str, prov: dict, sub: str, erased: dict | None = N
         # the form the platform stores and compares the field's values in (H2)
         if f.get("normalize") is not None:
             field["normalize"] = word(f["normalize"])
+        # the states in which a record holds its unique value; any other state has freed it
+        if f.get("held_in") is not None:
+            if not isinstance(f["held_in"], list) or not f["held_in"]:
+                refuse(f"C-1 {st['state']!r}: field {name!r} is held in no list of states")
+            field["held_in"] = words(f["held_in"])
         fields.append(field)
     dec["fields"] = fields
     if st.get("object_owner") is not None:

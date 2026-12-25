@@ -69,6 +69,7 @@ FACTS = [
     ("Changes an operation makes", "`tools/lib/ledger.py`",
      "An O-1 `affects` entry for a record gives `change`, and `to`, with `from` once the record exists. "
      "A change that leaves several states lists them all in `from`, and C-1 declares a transition from each. "
+     "A change to every record of one owner names in `every` the field that holds the owner. "
      "An entry for a link gives `change` and `link`."),
     ("Time", "`design/DESIGN.md` D23, `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md`",
      "No run reads a clock: each log entry carries its position in the log. A time enters only through a "
@@ -250,7 +251,7 @@ def run(ri2: Path, out: Path) -> int:
             spelled = "only the ledger's words: " + ", ".join(f"`{k}`" for k in ledger.REACHES)
         r.append(f"| {where} | {', '.join(f'`{v}`' for v in values)} | `{contract}` | {spelled} |")
     r += ["",
-          "- **A C-1 field** holds only `type`, `role`, `required`, `unique_within` and `refuses_with`.",
+          "- **A C-1 field** holds only `type`, `role`, `required`, `unique_within`, `held_in` and `refuses_with`.",
           "- **A lifecycle** holds `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`.",
           "", "### The shape of each answer", "",
           "A worked example of each shape, drawn from a domain ledger RI-2 builds. Write the same shape.", ""]

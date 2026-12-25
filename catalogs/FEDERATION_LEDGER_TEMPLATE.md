@@ -6,11 +6,12 @@ This template holds every question a federation ledger asks. The process that an
 `design/4a_design_dossier_process.md`. The machine starts each new ledger as a copy of it, as
 `CR_0_FULL_FEDERATION_LEDGER_<FEDERATION>.md`, and fills in only the federation's name and identity.
 The federation's steward answers each question by replacing its `~` with an answer. A machine reads
-the answers and the store, and writes the federation's profile and manifest. Nobody edits what the
-machine writes.
+the answers and the store, and writes the federation's profile, its manifest and, when it creates a
+duty, its constitution. Nobody edits what the machine writes.
 
-A federation decides one thing: which domain releases compose, and which interactions it admits
-between them. Each member keeps its own ledger, so no question here asks about a member's insides.
+A federation decides two things: which domain releases compose, with the interactions it admits
+between them, and which duties the members owe together. Each member keeps its own ledger, so no
+question here asks about a member's insides.
 
 ## How to read a question
 
@@ -57,6 +58,13 @@ fields: `publisher`, a member that publishes the event; `event`, the event's wor
 ### F-4 · requests · Which services may one member ask of another?
 `many` · seeds `FPMF` · traces design 2a §7.4
 fields: `caller`, a member whose workflow requests or asks the service; `provider`, the member that serves it; `service`, the C-7 service of the provider. The relay carries only these queued requests and their replies, and a caller asks only these interactive services
+```yaml
+~
+```
+
+### F-5 · duties · Which duties do the members owe together?
+`many` · seeds `FPCN` · traces design 2a §7.5
+fields: `duty`, its name; `rule`, one sentence: what each bound member must do; `concerns`, the class of data, kind of record or operation it is about; `covers`, one sentence: what that class covers; `action`, one of erase, keep, disclose, notify, withhold, perform or refrain; `recipient`, who learns something, for a duty to disclose, notify or withhold; `starts`, the `member` and its O-4 `event` that start the duty; `binds`, each member the duty binds, with the `service` of that member that takes the request and the reply outcome it `owes`; `within`, a whole number of seconds the bound members have; `exceptions`, the other duties that come before this one; `answers`, the actor of the starting member who answers for a missing reply; `reason`, why the members owe the duty. The starting member asks each bound member and joins the answers
 ```yaml
 ~
 ```

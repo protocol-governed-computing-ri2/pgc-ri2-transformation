@@ -48,7 +48,10 @@ copy() {
   rm -f "$into/$dom/dossier/MANIFEST_$up.yaml.bak"
 }
 
-for dom in "${MEMBERS[@]}"; do
+# one member's chain. It writes only its own dossier and its own scratch folders, so the members
+# rebuild side by side, into one scratch store, as conform.sh builds them
+rebase_member() {
+  local dom=$1 up D last prev n extra out
   up=$(printf '%s' "$dom" | tr a-z A-Z)
   D=$C/$dom/dossier
   last=0
@@ -69,7 +72,19 @@ for dom in "${MEMBERS[@]}"; do
   done
   # the last CR projects last, so the decision log holds every CR
   python3 -I "$T/change_request/package_to_ledger.py" "$D/change_requests/cr_$last/CR_${last}_PARENT_$up.md" "$W/pgc-ri2-transformation" > /dev/null || exit 1
+}
+pids=()
+export PGC_MACHINES_BUILT=1
+for dom in "${MEMBERS[@]}"; do
+  (rebase_member "$dom") > "$S/$dom.log" 2>&1 &
+  pids+=($!)
 done
+bad=0
+for k in "${!pids[@]}"; do
+  wait "${pids[$k]}" || bad=1
+  cat "$S/${MEMBERS[$k]}.log"
+done
+[ $bad = 0 ] || { echo "a member's chain does not rebuild"; exit 1; }
 
 # the federation: each version's diff onto the version before it
 F=$C/web/dossier

@@ -305,7 +305,7 @@ question to fix. Construction applies the same conditions again.
 | G3 | An operation on a record checks that the caller owns that record | The command grant's `on_record`; the runtime |
 | N1 | A name mirrors the reference it rests on: a workflow's ingress and egress carry its name, a capability its contract's, a binding its capability's, and a check contract its workflow's | The workflow, transport, capability and binding kind contracts |
 | K9 | A check step runs at least one rule | `PPKC_WORKFLOW` |
-| K10 | A workflow that changes an existing record names it in `key`, through a reference input of that record's type | `PPKC_WORKFLOW` |
+| K10 | A workflow that changes an existing record names it in `key`, through a reference input of that record's type. One that changes `every` record of one owner names the owner, and no event carries those records | `PPKC_WORKFLOW` |
 | I1 | An input that holds a reference names the object type it refers to | `PPKC_WORKFLOW` |
 | V1 | An event that carries a record names one of its carried records as its subject | `PPKC_DOMAIN_EVENT` |
 | V2 | An event carries only references to record types its workflow changes | `PPKC_DOMAIN_EVENT`; `PPKC_WORKFLOW` |
@@ -327,6 +327,8 @@ question to fix. Construction applies the same conditions again.
 | F4 | Each member event path of a member is listed as a subscription in the manifest | `PPKC_FEDERATION_MANIFEST`; construction, through the store |
 | F5 | Each manifest version seals on the version before it, and version 0 on its platform's genesis | `PPKC_FEDERATION_MANIFEST`; construction, through the store (SU-13) |
 | F6 | Each member's sealed profile accepts the federation its manifest composes | `PPKC_FEDERATION_MANIFEST`; `PPKC_DOMAIN_PROFILE`; construction, through the store |
+| F9 | Each member can do its part of each duty in the federation's constitution: the starting member announces the event, asks each bound member, takes the answer owed and sets a deadline within the duty's time, and each bound member's service gives that answer | `PPKC_FEDERATION_CONSTITUTION`; construction, through the store |
+| F10 | No two duties order one member to do opposite things to the same thing, unless one names the other as an exception | `PPKC_FEDERATION_CONSTITUTION` |
 | P1 | A field an operation erases is an attribute that no record requires, of the record the operation changes | `PPKC_OBJECT_TYPE`; the ledger checker |
 | O1 | Each field of a kind contract has a position, numbered 1 to n among its siblings | `PPKC_KIND_CONTRACT`; both readers |
 

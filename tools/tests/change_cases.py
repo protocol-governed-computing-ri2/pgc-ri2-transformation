@@ -8,7 +8,8 @@ The case file belongs to the domain or the federation. It names the proposal (`p
 another release in `release`),
 the lane folder the change lists (`lists`), and any kind folders it leaves out (`leaves_out`). Each
 case lists steps (`tools/tests/plant.py`) whose files start with `registry/`, and names `null` for a
-change construction must admit, or a text its refusal must hold. Construction judges each change
+change construction must admit, or a text its refusal must hold. A step's text may hold `${<name>}`,
+which stands for the identity the store's names index binds to that seal name. Construction judges each change
 against <baseline> without sealing it, and writes its records into a scratch folder. The Python
 checker reads genesis proposals only, so these cases have one reader. Uses only the Python
 standard library.
@@ -17,6 +18,7 @@ standard library.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -34,13 +36,14 @@ def main(argv: list[str]) -> int:
         return 1
     construct, registry, snapshots, baseline, cases_file = str(Path(argv[1]).resolve()), Path(argv[2]), Path(argv[3]).resolve(), argv[4], Path(argv[5])
     spec = json.loads(cases_file.read_text())
+    names = {n["name"]: n["identity"] for n in json.loads((snapshots / "names.json").read_text())}
     results = []
     cases = spec["cases"]
     for case in cases:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             shutil.copytree(registry, root / "registry")
-            for step in case["steps"]:
+            for step in json.loads(re.sub(r"\$\{([^}]+)\}", lambda m: names[m.group(1)], json.dumps(case["steps"]))):
                 plant.apply(step, lambda f: root / f)
             files = sorted(str(f.relative_to(root)) for f in (root / "registry" / spec["lists"]).glob("*/*.*")
                            if f.parent.name not in spec.get("leaves_out", []))

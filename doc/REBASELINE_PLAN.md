@@ -30,17 +30,15 @@ model asks for, R1 to R37. This plan says when each one lands and how RI-2 prove
 
 ## 3. Step 1 — what slice 4 left open
 
-The regression proves 46 of the 50 coherence laws, each with a planted defect that RI-2 refuses.
+Step 1 is done. The regression proves every coherence law, each with a planted defect that RI-2 refuses.
 
-| Open | Work |
+| Was open | What proves it now |
 |---|---|
-| F4, a member takes only the events the manifest grants | Fix a fault first. When a release drops a member event path that the release before it held, its binding seal fails: "leaf … is kept by no release down the chain". The cause sits in construction or in the store's chain check. Then let TEST_CR_1 listen to web_wallet's `wallet opened` event and TEST_CR_2 remove the listener, and plant a manifest that lists release 1 and no subscription, in `web/verification/defects/MEMBER_EVENT_DEFECTS.json` |
-| K6, a run's changes commit as one | A run that stops after its first write leaves no record |
-| G3, a caller acts only on their own record | The runtime refuses a caller who names someone else's record, before any step |
-| M5, an operation reads only what it declares | The runtime refuses a read of any other record type. A planted component shows it, because the machine works out what an operation reads |
-| web_fun's data | Its scenario writes its result log to `data/web_fun/`, and the runbook says where each member's data sits |
-
-K6, G3 and M5 sit in web_contacts' run cases.
+| F4, a member takes only the events the manifest grants | TEST_CR_1 listens to web_wallet's `wallet opened`, and `MEMBER_EVENT_DEFECTS.json` plants a manifest with no subscription. The fault behind it: a behavior proposal that removed a policy artifact took the policy seal's name, and replaced its own baseline. Policy now goes in the policy proposal, and construction refuses a seal that names its own baseline |
+| K6, a run's changes commit as one | `RUNTIME_DEFECTS.json` stops a commit after its first write, and the store keeps nothing |
+| G3, a caller acts only on their own record | `RUNTIME_DEFECTS.json` names another person's contact, and the workflow's guard refuses it |
+| M5, a workflow declares what it reads | `BUILD_DEFECTS.json` leaves out a read, and construction refuses the workflow |
+| web_fun's data | Its scenario writes its result log to `data/web_fun/` |
 
 ## 4. Step 2 — two rules first
 
@@ -48,14 +46,14 @@ These two carry the most risk. They show early whether the design works on the r
 
 ### Unique values (R16, R19)
 
-**The test.** One record ends in a final state, and a second record takes its unique value. Today the
-store refuses the second one. The shop avoids this by deleting each cancelled order, so it keeps no
-history of them.
+**The test.** One record ends in a final state, and a second record takes its unique value. Before this
+step the store refused the second one. The shop avoided this by deleting each cancelled order, so it kept
+no history of them.
 
 | Part | Change |
 |---|---|
 | Record type | Names the states in which a record holds its unique value |
-| The shop's constitution | States the rule once: a unit sits in at most one live order |
+| The order | States the rule once, in `held_in` on its `unit` field. List 2 §4 places a rule about one record type on that type, so the constitution does not repeat it |
 | Construction and the Python checker | Check three premises of the uniqueness proof on every release: a new record holds its value, every live state holds it, and no transition takes it back |
 | The store | Frees the value in the commit that moves the record out of those states. Tests cover the proof's two premises about the store |
 | The shop | Keeps a cancelled or expired order on record, and lets another order take its unit |
@@ -64,8 +62,8 @@ history of them.
 ### Forgetting a person (R20, R21, R22)
 
 **The test.** A person's enrollment at web_wallet fails once, so the platform parks it. The person is
-then forgotten, and the operator releases the parked enrollment. The code suggests that web_wallet
-then keeps a user for a forgotten person. No run has shown it yet.
+then forgotten, and the operator releases the parked enrollment. Before this step web_wallet then kept a
+user for the forgotten person.
 
 | Part | Change |
 |---|---|
@@ -77,8 +75,13 @@ then keeps a user for a forgotten person. No run has shown it yet.
 
 Each member answers "settled", whether or not it knew the person.
 
-Step 2 writes four change requests, and the owner accepts each one: web_contacts, web_wallet, the
-federation, and web_shop, which carries both rules.
+**Step 2 is done, apart from the proof's delete, which waits for a Lean checker.** The owner accepted four
+change requests: web_shop's third, web_wallet's second, web_contacts' sixth and the federation's fifth.
+
+| The test | What happens now |
+|---|---|
+| One record ends, and a second takes its unique value | The store accepts the second. web_shop keeps the cancelled order, and another order takes its unit |
+| A parked enrollment is released after its person was forgotten | web_contacts asks web_wallet to forget the person again, and the three wallets close (SF-24) |
 
 ## 5. Steps 4 and 5 — the rebaseline
 

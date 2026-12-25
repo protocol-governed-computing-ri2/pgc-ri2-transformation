@@ -63,9 +63,9 @@ release must release the same domain with that snapshot as its head. The policy 
 head, and each of the three proposals lists only the artifacts whose canonical form differs from
 the snapshot it builds on. A change to the policy may refuse the predecessor's behavior, so a policy
 proposal that changes anything also removes every behavior and binding artifact of the domain, and
-the behavior proposal lists them all again. Any other artifact of the domain that the ledger no
-longer gives goes in the behavior proposal's `removes`. A lane with nothing to change or remove seals nothing. The package
-names the predecessor release.
+the behavior proposal lists them all again. An artifact of the domain that the ledger no longer gives
+goes in the policy proposal's `removes` when it is policy, and in the behavior proposal's otherwise.
+A lane with nothing to change or remove seals nothing. The package names the predecessor release.
 
 **Every change equals a build from scratch** (D57). Before it packages a change, the build seals
 the change's full ledger from scratch, in a temporary store of its own, and compares the two
@@ -617,8 +617,9 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         return identity
 
     # what a change removes: each artifact of the domain its baseline holds that the ledger no longer
-    # gives, counting the binding M-1 still asks for. The behavior proposal removes them all, since
-    # every artifact that refers to one changes or goes in that proposal or before it (SU-8)
+    # gives, counting the binding M-1 still asks for. Each goes in its own lane's proposal, or in an
+    # earlier one: a seal takes its name from the first part it changes, so a behavior proposal that
+    # removed policy would take the policy seal's name (SU-8, D42)
     gone: list[str] = []
     if change is not None:
         made = {check_lanes.read_block(check_lanes.blocks_in(folder / f)[0])["envelope"]["identity"] for f in written}
@@ -630,14 +631,15 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     # policy proposal removes every behavior and binding artifact of the domain, and the behavior
     # proposal lists them all again. Policy never names behavior (GO-5), so nothing refers to what goes
     reset: list[str] = []
-    if change is not None and changed_from(where(snaps, start), folder, policy):
+    gone_policy = [g for g in gone if g.split("::", 1)[1].startswith("DP")]
+    if change is not None and (gone_policy or changed_from(where(snaps, start), folder, policy)):
         reset = sorted(l["name"] for l in held if l["type"] == "artifact" and l["name"].startswith(f"{folder.name}::")
                        and not l["name"].split("::", 1)[1].startswith("DP"))
 
     # 3 and 4: policy on the genesis, or on the predecessor's head, then behavior on the policy
-    p = seal(3, "policy", start, policy, reset)
+    p = seal(3, "policy", start, policy, sorted(reset + gone_policy))
     done(3)
-    s = seal(4, "behavior", p, behavior, [g for g in gone if g not in reset])
+    s = seal(4, "behavior", p, behavior, [g for g in gone if g not in reset and g not in gone_policy])
     # once sealed, a removed artifact's generated file goes too: nothing generates it any more
     kinds = {l["name"]: l["kind"] for l in leaves_of(json.loads((where(snaps, start) / "root.json").read_text())) if l["type"] == "artifact"} if gone else {}
     for ident in gone:

@@ -128,6 +128,8 @@ def intent_section(op: dict, a: dict, ns: str) -> tuple[dict, list[tuple[str, ob
                     for end in ("from", "to") if change.get(end) is not None}
             if change.get("erases"):
                 one["erases"] = [plain(word(f)) for f in change["erases"]]
+            if change.get("every") is not None:
+                one["every"] = plain(word(change["every"]))
             if name in links:
                 if change.get("link") not in ("adds", "ends"):
                     raise SystemExit(f"refused: O-1 {op['operation']}: a change to the link {name!r} must say `link: adds` or `link: ends`")
@@ -321,6 +323,7 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
     its `affects` creates, one step each, and `thing` last, so its identifier is what the run returns;
     every create commits together or not at all. A change that says `deleted` and moves the record to a
     final state deletes it; any other change updates it, so a record may stay in a final state (D145).
+    A change that says `every` updates each record of the one owner its key names, in one step (D158).
     Every outcome a state workflow can give is routed: success to the next create or to the operation's
     one success outcome, a value in use to the outcome that `refuses` it, a missing or out-of-state
     record to what `finds` says, and the rest to `refused`."""
@@ -392,7 +395,8 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
         return after_found(steps), STATE_GIVES["create"]
     inputs = []
     if op["does"] == "change" and not deletes:
-        inputs = [{"input": plain(word(k)), "from": "request", "field": plain(word(k))} for k in op["inputs"] if word(k) in fields]
+        # the key names a record, and a step never writes it: with `every`, the key is a field of each record it finds (D158)
+        inputs = [{"input": plain(word(k)), "from": "request", "field": plain(word(k))} for k in op["inputs"] if word(k) in fields and word(k) != model_view.key(op, states)]
         inputs += [{"input": plain(word(dst)), "from": "request", "field": plain(word(src))} for dst, src in (affect.get("copies") or {}).items()]
     if op["does"] == "query":
         inputs = [{"input": plain(word(f)), "from": "request", "field": plain(word(i))} for f, i in ((op.get("filters") or {}).get("match") or {}).items()]
@@ -449,7 +453,9 @@ def security(ns: str, name: str, auth: dict, authorization: dict, listens: list,
             g = {"grant": plain(f"request_{word(pol['request'])}"),
                  "service": {"contract": plain(f"{ns}::DBSC_{word(pol['request']).upper()}"), "from": plain(pol["from"])}}
         elif "reply" in pol:
-            g = {"grant": plain(f"reply_{word(pol['reply'])}_{word(pol['outcome'])}"),
+            # two members may serve one service name, so each grant then names its member too
+            shared = any("reply" in x and x["reply"] == pol["reply"] and x["outcome"] == pol["outcome"] and x["from"] != pol["from"] for x in listens)
+            g = {"grant": plain(f"reply_{word(pol['from']) + '_' if shared else ''}{word(pol['reply'])}_{word(pol['outcome'])}"),
                  "reply": {"contract": plain(f"{pol['from']}::DBSC_{word(pol['reply']).upper()}"), "outcome": plain(word(pol["outcome"]))}}
         elif "event" not in pol:
             g = {"grant": plain(f"deadline_{word(pol['record'])}_{word(pol['state'])}"),
@@ -557,7 +563,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             if len(owners) != 1 or next(iter(owners)) not in states:
                 return refuse(f"C-1: the states name owners {sorted(owners)}; the caller's account must be one state C-1 declares")
             account = states[next(iter(owners))]
-            keys = [f for f, d in account["fields"].items() if d.get("unique_within") == "the service"]
+            keys = [f for f, d in account["fields"].items() if d.get("unique_within") == "the service" and d.get("held_in") is None]
             if len(keys) != 1:
                 return refuse(f"C-1 {account['state']}: one field must be unique within the service, to find the caller's account")
             creates = any(t == account["state"] and "from" not in (c or {}) for t, c in (op.get("affects") or {}).items())

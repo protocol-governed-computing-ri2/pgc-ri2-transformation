@@ -85,7 +85,7 @@ PREFIX = {  # an element's kind, the part of its name before the dot, and design
     "rule": "RU", "table": "VL", "case": "RN", "binding": "BD",
 }
 ELEMENT_KEYS = ("kind", "title", "from", "feeds", "label", "since", "value")
-C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_with", "numbered_within", "normalize")
+C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_with", "numbered_within", "normalize", "held_in")
 
 
 class FormatError(Exception):
@@ -478,6 +478,10 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
         by_field = found_by(b["value"])
         out = []
         for thing, a in sorted((op.get("affects") or {}).items(), key=lambda kv: word(kv[0])):
+            if a.get("every") is not None:
+                # a change to every record of one owner (D158): the event the owner's own change announces
+                # starts it first, so a case that asks for it by command finds none left to change
+                continue
             if a.get("link") == "adds":
                 out.append(f"{{type: {word(thing)}, change: created}}")
             elif "link" not in a and a.get("from") is not None and a.get("to") is not None:
@@ -530,7 +534,8 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
         for r in named:
             if r not in (v.get("after") or []):
                 raise FormatError(f"{b['id']}: its requests name @{r}, which `after` does not list")
-        made = changes(b, op) if str(v.get("then")) == done(op) else []
+        idle = str(v.get("finds_nothing")).lower() in ("yes", "true")
+        made = changes(b, op) if str(v.get("then")) == done(op) and not idle else []
         holding = v.get("holding", "held")
         if holding not in ("held", "none", "revoked") or (holding != "held" and v.get("caller") not in roles):
             raise FormatError(f"{b['id']}: holding {holding!r}; a case whose caller is a role says `held`, `none` or `revoked`")

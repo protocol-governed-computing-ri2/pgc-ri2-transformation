@@ -343,11 +343,11 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                 for key in {b2["auth"]["account"]["field"] for b2 in behavior.values() if b2["auth"].get("account")}:
                     if isinstance(ginputs.get(key), str) and ginputs[key]:
                         signed.add(ginputs[key])
-                # an operation that deletes a record found by the account's key field removes that
-                # account, so its holder signs in to none (I2)
+                # an operation that deletes a record found by the account's key field, or erases that
+                # field, removes the account, so its holder signs in to none (I2)
                 keys = {b2["auth"]["account"]["field"] for b2 in behavior.values() if b2["auth"].get("account")}
                 gop = ops[g["operation"]]
-                if any(isinstance(d, dict) and d.get("change") == "deleted" for d in (gop.get("affects") or {}).values()):
+                if any(isinstance(d, dict) and (d.get("change") == "deleted" or keys & {word(f) for f in d.get("erases") or []}) for d in (gop.get("affects") or {}).values()):
                     for k, d in (gop.get("inputs") or {}).items():
                         if isinstance(d, dict) and d.get("by") is not None and word(d["by"]) in keys:
                             signed.discard(ginputs.get(word(k)))
@@ -369,7 +369,12 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         why = disagrees(case, at, message, says_for(name, request))
         if why:
             findings.append(f"case {n}: {why}")
-        if at == "passes" and word(case["then"]) == b["done"]:
+        # a request that names a record the domain does not hold may end in the success outcome too, when
+        # the operation's `finds` says so: the run then changes nothing, and announces nothing
+        idle = str(case.get("finds_nothing")).lower() in ("yes", "true")
+        if idle and case["then"] not in [f.get("missing") for f in (ops[name].get("finds") or {}).values()]:
+            findings.append(f"case {n}: it finds nothing, and {name!r} ends no missing record in {case['then']!r}")
+        if at == "passes" and word(case["then"]) == b["done"] and not idle:
             took(name, n)
         # the runs the case's own events start, which the runner checks, take their transitions too
         heard = {e["event"] for e in a.get("O-4") or [] if e["operation"] == name}
@@ -390,7 +395,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                        "changes": r.get("changes") or [], **({"gives_each": r["gives_each"]} if r.get("gives_each") else {}),
                        **({"delivers": [word(o) for o in case["delivers"]]} if case.get("delivers") is not None else {}),
                        **({"announces": sorted(f"{ns}::DBEV_{word(e['event']).upper()}" for e in a["O-4"]
-                                               if e["operation"] == name and at == "passes" and word(case["then"]) == b["done"])}
+                                               if e["operation"] == name and at == "passes" and word(case["then"]) == b["done"] and not idle)}
                           if a.get("O-4") else {})},
         })
 
