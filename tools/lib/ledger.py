@@ -15,7 +15,7 @@ it: `ledger/check_ledger.py` (check, next, digest, view, rebase) and `ledger/dif
   and every `atomic_with` operation is one the ledger declares;
 - types: a rule calls `matches` only on an input whose type is text;
 - model: with `--laws`, under template V1, the model view the answers give (`model_view.py`) fits
-  each kind contract's fields and meets its conditions, the same laws that judge the generated
+  each kind definition's fields and meets its conditions, the same laws that judge the generated
   artifacts. Each finding names the question to fix;
 - decisions: every answer has an `explicit` or `carried` entry in the log, matched by question and
   digest. An entry's `origin` is one of `designer_supplied`, `designer_confirmed_translation`,
@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -253,6 +254,18 @@ def guarded(tool: str, fn, *args) -> int:
         return 3
 
 
+def put(path: Path, text: str) -> None:
+    """Write one generated file of a platform. Builds run side by side over one platform folder, and all
+    give the same bytes. A file that already holds them stays as it is. Any other is written beside its
+    place and moved there, so no reader ever sees half a file."""
+    if path.is_file() and path.read_text(encoding="utf-8") == text:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(f".{os.getpid()}_{path.name}")
+    part.write_text(text, encoding="utf-8")
+    os.replace(part, path)
+
+
 def reaches_outside(qs: dict) -> bool:
     """True when an operation reaches an outside system: the C-6 answer names at least one. Such a
     domain gets the many-operation lane, with a door to the outside in place of a store."""
@@ -266,7 +279,8 @@ def has_lane(qs: dict) -> bool:
     return keeps_state(qs) or reaches_outside(qs)
 
 
-REACHES = {"a mail server": "mail_server"}
+# the outside systems an operation may reach (C-6), each by the identity the platform gives it
+REACHES = {"a mail server": "platform::PPOS_MAIL_SERVER"}
 # what a C-2 computation reads (`reads_only`): its inputs alone, the default, or its inputs and the
 # domain's secret, which makes it a side effect through the platform's keyed-hash door (D48)
 READS_ONLY = {"its inputs": False, "its inputs and the domain's secret": True}
@@ -373,6 +387,21 @@ def service_rules(answers: dict) -> list[tuple[dict, str]]:
     return [(sv, f"{prefix}-{n}") for n, sv in enumerate(answers.get("C-7") or [], 301)]
 
 
+def path_name(pol: dict, listens: list[dict]) -> str:
+    """The name of the ingress path one standing policy of O-6 or O-7 gives, among all those of its
+    operation. The grant that admits the path bears the same name. The command path is `command`."""
+    word = lambda s: re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the ", "", str(s).lower())).strip("_")  # noqa: E731
+    if "request" in pol:
+        return f"request_{word(pol['request'])}"
+    if "reply" in pol:
+        # two members may serve one service name, so each path then names its member too
+        shared = any("reply" in x and x["reply"] == pol["reply"] and x["outcome"] == pol["outcome"] and x["from"] != pol["from"] for x in listens)
+        return f"reply_{word(pol['from']) + '_' if shared else ''}{word(pol['reply'])}_{word(pol['outcome'])}"
+    if "event" not in pol:
+        return f"deadline_{word(pol['record'])}_{word(pol['state'])}"
+    return f"event_{word(pol['from']) + '_' if pol.get('from') is not None else ''}{word(pol['event'])}"
+
+
 def key_of(op: dict, states: dict) -> str | None:
     """The C-1 state whose record an operation's key finds (K10): the state it moves from a state, or
     with `every`, the state that owns the records it moves (D158). The operation moves exactly one
@@ -421,8 +450,8 @@ def options_shape(mark: str, a, opts) -> list[str]:
 
 
 def split_laws(paths: list[Path]) -> tuple[list[Path], list[dict]]:
-    """The kind contracts among `paths`, and the ledger laws of each ledger-law catalog among them
-    (`catalogs/DOMAIN_LEDGER_LAWS.md`)."""
+    """The kind definitions and model rules among `paths`, and the ledger laws of each ledger-law
+    catalog among them (`catalogs/DOMAIN_LEDGER_LAWS.md`)."""
     import check_lanes as cl
     contracts, ledger_laws = [], []
     for p in paths:
@@ -444,42 +473,53 @@ def law_findings(answers: dict, rules: list[dict]) -> list[tuple[str, str, str]]
 
 
 def model_findings(answers: dict, ledger_id: str, laws: list[Path]) -> list[tuple[str, str, str]]:
-    """Apply each kind contract's fields and conditions to the model view the answers give. Each
-    finding names the question to fix: C-1 for an object type, C-4 for a link type, O-1 for a
-    workflow's intent, and both C-1 and O-1 when a transition and an intent disagree."""
+    """Apply each kind definition's fields and conditions to the model view the answers give, and then
+    the rules of the model that judge a whole composition (`PPCN_MODEL_RULES`, its conditions over the
+    candidates). Each finding names the question to fix: C-1 for a record type, C-4 for a link type,
+    O-1 for a workflow's intent, and both C-1 and O-1 when a move and an intent disagree."""
     import check_lanes as cl
     import model_view
-    contracts = {}
+    contracts, composed = {}, []
     for p in laws:
-        blocks = cl.blocks_in(p)
-        d = cl.read_block(blocks[0])["declaration"]
-        contracts[d["contract_for"]] = d
+        d = cl.read_block(cl.blocks_in(p)[0])["declaration"]
+        for e in d.get("defines") or []:
+            contracts[e["kind"]] = d
+        if "enforcement" in d:
+            composed += [c for c in d.get("conditions") or [] if c["over"] == "candidates"]
     view = model_view.from_ledger(answers, ledger_id.split("::")[0])
     run = cl.Run(view, set(view), set(contracts))
-    where = {"subdomain": "P-2", "object_type": "C-1", "link_type": "C-4", "workflow": "O-1"}
+    # the view holds the domain's policy and its workflows, so it is judged as a behavior is
+    env = {"admitted": view, "proposed": list(view.values()), "judged": 1}
+    where = {"subdomain": "P-2", "record_type": "C-1", "link_type": "C-4", "atomic_workflow": "O-1"}
     out = []
     for ident, b in view.items():
         kind = b["envelope"]["kind"]
         contract = contracts.get(kind)
-        if contract is None:
+        if contract is None or kind not in where:
             continue
         name = ident.split("::")[1]
         run.root = b["declaration"]
         raw: list = []
         traced = set(contract.get("trace_fields") or [])
-        fields = model_view.model_part(kind, {k: v for k, v in contract["fields"].items() if k not in traced})
+        fields = model_view.model_part(kind, {k: v for k, v in cl.DEFINITIONS.shaped(contract["fields"], "domain", {}).items() if k not in traced})
         cl.fits_mapping(b["declaration"], fields, "declaration", run, raw)
         for _, at, what in raw:
             out.append(("model", where[kind], f"{name}: {at}: {what}"))
         if raw:
             continue
-        for _, (_, at, says) in cl.LANGUAGE.apply(contract.get("conditions") or [], [b], {"admitted": view, "proposed": list(view.values())}):
+        for _, (_, at, says) in cl.LANGUAGE.apply(contract.get("conditions") or [], [b], env):
             qid = "C-1, O-1" if str(says).startswith("K2") else where[kind]
             out.append(("model", qid, f"{name}: {says}"))
+    # a composition is judged once each part of it holds
+    if not out:
+        for who, (_, at, says) in cl.LANGUAGE.apply(composed, list(view.values()), env):
+            out.append(("model", "C-1, O-1" if str(says).startswith("K11") else "O-1", f"{who.split('::')[1]}: {says}"))
     return out
 
 
-def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None = None) -> int:
+def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None = None, complete: bool = False) -> int:
+    """Every finding in the ledger. With `complete`, an answer nobody has decided is a finding too:
+    whatever builds from the ledger asks for that, so no open answer reaches an artifact (TR-17)."""
     found: list[tuple[str, str, str]] = []
     t, l = questions(template), questions(ledger)
     head, tid = header(ledger), template_identity(template)
@@ -1010,7 +1050,7 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             if o not in mine:
                 found.append(("references", "C-6", f"{i.get('operation')!r} ends {answer_word!r} with {o!r}, which is not an outcome of that operation"))
 
-    # references among the states and actions (template V1). The laws of the kind contracts judge
+    # references among the states and actions (template V1). The laws of the kind definitions judge
     # every other relation among states, links and intents (`--laws`).
     for st in answer("C-1"):
         if not isinstance(st, dict):
@@ -1029,7 +1069,7 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for w in i.get("atomic_with") or []:
             operation("C-5", "atomic_with", w)
 
-    # laws: the declared ledger laws, and the laws of the kind contracts applied to the model view
+    # laws: the declared ledger laws, and the laws of the kind definitions applied to the model view
     contracts, ledger_laws = split_laws(laws or [])
     answers = {qid: q.get("answer") for qid, q in l.items()}
     found += law_findings(answers, ledger_laws)
@@ -1079,8 +1119,16 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                 where = f"item {n}" if q["mark"] == "many" else "the answer"
                 found.append(("decisions", qid, f"{where} has no confirmed entry ({digest(item)[:12]}…)"))
 
+    # what nobody has decided yet
+    asked = [qid for qid in l if not qid.startswith("X-")]
+    unanswered = [qid for qid in asked if l[qid].get("answer") is None]
+    opened, parked, unplaced = answer("X-1"), answer("X-2"), answer("X-3")
+    if complete:
+        found += [("undecided", qid, "nobody has answered it") for qid in unanswered]
+        found += [("undecided", str(qid), f"it waits on an open question: {o.get('asks')}") for o in opened for qid in o.get("blocks") or []]
+
     # report
-    for kind in ("template", "shape", "requires", "terms", "references", "types", "laws", "model", "decisions"):
+    for kind in ("template", "shape", "requires", "terms", "references", "types", "laws", "model", "decisions", *(["undecided"] if complete else [])):
         rows = [f for f in found if f[0] == kind]
         print(f"{kind}: {len(rows)} finding{'s' if len(rows) != 1 else ''}")
         seen: dict = {}
@@ -1088,9 +1136,6 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             seen[(qid, what)] = seen.get((qid, what), 0) + 1
         for (qid, what), n in seen.items():
             print(f"  {qid}  {what}{f'  (x{n})' if n > 1 else ''}")
-    asked = [qid for qid in l if not qid.startswith("X-")]
-    unanswered = [qid for qid in asked if l[qid].get("answer") is None]
-    opened, parked, unplaced = answer("X-1"), answer("X-2"), answer("X-3")
     print()
     print(f"ledger: {len(asked) - len(unanswered)} of {len(asked)} questions answered"
           f"{' (unanswered: ' + ', '.join(unanswered) + ')' if unanswered else ''}")

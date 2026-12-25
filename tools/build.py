@@ -35,7 +35,7 @@ A platform builds in five stages:
 A domain builds its platform first, and gets its secret when the platform offers the keyed-hash
 door (C14). Then it builds in seven stages:
 
-1. declare: the ledger checks clean under the declared ledger laws and the kind contracts the
+1. declare: the ledger checks clean under the declared ledger laws and the kind definitions the
    genesis admits;
 2. derive: the semantic model, the policy, the store components, the behavior without
    bindings and the run cases;
@@ -47,7 +47,7 @@ door (C14). Then it builds in seven stages:
    transform's outcome needs its planted component, `PLANTED_<OUTCOME>.json`, built with its feature.
    A side effect is checked against its `INPUT_SETS.json`, with the platform component each of its
    `imports` names;
-6. bind: the security bindings (`DESB`), and the execution runtime bindings (`DERB`) from the
+6. bind: the grant sets (`DEGS`), and the realization bindings (`DERB`) from the
    passing check records, then their proposal and seal, on the behavior. Every domain seals a
    binding, since every workflow starts only through a grant;
 7. run: the run cases against the executable snapshot, then the derivation record;
@@ -398,6 +398,7 @@ def platform_locked(folder: Path, workspace: Path, into: Path) -> tuple[str, str
     py = [sys.executable, "-I"]
 
     print(f"platform {folder.name}")
+    stage(1, "declare", py + [TOOLS / "ledger" / "check_ledger.py", "complete", template_of(led), led, dec], folder, "ledger")
     stage(1, "seeds", py + [TOOLS / "ledger" / "ledger_to_seeds.py", template_of(led), led, dec, seeds], folder, "ledger")
     done(1)
     stage(2, "lanes", py + [TOOLS / "lanes" / "seeds_to_platform_lanes.py", seeds / f"SEED_POLICY_{name}.yaml",
@@ -405,29 +406,39 @@ def platform_locked(folder: Path, workspace: Path, into: Path) -> tuple[str, str
                             folder.parent.parent / "registry"], folder, "ledger")
     done(2)
     proposal = f"construction_proposals/GENESIS_{name}.yaml"
-    stage(3, "genesis proposal", py + [TOOLS / "proposal" / "registry_to_proposal.py", "registry", f"GENESIS_{name}",
-                                       f"platform::PPNP_{name}", "platform_architect", proposal, "--shared", "../../registry",
-                                       "--name", f"{folder.name}.0"],
-          folder, "generator")
-    # The capability map works out the read operations and capabilities, and nobody chooses them. The
-    # draft lists every one the registry holds, so the build leaves out each one no answer implies.
-    implied = [sys.executable, "-I", TOOLS / "ledger" / "check_capabilities.py", led, CAPABILITY_MAP, proposal]
-    r = call(3, "the capability map, drafted", implied, folder)
-    extra = re.findall(r"^  EXTRA   (\S+)  ", r.stdout, re.M)
+    # builds run side by side over one platform folder, so each drafts under a name of its own
+    draft = f"construction_proposals/.{os.getpid()}_GENESIS_{name}.yaml"
+    try:
+        stage(3, "genesis proposal", py + [TOOLS / "proposal" / "registry_to_proposal.py", "registry", f"GENESIS_{name}",
+                                           f"platform::PPNP_{name}", "platform_architect", draft, "--shared", "../../registry",
+                                           "--name", f"{folder.name}.0"],
+              folder, "generator")
+        # The capability map works out the read operations and capabilities, and nobody chooses them. The
+        # draft lists every one the registry holds, so the build leaves out each one no answer implies.
+        implied = [sys.executable, "-I", TOOLS / "ledger" / "check_capabilities.py", led, CAPABILITY_MAP]
+        r = call(3, "the capability map, drafted", [*implied, draft], folder)
+        extra = re.findall(r"^  EXTRA   (\S+)  ", r.stdout, re.M)
+        text = (folder / draft).read_text()
+    finally:
+        (folder / draft).unlink(missing_ok=True)
+    # a capability left out takes its realization binding with it (D41)
+    for ident in extra + [i.replace("::PBCS_", "::PERB_", 1) for i in extra if "::PBCS_" in i]:
+        text = re.sub(rf"^\s*- \{{identity: {re.escape(ident)}, .*\n", "", text, flags=re.M)
     if extra:
-        text = (folder / proposal).read_text()
-        # a capability left out takes its execution runtime binding with it (D41)
-        for ident in extra + [i.replace("::PBCS_", "::PERB_", 1) for i in extra if "::PBCS_" in i]:
-            text = re.sub(rf"^\s*- \{{identity: {re.escape(ident)}, .*\n", "", text, flags=re.M)
-        (folder / proposal).write_text(text)
         print(f"3. left out, as no answer implies them: {', '.join(extra)}")
-    stage(3, "the capability map", implied, folder, "ledger")
+    ledger.put(folder / proposal, text)
+    stage(3, "the capability map", [*implied, proposal], folder, "ledger")
     done(3)
     capabilities = re.findall(r"\{identity: \w+::PBCS_(\w+),", (folder / proposal).read_text())
-    cache = {c: build_component(4, folder / "implementation" / c.lower(), workspace / "component_cache") for c in capabilities}
+    def binding(c: str) -> str:
+        path = folder / "registry" / "platform-binding" / "PLATFORM_REALIZATION_BINDING" / f"PERB_{c}.md"
+        return path.read_text() if path.is_file() else ""
+    # the runtime provides a door whose binding names a machine, such as the condition evaluator, so
+    # that door has no component to build
+    cache = {c: build_component(4, folder / "implementation" / c.lower(), workspace / "component_cache")
+             for c in capabilities if not re.search(r"^    machine: \w+$", binding(c), re.M)}
     for c, (_, d) in cache.items():
-        artifact = folder / "registry" / "platform-binding" / "PLATFORM_EXECUTION_RUNTIME_BINDING" / f"PERB_{c}.md"
-        bound = re.search(r"^    digest: ([0-9a-f]{64})$", artifact.read_text(), re.M) if artifact.is_file() else None
+        bound = re.search(r"^    digest: ([0-9a-f]{64})$", binding(c), re.M)
         if not bound or bound.group(1) != d:
             raise Refused(f"refused at stage 4: platform::PERB_{c} binds {bound.group(1) if bound else 'no component'}, and its crate builds {d}")
     done(4)
@@ -570,10 +581,10 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
             if not now or now.group(1) != a["package"]:
                 raise Refused(f"refused at stage 1, the owner's approval: the owner approved package {a['package'][:12]}… of change request "
                               f"{c['cr']}, and {c['request']} now composes to {now.group(1)[:12] if now else 'nothing'}…")
-    # 1. declare: the ledger, under the kind contracts the genesis admits
+    # 1. declare: the ledger, under the kind definitions and the model rules the genesis admits
     proposals = platform_folder / "construction_proposals"
     genesis_proposal = (proposals / f"GENESIS_{pname}.yaml").read_text()
-    contracts = [(proposals / f).resolve() for f in re.findall(r"file: (\S+/KIND_CONTRACT/PPKC_\w+\.md)", genesis_proposal)]
+    contracts = [(proposals / f).resolve() for f in re.findall(r"file: (\S+/(?:KIND_DEFINITION/PPKD_\w+|PLATFORM_CONSTITUTION/PPCN_MODEL_RULES)\.md)", genesis_proposal)]
     stage(1, "declare", [sys.executable, "-I", TOOLS / "ledger" / "check_ledger.py", "check", *lt, "--laws", *contracts, LEDGER_LAWS],
           folder, "ledger")
     done(1)
@@ -657,15 +668,15 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     for item in answers.get("M-1") or []:
         cap = word(item["capability"])
         crate = folder / "implementation" / cap
-        transform = folder / f"registry/domain-behavior/DOMAIN_CAPABILITY_TRANSFORM/DBCT_{cap.upper()}.yaml"
-        effect = folder / f"registry/domain-behavior/DOMAIN_CAPABILITY_SIDE_EFFECT/DBCS_{cap.upper()}.yaml"
+        transform = folder / f"registry/domain-behavior/TRANSFORM/DBCT_{cap.upper()}.yaml"
+        effect = folder / f"registry/domain-behavior/SIDE_EFFECT/DBCS_{cap.upper()}.yaml"
         is_transform = transform.is_file()
         artifact = transform if is_transform else effect
         files(artifact)
         decl = block(artifact)
         component = decl["envelope"]["identity"]
         realizes = decl["declaration"]["realizes"]
-        workflows = [f for f in behavior if "/WORKFLOW/" in f and re.search(rf"\bcontract: {re.escape(realizes)}\b", (folder / f).read_text())]
+        workflows = [f for f in behavior if "/ATOMIC_WORKFLOW/" in f and re.search(rf"\bcontract: {re.escape(realizes)}\b", (folder / f).read_text())]
         if len(workflows) != 1:
             raise Refused(f"refused at stage 5: {len(workflows)} workflows run {realizes}, and the check needs one")
         workflow = block(folder / workflows[0])["envelope"]["identity"]
@@ -681,12 +692,14 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
                 pwasm, _ = build_component(5, crate, None, json.loads(pfile.read_text())["feature"])
                 extra = ["--planted", pfile, pwasm]
         else:
-            imports = decl["declaration"].get("imports") or []
-            if len(imports) != 1 or imports[0].upper() not in platform_modules:
-                raise Refused(f"refused at stage 5: {component} imports {imports}, and the platform serves {sorted(platform_modules)}")
-            pwasm = platform_modules[imports[0].upper()][0]
+            # the component check runs the side effect beside the component of the one door it uses
+            uses = decl["declaration"]["uses"]
+            door = uses[0].split("::PBCS_")[-1] if len(uses) == 1 else ""
+            if door not in platform_modules:
+                raise Refused(f"refused at stage 5: {component} uses {uses}, and the platform builds the doors {sorted(platform_modules)}")
+            pwasm = platform_modules[door][0]
             files(crate / "INPUT_SETS.json")
-            extra = ["--platform", f"platform::PBCS_{imports[0].upper()}", pwasm, "--inputs", crate / "INPUT_SETS.json"]
+            extra = ["--platform", uses[0], pwasm, "--inputs", crate / "INPUT_SETS.json"]
         out = stage(5, f"check {component}", [x / "check-component", where(snaps, s), workflow, component, wasm, run_cases,
                                                "--fuel", fuel, "--evidence", evidence, *extra, *trust], folder, "construction")
         checks.append(evidence / f"{record(out)}.json")
@@ -698,10 +711,10 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     bindings = wrote(stage(6, "the bindings", gen("ledger_to_behavior.py") + lt + ["registry"] + base + ["--checks", *checks],
                            folder, "ledger"), folder)
     bound = sorted(f for f in bindings if f.startswith("registry/domain-binding/"))
-    # every workflow has a security binding, so every domain seals its binding part, and the binding
+    # every workflow has a grant set, so every domain seals its binding part, and the binding
     # seal is the snapshot that runs
-    if not any("/DOMAIN_SECURITY_BINDING/" in f for f in bound):
-        raise Refused("refused at stage 6: the generator wrote no security binding, and no workflow starts without one")
+    if not any("/GRANT_SET/" in f for f in bound):
+        raise Refused("refused at stage 6: the generator wrote no grant set, and no workflow starts without one")
     b = seal(6, "binding", s, bound)
     done(6)
 
@@ -777,9 +790,9 @@ def from_scratch(folder: Path, platform_folder: Path, workspace: Path, into: Pat
 
 def chain_only(ours: Path, theirs: Path) -> list[str]:
     """How two executable snapshots of one full ledger differ beyond their chain (D57). The roots may
-    differ in `name` and `provenance`. Each runtime binding (`DERB`) names the check record of its
+    differ in `name` and `provenance`. Each realization binding (`DERB`) names the check record of its
     component, and that record names the snapshot the check ran on, so a binding may differ in
-    `check.record` alone. Every other leaf must be byte for byte the same, and each projection the
+    `basis.check` alone. Every other leaf must be byte for byte the same, and each projection the
     same once each binding's digest is matched to its counterpart."""
     roots = [json.loads((f / "root.json").read_bytes()) for f in (ours, theirs)]
     found = [f"the root's `{k}`" for k in sorted(set(roots[0]) | set(roots[1]))
@@ -792,7 +805,7 @@ def chain_only(ours: Path, theirs: Path) -> list[str]:
         elif a[key]["digest"] != b[key]["digest"] and key[0] == "artifact" and "::DERB_" in key[1]:
             x, y = (json.loads(leaf_file(seal, l[key]).read_bytes()) for seal, l in ((ours, a), (theirs, b)))
             for v in (x, y):
-                v["declaration"]["check"].pop("record", None)
+                v["declaration"]["basis"].pop("check", None)
             if x != y:
                 found.append(f"{key[1]} differs beyond the check record it names")
             same[b[key]["digest"]] = a[key]["digest"]
@@ -872,7 +885,7 @@ def federation(folder: Path, workspace: Path, into: Path) -> str:
             if baseline != sealed_id:
                 raise Refused(f"refused at stage 1: {change.name} builds on {baseline}, and version {n - 1} of {folder.name} is {sealed_id}. "
                               f"Point it at that version: check_ledger.py rebase {change.name} {before.name} {sealed_id}")
-        stage(1, "declare", py + [TOOLS / "ledger" / "check_ledger.py", "check", template_of(led), led, dec], folder, "ledger")
+        stage(1, "declare", py + [TOOLS / "ledger" / "check_ledger.py", "complete", template_of(led), led, dec], folder, "ledger")
         done(1)
         out = stage(2, "the profile and the manifest", py + [TOOLS / "lanes" / "ledger_to_federation.py", template_of(led), led, dec,
                                                              folder / "registry", inspect, where(snaps, genesis), snaps], folder, "generator")

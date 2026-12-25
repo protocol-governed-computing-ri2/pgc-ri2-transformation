@@ -5,7 +5,7 @@ the domain's generated rules.
     python3 -I tools/lanes/ledger_to_run_cases.py <template> <ledger> <decisions> <registry> <out.json> --requests <case_requests.md>
 
 The tool reads the ledger, which must check clean, and the generated artifacts the cases exercise:
-the domain constitution's conditions, and the authorization of the security binding's command grant. Both are in the
+the domain constitution's conditions, and the authorization of the grant set's command grant. Both are in the
 condition language, so the tool evaluates them now, before any component exists. For each case it
 binds the caller's declared name and the request's entries, as the person typed them, and works
 out where the request stops: refused by the authorization, refused by a rule, or passed to the
@@ -39,7 +39,7 @@ rules. It also checks:
 8. **The account check and the record check each refuse a case,** and their removal changes one.
    They are the runtime's own checks, so the tool asks this across the domain. When a command grant
    names an account, the account check is the gate, and the authorization need not refuse a case.
-9. **Every transition of every object type runs,** in an earlier request, in a case, or in a run a
+9. **Every transition of every record type runs,** in an earlier request, in a case, or in a run a
    case's own event starts, which the case names in `delivers` and the runner checks.
 
 In a domain that announces events (O-4), each such run case also names the events its run
@@ -74,16 +74,16 @@ ROLE = "role"
 
 
 def command_grant(desb: dict) -> dict:
-    """The authorization of a security binding's command grant (G1): what a caller's command must meet."""
+    """The authorization of a grant set's command grant (G1): what a caller's command must meet."""
     found = [g["command"]["authorization"] for g in desb.get("grants") or [] if isinstance(g, dict) and g.get("command") is not None]
     if len(found) != 1:
-        raise SystemExit(f"refused: a security binding holds {len(found)} command grants, and a run case needs one")
+        raise SystemExit(f"refused: a grant set holds {len(found)} command grants, and a run case needs one")
     return found[0]
 
 
 def security_of(registry: Path, stem: str) -> tuple[str, dict]:
-    """The identity of an operation's security binding, and its command grant's authorization."""
-    b = block(registry / f"domain-binding/DOMAIN_SECURITY_BINDING/DESB_{stem}.yaml")
+    """The identity of an operation's grant set, and its command grant's authorization."""
+    b = block(registry / f"domain-binding/GRANT_SET/DEGS_{stem}.yaml")
     return b["envelope"]["identity"], command_grant(b["declaration"])
 
 
@@ -172,7 +172,7 @@ ACCOUNT, ON_RECORD, GUARD = "account", "on_record", "guard"
 # the coherence law each runtime check of a stateful domain enforces (catalogs/COHERENCE_LAWS.md)
 LAW_OF = {ACCOUNT: {"makes": "the run skips the check that the caller has an account (G1)"},
           ON_RECORD: {"makes": "the run skips the check that the caller owns each record it names (G3)"},
-          GUARD: {"makes": "the state workflow skips its guard on the record the request names (design 3b, S5)"}}
+          GUARD: {"makes": "the state operation skips its guard on the record the request names (design 3b, S5)"}}
 
 
 def guard_holds(alternatives: list, caller: str, record: dict, role: str | None = None) -> bool:
@@ -207,24 +207,25 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
     # each actor's kind and the name a caller declares for it (B-4), for admission by role
     actors = {}
     for f in sorted((registry / "domain-behavior/ACTOR").glob("DBAC_*.yaml")):
-        d = block(f)["declaration"]
-        actors[d["actor"]] = (d.get("kind"), str(d.get("declared_as", d["actor"])))
+        b = block(f)
+        d = b["declaration"]
+        actors[b["envelope"]["identity"]] = (d.get("kind"), str(d.get("declared_as", d["actor"])))
     declared = {d for _, d in actors.values()}
     behavior = {}
     for name, op in ops.items():
         stem = word(name).upper()
-        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}.yaml")
+        dbti_block = block(registry / f"domain-behavior/INGRESS/DBTI_{stem}.yaml")
         dbti = dbti_block["declaration"]
-        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
+        dbte = block(registry / f"domain-behavior/EGRESS/DBTE_{stem}.yaml")["declaration"]
         acts = [o for o in op["outcomes"] if o != "refused" and not o.startswith(("refused", "no change"))]
-        dbwf = block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["declaration"]
+        dbwf = block(registry / f"domain-behavior/ATOMIC_WORKFLOW/DBWF_{stem}.yaml")["declaration"]
         guard = next((st["guard"] for st in dbwf["steps"] if st.get("state") and st.get("guard")), None)
         security, auth = security_of(registry, stem)
-        desb = block(registry / f"domain-binding/DOMAIN_SECURITY_BINDING/DESB_{stem}.yaml")["declaration"]
+        desb = block(registry / f"domain-binding/GRANT_SET/DEGS_{stem}.yaml")["declaration"]
         grant_actors = next(g["command"].get("actors") or [] for g in desb["grants"] if isinstance(g, dict) and g.get("command") is not None)
         typed = [actors[w] for w in grant_actors if w in actors and actors[w][0]]
         behavior[name] = {"typed": typed,
-            "ingress": dbti_block["envelope"]["identity"], "security": security, "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"],
+            "ingress": dbti_block["envelope"]["identity"], "security": security, "workflow": block(registry / f"domain-behavior/ATOMIC_WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"],
             "auth": auth, "inputs": [word(k) for k in op["inputs"]], "empty": empties(op),
             "rules": [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                       for c in dpcn["declaration"].get("conditions", []) if c["over"] == "request" and c["operation"] == word(name)],
@@ -465,7 +466,7 @@ def main(argv: list[str]) -> int:
     template, led, dec, registry, out = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4]), Path(argv[5])
     said = io.StringIO()
     with redirect_stdout(said):
-        clean = ledger.check(template, led, dec) == 0
+        clean = ledger.check(template, led, dec, complete=True) == 0
     if not clean:
         print(said.getvalue())
         print("refused: the ledger does not check clean, so no case is generated")
@@ -496,8 +497,9 @@ def main(argv: list[str]) -> int:
         restated = {r["case"]: r for r in kept if r.get("cr", 0) <= ledger.header(led)["cr"]}
     actors = {}
     for f in sorted((registry / "domain-behavior/ACTOR").glob("DBAC_*.yaml")):
-        d = block(f)["declaration"]
-        actors[d["actor"]] = (d.get("kind"), str(d.get("declared_as", d["actor"])))
+        b = block(f)
+        d = b["declaration"]
+        actors[b["envelope"]["identity"]] = (d.get("kind"), str(d.get("declared_as", d["actor"])))
     declared = {d for _, d in actors.values()}
 
     def caller_of(n: int, case: dict) -> tuple[str, str | None, list, list]:
@@ -515,16 +517,16 @@ def main(argv: list[str]) -> int:
     behavior = {}
     for name, op in ops.items():
         stem = word(name).upper()
-        dbti_block = block(registry / f"domain-behavior/TRANSPORT_INGRESS/DBTI_{stem}.yaml")
+        dbti_block = block(registry / f"domain-behavior/INGRESS/DBTI_{stem}.yaml")
         dbti = dbti_block["declaration"]
-        dbte = block(registry / f"domain-behavior/TRANSPORT_EGRESS/DBTE_{stem}.yaml")["declaration"]
+        dbte = block(registry / f"domain-behavior/EGRESS/DBTE_{stem}.yaml")["declaration"]
         rules = [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                  for c in dpcn["declaration"].get("conditions", []) if c["over"] == "request" and c["operation"] == word(name)]
         security, auth = security_of(registry, stem)
-        desb = block(registry / f"domain-binding/DOMAIN_SECURITY_BINDING/DESB_{stem}.yaml")["declaration"]
+        desb = block(registry / f"domain-binding/GRANT_SET/DEGS_{stem}.yaml")["declaration"]
         grant_actors = next(g["command"].get("actors") or [] for g in desb["grants"] if isinstance(g, dict) and g.get("command") is not None)
         behavior[name] = {"typed": [actors[w] for w in grant_actors if w in actors and actors[w][0]],
-                          "ingress": dbti_block["envelope"]["identity"], "security": security, "workflow": block(registry / f"domain-behavior/WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"], "auth": auth,
+                          "ingress": dbti_block["envelope"]["identity"], "security": security, "workflow": block(registry / f"domain-behavior/ATOMIC_WORKFLOW/DBWF_{stem}.yaml")["envelope"]["identity"], "public": command_path(dbti)["operation_identity"], "auth": auth,
                           "rules": rules, "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
                           "inputs": [word(k) for k in op["inputs"]], "raw_inputs": list(op["inputs"]), "empty": empties(op)}
 

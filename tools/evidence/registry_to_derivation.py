@@ -33,7 +33,7 @@ record's own snapshot, equals the registry's. `--runs` names the `run_cases` rec
 `run-cases` wrote. It counts when it ran the very cases file `--cases` names, and verification
 counts each case that held through its run. This record names each of those records by the digest
 of its determinative part, so a rerun of the same checks gives the same bytes (D30). Verification counts the cases a counted record ran at
-the component, and each execution runtime binding whose component and record match a counted record. A case passes its run only when the runtime runs it end to end.
+the component, and each realization binding whose component and record match a counted record. A case passes its run only when the runtime runs it end to end.
 
 A domain is complete only when all three are full. Uses only the Python standard library.
 """
@@ -63,7 +63,7 @@ from baseline import Baseline  # noqa: E402
 GENERATORS = {"tools/lanes/ledger_to_policy.py": ledger_to_policy, "tools/lanes/ledger_to_behavior.py": ledger_to_behavior,
               "tools/lanes/ledger_to_run_cases.py": ledger_to_run_cases}
 LANES = ("domain-policy", "domain-behavior", "domain-binding")
-NEEDS_COMPONENT = ("domain_capability_transform", "domain_capability_side_effect")
+NEEDS_COMPONENT = ("transform", "side_effect")
 
 
 def where(beside: Path, identity: str) -> Path:
@@ -155,7 +155,7 @@ def binding_of(present: dict[str, Path], e: dict) -> dict:
 
 
 def record_of(present: dict[str, Path], e: dict) -> str:
-    return binding_of(present, e)["check"]["record"]
+    return binding_of(present, e)["basis"]["check"]
 
 
 def digest_of(present: dict[str, Path], e: dict) -> str:
@@ -306,7 +306,7 @@ def main(argv: list[str]) -> int:
     passing = sorted({c["component"] for c in counted})
     at_component = sorted({n for c in counted for n in c["cases"]})
     held, run_records = through_run(runs, cases_file)
-    bound = [e["identity"] for e in elements if e["kind"] == "domain_execution_runtime_binding"
+    bound = [e["identity"] for e in elements if e["kind"] == "domain_realization_binding"
              and any(c["record"] == record_of(present, e) and c["module"] == digest_of(present, e) for c in counted)]
     measures = {
         "declaration": {"answered": len(asked) - len(unanswered), "of": len(asked), "unanswered": unanswered,

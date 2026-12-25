@@ -35,17 +35,17 @@ much fuel each component's runs used against the fuel each run earned.
 | A-1 · inspection read surface | `platform::PBRO_OPERATIONS` | A-5 · kind index; A-5 · canonical form |
 | C10-1 · yes, with a routable BUDGET_EXHAUSTED outcome | `platform::PBRO_PROFILE` | A-5 · kind index; A-5 · canonical form |
 
-## Capabilities
+## Doors
 
-A platform capability serves a platform workflow. A domain declares its own capabilities, including
-those that write the stores it uses (Architecture §15). A platform capability may also be a door: the
-one way a domain's own side effect reaches something the platform keeps. The eight state workflows,
-not a door, reach a domain's records (D104), so the mutable record class implies no capability.
-Mutating external effects imply the door to the outside world. Keyed hashing implies the door to the domain's secret. Every other store class implies no platform capability.
+A door is one operation the platform offers to components. A domain declares its own transforms and side
+effects. The eight state operations, not a door, reach a domain's records (D104), so the mutable record
+class implies no door. An external effect implies a door to the outside world, and keyed hashing the door
+to the domain's secret. Component contracts imply the condition evaluator, which realizes every check.
 
 | When | Implies | Needs |
 |---|---|---|
-| A-8 · days: a number | `platform::PBCT_EVIDENCE_EXPIRY_DUE` | — |
+| A-27 · component contract | `platform::PBCS_CONDITION_EVALUATOR` | — |
+| A-8 · days: a number | `platform::PBCS_EVIDENCE_EXPIRY_DUE` | — |
 | A-8 · days: a number | `platform::PBCS_EXPIRE_EVIDENCE` | — |
 | C4-1 · yes | `platform::PBCS_RECORD_ATTEMPT` | B-8 · crash-recovery or crash-recovery with partitions |
 | C6-1 · observing | `platform::PBCS_OBSERVE_EXTERNAL` | — |

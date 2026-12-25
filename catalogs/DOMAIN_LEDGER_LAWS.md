@@ -1,8 +1,9 @@
 # DOMAIN_LEDGER_LAWS
 
-The laws a domain ledger's answers must meet across questions, where no kind contract can judge
-them. A kind contract judges the model view: object types, link types and the intent of each workflow. These laws judge
-answers that never become a model: result classes, bindings and messages.
+The laws a domain ledger's answers must meet across questions, where no kind definition can judge
+them. A kind definition judges the model view: record types, link types and the intent of each workflow. These laws judge
+answers that never become a model: result classes, bindings, messages, and who C-1 says takes each
+transition.
 
 The ledger checker applies each law to the ledger's answers (`check_ledger.py check --laws`), and reports
 a breach under `laws`, naming the questions to fix. Each law is a condition in the condition
@@ -14,6 +15,7 @@ question to its answer, so `get(x, "answers.O-1")` reads O-1.
 | K3 | Every outcome an operation declares has a result class in B-6 |
 | K5 | Once the machine asks M-1, every operation that changes state, and every C-3 effect, has a capability bound in M-1 |
 | K8 | An operation never refuses on a record whose identity holds the identity of another record it creates and refuses on, compared at least as loosely. The smaller identity always answers first, so the larger refusal is never reached |
+| K11 | C-1 names the operation that takes each transition, and that operation's `affects` names the same two states. The two answers agree both ways: the record type then lists the move, and the workflow claims it |
 | K7 | Each M-1 binding of an operation that keeps its state in the domain's records places it in `domain_records` |
 | B-6 | Every sentence B-6 `says` belongs to one of its operation's result classes |
 | P-3 | Every message a person sees has a source: a B-5 or O-2 `refuses_with`, or a B-6 `says`. A message may add words after its source |
@@ -51,6 +53,23 @@ ledger_laws:
     check: '!refused.exists(e, e.operation == it.operation && e.outcome != it.outcome && e.ids.all(f, f in it.ids) && (e.loose || !it.loose))'
     at: answers.O-1
     says: '"K8: " + it.operation + ": " + it.outcome + " is never reached, because the identity it refuses on holds the identity of another refusal, which answers first"'
+  - condition: ledger_law_breached
+    over: block
+    question: C-1, O-1
+    each: 'flatten(as_list(get(x, "answers.C-1")).map(st, as_list(get(st, "lifecycle.transitions")).map(t, {"state": st.state, "from": get(t, "from"), "to": get(t, "to"), "by": get(t, "by")})))'
+    check: 'as_list(get(x, "answers.O-1")).exists(op, get(op, "operation") == it.by && get(op, "affects." + it.state + ".to") == it.to && (it.from == get(op, "affects." + it.state + ".from") || it.from in as_list(get(op, "affects." + it.state + ".from"))))'
+    at: answers.C-1
+    says: '"K11: C-1 says " + string(it.by) + " takes " + it.state + " from " + (it.from == null ? "nothing" : string(it.from)) + " to " + string(it.to) + ", and the affects of that operation says otherwise"'
+  - condition: ledger_law_breached
+    over: block
+    question: C-1, O-1
+    let:
+      - name: states
+        value: 'as_list(get(x, "answers.C-1"))'
+    each: 'flatten(as_list(get(x, "answers.O-1")).map(op, keys(get(op, "affects")).filter(n, n in states.map(s, get(s, "state")) && (get(op, "affects." + n + ".from") != null || get(op, "affects." + n + ".to") != null)).map(n, {"operation": op.operation, "state": n, "from": size(as_list(get(op, "affects." + n + ".from"))) > 0 ? as_list(get(op, "affects." + n + ".from")) : [get(op, "affects." + n + ".from")], "to": get(op, "affects." + n + ".to")})))'
+    check: 'it.from.all(f, as_list(get(lookup(states, "state", it.state, "lifecycle"), "transitions")).exists(t, get(t, "by") == it.operation && get(t, "from") == f && get(t, "to") == it.to))'
+    at: answers.O-1
+    says: '"K11: " + it.operation + " moves " + it.state + " to " + string(it.to) + ", and C-1 names no such transition by it"'
   - condition: ledger_law_breached
     over: block
     question: M-1

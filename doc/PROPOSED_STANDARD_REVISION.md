@@ -8,7 +8,7 @@ It is written in the form of the standard's `revisions.md`, so the owner can car
 that record and into `spec/` as written. Changes 1 to 9 are drafted, and the standard's branch
 `v2-draft` carries them, together with a restatement of Parts I to VII in plain, active wording that
 changes no obligation. Change 19 is drafted here, and the branch does not carry it yet. §"Changes
-still to draft" lists what RI-2 has found and not yet written up. Changes 20 to 22 wait there until
+still to draft" lists what RI-2 has found and not yet written up. Changes 20 to 23 wait there until
 RI-2 implements its new model.
 
 ## Why
@@ -274,7 +274,7 @@ none. Four editorial changes wait to be drafted, from writing the constitution r
 requirement format in every part, a title on every requirement, a table of the decisions each part
 leaves to a profile, and the evidence for the parked provenance ruling.
 
-### Changes 20 to 22 — bindings, grants and the model's own rules (planned)
+### Changes 20 to 23 — bindings, grants, the model's own rules, and the model itself (planned)
 
 **RI-2 implements these first.** The drafting starts from what RI-2 then holds, so the standard changes
 once. Until then, each rule RI-2 adds ahead of the standard is a constitution row that names its change
@@ -285,3 +285,20 @@ here.
 | 20 · A category for bindings | `1a`, `2b` §3 and §4, `3d` §6 | The standard describes two bindings: a contract to its realization, and a protocol to an operation. RI-2 also binds a caller to a principal, a start path to whoever may use it, and a claim to the records that prove it. Each element needs exactly one category (GO-1), and none of the six fits an element that only connects. RI-2 will propose a seventh, *binding*. A binding names what it connects and why the connection can be trusted, and it adds no meaning |
 | 21 · A grant for every start | `1a`, `3a` §8, `5a` §6 | Change 19 relies on a *grant*, and the standard does not define one. A grant lets a principal or an event start a run along one declared path, within what governance allows. No run starts without one |
 | 22 · The model's own rules | Parts II to VI | About 50 rules of the model restate no requirement. They cover repeated requests, outside changes that may have happened, waiting and late events, roles kept apart, consent, disclosure, duties between members, and stopping a workflow. Each rule gets one answer: a new requirement, a requirement that already covers it, or a place in RI-2's own kinds, since the family requires no particular kind (KV-9) |
+| 23 · The model and its terms | `1a`, `1b`, `1c`, `7b` | The model that RI-2 implements becomes the standard's own, as normative text. Its terms go to `1a`, the model and its formulas to `1b`, and its 26 invariants to `1c`, each with a number of its own and a test in `7b`. The examples stay non-normative |
+
+**Change 23 turns the order around, this once.** Everywhere else the standard leads and RI-2 follows.
+Here the model leads. Where `v1` and the model disagree, the standard takes the model's meaning, and
+`revisions.md` records the change like any other. RI-2 keeps its own choices to itself: its kind codes
+and counts, its lanes and file names, and WebAssembly.
+
+**Four words carry two meanings today.** Two are settled:
+
+- *Projection* keeps the standard's meaning. The model says *local copy* for what one member keeps of
+  another's record.
+- The standard's *capability contract* is the model's *component contract*. A *business capability* is
+  what one workflow serves.
+
+The draft compares the two meanings of *authority* and of *closure*, and gives each word one.
+
+The text joins the `v2` draft once the rebaseline ends.

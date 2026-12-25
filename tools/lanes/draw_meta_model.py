@@ -3,13 +3,13 @@ kinds as an association, and each law as a constraint.
 
     python3 -I tools/lanes/draw_meta_model.py <inspect> <genesis snapshot> <out.md>
 
-The tool reads the sealed kind vocabulary and kind contracts through the inspector, and nothing
+The tool reads the sealed kind vocabulary and kind definitions through the inspector, and nothing
 else (`tools/lib/baseline.py`). A kind is a class. A field of its declaration is an attribute,
 written `name: holds`, with `?` when optional and `[*]` when it holds a list. A field that holds a
 reference, at any depth, is an association to each kind its `to_kind` names. A condition of the
-contract is a constraint, named by the law its message cites, such as `K10`. The view groups the
+definition is a constraint, named by the law its message cites, such as `K10`. The view groups the
 classes by lane, one Mermaid class diagram each, and lists each class's laws below it. Nobody draws
-or edits the view, so it cannot drift from the contracts. Uses only the Python standard library.
+or edits the view, so it cannot drift from the definitions. Uses only the Python standard library.
 """
 
 from __future__ import annotations
@@ -19,10 +19,12 @@ import sys
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / "lib")]
+import definitions  # noqa: E402
 from baseline import BY_KIND, Baseline  # noqa: E402
 
-LANES = [("platform_policy", "Platform policy"), ("platform_behavior", "Platform behavior"),
-         ("domain_policy", "Domain policy"), ("domain_behavior", "Domain behavior"), ("binding", "Bindings")]
+LANES = [("platform_policy", "Platform policy"), ("platform_behavior", "Platform behavior"), ("platform_binding", "Platform binding"),
+         ("domain_policy", "Domain policy"), ("domain_behavior", "Domain behavior"), ("domain_binding", "Domain binding"),
+         ("federation_policy", "Federation policy")]
 LAW = re.compile(r'"([A-Z]{1,2}[0-9]+[a-z]?): ')
 
 
@@ -72,20 +74,25 @@ def main(argv: list[str]) -> int:
         return 2
     base = Baseline(Path(argv[1]), Path(argv[2]))
     vocab = base.declaration(base.only("kind_vocabulary"))["vocabulary"]
-    lane_of = {v["kind"]: v.get("lane") or "binding" for v in vocab}
-    code_of = {v["kind"]: v["code"] for v in vocab}
+    # runs produce the kinds at level 0, and no lane holds one
+    entries = {v["kind"]: v for v in vocab if v.get("level") != 0}
+    lane_of = {k: definitions.lane(v) for k, v in entries.items()}
+    code_of = {k: v["code"] for k, v in entries.items()}
     contracts = {}
-    for identity in base.ask(BY_KIND, kind="kind_contract")["identities"]:
+    for identity in base.ask(BY_KIND, kind="kind_definition")["identities"]:
         d = base.declaration(identity)
-        contracts[d["contract_for"]] = (identity, d)
+        # one definition may define a concept on several roads, and each road holds its own fields
+        for e in d["defines"]:
+            if e["kind"] in entries:
+                contracts[e["kind"]] = (identity, {**d, "fields": definitions.shaped(d.get("fields") or {}, entries[e["kind"]]["road"], {})})
     missing = sorted(set(lane_of) - set(contracts))
     if missing:
-        print(f"refused: the vocabulary admits {', '.join(missing)}, and the genesis seals no contract for them")
+        print(f"refused: the vocabulary admits {', '.join(missing)}, and the genesis seals no definition for them")
         return 1
 
     out = [f"# The PGC meta-model\n\nDrawn from genesis `{base.identity}`: {len(contracts)} kinds, each a class with the fields "
-           "its kind contract declares. An arrow is a reference from one kind to another, labelled by the field that holds it, "
-           "`*` when the field holds a list. Each class lists its laws, the conditions its contract states. `?` marks an "
+           "its kind definition declares. An arrow is a reference from one kind to another, labelled by the field that holds it, "
+           "`*` when the field holds a list. Each class lists its laws, the conditions its definition states. `?` marks an "
            "optional field, and `[*]` a list.\n"]
     for lane, title in LANES:
         kinds = sorted(k for k in contracts if lane_of.get(k) == lane)

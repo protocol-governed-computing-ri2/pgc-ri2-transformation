@@ -1,10 +1,10 @@
-"""The neutral model view of a domain: its subdomain, object types, link types and the intent of each workflow,
-as a mapping from identity to `{envelope: {identity, kind, governance: {governed_by}}, declaration}`.
-A workflow enters the view with its `intent` section only, the part of it the model holds
-(`MODEL_PART`).
+"""The neutral model view of a domain: its subdomain, record types, link types, the intent of each workflow
+and the capabilities its constitution lists, as a mapping from identity to
+`{envelope: {identity, kind, governance: {governed_by}}, declaration}`.
+A workflow and a constitution enter the view with the part of them the model holds (`MODEL_PART`).
 
 The view has the shape of the generated artifacts' machine blocks, without their governance and
-provenance. So one set of conditions, the laws in the kind contracts, judges both the ledger and the
+provenance. So one set of conditions, the laws in the kind definitions, judges both the ledger and the
 artifacts. Two builders give the view:
 
 - `from_ledger` works it out from a V1 ledger's answers (P-1, P-2, C-1, C-4 and O-1), without reading any
@@ -20,14 +20,22 @@ from __future__ import annotations
 import json
 import re
 
-# the fields of a kind the model holds, where the model holds only part of it: a workflow's intent
-MODEL_PART = {"workflow": ("subdomain", "intent")}
+# the fields of a kind the model holds, where the model holds only part of it: a workflow's intent,
+# and the capabilities a domain constitution lists
+MODEL_PART = {"atomic_workflow": ("subdomain", "intent"), "domain_constitution": ("capabilities",)}
 
 GOES = {"ends the link": "ends_the_link", "removes the other": "removes_the_other", "refuses": "refuses"}
 
 
 def word(s) -> str:
     return re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the ", "", str(s).lower())).strip("_")
+
+
+def capabilities(answers: dict) -> list[str]:
+    """The capabilities a domain requires (list 1 §5): each operation B-5 names, by its word. B-5 answers
+    once for each operation, and says who may call it. So a change inside an operation leaves the
+    list, and the answers it rests on, as they are. K12 compares the list with the workflows of O-1."""
+    return [word(i.get("operation")) for i in answers.get("B-5") or [] if isinstance(i, dict)]
 
 
 def subdomain_of(ns: str, name: str | None = None) -> str:
@@ -73,12 +81,12 @@ def reads(op: dict, states: dict, links: dict, ns: str) -> list[str]:
         if n in links:
             out.append(f"{ns}::DPLT_{word(n).upper()}")
         elif n in states:
-            out.append(f"{ns}::DPOT_{word(n).upper()}")
+            out.append(f"{ns}::DPRT_{word(n).upper()}")
     return sorted(out)
 
 
 def unique_scope(u, owner) -> str | None:
-    """A C-1 field's `unique_within` as the kind contract spells it: `the service` is `service`, and
+    """A C-1 field's `unique_within` as the kind definition spells it: `the service` is `service`, and
     the record's `object_owner` field is `owner`. Any other word is None, and the caller refuses it.
     The ledger check and the model generator both read it here, so they accept the same words."""
     if u == "the service":
@@ -89,7 +97,7 @@ def unique_scope(u, owner) -> str | None:
 
 
 def identity_form(ident):
-    """A C-1 `identity` as the kind contract spells it: a list of field names; `assigned`, from the
+    """A C-1 `identity` as the kind definition spells it: a list of field names; `assigned`, from the
     store's counter; or `keyed_address`, the counter hashed with the domain's secret (D49). Any other
     answer is None, and the caller refuses it."""
     if isinstance(ident, list):
@@ -99,9 +107,20 @@ def identity_form(ident):
     return None
 
 
+def moves(life: dict) -> list[dict]:
+    """The moves of a C-1 lifecycle, each once, in the ledger's order. C-1 also says who takes each
+    one. Two operations may take one move, and each workflow claims its own in its intent."""
+    out = []
+    for t in life.get("transitions") or []:
+        move = {**({"from": word(t["from"])} if t.get("from") is not None else {}), "to": word(t.get("to"))}
+        if move not in out:
+            out.append(move)
+    return out
+
+
 def reference_to(ns: str, state: str) -> str:
-    """The object type a reference field's `of` names: a C-1 state of the same domain, any subdomain."""
-    return f"{ns}::DPOT_{word(state).upper()}"
+    """The record type a reference field's `of` names: a C-1 state of the same domain, any subdomain."""
+    return f"{ns}::DPRT_{word(state).upper()}"
 
 
 def _object(st: dict, ns: str, sub: str | None = None) -> dict:
@@ -116,7 +135,7 @@ def _object(st: dict, ns: str, sub: str | None = None) -> dict:
             out["of"] = reference_to(ns, f["of"])
         u = f.get("unique_within")
         if u is not None:
-            # a word neither reader accepts stays visibly the ledger's, so the kind contract refuses it
+            # a word neither reader accepts stays visibly the ledger's, so the kind definition refuses it
             out["unique_within"] = unique_scope(u, owner) or f"the ledger's {u!r}"
         if f.get("refuses_with") is not None:
             out["refuses_with"] = f["refuses_with"]
@@ -126,10 +145,6 @@ def _object(st: dict, ns: str, sub: str | None = None) -> dict:
             out["held_in"] = [word(s) for s in f["held_in"]] if isinstance(f["held_in"], list) else f["held_in"]
         fields.append(out)
     life = st.get("lifecycle") if isinstance(st.get("lifecycle"), dict) else {}
-    moves = []
-    for t in life.get("transitions") or []:
-        m = {"from": word(t["from"])} if t.get("from") is not None else {}
-        moves.append({**m, "to": word(t.get("to")), "by": word(t.get("by"))})
     decl = {"object": word(st.get("state")), "subdomain": sub or subdomain_of(ns), "identified_by": identity}
     if st.get("same_when", "exactly") != "exactly":
         decl["same_when"] = word(st["same_when"])
@@ -139,22 +154,22 @@ def _object(st: dict, ns: str, sub: str | None = None) -> dict:
     decl["lifecycle"] = {"states": [word(s) for s in life.get("states") or []],
                          "initial": [word(s) for s in life.get("initial") or []],
                          "final": [word(s) for s in life.get("final") or []],
-                         "transitions": moves}
+                         "moves": moves(life)}
     return decl
 
 
 def _link(lk: dict, ns: str, sub: str | None = None) -> dict:
     return {"link": word(lk.get("link")),
             "subdomain": sub or subdomain_of(ns),
-            "from": f"{ns}::DPOT_{word(lk.get('from')).upper()}",
-            "to": f"{ns}::DPOT_{word(lk.get('to')).upper()}",
+            "from": f"{ns}::DPRT_{word(lk.get('from')).upper()}",
+            "to": f"{ns}::DPRT_{word(lk.get('to')).upper()}",
             "cardinality": word(lk.get("cardinality")),
             "when_from_goes": GOES.get(lk.get("when_from_goes"), lk.get("when_from_goes")),
             "when_to_goes": GOES.get(lk.get("when_to_goes"), lk.get("when_to_goes"))}
 
 
 def model_part(kind, mapping: dict) -> dict:
-    """The part of a declaration, or of a kind contract's fields, that the model holds."""
+    """The part of a declaration, or of a kind definition's fields, that the model holds."""
     keep = MODEL_PART.get(kind)
     return mapping if keep is None else {k: v for k, v in mapping.items() if k in keep}
 
@@ -162,7 +177,7 @@ def model_part(kind, mapping: dict) -> dict:
 def record_type(name: str, states: dict, ns: str) -> str | None:
     """The record type an O-1 input names: an input named after a C-1 state names a record of that
     state (I1). Any other input holds a plain value, and gives None."""
-    return f"{ns}::DPOT_{word(name).upper()}" if name in states else None
+    return f"{ns}::DPRT_{word(name).upper()}" if name in states else None
 
 
 def deletes(affect: dict, state: dict) -> bool:
@@ -218,13 +233,15 @@ def _intent(op: dict, ns: str, links: set, comps: dict, states: dict | None = No
         affects = []
         for name, change in op["affects"].items():
             change = change if isinstance(change, dict) else {}
-            code = "DPLT" if name in links else "DPOT"
+            code = "DPLT" if name in links else "DPRT"
             a = {"target": f"{ns}::{code}_{word(name).upper()}", "change": change.get("change")}
             # a change that leaves several states lists them in `from` (D132)
             a.update({end: [word(s) for s in change[end]] if isinstance(change[end], list) else word(change[end])
                       for end in ("from", "to") if change.get(end) is not None})
             if name in links and change.get("link") in ("adds", "ends"):
                 a["link"] = change["link"]
+            if change.get("erases"):
+                a["erases"] = [word(f) for f in change["erases"]]
             if change.get("every") is not None:
                 a["every"] = word(change["every"])
             affects.append(a)
@@ -258,13 +275,15 @@ def from_ledger(answers: dict, ns: str) -> dict:
             put("DPSD", ident.split("::DPSD_")[1], "subdomain", decl)
     for st in answers.get("C-1") or []:
         if isinstance(st, dict):
-            put("DPOT", st.get("state"), "object_type", _object(st, ns, subdomain_for(answers, ns, st)))
+            put("DPRT", st.get("state"), "record_type", _object(st, ns, subdomain_for(answers, ns, st)))
     for lk in answers.get("C-4") or []:
         if isinstance(lk, dict):
             put("DPLT", lk.get("link"), "link_type", _link(lk, ns, subdomain_for(answers, ns, lk)))
     for op in answers.get("O-1") or []:
         if isinstance(op, dict):
-            put("DBWF", op.get("operation"), "workflow", {"subdomain": subdomain_for(answers, ns, op), "intent": _intent(op, ns, links, comps, states, link_map)})
+            put("DBWF", op.get("operation"), "atomic_workflow", {"subdomain": subdomain_for(answers, ns, op), "intent": _intent(op, ns, links, comps, states, link_map)})
+    if answers.get("O-1") or answers.get("B-5"):
+        put("DPCN", ns, "domain_constitution", {"capabilities": {"required": capabilities(answers), "permitted": []}})
     return view
 
 

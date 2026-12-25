@@ -11,6 +11,16 @@ record fits the shape its registry defines, and a planted defect's record marks 
 row violated. It exits 1 when any report differs, when a record misses, or when a planted defect is
 not refused on its file under the row its case expects (Architecture §6: genesis refuses every
 planted defect and names the right rule for each).
+
+A constitution cites one case by its name, or a whole part of this run by one of these:
+
+| Part | Shows |
+|---|---|
+| every case | The two readers write the same report |
+| every refusal case | Each planted defect is refused, on its file and under its rule, whatever else the proposal holds |
+| every closure case | A defect in the policy stops the proposal before any candidate is judged |
+| every lookalike case | A change near a defect that stays within the requirement is admitted |
+| record checks | Each run leaves one record, which fits its shape and names what was judged, the closure, the authority and each verdict |
 """
 from __future__ import annotations
 
@@ -22,12 +32,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import plant  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
+WORKERS = 8  # each case has a scratch folder of its own, so several run at once
 
 def row(requirement: str) -> re.Pattern:
     """A row address that ends in this requirement: `<constitution>#EN-1`, never `#EN-11`."""
@@ -112,66 +124,74 @@ def record_misses(evidence: Path, expect: dict | None, lanes, shape: dict) -> li
     return misses
 
 
+def judge(case: dict, binary: str, source: Path, genesis: Path, lanes) -> tuple[int, list[str]]:
+    """Plant one case, run both readers on it, and compare them. Give what failed and what to print."""
+    steps, expect = case["steps"], case["expect"]
+    failed, said = 0, []
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        plant.copy_registry(source, t / "registry")
+        reg = t / "registry"
+        plant.genesis_only(reg, genesis, source)
+        (t / "construction_proposals").mkdir()
+        for s in steps:
+            if s["do"] != "after_draft":
+                plant.apply(s, lambda f: locate(reg, f),
+                            lambda to, src: reg / to.split("/")[0] / (src.parent.name if src else "PLANTED") / to.split("/", 1)[1])
+        refile(reg)
+        name, profile = plant.proposal_and_profile(genesis)
+        prop = f"construction_proposals/{name}.yaml"
+        drafted = subprocess.run([sys.executable, "-I", str(REPO / "tools/proposal/registry_to_proposal.py"), "registry", name,
+                                  profile, "platform_architect", prop, "--name", name.removeprefix("GENESIS_").lower() + ".0"],
+                                 cwd=t, capture_output=True, text=True)
+        if drafted.returncode != 0:
+            failed += 1
+            said.append(f"UNDRAFTED {case['name']}: the draft tool refused the planted registry")
+            said.append("          " + (drafted.stdout + drafted.stderr).strip().splitlines()[-1])
+            return failed, said
+        # a step after the draft changes a file the proposal already lists; with `rehash`, the
+        # proposal then lists the new bytes, so construction reads the file and not the mismatch
+        for s in steps:
+            if s["do"] == "after_draft":
+                plant.apply({**s, "do": "replace"}, lambda f: locate(reg, f))
+                if s.get("rehash"):
+                    f = locate(reg, s["file"])
+                    text = (t / prop).read_text()
+                    entry = re.search(rf"^(\s*- \{{identity: \S+, file: \S*/{re.escape(f.name)}, sha256: )(\w+)(\}})$", text, re.M)
+                    (t / prop).write_text(text[:entry.start(2)] + hashlib.sha256(f.read_bytes()).hexdigest() + text[entry.end(2):])
+        py = subprocess.run([sys.executable, "-I", str(REPO / "tools/lanes/check_lanes.py"), prop], cwd=t, capture_output=True, text=True)
+        rs = subprocess.run([binary, prop, "--evidence", "evidence"], cwd=t, capture_output=True, text=True)
+        # Construction ends its report with the record it wrote. The checker writes none.
+        report = "".join(line for line in rs.stdout.splitlines(keepends=True) if not line.startswith("recorded "))
+        same = py.stdout == report and py.returncode == rs.returncode
+        misses = record_misses(t / "evidence", expect, lanes, record_shape(reg, lanes))
+        # a case that expects nothing is a lookalike: construction must admit it (EN-3)
+        caught = py.returncode == 1 and names(py.stdout, expect["file"], expect["requirement"]) if expect else py.returncode == 0
+        verdict = "same" if same else "DIFFERENT"
+        named = f"  → {expect['requirement']}" if expect else ""
+        said.append(f"{verdict:9} {'refused ' if py.returncode else 'admitted'} {case['name']}{named}")
+        if not same:
+            failed += 1
+            (Path(tempfile.gettempdir()) / "parity_py.txt").write_text(py.stdout + py.stderr)
+            (Path(tempfile.gettempdir()) / "parity_rs.txt").write_text(rs.stdout + rs.stderr)
+        if not caught:
+            failed += 1
+            said.append(f"          expected {expect['file']} refused under {expect['requirement']}" if expect
+                        else f"          expected the lookalike near {case.get('near')} admitted")
+        if misses:
+            failed += 1
+            said.append("          record: " + "; ".join(misses))
+    return failed, said
+
+
 def main(binary: str, source: Path, genesis: Path, cases_file: Path) -> int:
     binary = str(Path(binary).resolve())
     cases = json.loads(cases_file.read_text())
-    failed = 0
     lanes = checker()
-    for case in cases:
-        name, steps, expect = case["name"], case["steps"], case["expect"]
-        with tempfile.TemporaryDirectory() as tmp:
-            t = Path(tmp)
-            plant.copy_registry(source, t / "registry")
-            reg = t / "registry"
-            plant.genesis_only(reg, genesis, source)
-            (t / "construction_proposals").mkdir()
-            for s in steps:
-                if s["do"] != "after_draft":
-                    plant.apply(s, lambda f: locate(reg, f),
-                                lambda to, src: reg / to.split("/")[0] / (src.parent.name if src else "PLANTED") / to.split("/", 1)[1])
-            refile(reg)
-            name, profile = plant.proposal_and_profile(genesis)
-            prop = f"construction_proposals/{name}.yaml"
-            drafted = subprocess.run([sys.executable, "-I", str(REPO / "tools/proposal/registry_to_proposal.py"), "registry", name,
-                                      profile, "platform_architect", prop, "--name", name.removeprefix("GENESIS_").lower() + ".0"],
-                                     cwd=t, capture_output=True, text=True)
-            if drafted.returncode != 0:
-                failed += 1
-                print(f"UNDRAFTED {case['name']}: the draft tool refused the planted registry")
-                print("          " + (drafted.stdout + drafted.stderr).strip().splitlines()[-1])
-                continue
-            # a step after the draft changes a file the proposal already lists; with `rehash`, the
-            # proposal then lists the new bytes, so construction reads the file and not the mismatch
-            for s in steps:
-                if s["do"] == "after_draft":
-                    plant.apply({**s, "do": "replace"}, lambda f: locate(reg, f))
-                    if s.get("rehash"):
-                        f = locate(reg, s["file"])
-                        text = (t / prop).read_text()
-                        entry = re.search(rf"^(\s*- \{{identity: \S+, file: \S*/{re.escape(f.name)}, sha256: )(\w+)(\}})$", text, re.M)
-                        (t / prop).write_text(text[:entry.start(2)] + hashlib.sha256(f.read_bytes()).hexdigest() + text[entry.end(2):])
-            py = subprocess.run([sys.executable, "-I", str(REPO / "tools/lanes/check_lanes.py"), prop], cwd=t, capture_output=True, text=True)
-            rs = subprocess.run([binary, prop, "--evidence", "evidence"], cwd=t, capture_output=True, text=True)
-            # Construction ends its report with the record it wrote. The checker writes none.
-            report = "".join(line for line in rs.stdout.splitlines(keepends=True) if not line.startswith("recorded "))
-            same = py.stdout == report and py.returncode == rs.returncode
-            misses = record_misses(t / "evidence", expect, lanes, record_shape(reg, lanes))
-            # a case that expects nothing is a lookalike: construction must admit it (EN-3)
-            caught = py.returncode == 1 and names(py.stdout, expect["file"], expect["requirement"]) if expect else py.returncode == 0
-            verdict = "same" if same else "DIFFERENT"
-            named = f"  → {expect['requirement']}" if expect else ""
-            print(f"{verdict:9} {'refused ' if py.returncode else 'admitted'} {case['name']}{named}")
-            if not same:
-                failed += 1
-                (Path(tempfile.gettempdir()) / "parity_py.txt").write_text(py.stdout + py.stderr)
-                (Path(tempfile.gettempdir()) / "parity_rs.txt").write_text(rs.stdout + rs.stderr)
-            if not caught:
-                failed += 1
-                print(f"          expected {expect['file']} refused under {expect['requirement']}" if expect
-                      else f"          expected the lookalike near {case.get('near')} admitted")
-            if misses:
-                failed += 1
-                print("          record: " + "; ".join(misses))
+    with ThreadPoolExecutor(WORKERS) as pool:
+        done = list(pool.map(lambda c: judge(c, binary, source, genesis, lanes), cases))
+    print("\n".join(line for _, said in done for line in said))
+    failed = sum(n for n, _ in done)
     print(f"\n{len(cases)} cases, {failed} failed")
     return 1 if failed else 0
 

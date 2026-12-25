@@ -11,8 +11,9 @@ requirement's text with its row and the conformance cases that prove it. Nobody 
 The caller passes the part file at the revision the constitution names. The tool refuses when any
 row disagrees with the part, when a refusal row lacks observational evidence, when a property row
 names no gap, and when a `by_construction` row names no proof. It reports each property row as a
-coverage finding (EN-1), grouped by its gap: `pending`, `by_construction`, `not_platform`, `revised_in_v2` or `added_in_v2`. Two
-runs over the same inputs write identical bytes. It uses only the Python standard library.
+coverage finding (EN-1), grouped by its gap: `pending`, `by_construction` or `not_platform`. It also
+reports each row that runs ahead of the standard, with the change that proposes it. Two runs over the
+same inputs write identical bytes. It uses only the Python standard library.
 """
 from __future__ import annotations
 
@@ -30,8 +31,6 @@ GAPS = {
     "pending": "Nothing yet. A later activity or a later slice will refuse it",
     "by_construction": "No condition. The platform's own code, construction's or the runtime's, makes it hold, and a test proves it",
     "not_platform": "Nothing. The requirement binds the standard, not a platform",
-    "revised_in_v2": "The proposed revision v2 changes the requirement. The row's reason states the rule the platform keeps",
-    "added_in_v2": "The proposed revision v2 adds the requirement. The row's reason states how the platform already meets it",
 }
 
 
@@ -130,6 +129,9 @@ def main(constitution_md: Path, part: Path, view_to: Path | None) -> int:
         found = [r["requirement"] for r in rows if r.get("gap") == gap]
         if found:
             print(f"coverage findings (EN-1), {gap}: nothing refuses {', '.join(found)}")
+    ahead = [f"{r['requirement']} ({r['ahead'].replace('_', ' ')}, change {r['change']})" for r in rows if r.get("ahead")]
+    if ahead:
+        print(f"ahead of the standard: {', '.join(ahead)}")
     return 0
 
 

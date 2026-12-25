@@ -5,15 +5,16 @@
 It checks the ledger first (tools/ledger/check_ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-policy/:
 
-- DOMAIN_PROFILE/DPNP_<DOMAIN>.yaml, from P-1, P-2, B-1, B-2, B-3 and B-8, and from C-5 the request log it asks the platform to keep;
+- DOMAIN_PROFILE/DPNP_<DOMAIN>.yaml, from P-1, P-2, B-1, B-2 and B-8, and from C-5 the request log it asks the platform to keep;
 - DOMAIN_AUTHORITY/DPAU_<DOMAIN>.yaml, from B-2, for a domain that claims authority. The domains
   authority constitutes it, and every artifact the ledger generates answers to it;
 - DOMAIN_CONSTITUTION/DPCN_<DOMAIN>.yaml, one row and one condition per rule of O-2, then one row
   per standing policy of O-6 and O-7, which states why one operation acts on one event or deadline.
-  The workflow's security binding grants the run, and names the row's condition over the event. It restates
+  The workflow's grant set grants the run, and names the row's condition over the event. It restates
   O-2 by digest, so a change elsewhere in the ledger leaves it as it is. Each row is the rule in
   force, and a refusal names it by constitution and requirement, as in
-  `collatz_conjecture::DPCN_COLLATZ_CONJECTURE#CC-1`.
+  `collatz_conjecture::DPCN_COLLATZ_CONJECTURE#CC-1`. Its `capabilities` list each operation B-5 names as
+  required, and construction judges the domain's workflows against that list.
 
 <baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
 (`tools/lib/baseline.py`). The profile the baseline claims judges the domain profile. Each rule's
@@ -34,6 +35,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import ledger  # noqa: E402
+import model_view  # noqa: E402
 from baseline import Baseline  # noqa: E402
 from writer import Kinds, render  # noqa: E402
 
@@ -73,7 +75,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     baseline = baseline or Baseline(Path(argv[5]), Path(argv[6]))
     out = io.StringIO()
     with redirect_stdout(out):
-        clean = ledger.check(template, led, dec) == 0
+        clean = ledger.check(template, led, dec, complete=True) == 0
     if not clean:
         print(out.getvalue())
         print("refused: the ledger does not check clean, so nothing is generated")
@@ -102,30 +104,33 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
 
     # the domain profile
     dpnp = f"{ns}::DPNP_{name}"
-    deps = a["B-3"] or []
+    # a domain asks another only through a service contract, so it depends on none (design 2a §7)
+    if a["B-3"]:
+        print(f"refused: B-3 names {', '.join(str(d.get('domain')) for d in a['B-3'])}, and a domain depends on no other. "
+              "It asks another member through a service contract (C-7, O-6)")
+        return 1
     # the request log the domain asks the platform to keep (C-5, platform C13)
     records = a.get("C-5") or []
     if len(records) > 1:
         print("refused: C-5 names more than one request record, and the platform keeps one request log per domain")
         return 1
-    # the federations the domain's authority lets compose it (B-8), each by its word, so the domain
-    # seals before any manifest that lists it (F6)
+    # the federations the domain's authority lets compose it (B-8), each by its profile's identity. The
+    # domain seals before any manifest that lists it (F6)
     if a.get("B-8") is None:
         print("refused: B-8 is not answered. Answer `[]` when no federation may compose the domain")
         return 1
-    federations = [plain(word(f["federation"])) for f in a["B-8"]]
+    federations = [plain(f"{word(f['federation'])}::FPNP_{word(f['federation']).upper()}") for f in a["B-8"]]
     if len(set(federations)) != len(federations):
         print("refused: B-8 names one federation twice")
         return 1
     dec = {"domain": plain(domain), "change": plain(a["P-1"]["change"]), "subjects": text(a["P-2"]["statement"]),
            "authority_claim": ({"concern_of": plain(authority)} if "concern" in claim
                                else {"authority": "claimed", "basis": text(claim["authority"]["basis"])}),
-           "depends_on": [{"domain": plain(d["domain"]), "surface": plain(d["surface"])} for d in deps],
            "federations": federations,
            "kinds_proposed": []}
     if records:
         dec["request_log"] = {"reviewed_by": plain(word(records[0]["reviewed_by"])), "removed_by": text(records[0]["removed_by"])}
-    dec["provenance"] = trace("P-1", "P-2", "B-1", "B-2", "B-3", "B-8", *(["C-5"] if records else []))
+    dec["provenance"] = trace("P-1", "P-2", "B-1", "B-2", "B-8", *(["C-5"] if records else []))
     written.append((base / "DOMAIN_PROFILE" / f"DPNP_{name}.yaml", envelope(dpnp, "domain_profile", authority, profile, owner), dec))
 
     # the domain's own authority, when it claims one (B-2, DP-3): the domains authority constitutes it,
@@ -133,10 +138,11 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if "authority" in claim:
         dpau = f"{ns}::DPAU_{name}"
         dau = {"who": plain(domain), "constituted_by": "platform::PPAU_DOMAINS",
-               "jurisdiction": {"subjects": ["domain_profile", "domain_constitution", "actor", "workflow", "capability_contract",
-                                             "domain_capability_transform", "domain_capability_side_effect", "domain_event",
-                                             "domain_execution_runtime_binding", "domain_security_binding", "transport_ingress", "transport_egress",
-                                             "subdomain", "object_type", "link_type"],
+               "jurisdiction": {"subjects": ["domain_profile", "domain_constitution", "actor", "atomic_workflow", "component_contract",
+                                             "transform", "side_effect", "event",
+                                             "domain_realization_binding", "domain_identification", "domain_evidence_obligation",
+                                             "grant_set", "ingress", "egress", "service_contract",
+                                             "subdomain", "record_type", "link_type"],
                                 "decisions": ["accept_domain_policy_change", "accept_domain_behavior_change", "accept_federation"]},
                "provenance": trace("B-2")}
         # the principal who owns the domain holds `domain owner` with no holding record (B-2)
@@ -165,7 +171,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
                       "check": text(rule["holds"]), "says": text("'" + rule["refuses_with"] + "'")})
     # each standing policy of O-6: a row that states why one operation acts on one event, numbered in
     # its own band past the rules. Its condition over the event, when it gives one, decides each
-    # delivery. The security binding grants the run (ledger_to_behavior.py)
+    # delivery. The grant set grants the run (ledger_to_behavior.py)
     listens, waits = a.get("O-6") or [], a.get("O-7") or []
     for pol, requirement in ledger.standing_policies(a):
         op = word(pol["operation"])
@@ -200,9 +206,12 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if not rows:
         print("refused: the ledger states no rule, so there is no constitution to generate")
         return 1
+    # the capabilities the domain requires: each operation B-5 names, and no other is permitted
+    capabilities = model_view.capabilities(a)
     dec = {"restates": {"ledger": led_id, "digest": ledger.digest(answered["O-2"])}, "applies_to": ["domain_behavior"],
-           "enforcement": rows, "conditions": conds,
-           "provenance": {"ledger": led_id, "answers": [{"question": "O-2", "digest": ledger.digest(r)} for r in a["O-2"]]
+           "enforcement": rows, "conditions": conds, "capabilities": {"required": [plain(c) for c in capabilities], "permitted": []},
+           "provenance": {"ledger": led_id, "answers": [{"question": "B-5", "digest": ledger.digest(r)} for r in a["B-5"]]
+                          + [{"question": "O-2", "digest": ledger.digest(r)} for r in a["O-2"]]
                           + [{"question": "O-6", "digest": ledger.digest(r)} for r in listens]
                           + [{"question": "O-7", "digest": ledger.digest(r)} for r in waits]
                           + [{"question": "C-7", "digest": ledger.digest(r)} for r in a.get("C-7") or []]}}

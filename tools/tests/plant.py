@@ -78,6 +78,12 @@ def proposal_and_profile(proposal: Path) -> tuple[str, str]:
     return re.search(r"^proposal: (\S+)$", text, re.M).group(1), re.search(r"^  claimed_profile: (\S+)$", text, re.M).group(1)
 
 
+def refused_under(rule: str, said: str) -> bool:
+    """Whether construction's report holds a refusal under `rule`, the condition a case names. Each
+    refusal prints the rows behind it, then the condition: `<constitution>#<requirement> (...) · <condition>`."""
+    return re.search(rf"^.*#.* · {re.escape(rule)}(?: |$)", said, re.M) is not None
+
+
 def report(cases: list[dict], results: list[bool]) -> int:
     """Bind observed outcomes to the exact ordered fixture, including controls and law IDs."""
     digest = fixture_id(cases)

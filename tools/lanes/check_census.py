@@ -12,6 +12,9 @@ it, or the profile's `standard_coverage.not_restated` names it with a reason. Ea
 rows must decide exactly its document's requirements. So no two constitutions overlap, and every
 requirement is accounted for exactly once.
 
+**One constitution may restate the model instead of a document.** Its rules are none of the standard's
+requirements, so the census counts them apart, with how many of them a proposed change would add.
+
 Each constitution takes its document's name: the file name without its code, in capitals, after
 `PPCN_`. So `4c_identity_and_addressing.md` gives `PPCN_IDENTITY_AND_ADDRESSING`.
 
@@ -82,6 +85,10 @@ def main(spec_dir: Path, proposal: Path) -> int:
     for ident, b in blocks.items():
         if b["envelope"]["kind"] == "platform_constitution":
             restated.setdefault(b["declaration"]["restates"], []).append(ident)
+    model = [r for i in restated.pop("model", []) for r in blocks[i]["declaration"]["enforcement"]]
+    for r in model:
+        if r["requirement"] in {q for found in reqs.values() for q in found}:
+            wrong.append(f"{r['requirement']}: a rule of the model takes the name of a requirement of the standard")
 
     owner: dict[str, str] = {}
     for code in docs:
@@ -113,6 +120,8 @@ def main(spec_dir: Path, proposal: Path) -> int:
     for place, n in sorted(tally.items()):
         print(f"  {n:4} {place}")
     print(f"  {len(restated)} constitutions, {len(left_out)} documents left out")
+    if model:
+        print(f"  {len(model)} rules of the model beside them, {sum('ahead' in r for r in model)} ahead of the standard")
     if wrong:
         print("refused:\n  " + "\n  ".join(wrong))
         return 1

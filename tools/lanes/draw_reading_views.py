@@ -10,10 +10,10 @@ holds nothing but what the block holds, so it cannot drift from it. Views are wr
 committed.
 
 **The view of a shared policy artifact is the whole artifact** (D59). This covers the kind
-contracts, constitutions, projection contracts, authorities, kind vocabulary, admissibility table
-and record field classification. A person writes only what the block cannot say. The block gives
+definitions, constitutions, disclosure views, authorities, kind vocabulary, admissibility table
+and evidence content rule. A person writes only what the block cannot say. The block gives
 the rest, in the words every artifact of its kind shares: header rows such as kind, lane, authority
-and acceptance, and sections such as a contract's identity, governance, references, changes and
+and acceptance, and sections such as a definition's identity, governance, references, changes and
 projection, or a constitution's paragraph on how each requirement is enforced. The view puts each
 part the person left out in its place, so a reader sees the complete artifact.
 
@@ -97,7 +97,8 @@ def view(block: dict) -> str:
 
 # ---------- the page of a shared policy artifact ----------
 
-LANES = {"PP": "platform policy", "PB": "platform behavior", "DP": "domain policy", "DB": "domain behavior"}
+LANES = {"PP": "platform policy", "PB": "platform behavior", "PE": "platform binding", "DP": "domain policy", "DB": "domain behavior",
+         "DE": "domain binding", "FP": "federation policy"}
 JUDGES = {
     "platform_profile": ("the platform profile that judges it", "profile that judges"),
     "platform_profile_and_environment_profile": ("the platform profile and the environment profile that judge it", "profiles that judge"),
@@ -108,17 +109,17 @@ ROW = re.compile(r"^\| \*\*(.+?)\*\* \|")
 # The order of each kind's sections. A section the author writes keeps its place, and one the block
 # gives goes where this order puts it. `*` stands for every section the order does not name.
 SECTIONS = {
-    "kind_contract": ["Identity", "Governance", "The declaration", "*", "References", "Changes", "Projection"],
+    "kind_definition": ["Identity", "Governance", "The declaration", "*", "References", "Changes", "Projection"],
     "platform_constitution": ["What it holds", "*", "How each requirement is enforced", "Conditions it defines"],
-    "projection_contract": ["What it governs", "*"],
-    "authority": ["*"],
+    "disclosure_view": ["What it governs", "*"],
+    "platform_authority": ["*"],
     "kind_vocabulary": ["*"],
     "admissibility_table": ["*"],
-    "record_field_classification": ["*"],
+    "evidence_content_rule": ["*"],
 }
 # The order of the rows of each table, by the section that holds it; "" is the opening.
 ROWS = {
-    "": ["Kind", "Lane", "Authority", "Accepted by", "Contract for", "Projection", "Restates", "Seeded from",
+    "": ["Kind", "Lane", "Authority", "Accepted by", "Defines", "Projection", "Restates", "Seeded from",
          "Obligations", "Standard revision", "Applies to", "*"],
     "What it governs": ["Use", "Source", "Carries", "Leaves out", "*"],
 }
@@ -146,25 +147,35 @@ def reference_fields(fields: dict, trace: list) -> list[str]:
     return out
 
 
-def kind_contract_parts(decl: dict, rows: list, parts: dict) -> None:
-    target = decl["identity_rules"]["pattern"][:4]
-    note = f", lane {LANES[target[:2]]}" if target[:2] in ("DP", "DB") else ""
-    rows.append(("", f"| **Contract for** | `{decl['contract_for']}`, code `{target}`{note} |"))
-    ns = decl["identity_rules"]["namespace"]
-    if ns == "domain":
-        parts["Identity"] = (f"**Each artifact's identity takes the form `<domain>::{decl['identity_rules']['pattern']}`.** `<domain>` is "
+def governance_of(entry: dict) -> str:
+    """How an artifact of one defined kind names what governs it, or nothing when genesis may leave it out."""
+    after = entry.get("after_genesis_governed_by")
+    if entry.get("governance_assertion") != "required" or after not in JUDGES:
+        return ""
+    if entry.get("namespace") == "domain":
+        return f"names what governs it: {JUDGES[after][0]}. It may never write `governed_by: genesis`."
+    return f"always names what governs it: {JUDGES[after][0]}. It may never write `governed_by: genesis`, even at genesis."
+
+
+def kind_definition_parts(decl: dict, rows: list, parts: dict) -> None:
+    """A definition may define one concept on several roads, so each part speaks of each kind it defines."""
+    kinds = decl["defines"]
+    authored = [e for e in kinds if e.get("pattern")]
+    named = [f"`{e['kind']}`" + (f", code `{e['pattern'][:4]}`, lane {LANES[e['pattern'][:2]]}" if e.get("pattern") else ", which runs produce") for e in kinds]
+    rows.append(("", f"| **Defines** | {'; '.join(named)} |"))
+    domain = [e for e in authored if e["namespace"] == "domain"]
+    if domain:
+        forms = " and ".join(f"`<domain>::{e['pattern']}`" for e in domain)
+        parts["Identity"] = (f"**In a domain, each artifact's identity takes the form {forms}.** `<domain>` is "
                              "the domain's own namespace, such as `collatz_conjecture`. `<NAME>` comes from the ledger, in capitals.")
-    after = decl.get("after_genesis_governed_by")
-    judged = decl.get("governance_assertion") == "required" and after in JUDGES
-    if judged and ns == "domain":
-        parts["Governance"] = f"**Each artifact names what governs it:** {JUDGES[after][0]}. It may never write `governed_by: genesis`."
-    elif judged:
-        parts["Governance"] = (f"**Each artifact always names what governs it:** {JUDGES[after][0]}. It may never write "
-                               "`governed_by: genesis`, even at genesis.")
+    says = [(e, governance_of(e)) for e in authored if governance_of(e)]
+    if says:
+        parts["Governance"] = " ".join(f"**Each {e['kind'].replace('_', ' ') if len(authored) > 1 else 'artifact'}** {s}" for e, s in says)
     trace = decl.get("trace_fields") or []
     refs = reference_fields(decl.get("fields") or {}, trace)
     if trace == ["provenance"] and not refs:
-        carried = f" The envelope's `governed_by` carries the {JUDGES[after][1]} it." if judged and JUDGES[after][1] else ""
+        after = next((e.get("after_genesis_governed_by") for e, _ in says), None)
+        carried = f" The envelope's `governed_by` carries the {JUDGES[after][1]} it." if after and JUDGES[after][1] else ""
         parts["References"] = f"**The declaration has no reference fields.**{carried} `provenance` is a trace field. Construction records it without resolving it."
     elif trace == ["provenance"]:
         parts["References"] = ("**`provenance` is a trace field.** Construction records it without resolving it. Every other "
@@ -172,10 +183,10 @@ def kind_contract_parts(decl: dict, rows: list, parts: dict) -> None:
     elif refs and not trace:
         parts["References"] = "**Every reference resolves to an admitted artifact of the kind its field names.**"
     changes = decl.get("changes") or {}
-    if changes.get("meaning_changes_when") == ["any_declaration_field"] and changes.get("meaning_kept_when") == ["prose"]:
+    if authored and changes.get("meaning_changes_when") == ["any_declaration_field"] and changes.get("meaning_kept_when") == ["prose"]:
         parts["Changes"] = ("**A change to any declaration field changes the artifact's meaning.** The artifact keeps its "
                             "identity, and the change arrives in a new snapshot. Rewording the prose changes no meaning.")
-    if decl.get("projection") == "none":
+    if authored and decl.get("projection") == "none":
         parts["Projection"] = "This kind has no projection of its own. Each artifact appears in the snapshot's kind index and identity index."
 
 
@@ -183,7 +194,7 @@ def constitution_parts(identity: str, decl: dict, rows: list, parts: dict) -> No
     rows.append(("", f"| **Standard revision** | `{decl['standard_revision']}` |"))
     lanes = decl.get("applies_to") or []
     if sorted(lanes) == sorted(LANES[c].replace(" ", "_") for c in LANES):
-        rows.append(("", "| **Applies to** | Artifacts in all four lanes |"))
+        rows.append(("", "| **Applies to** | Artifacts in every lane |"))
     elif lanes:
         named = [x.replace("_", " ") for x in lanes]
         rows.append(("", f"| **Applies to** | Artifacts in the {' and '.join([', '.join(named[:-1]), named[-1]] if len(named) > 1 else named)} lanes |"))
@@ -216,11 +227,11 @@ def standard_parts(block: dict) -> tuple[list[tuple[str, str]], dict[str, str]]:
             ("", f"| **Authority** | The {authority} authority |"), ("", f"| **Accepted by** | {accepted} |")]
     parts: dict[str, str] = {}
     kind = env["kind"]
-    if kind == "kind_contract":
-        kind_contract_parts(decl, rows, parts)
+    if kind == "kind_definition":
+        kind_definition_parts(decl, rows, parts)
     elif kind == "platform_constitution":
         constitution_parts(env["identity"], decl, rows, parts)
-    elif kind == "projection_contract":
+    elif kind == "disclosure_view":
         rows.append(("", f"| **Projection** | `{decl['projection']}` |"))
         seeded_from(decl, rows)
         rows += [("What it governs", f"| **Carries** | {words(decl.get('carries') or [])} |"),

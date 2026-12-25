@@ -1,4 +1,4 @@
-"""Write one generated artifact from its values and its kind contract (D68).
+"""Write one generated artifact from its values and its kind definition (D68).
 
 A generator hands the writer an artifact's envelope and declaration as plain values: mappings,
 lists, text, whole numbers, yes or no, and nothing. The writer lays them out as YAML that
@@ -30,6 +30,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import definitions
 import ledger
 
 VOCABULARY = "platform::PPKV"
@@ -95,10 +96,10 @@ def keys_of(m: dict, d: dict | None, keep_order: bool, where: str) -> list[str]:
         if d.get("closed", True):
             extra = [k for k in m if k not in fields]
             if extra:
-                raise Refused(f"{where} holds {', '.join(extra)}, which its kind contract does not declare")
+                raise Refused(f"{where} holds {', '.join(extra)}, which its kind definition does not declare")
         missing = [k for k, f in fields.items() if isinstance(f, dict) and f.get("required") and k not in m]
         if missing:
-            raise Refused(f"{where} lacks {', '.join(missing)}, which its kind contract requires")
+            raise Refused(f"{where} lacks {', '.join(missing)}, which its kind definition requires")
     if isinstance(fields, dict) and fields and all(isinstance(f, dict) and "position" in f for f in fields.values()):
         return sorted((k for k in m if k in fields), key=lambda k: fields[k]["position"]) + \
             sorted(k for k in m if k not in fields)
@@ -178,7 +179,7 @@ def render(header: str, envelope: dict, declaration: dict, envelope_def: dict | 
            kind_def: dict | None = None, keep_order: bool = False) -> str:
     """The whole artifact file: the header line, the envelope and the declaration.
 
-    `kind_def` is the kind contract's definition of the declaration: its `fields`, `closed` and
+    `kind_def` is the kind definition's definition of the declaration: its `fields`, `closed` and
     `order`. `envelope_def` is the machine block's definition of the envelope."""
     if "\n" in header or not header.startswith("# "):
         raise Refused("a header is one line that starts with '# '")
@@ -189,24 +190,28 @@ def render(header: str, envelope: dict, declaration: dict, envelope_def: dict | 
 
 
 class Kinds:
-    """Where the writer finds each kind's contract, and the envelope's definition.
+    """Where the writer finds each kind's definition, and the envelope's.
 
-    The kind vocabulary `platform::PPKV` names each kind's contract by identity, and the machine
+    The kind vocabulary `platform::PPKV` names each kind's definition by identity, and the machine
     block constitution `platform::PPCN_MACHINE_BLOCK` defines the envelope. `read` gives the
-    declaration of one identity."""
+    declaration of one identity. A definition may serve one concept on several roads, so `of` gives
+    the fields the kind holds on its own road."""
 
     def __init__(self, read):
         self.read, self.cache = read, {}
-        self.contracts = {e["kind"]: e["contract"] for e in read(VOCABULARY)["registry"]}
+        vocabulary = read(VOCABULARY)
+        self.roads = {e["kind"]: e["road"] for e in vocabulary["vocabulary"]}
+        self.definitions = {e["kind"]: e["definition"] for e in vocabulary["registry"]}
+        self.trust = definitions.language_of(vocabulary, read).get("trust_decision") or {}
         self.envelope = read(MACHINE_BLOCK)["defines"]["machine_block"]["fields"]["envelope"]
 
     def of(self, kind: str) -> dict:
-        if kind not in self.contracts:
-            raise Refused(f"the kind vocabulary names no contract for {kind}")
-        c = self.contracts[kind]
-        if c not in self.cache:
-            self.cache[c] = self.read(c)
-        return self.cache[c]
+        if kind not in self.definitions:
+            raise Refused(f"the kind vocabulary names no definition for {kind}")
+        if kind not in self.cache:
+            d = self.read(self.definitions[kind])
+            self.cache[kind] = {**d, "fields": definitions.shaped(d["fields"], self.roads[kind], self.trust)}
+        return self.cache[kind]
 
     @classmethod
     def from_baseline(cls, baseline) -> "Kinds":
@@ -230,12 +235,12 @@ class Kinds:
             kind = "kind_vocabulary" if identity == VOCABULARY else codes[name[:4]]
             return block(registry / "platform-policy" / kind.upper() / f"{name}.md")
 
-        codes.update({e["code"]: e["kind"] for e in read(VOCABULARY)["vocabulary"]})
+        codes.update({e["code"]: e["kind"] for e in read(VOCABULARY)["vocabulary"] if "code" in e})
         return cls(read)
 
 
 def rewrite(text: str, kinds: Kinds) -> str:
-    """A generated artifact's text, laid out again by the writer and fitted to its kind contract."""
+    """A generated artifact's text, laid out again by the writer and fitted to its kind definition."""
     lines = text.splitlines()
     body = ledger.read_yaml("\n".join(lines[1:]))
     if sorted(body) != ["declaration", "envelope"]:

@@ -1,7 +1,7 @@
 """Show that every refusal row can actually refuse (TR-3a): each condition a constitution row
 refuses under has at least one planted defect that expects it.
 
-    python3 -I tools/tests/refusal_coverage.py <constitution folder> <kind contract of kind contracts> --defects <case file>...
+    python3 -I tools/tests/refusal_coverage.py <constitution folder> <kind definition of kind definitions> --defects <case file>...
 
 The tool reads each row's `refuses_when` from the constitutions' machine blocks. Rows that share a
 condition share one check, so one planted defect covers them all. A case file covers a condition
@@ -17,8 +17,8 @@ expects nothing and names, in `near`, the condition it brushes against: it chang
 condition reads and stays within the requirement, so construction must admit it. The count shows
 how far EN-3 is proved. It never fails the run.
 
-**The checker implements exactly the field language the kind contract declares.** The kind contract
-of kind contracts lists each value type in `field_language`. The tool compares that list with
+**The checker implements exactly the field language the kind definition declares.** The kind definition
+of kind definitions lists each value type in `field_language`. The tool compares that list with
 `check_lanes.HOLDS`, and prints each type only one side names.
 
 It prints one line per homeless condition and per condition no case covers, then

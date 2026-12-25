@@ -1,6 +1,6 @@
-"""Check a domain's object types, link types and workflow intents against their kind contracts.
+"""Check a domain's record types, link types and workflow intents against their kind definitions.
 
-    python3 -I tools/lanes/check_models.py <kind contract>... -- <artifact>...
+    python3 -I tools/lanes/check_models.py <kind definition or model rules>... -- <artifact>...
     python3 -I tools/lanes/check_models.py --view -- <artifact>...
 
 It reads only the files it is given, never a folder and never the ledger, so it judges the
@@ -9,13 +9,16 @@ its field language and the shared condition language (`check_lanes.py`, `conditi
 
 For each artifact it checks:
 
-- the kind: a contract given here is for the artifact's `envelope.kind`;
-- the identity: it fits the contract's pattern;
-- the declaration: it fits the contract's fields, and names no other field. A workflow is judged on
+- the kind: a definition given here defines the artifact's `envelope.kind`;
+- the identity: it fits the pattern the definition gives that kind;
+- the declaration: it fits the definition's fields, and names no other field. A workflow is judged on
   its `intent` section only, the part of it the model holds (`model_view.MODEL_PART`);
-- the contract's `conditions`, each in the condition language. A condition reads the artifact as
+- the definition's `conditions`, each in the condition language. A condition reads the artifact as
   `x`, and every artifact given here as `admitted`. The laws live in the conditions, and this code
   holds none of them.
+
+Given `PPCN_MODEL_RULES` too, and the domain's constitution among the artifacts, it applies the rules
+of the model that judge a whole composition: each move has a workflow, and each capability one.
 
 It prints each finding with its file, condition and message, and exits 1 when it finds any.
 
@@ -44,33 +47,39 @@ def block_of(path: Path) -> dict:
 
 
 def main(contract_paths: list[Path], artifact_paths: list[Path]) -> int:
-    contracts = {}
+    contracts, patterns, composed = {}, {}, []
     for p in contract_paths:
         d = block_of(p)["declaration"]
-        contracts[d["contract_for"]] = d
+        for e in d.get("defines") or []:
+            contracts[e["kind"]], patterns[e["kind"]] = d, e.get("pattern", "")
+        if "enforcement" in d:
+            composed += [c for c in d.get("conditions") or [] if c["over"] == "candidates"]
     blocks = {p: block_of(p) for p in artifact_paths}
     index = {b["envelope"]["identity"]: b for b in blocks.values()}
     run = cl.Run(index, set(index), set(contracts))
     # the artifacts given stand for a proposal: each is admitted and proposed
-    env = {"admitted": index, "proposed": list(index.values())}
+    env = {"admitted": index, "proposed": list(index.values()), "judged": 1}
     findings = 0
     for path, b in blocks.items():
         env_ = b.get("envelope", {})
         found: list[tuple[str, str]] = []
         contract = contracts.get(env_.get("kind"))
+        if contract is None and env_.get("kind") == "domain_constitution":
+            print(f"read     {path.name}")
+            continue
         if contract is None:
-            found.append(("kind_absent_or_unregistered", f"no contract given for kind {env_.get('kind')!r}"))
+            found.append(("kind_absent_or_unregistered", f"no definition given for kind {env_.get('kind')!r}"))
         else:
-            rules = contract["identity_rules"]
-            code = rules["pattern"].split("_<")[0]
+            kind = env_.get("kind")
+            pattern = patterns[kind]
+            code = pattern.split("_<")[0]
             m = re.fullmatch(r"([a-z_]+)::" + code + r"_([A-Z0-9_]+)", str(env_.get("identity")))
             if not m:
-                found.append(("candidate_declares_no_identity", f"{env_.get('identity')!r} does not fit {rules['pattern']}"))
-            kind = env_.get("kind")
+                found.append(("candidate_declares_no_identity", f"{env_.get('identity')!r} does not fit {pattern}"))
             decl = model_view.model_part(kind, b.get("declaration", {}))
             run.root = decl
             raw: list = []
-            cl.fits_mapping(decl, model_view.model_part(kind, contract["fields"]), "declaration", run, raw)
+            cl.fits_mapping(decl, model_view.model_part(kind, cl.DEFINITIONS.shaped(contract["fields"], "domain", {})), "declaration", run, raw)
             found += [(cl.condition(kind, where), f"{where}: {what}") for kind, where, what in raw]
             if not raw:
                 for _, (condition, at, says) in cl.LANGUAGE.apply(contract.get("conditions") or [], [b], env):
@@ -80,6 +89,10 @@ def main(contract_paths: list[Path], artifact_paths: list[Path]) -> int:
         if not found:
             print(f"admitted {path.name}")
         findings += len(found)
+    if not findings:
+        for who, (condition, at, says) in cl.LANGUAGE.apply(composed, list(index.values()), env):
+            print(f"refused  {who}  {condition}  {at}: {says}")
+            findings += 1
     print(f"{len(blocks)} artifacts, {findings} findings")
     return 1 if findings else 0
 

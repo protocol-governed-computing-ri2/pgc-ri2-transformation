@@ -8,11 +8,12 @@ folder. It applies its steps there (`tools/tests/plant.py`), and runs the copied
 real platform. A step's `file` starts with `domain/`, `tools/` or `platforms/`, the platforms repository, which the case
 then copies and builds on. Each case names the refusal line
 the build must print, `refused at stage <n>, <step>: the cause is <cause>`, or `null` for a copy the
-build must finish. A case may also give `names`, a line the build's output must hold, such as the
-ledger questions behind a candidate construction refuses. A case that plants a mistake in a change
-request gives `project`, the domain's owner: after the steps, the copied tools project the domain's
-latest change request again and record the owner's approval of it, so the build judges the planted
-answer itself. Snapshots and records go to the scratch folder, and components to the workspace's
+build must finish. A case construction refuses gives `rule`, the condition that refuses it, and the
+output must hold a refusal under that condition's rows, so each refusal is seen to name its rule. A
+case may also give `names`, a line the build's output must hold, such as the ledger questions behind a
+candidate construction refuses. A case that plants a mistake in a change request gives `project`, the
+domain's owner: after the steps, the copied tools project the domain's latest change request again and
+record the owner's approval of it, so the build judges the planted answer itself. Snapshots and records go to the scratch folder, and components to the workspace's
 component store, under their digests. Four cases build at once. Uses only the Python standard library.
 """
 
@@ -75,6 +76,8 @@ def run(case: dict, domain: Path, platform: Path, workspace: Path) -> tuple[bool
     ok = (r.returncode == 0 and refusal is None) if want is None else (r.returncode == 1 and refusal == want)
     if "names" in case and case["names"] not in [line.strip() for line in out.splitlines()]:
         ok, refusal = False, f"{refusal}, without the line {case['names']!r}"
+    if "rule" in case and not plant.refused_under(case["rule"], out):
+        ok, refusal = False, f"{refusal}, and no row refuses it under {case['rule']!r}"
     if ok:
         return True, f"ok       {case['name']}" + (f" → {refusal}" if refusal else " → builds")
     return False, (f"FAILED   {case['name']}: expected {want or 'a build'}, got {refusal or f'exit {r.returncode}'}\n"

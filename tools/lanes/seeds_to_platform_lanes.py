@@ -7,7 +7,7 @@ The seeds hold every platform answer as data (`tools/ledger/ledger_to_seeds.py`)
 tool applies the rules and writes each artifact the map names into `<registry>/<lane>/<KIND>/`,
 under the platform's name. It holds no content: every value comes from a seed or from the map. It
 holds no layout either: the shared writer (`lib/writer.py`) lays out each artifact and fits it to
-its kind contract, which it reads from `<platform registry>`, the authored platform policy every
+its kind definition, which it reads from `<platform registry>`, the authored platform policy every
 platform shares.
 
 It refuses, and writes nothing, when a rule reads an item the platform has not decided, a `one`
@@ -212,8 +212,7 @@ def main(argv: list[str]) -> int:
                 (registry / rel).unlink()
                 print(f"removed {registry / rel}: the platform no longer chooses it")
             continue
-        (registry / rel).parent.mkdir(parents=True, exist_ok=True)
-        (registry / rel).write_text(body)
+        ledger.put(registry / rel, body)
         print(f"wrote {registry / rel}")
     print(f"wrote {sum(b is not None for _, b in written)} artifacts for {platform} into {registry}")
     return 0

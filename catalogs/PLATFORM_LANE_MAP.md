@@ -6,8 +6,8 @@ the same template questions with the same options, so one map serves every platf
 comes from a seed answer or from this map.
 
 The map covers the artifacts that belong to one platform: 12 named after it, the read operations,
-which each name the platform's profile, and one platform actor for each reader class the platform
-chose (A-26). The capability map decides which read operations
+which each name the platform's profile, one reader for each reader class the platform chose (A-26),
+and one outside system for each kind of system an effect may reach (C6-3). The capability map decides which read operations
 a platform's genesis lists. The artifacts every platform shares sit in `pgc-ri2-platforms/registry/`.
 A platform's answers select them, and nothing generates them.
 
@@ -36,10 +36,10 @@ written as `_`.
 **The tool refuses** a rule that reads an item the platform has not decided, a `one` that finds no
 choice or several, and an option that `values` does not list. It names the item.
 
-**`tools/lanes/check_lane_map.py` proves the map against the kind contracts** (D58). It changes
+**`tools/lanes/check_lane_map.py` proves the map against the kind definitions** (D58). It changes
 a platform's answers one at a time, as far as the template's rules allow, and runs these rules on
 each answer set. It refuses the map when a rule refuses an answer the template allows, or when a
-kind contract refuses an artifact the map writes.
+kind definition refuses an artifact the map writes.
 
 ## Machine block
 
@@ -55,7 +55,7 @@ artifacts:
     accepted_by: [platform_architect, domain_side_party]
     externality: pending_second_acceptor
     seed: policy
-    items: [A-1, A-3, A-4, A-5, A-6, A-7, A-8, A-9, A-10, A-11, A-12, A-13, A-14, A-15, A-16, A-17, A-18, A-21, A-25, A-26]
+    items: [A-1, A-3, A-4, A-5, A-6, A-7, A-8, A-9, A-10, A-11, A-12, A-13, A-14, A-15, A-16, A-17, A-18, A-21, A-25, A-26, A-27]
     fields:
       derives_from: {key: A-17, at: profile}
       facilities: {chosen: A-1}
@@ -63,6 +63,7 @@ artifacts:
         required: {chosen: A-18, at: required}
         excluded: {chosen: A-18, at: excluded}
       outcomes: {chosen: A-3}
+      call_forms: {chosen: A-27}
       result_classes: {chosen: A-4}
       interaction_forms_governed: {one: A-13, values: [["yes", yes_governed], ["no", not_governed], ["not applicable", not_applicable]]}
       protocol_bindings_governed: {one: A-14, values: [["yes", yes_governed], ["no", not_governed], ["not applicable", not_applicable]]}
@@ -87,7 +88,7 @@ artifacts:
       refers_to:
         environment_profile: {value: "platform::PPEP_{P}"}
         kind_vocabulary: {value: platform::PPKV}
-        record_field_classification: {value: platform::PPEC}
+        evidence_content_rule: {value: platform::PPEC}
         admissibility_table: {value: platform::PPAD}
         constitutions: {value: derived_from_facilities}
       standard_coverage:
@@ -105,9 +106,8 @@ artifacts:
     accepted_by: [platform_architect, domain_side_party]
     externality: pending_second_acceptor
     seed: policy
-    items: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-11, B-12, B-13]
+    items: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-11, B-12, B-13, B-14]
     fields:
-      serves: {value: "platform::PPNP_{P}"}
       environment: {one: B-1}
       availability:
         reachable_before_execution: {chosen: B-2}
@@ -121,6 +121,32 @@ artifacts:
       distribution: {chosen: B-9}
       excludes: {chosen: B-11}
       claims: {chosen: B-12}
+      trusts:
+        each:
+          - {when: [B-14, the clock], item: {covers: "the clock of the machine, which gives each run and each deadline its time", looked_at: "how the runtime uses it: the scheduler compares it with the time a record entered its state, and every other reading is a stamp that decides nothing", look_again: "when a deadline has to be more exact than the clock"}}
+          - {when: [B-14, whoever runs the machines], item: {covers: "the people who run the machines, who can read and change every file on them", looked_at: "who can sign in to each machine, and which files only the operator can read", look_again: "when anyone else can sign in to one of the machines"}}
+  - name: PPOS_LOCAL_PLACE
+    kind: outside_system
+    lane: platform-policy
+    governed_by: genesis
+    seed: policy
+    items: [C6-3, C6-7]
+    only_when: [C6-3, "local places"]
+    fields:
+      system: {value: "a log on the local machine, outside the records the platform keeps for a domain"}
+      domains_may: {value: change}
+      answers: {one: C6-7, values: [["its own word about what it did and what it holds", {covers: "whether a line was added, as the file system reports it", looked_at: "how the platform adds a line: it writes an intent first and a receipt after", look_again: "when the log moves to another file system"}], ["nothing", {covers: "nothing", looked_at: "nothing, because no rule relies on an answer", look_again: "when a rule first relies on one"}]]}
+  - name: PPOS_MAIL_SERVER
+    kind: outside_system
+    lane: platform-policy
+    governed_by: genesis
+    seed: policy
+    items: [C6-3, C6-7]
+    only_when: [C6-3, "mail servers"]
+    fields:
+      system: {value: "a mail server on which a domain has an account"}
+      domains_may: {value: observe_and_change}
+      answers: {one: C6-7, values: [["its own word about what it did and what it holds", {covers: "whether the server accepted a message, and what the mailbox holds. It says nothing about who read a message", looked_at: "how the platform treats a missing answer: it ends as unknown, and the platform looks for the message before it sends again", look_again: "when a domain relies on an answer to decide who someone is"}], ["nothing", {covers: "nothing", looked_at: "nothing, because no rule relies on an answer", look_again: "when a rule first relies on one"}]]}
   - name: PBPL_{P}
     kind: placement
     lane: platform-behavior
@@ -132,22 +158,21 @@ artifacts:
       acceptance_location: {one: C1-2, values: [["every node accepts", every_node], ["the coordinator accepts", the_coordinator]]}
       assignment: {one: C1-3}
       isolation: {one: C1-4}
-  - name: PBSC_{P}
+  - name: PBSH_{P}
     kind: scheduling
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
     seed: behavior
-    items: [C2-1, C2-2, C2-3]
+    items: [C2-1, C2-3]
     fields:
       schedule: {one: C2-1}
-      write_order_unit: {one: C2-2}
       independent_steps: {one: C2-3}
   - name: PBST_{P}
-    kind: state_and_storage
+    kind: storage
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
-    items: [C3-1, C3-2, C3-3, C13-1, C13-2]
+    items: [C2-2, C3-1, C3-2, C3-3, C13-1, C13-2]
     fields:
       store_classes: {chosen: C3-1}
       stores:
@@ -157,6 +182,7 @@ artifacts:
           - {when: [C13-2, "with the run's changes, in one transaction"], item: {store: request_log, class: append_only_log, commits_with: domain_records}}
           - {when: [C13-2, on its own], item: {store: request_log, class: append_only_log}}
       writers: {one: C3-2}
+      write_order_unit: {one: C2-2}
       commit: {one: C3-3}
   - name: PBRC_{P}
     kind: recovery
@@ -171,7 +197,7 @@ artifacts:
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
-    items: [C6-1, C6-2, C6-3, C6-4, C6-5, C6-6]
+    items: [C6-1, C6-2, C6-4, C6-5, C6-6]
     fields:
       effects:
         when: [C6-1, none]
@@ -179,12 +205,11 @@ artifacts:
         otherwise:
           observing: {has: [C6-1, observing]}
           mutating: {one: C6-2, values: [["not allowed", null], ["intent, receipt and reconcile", intent_receipt_and_reconcile]]}
-      systems: {chosen: C6-3, values: [["local places", local_place], ["mail servers", mail_server]]}
       credentials: {one: C6-4, values: [["no credentials", none], ["a local secrets file", local_secrets_file]]}
       answers_in_evidence: {one: C6-5, values: [["the whole answer", whole_answer], ["identifiers and outcomes only", identifiers_and_outcomes]]}
       run_cases_reach: {one: C6-6, values: [["the live system", live_system], ["a local stand-in", local_stand_in], ["not applicable", not_applicable]]}
   - name: PEIB_{P}
-    kind: interaction_binding
+    kind: boundary
     lane: platform-binding
     governed_by: [platform::PPNP_{P}]
     seed: binding
@@ -194,8 +219,8 @@ artifacts:
       protocols: {chosen: C7-1}
       actor_identity: {one: C7-2, values: [["declared by caller", declared_by_caller], ["verified credential at the adapter", verified_credential_at_adapter]]}
       reach: {one: C7-3}
-  - name: PBEV_{P}
-    kind: platform_evidence
+  - name: PBED_{P}
+    kind: evidence_store
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
     seed: behavior
@@ -224,8 +249,8 @@ artifacts:
     items: [C10-1]
     fields:
       budgets: {one: C10-1, values: [["no", none], ["yes, with a routable BUDGET_EXHAUSTED outcome", deterministic_with_routable_exhaustion]]}
-  - name: PBLS_{P}
-    kind: listener
+  - name: PBDY_{P}
+    kind: delivery
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
@@ -234,7 +259,7 @@ artifacts:
       partitions: {one: C15-1, values: [["one", 1]]}
       attempts: {one: C15-2, values: [["once", 1], ["three times", 3], ["five times", 5]]}
       released_by: {one: C15-3, values: [["the operator", operator]]}
-  - name: PBUP_{P}
+  - name: PBCV_{P}
     kind: change_and_versioning
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
@@ -261,7 +286,7 @@ artifacts:
           readers: {one: C12-4, values: [["the operator only", operator_only], ["the callers the platform admits as readers (A-9)", platform_readers]]}
           evidence: {value: never}
   - name: PBAC_OPERATOR
-    kind: platform_actor
+    kind: reader
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
@@ -271,7 +296,7 @@ artifacts:
       actor: {value: operator}
       identified_by: {one: A-24, values: [["a token only the operator can read", operator_token], ["the name the caller gives", declared_name]]}
   - name: PBAC_CLIENT
-    kind: platform_actor
+    kind: reader
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
@@ -281,7 +306,7 @@ artifacts:
       actor: {value: client}
       identified_by: {when: [A-24, "the name the caller gives"], then: {value: declared_name}, otherwise: {value: verified_credential}}
   - name: PBAC_CHECKER
-    kind: platform_actor
+    kind: reader
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
@@ -291,7 +316,7 @@ artifacts:
       actor: {value: checker}
       identified_by: {when: [A-24, "the name the caller gives"], then: {value: declared_name}, otherwise: {value: verified_credential}}
   - name: PBAC_EVERY_CALLER
-    kind: platform_actor
+    kind: reader
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
@@ -309,7 +334,7 @@ artifacts:
     fields:
       answers: {value: what_it_contains}
       class: {value: read}
-      reads: {value: [platform::PPPJ_KIND_INDEX]}
+      reads: {value: [platform::PPDV_KIND_INDEX]}
       evidence: {value: false}
       inputs: {value: {kind: {required: true, holds: kind}}}
       answer: {value: {identities: {required: true, holds: list, of: identity}}}
@@ -322,7 +347,7 @@ artifacts:
     fields:
       answers: {value: what_it_contains}
       class: {value: read}
-      reads: {value: [platform::PPPJ_IDENTITY_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      reads: {value: [platform::PPDV_IDENTITY_INDEX, platform::PPDV_CANONICAL_FORM]}
       evidence: {value: false}
       inputs: {value: {identity: {required: true, holds: identity}}}
       answer: {value: {kind: {required: true, holds: kind}, declaration: {required: true, holds: kind_declaration}}}
@@ -335,7 +360,7 @@ artifacts:
     fields:
       answers: {value: what_it_determined}
       class: {value: read}
-      reads: {value: [platform::PPPJ_IDENTITY_INDEX]}
+      reads: {value: [platform::PPDV_IDENTITY_INDEX]}
       evidence: {value: true}
       inputs: {value: {identity: {required: true, holds: identity}}}
       answer: {value: {records: {required: true, holds: list, of: mapping, fields: {record_type: {required: true, holds: word}, consequence: {required: true, holds: word}, governing_ref: {required: true, holds: identity}, subject_ref: {required: true, holds: identity}}}}}
@@ -348,7 +373,7 @@ artifacts:
     fields:
       answers: {value: what_governs_what}
       class: {value: {follows: [governed_by, constituted_by]}}
-      reads: {value: [platform::PPPJ_IDENTITY_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      reads: {value: [platform::PPDV_IDENTITY_INDEX, platform::PPDV_CANONICAL_FORM]}
       evidence: {value: false}
       inputs: {value: {identity: {required: true, holds: identity}}}
       answer: {value: {governed_by: {required: true, holds: list, of: identity}}}
@@ -361,7 +386,7 @@ artifacts:
     fields:
       answers: {value: what_governs_what}
       class: {value: read}
-      reads: {value: [platform::PPPJ_KIND_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      reads: {value: [platform::PPDV_KIND_INDEX, platform::PPDV_CANONICAL_FORM]}
       evidence: {value: false}
       inputs: {value: {system: {required: true, holds: word}}}
       answer: {value: {operations: {required: true, holds: list, of: mapping}, unreached: {required: true, holds: list, of: identity}, decided_by: {required: true, holds: mapping}}}
@@ -375,7 +400,7 @@ artifacts:
     fields:
       answers: {value: what_it_determined}
       class: {value: read}
-      reads: {value: [platform::PPPJ_KIND_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      reads: {value: [platform::PPDV_KIND_INDEX, platform::PPDV_CANONICAL_FORM]}
       evidence: {value: true}
       inputs: {value: {system: {required: true, holds: word}}}
       answer: {value: {steps: {required: true, holds: list, of: mapping, fields: {workflow: {required: true, holds: identity}, step: {required: true, holds: identity}, component: {required: true, holds: identity}, base: {required: true, holds: number}, per_record: {required: true, holds: number}, per_byte: {required: true, holds: number}, runs: {required: true, holds: number}, median: {required: true, holds: number}, p95: {required: true, holds: number}, max: {required: true, holds: number}, peak_percent: {required: true, holds: number}}}}}
@@ -388,7 +413,7 @@ artifacts:
     fields:
       answers: {value: what_it_is}
       class: {value: read}
-      reads: {value: [platform::PPPJ_STORE_INDEX, platform::PPPJ_IDENTITY_INDEX]}
+      reads: {value: [platform::PPDV_STORE_INDEX, platform::PPDV_IDENTITY_INDEX]}
       evidence: {value: false}
       inputs: {value: {}}
       answer: {value: {snapshot: {required: true, holds: digest}, constituents: {required: true, holds: list, of: digest}, claimed_profile: {required: true, holds: identity}}}
@@ -401,7 +426,7 @@ artifacts:
     fields:
       answers: {value: what_governs_what}
       class: {value: read}
-      reads: {value: [platform::PPPJ_IDENTITY_INDEX, platform::PPPJ_KIND_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      reads: {value: [platform::PPDV_IDENTITY_INDEX, platform::PPDV_KIND_INDEX, platform::PPDV_CANONICAL_FORM]}
       evidence: {value: false}
       inputs: {value: {identity: {required: true, holds: identity}}}
       answer: {value: {transitions: {required: true, holds: list, of: mapping}}}
@@ -414,7 +439,7 @@ artifacts:
     fields:
       answers: {value: what_governs_what}
       class: {value: read}
-      reads: {value: [platform::PPPJ_IDENTITY_INDEX, platform::PPPJ_KIND_INDEX, platform::PPPJ_CANONICAL_FORM]}
+      reads: {value: [platform::PPDV_IDENTITY_INDEX, platform::PPDV_KIND_INDEX, platform::PPDV_CANONICAL_FORM]}
       evidence: {value: false}
       inputs: {value: {identity: {required: true, holds: identity}}}
       answer: {value: {writers: {required: true, holds: list, of: mapping}}}

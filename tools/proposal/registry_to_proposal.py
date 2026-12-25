@@ -21,7 +21,7 @@ after the identity as candidates. `--removes` lists the identities the change re
 baseline (SU-8). Construction drops each one, and judges the whole package again.
 
 Every platform shares one registry, `pgc-ri2-platforms/registry/`, for the artifacts no platform
-owns alone: the kind contracts, projection contracts, constitutions, read operations, authorities
+owns alone: the kind definitions, disclosure views, constitutions, read operations, authorities
 and defaults. `--shared <dir>` names it as a second root, and the draft lists its artifacts beside
 the platform's own.
 

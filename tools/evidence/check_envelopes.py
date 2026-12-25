@@ -1,7 +1,7 @@
 """Check that every record a domain's store keeps carries its record envelope (design 3b §2.3),
 and every event its log announces carries the envelope the platform declares (design 3c §4).
 
-    python3 -I tools/evidence/check_envelopes.py <domain folder> <namespace> <snapshot identity> <platform evidence .yaml>
+    python3 -I tools/evidence/check_envelopes.py <domain folder> <namespace> <snapshot identity> <evidence store .yaml>
 
 The runtime keeps each record's fields in `records` and its envelope beside them in `envelopes`, by
 the same type and identifier. The check holds when:
@@ -11,7 +11,7 @@ the same type and identifier. The check holds when:
   `workflow`, a workflow of the namespace, and the `run`, the run's identity; and `snapshot`;
 - each envelope names the snapshot given, the one every run of the store executed under;
 - no record holds an envelope field among its own fields;
-- each event a log entry announces holds exactly the fields the platform evidence policy declares in
+- each event a log entry announces holds exactly the fields the evidence store policy declares in
   `event_envelope`, and its `carries`. Each field fits its definition. The event and its workflow
   belong to the namespace, and it names the snapshot given;
 - a command's event names the entry's request as its cause, and its run as its correlation;
@@ -105,7 +105,7 @@ def main(argv: list[str]) -> int:
             facts = {k: te.get(k) for k in ("after", "entered_at", "record", "record_type", "state")}
             if set(entry) != {"at", "time_event"} or set(te) != set(facts) | {"event_id"}:
                 problems.append(f"{name}: the entry holds {sorted(entry)} and the event {sorted(te)}, not a time event alone")
-            elif not str(te["record_type"]).startswith(f"{ns}::DPOT_") or not isinstance(te["after"], int) or te["after"] < 1:
+            elif not str(te["record_type"]).startswith(f"{ns}::DPRT_") or not isinstance(te["after"], int) or te["after"] < 1:
                 problems.append(f"{name}: names {te['record_type']} and {te['after']!r} seconds, not a record type of {ns} and a time")
             elif te["event_id"] != hashlib.sha256(json.dumps(facts, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest():
                 problems.append(f"{name}: event_id {te['event_id']} is not the digest of its facts")

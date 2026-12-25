@@ -114,6 +114,22 @@ and version 1 on its release 1.
 | 5.4 · What people may see | R4's marks, R17 | Each protected field is marked, and only a stated disclosure opens it |
 | 5.5 · The machines and the documents | R14, R15, R25, R26, R34 | Construction judges whether a change is safe, and designs 1a to 4d state the model |
 
+**Group 5.1 is done** (D163 to D172).
+
+| What shows it | Result |
+|---|---|
+| The kinds | The vocabulary lists 57 kinds under 52 definitions. People or generators write 50 of them, and runs produce the other 7 |
+| The rows | The constitutions hold 384 rows. 123 refuse under a condition. 205 hold by construction and name the test that shows it, and 19 say why nothing can break them. 33 wait with a reason, and 4 bind the standard alone |
+| The planted defects | Each of the 76 conditions refuses one. Construction and the Python checker agree on all 103 parity cases |
+| The releases | Every domain and both manifest versions build, and every approval still holds |
+
+**R32 needed half its change.** NP-6 already named `placement_role_outside_environment`. The other half is
+new: construction refuses a condition that no row names.
+
+**Group 5.3 takes two rows this plan did not name.** `circles_pause` says that every circle of automatic
+starts passes through a deadline or a person. EX-17 says that routing comes from the snapshot alone,
+and today a side effect's own answer picks the next step before anything judges it.
+
 `model/` goes when group 5.5 ends, because the artifacts and the designs then hold its content.
 
 ## 6. Step 6 — the proof as built
@@ -134,7 +150,7 @@ measures list each of the model's 122 rules with what proves it, as they list th
 ## 7. Step 7 — publish
 
 1. The owner cuts the instance (runbook §11).
-2. The standard proposal gains the text of Changes 20 to 22, drawn from what RI-2 then does, and the
+2. The standard proposal gains the text of Changes 20 to 23, drawn from what RI-2 then does, and the
    owner cuts `v2`.
 3. The repositories go public.
 

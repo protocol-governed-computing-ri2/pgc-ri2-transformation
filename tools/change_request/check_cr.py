@@ -19,7 +19,7 @@ The report is the evidence the owner approves a change on. It shows:
   authorization and rules with RI-2's own condition language, so a wrong outcome or message is refused;
 - the labels, with every default listed for the owner, and the package-only elements;
 - the extension test against the change before, when there is one;
-- the projection, checked by RI-2's own ledger checker with every kind contract and the ledger laws;
+- the projection, checked by RI-2's own ledger checker with every kind definition and the ledger laws;
 - the decision register and trace.
 
 A problem blocks approval. A notice is for the owner to read. The report holds no time, so the same
@@ -550,17 +550,18 @@ def projection_against(project_mod, cr_file: Path, ri2: Path, out: Path, rep: Re
     cr = project_mod.change_of(cr_file)
     name = project_mod.read_change(cr_file)["domain"]
     led, dec = out / f"CR_{cr}_FULL_DOMAIN_LEDGER_{name}.md", out / f"DOMAIN_DECISIONS_{name}.md"
-    contracts = sorted((ri2 / "pgc-ri2-platforms" / "registry" / "platform-policy" / "KIND_CONTRACT").glob("PPKC_*.md"))
+    policy = ri2 / "pgc-ri2-platforms" / "registry" / "platform-policy"
+    contracts = sorted((policy / "KIND_DEFINITION").glob("PPKD_*.md"))
     cmd = [sys.executable, "-I", str(transformation / "tools" / "ledger" / "check_ledger.py"), "check",
            str(transformation / "catalogs" / "DOMAIN_LEDGER_TEMPLATE.md"), str(led), str(dec),
-           "--laws", *map(str, contracts), str(transformation / "catalogs" / "DOMAIN_LEDGER_LAWS.md")]
+           "--laws", *map(str, contracts), str(policy / "PLATFORM_CONSTITUTION" / "PPCN_MODEL_RULES.md"), str(transformation / "catalogs" / "DOMAIN_LEDGER_LAWS.md")]
     run = subprocess.run(cmd, capture_output=True, text=True)
     if run.returncode != 0 and run.stdout.strip():
         rep.problem("projection", "RI-2's ledger check reports findings; see the projection section")
     elif run.returncode != 0:  # D-36: a check that stops without a finding says why
         why = (run.stderr.strip().splitlines() or ["no output"])[-1]
         rep.problem("projection", f"RI-2's ledger check stopped with exit {run.returncode} and no finding: {why}")
-    lines = [f"RI-2's ledger check, with {len(contracts)} kind contracts and the ledger laws, exits "
+    lines = [f"RI-2's ledger check, with {len(contracts)} kind definitions, the model rules and the ledger laws, exits "
              f"{run.returncode}.", "", "```text", run.stdout.strip(), "```"]
     dossier, verification = project_mod.placed(cr_file)
     # a CR with a later one beside it: the decision log has grown since, so its slice at this change

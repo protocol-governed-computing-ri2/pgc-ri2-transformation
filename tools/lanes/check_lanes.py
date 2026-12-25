@@ -1,4 +1,4 @@
-"""Check every lane artifact against the machine-block definition and its kind contract.
+"""Check every lane artifact against the machine-block definition and its kind definition.
 
 This tool stands in for construction until the Rust construction exists. It reads a proposal,
 checks each artifact the proposal lists, and names the rule behind each refusal. It reads no
@@ -12,7 +12,7 @@ carries the policy that judges it (SN-7). The rules live in the artifacts, not h
   - the claimed profile names the kind vocabulary in `refers_to.kind_vocabulary` (KV-1);
   - the one constitution whose `defines` holds `machine_block` defines the machine block;
   - the vocabulary lists the kinds and names each kind's contract;
-  - each kind contract defines its declaration;
+  - each kind definition defines its declaration;
   - each constitution row names the condition it refuses, in `refuses_when`.
 
 The tool detects a condition, then finds every row whose `refuses_when` names it. It names a row by
@@ -55,46 +55,54 @@ PROPOSED: list = []
 PROPOSER = None
 
 
-def _load_language():
-    spec = importlib.util.spec_from_file_location("condition_language", Path(__file__).resolve().parent.parent / "lib" / "condition_language.py")
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent.parent / "lib" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-LANGUAGE = _load_language()
+LANGUAGE = _load("condition_language")
+DEFINITIONS = _load("definitions")
 
 # The conditions this checker's own code reports: the field language's, and those of construction's
 # own steps. Every other condition is data in a constitution. Conditions read the list as `built_in`.
-# The value types fits() implements. The kind contract's `field_language` declares the same list.
-HOLDS = sorted(["word", "text", "number", "yes_no", "identity", "kind", "digest", "standard_requirement_id", "reference",
-                "one_of", "fixed", "list", "mapping", "either", "field_definitions", "kind_declaration"])
+# The value types fits() implements. The kind definition's `field_language` declares the same list.
+HOLDS = sorted(["word", "text", "number", "yes_no", "identity", "kind", "digest", "requirement_id", "reference",
+                "one_of", "fixed", "list", "mapping", "either", "field_definitions", "kind_declaration", "trust_decision"])
 
 BUILT_IN = sorted([
     "reference_has_no_exact_match_in_index", "candidate_declares_no_identity", "kind_absent_or_unregistered",
     "envelope_field_missing_or_unlisted", "envelope_value_misfits_definition", "declaration_field_not_defined_by_kind",
-    "declaration_value_misfits_contract", "block_part_missing_or_unlisted", "transform_reaches_an_effecting_capability",
+    "declaration_value_misfits_contract", "block_part_missing_or_unlisted", "relation_count_wrong",
     "proposal_carries_policy_artifact", "candidate_differs_from_proposal", "candidate_has_no_block_or_more_than_one",
     "two_candidates_declare_one_identity", "reference_to_superseded_identity", "vocabulary_not_named_by_profile",
+    # what construction alone reports: it looks a federation's members up in the store
+    "pinned_members", "accepted_membership", "permitted_crossing", "duty_discharged",
 ])
 
 
 def rule_env(admitted: dict) -> dict:
     """What a condition can read: the admitted set, the vocabulary, the claimed profile's identity,
-    every candidate block the proposal lists, the proposal's proposer, and the conditions this
-    checker reports itself."""
+    every candidate block the proposal lists, the proposal's proposer, the rank of the last track
+    being judged (a genesis holds all three, so 2), and the conditions this checker reports itself."""
     return {"admitted": admitted, "vocab": admitted[VOCABULARY]["declaration"] if VOCABULARY in admitted else None,
             "vocabulary_id": VOCABULARY, "profile_id": PROFILE, "proposed": PROPOSED,
-            "proposer": PROPOSER, "built_in": BUILT_IN}
+            "proposer": PROPOSER, "judged": 2, "built_in": BUILT_IN}
 
 
-def apply_conditions(over: str, admitted: dict, subjects: list, files: list, blocks: dict, result: dict) -> None:
+def apply_conditions(over: str, admitted: dict, subjects: list, files: list, blocks: dict, result: dict) -> dict:
     """Apply the conditions the admitted constitutions define for `over`, and add each finding to
-    every file whose block carries the blamed identity."""
+    every file whose block carries the blamed identity. A finding on an artifact the proposal builds
+    on has no file here, and comes back by identity."""
+    beyond: dict[str, list] = {}
     for who, finding in LANGUAGE.apply(LANGUAGE.conditions_in(admitted, over), subjects, rule_env(admitted)):
-        for f in files:
-            if blocks.get(f, {}).get("envelope", {}).get("identity") == who:
-                result.setdefault(f, []).append(finding)
+        of = [f for f in files if blocks.get(f, {}).get("envelope", {}).get("identity") == who]
+        for f in of:
+            result.setdefault(f, []).append(finding)
+        if not of:
+            beyond.setdefault(who, []).append(finding)
+    return beyond
 
 
 # ---------- reading the YAML subset ----------
@@ -196,7 +204,8 @@ def read_block(text: str) -> dict:
 # ---------- the field language ----------
 
 IDENT = re.compile(r"^[a-z_]+::[A-Z0-9_]+$")
-REQ = re.compile(r"^[A-Z]{2,3}-\d+[a-z]?$")
+# a requirement of the standard, such as ID-14, or a rule of the model, such as one_owner_per_transition
+REQ = re.compile(r"^([A-Z]{2,3}-\d+[a-z]?|[a-z]+(_[a-z]+)+)$")
 WORD = re.compile(r"^\S+$")
 DIGEST = re.compile(r"^[0-9a-f]{64}$")
 
@@ -205,6 +214,8 @@ class Run:
     def __init__(self, artifacts: dict, candidates: set, kinds: set):
         self.artifacts, self.candidates, self.kinds = artifacts, candidates, kinds
         self.root: dict = {}  # the declaration being checked, for `listed_in`
+        self.own = ""  # the namespace of the artifact being checked, for `crosses`
+        self.needs: dict = {}  # what each value type needs beside `holds`, from the definition language
 
 
 def fits(value, d: dict, path: str, run: Run, found: list) -> None:
@@ -224,7 +235,7 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
         ok = value in run.kinds
     elif h == "digest":
         ok = isinstance(value, str) and bool(DIGEST.match(value))
-    elif h == "standard_requirement_id":
+    elif h == "requirement_id":
         ok = isinstance(value, str) and bool(REQ.match(value))
     elif h == "reference":
         ok = isinstance(value, str) and bool(IDENT.match(value))
@@ -232,7 +243,9 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
             target = run.artifacts.get(value)
             want = d.get("to_kind", "any")
             want = want if isinstance(want, list) else [want]
-            if target is None and value in run.candidates:
+            if target is None and d.get("crosses") and value.split("::")[0] not in (run.own, "platform"):
+                pass  # another member holds it, and the manifest resolves it
+            elif target is None and value in run.candidates:
                 found.append(("unresolved", path, f"{value} was refused, so the index leaves it out"))
             elif target is None:
                 found.append(("unresolved", path, f"{value} matches no identity"))
@@ -269,6 +282,7 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
         ok = isinstance(value, dict) and all(isinstance(x, dict) and "holds" in x for x in value.values())
         if ok and d.get("positioned"):
             positions(value, path, found)
+            complete(value, path, run, found)
     elif h == "kind_declaration":
         ok = True
     else:
@@ -301,6 +315,21 @@ def positions(defs: dict, path: str, found: list) -> None:
         for sub in [x] + [o for o in x.get("options") or [] if isinstance(o, dict)]:
             if isinstance(sub.get("fields"), dict):
                 positions(sub["fields"], f"{path}.{k}.fields", found)
+
+
+def complete(defs: dict, path: str, run: Run, found: list) -> None:
+    """Each definition names a value type of the language, and gives everything that type needs. So every
+    reference says which kind it points at and how many sources may reach one target."""
+    for k in sorted(defs):
+        for sub in [defs[k]] + [o for o in defs[k].get("options") or [] if isinstance(o, dict)]:
+            for held in [sub.get("holds")] + ([sub.get("of")] if sub.get("holds") == "list" else []):
+                if held not in run.needs:
+                    found.append(("misfit", f"{path}.{k}", f"the definition uses an unknown holds {held!r}"))
+                for n in run.needs.get(held, []):
+                    if n not in sub:
+                        found.append(("misfit", f"{path}.{k}", f"a {held} needs {n}, and the definition leaves it out"))
+            if isinstance(sub.get("fields"), dict):
+                complete(sub["fields"], f"{path}.{k}.fields", run, found)
 
 
 def fits_mapping(value: dict, fields: dict, path: str, run: Run, found: list) -> None:
@@ -355,10 +384,13 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
         return None
     vocab = admitted[VOCABULARY]["declaration"]
     kinds = {e["kind"] for e in vocab["vocabulary"]}
-    lane_of = {e["kind"]: e.get("lane", "") for e in vocab["vocabulary"]}
-    registry = {e["kind"]: e["contract"] for e in vocab["registry"]}
+    entry_of = {e["kind"]: e for e in vocab["vocabulary"]}
+    lane_of = {k: DEFINITIONS.lane(e) for k, e in entry_of.items()}
+    registry = {e["kind"]: e["definition"] for e in vocab["registry"]}
+    language = DEFINITIONS.language_of(vocab, lambda i: admitted[i]["declaration"] if i in admitted else None)
     machine_block = admitted[MACHINE_BLOCK]["declaration"]["defines"]["machine_block"]
     run = Run(admitted, candidates, kinds)
+    run.needs = {e["holds"]: e["needs"] for e in language.get("field_language") or []}
     block_rules = LANGUAGE.conditions_in(admitted, "block")
     env = rule_env(admitted)
     refusals: dict[Path, list] = {}
@@ -371,21 +403,21 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
             rs.append(("proposal_carries_policy_artifact", "block.envelope.kind", f"{kind} belongs to the {lane_of[kind]} lane, which judges the proposal"))
         # The conditions constitutions define for every block (the condition language).
         rs += [finding for _, finding in LANGUAGE.apply(block_rules, [b], env)]
-        contract_id = registry.get(kind, "unlisted")
-        if kind in kinds and contract_id not in admitted:
-            found.append(("kind", "block.envelope.kind", f"{kind} has no admitted contract ({contract_id})"))
+        definition_id = registry.get(kind, "unlisted")
+        if kind in kinds and entry_of[kind].get("level") == 0:
+            found.append(("kind", "block.envelope.kind", f"a run produces a {kind}, and nobody authors one"))
+        elif kind in kinds and definition_id not in admitted:
+            found.append(("kind", "block.envelope.kind", f"{kind} has no admitted definition ({definition_id})"))
         elif kind in kinds and "declaration" in b:
-            contract = admitted[contract_id]["declaration"]
-            traced = tuple(f"declaration.{t}" for t in contract["trace_fields"])
+            definition = admitted[definition_id]["declaration"]
+            traced = tuple(f"declaration.{t}" for t in definition["trace_fields"])
             sub: list = []
             run.root = b["declaration"]
-            fits_mapping(b["declaration"], contract["fields"], "declaration", run, sub)
+            run.own = str(b.get("envelope", {}).get("identity", "")).split("::")[0]
+            fields = DEFINITIONS.shaped(definition["fields"], entry_of[kind].get("road", ""), language.get("trust_decision") or {})
+            fits_mapping(b["declaration"], fields, "declaration", run, sub)
             found += [x for x in sub if not (x[0] == "unresolved" and x[1].startswith(traced))]
-        # A transform's `calls` points only at transforms, so a misfit there is a transform that
-        # reaches an effect (CP-7).
-        pure = kind == "platform_capability_transform"
-        rs += [("transform_reaches_an_effecting_capability" if pure and k == "misfit" and path.startswith("declaration.calls[")
-                else condition(k, path), path, detail) for k, path, detail in found]
+        rs += [(condition(k, path), path, detail) for k, path, detail in found]
         refusals[f] = rs
     return refusals
 
@@ -441,8 +473,10 @@ def load(entries: list, base: Path, blocks: dict, early: dict) -> list[Path]:
 def settle(files: list, blocks: dict, early: dict, base_index: dict, policy_allowed: bool):
     """Check one group of files against an index that starts from `base_index`. Construction's index
     holds admitted artifacts only, so refusing one artifact can refuse the artifacts that refer to
-    it. Check again until a round refuses nothing new. Return (index, refusals), or (None, reasons)
-    when the machine-block definition or the vocabulary is not admitted."""
+    it. Check again until a round refuses nothing new. An artifact refused in one round stays refused,
+    for the reasons that round found: two artifacts that rule each other out keep both findings.
+    Return (index, refusals), or (None, reasons) when the machine-block definition or the vocabulary is
+    not admitted."""
     owners: dict[str, list[Path]] = {}
     for f in files:
         ident = blocks.get(f, {}).get("envelope", {}).get("identity")
@@ -457,16 +491,16 @@ def settle(files: list, blocks: dict, early: dict, base_index: dict, policy_allo
     known = set(owners) | set(base_index)
     admitted = dict(base_index) | {i: blocks[f] for i, f in file_of.items() if not early[f]}
     first: dict = {}
-    last: dict = {}
+    found: dict = {}
     while True:
-        late = check_round(group, admitted, known, policy_allowed)
+        late = check_round({f: b for f, b in group.items() if not found.get(f)}, admitted, known, policy_allowed)
         if late is None:
             # Name the row behind each reason, from the constitutions admitted so far (EN-12).
             by = rows_by_condition(admitted)
             reasons = []
             for anchor in (MACHINE_BLOCK, VOCABULARY):
                 f = file_of.get(anchor)
-                for cond, path, detail in sorted(early[f] + last.get(f, [])) if f else [("", "", "no admitted artifact declares it")]:
+                for cond, path, detail in sorted(early[f] + found.get(f, [])) if f else [("", "", "no admitted artifact declares it")]:
                     named = f"{by.get(cond, 'GAP: no admitted row')} · " if cond else ""
                     reasons.append(f"{anchor} · {named}{cond} {path}: {detail}")
             reasons.append("")
@@ -477,13 +511,13 @@ def settle(files: list, blocks: dict, early: dict, base_index: dict, policy_allo
             return None, reasons
         if not first:
             first = late
-        last = late
+        found |= {f: rs for f, rs in late.items() if rs}
         still = dict(base_index) | {i: b for i, b in admitted.items()
-                                    if i in file_of and not late[file_of[i]] and not early[file_of[i]]}
+                                    if i in file_of and not found.get(file_of[i]) and not early[file_of[i]]}
         if len(still) == len(admitted):
             break
         admitted = still
-    return admitted, {f: early[f] + late.get(f, []) for f in files}
+    return admitted, {f: early[f] + found.get(f, []) for f in files}
 
 
 def referential_closure(files: list, blocks: dict, early: dict) -> None:
@@ -531,6 +565,42 @@ def find_anchors(profile: str, policy_files: list, blocks: dict, early: dict) ->
             early[f].append(("vocabulary_not_named_by_profile", "block.envelope.identity",
                              f"the profile names {named}, not {env.get('identity')}"))
     return True
+
+
+def counted(index: dict, files: list, blocks: dict, result: dict) -> dict:
+    """Each artifact that the wrong number of others reach, and each aggregate with the wrong number of
+    members (`relation_count_wrong`). The counts judge the composition as proposed, so a candidate
+    refused for a reason of its own still counts, and costs no other artifact a finding. A finding on a
+    listed file joins that file's refusals. The rest concern artifacts the proposal builds on, and come
+    back by identity."""
+    index = {**{str(b.get("envelope", {}).get("identity")): b for b in PROPOSED}, **index}
+    file_of = {blocks[f]["envelope"].get("identity"): f for f in files if f in blocks}
+    beyond: dict[str, list] = {}
+    if VOCABULARY in index:
+        vocab = index[VOCABULARY]["declaration"]
+        defined = {e["kind"]: e["definition"] for e in vocab["registry"]}
+        loose = DEFINITIONS.loose_members(vocab, lambda k: index[defined[k]]["declaration"] if defined.get(k) in index else None)
+        for who, detail in [(VOCABULARY, d) for d in loose] + DEFINITIONS.miscounts(index, vocab):
+            finding = ("relation_count_wrong", "envelope.identity", detail)
+            if who in file_of:
+                result.setdefault(file_of[who], []).append(finding)
+            else:
+                beyond.setdefault(who, []).append(finding)
+    return beyond
+
+
+def report_beyond(beyond: dict, refused_by: dict, gaps: set) -> int:
+    """The findings on artifacts the proposal builds on, by identity."""
+    if beyond:
+        print("\nthe composition, beyond the candidates")
+    for who in sorted(beyond):
+        print(f"  refused {who}")
+        for cond, path, detail in sorted(beyond[who]):
+            if cond not in refused_by:
+                gaps.add(cond)
+            print(f"            {refused_by.get(cond) or 'GAP: no admitted row'} · {cond}")
+            print(f"              {path}: {detail}")
+    return len(beyond)
 
 
 def report(title: str, files: list, refusals: dict, refused_by: dict, gaps: set) -> int:
@@ -611,9 +681,12 @@ def main(proposal: Path) -> int:
 
     index, result = settle(candidate_files, blocks, early, closure, policy_allowed=False)
     # The conditions constitutions define over the candidates (the condition language).
-    apply_conditions("candidates", index, list(index.values()), candidate_files, blocks, result)
+    beyond = apply_conditions("candidates", index, list(index.values()), candidate_files, blocks, result)
+    for who, more in counted(index, candidate_files, blocks, result).items():
+        beyond.setdefault(who, []).extend(more)
     refused = report("\nproposal (the candidates the closure judges)", candidate_files, result,
                      rows_by_condition(closure), gaps)
+    refused += report_beyond(beyond, rows_by_condition(closure), gaps)
     print(f"\nclosure: {len(policy_files)} admitted · proposal: {len(candidate_files)} candidates, {refused} refused")
     if gaps:
         print("conditions no admitted row names:")

@@ -1,5 +1,5 @@
 """Draw the specification package's block schema from RI-2's domain ledger template, its laws and
-its kind contracts (D-33, fix i).
+its kind definitions (D-33, fix i).
 
     python3 -I template_to_schema.py <RI-2 root> <out file>
 
@@ -25,21 +25,20 @@ FEEDS = {  # package kind -> the RI-2 questions its blocks feed (design 4b §3, 
     "WF": ["O-1", "B-5", "B-6", "P-3"], "CP": ["C-2"], "EF": ["C-3"], "OS": ["C-6"], "SV": ["C-7"], "RQ": ["C-5"],
     "RU": ["O-2"], "VL": ["O-3"], "RN": ["O-5"], "BD": ["M-1"],
 }
-CONTRACTS = ("PPKC_OBJECT_TYPE", "PPKC_LINK_TYPE", "PPKC_WORKFLOW", "PPKC_CAPABILITY_CONTRACT",
-             "PPKC_DOMAIN_CAPABILITY_TRANSFORM", "PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT", "PPKC_DOMAIN_EVENT",
-             "PPKC_TRANSPORT_EGRESS", "PPKC_SERVICE_CONTRACT")
+CONTRACTS = ("PPKD_RECORD_TYPE", "PPKD_LINK_TYPE", "PPKD_ATOMIC_WORKFLOW", "PPKD_COMPONENT_CONTRACT",
+             "PPKD_TRANSFORM", "PPKD_SIDE_EFFECT", "PPKD_EVENT",
+             "PPKD_EGRESS", "PPKD_SERVICE_CONTRACT")
 # Each closed list a package answer must use: (where in the package, contract, key, how the package
-# spells it). The values are drawn from the kind contract, so a change in RI-2 shows here (D-36, fix a).
+# spells it). The values are drawn from the kind definition, so a change in RI-2 shows here (D-36, fix a).
 CLOSED = [
-    ("A C-1 field's `type`", "PPKC_OBJECT_TYPE", "type", "as listed, with the underscore: `whole_number`"),
-    ("A C-1 field's `role`", "PPKC_OBJECT_TYPE", "role", "as listed"),
-    ("A C-1 field's `unique_within`", "PPKC_OBJECT_TYPE", "unique_within", "UNIQUE"),  # drawn from model_view.unique_scope
-    ("A C-4 link's `cardinality`", "PPKC_LINK_TYPE", "cardinality", "with spaces: `one to many`"),
-    ("A C-4 link's `when_from_goes` and `when_to_goes`", "PPKC_LINK_TYPE", "when_from_goes",
+    ("A C-1 field's `type`", "PPKD_RECORD_TYPE", "type", "as listed, with the underscore: `whole_number`"),
+    ("A C-1 field's `role`", "PPKD_RECORD_TYPE", "role", "as listed"),
+    ("A C-1 field's `unique_within`", "PPKD_RECORD_TYPE", "unique_within", "UNIQUE"),  # drawn from model_view.unique_scope
+    ("A C-4 link's `cardinality`", "PPKD_LINK_TYPE", "cardinality", "with spaces: `one to many`"),
+    ("A C-4 link's `when_from_goes` and `when_to_goes`", "PPKD_LINK_TYPE", "when_from_goes",
      "with spaces: `ends the link`"),
-    ("An O-1 `affects` entry for a link: `link`", "PPKC_WORKFLOW", "link", "as listed, beside its `change`"),
-    ("A B-6 `result_classes` value", "PPKC_TRANSPORT_EGRESS", "result_class", "as listed"),
-    ("A C-6 `reaches`", "PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT", "reaches", None),  # the ledger's own words
+    ("An O-1 `affects` entry for a link: `link`", "PPKD_ATOMIC_WORKFLOW", "link", "as listed, beside its `change`"),
+    ("A B-6 `result_classes` value", "PPKD_EGRESS", "result_class", "as listed"),
 ]
 # How RI-2 reads a package's answers, where no closed list says it. Each fact names the RI-2 file it
 # comes from, whose digest the schema's header gives, so a stale fact shows (D-36, fix a).
@@ -71,7 +70,7 @@ FACTS = [
      "A change that leaves several states lists them all in `from`, and C-1 declares a transition from each. "
      "A change to every record of one owner names in `every` the field that holds the owner. "
      "An entry for a link gives `change` and `link`."),
-    ("Time", "`design/DESIGN.md` D23, `KIND_CONTRACT/PPKC_DOMAIN_CAPABILITY_SIDE_EFFECT.md`",
+    ("Time", "`design/DESIGN.md` D23, `KIND_DEFINITION/PPKD_SIDE_EFFECT.md`",
      "No run reads a clock: each log entry carries its position in the log. A time enters only through a "
      "side effect that declares it `captures` the clock."),
     ("Who may call", "`tools/lanes/ledger_to_behavior.py`, `tools/lanes/ledger_to_run_cases.py`",
@@ -110,7 +109,7 @@ def section(text: str, heading: str) -> str:
 
 
 def laws_of(contract: Path) -> list[str]:
-    """Each condition's message in a kind contract, as words: the string parts of its `says`."""
+    """Each condition's message in a kind definition, as words: the string parts of its `says`."""
     out = []
     for says in re.findall(r"^\s+says: '(.*)'$", contract.read_text(), re.M):
         parts = re.findall(r'"([^"]*)"', says)
@@ -184,7 +183,7 @@ def shape_examples(ledger, project, domains: Path) -> tuple[list[str], list[Path
 
 
 def closed_values(contract: Path, key: str) -> list[str]:
-    """The values a kind contract allows for `key`: its first `key: {... values: [...]}` line."""
+    """The values a kind definition allows for `key`: its first `key: {... values: [...]}` line."""
     m = re.search(rf"^\s+{re.escape(key)}: \{{[^\n]*values: \[([^\]]*)\]", contract.read_text(), re.M)
     return [v.strip() for v in m.group(1).split(",")] if m else []
 
@@ -195,7 +194,7 @@ def run(ri2: Path, out: Path) -> int:
     template_path = tr / "catalogs" / "DOMAIN_LEDGER_TEMPLATE.md"
     laws_path = tr / "catalogs" / "DOMAIN_LEDGER_LAWS.md"
     cond_path = tr / "design" / "4c_design_condition_language.md"
-    kc = ri2 / "pgc-ri2-platforms" / "registry" / "platform-policy" / "KIND_CONTRACT"
+    kc = ri2 / "pgc-ri2-platforms" / "registry" / "platform-policy" / "KIND_DEFINITION"
     template = ledger.questions(template_path)
     model_view = load("ri2_model_view", tr / "tools" / "lib" / "model_view.py")
     if model_view.unique_scope("the service", None) != "service" or model_view.unique_scope("holder", "holder") != "owner":
@@ -217,7 +216,7 @@ def run(ri2: Path, out: Path) -> int:
     r += [f"| `pgc-ri2-conformance/{p.relative_to(ri2 / 'pgc-ri2-conformance')}` | `{digest(p)}` |" for p in used]
     r += [f"| `tools/{p}` | `{digest(tr / 'tools' / p)}` |" for p in
           ("lib/ledger.py", "lib/model_view.py", "lanes/ledger_to_run_cases.py", "lanes/ledger_to_behavior.py")]
-    r += [f"| `KIND_CONTRACT/{c}.md` | `{digest(kc / f'{c}.md')}` |" for c in CONTRACTS if (kc / f"{c}.md").is_file()]
+    r += [f"| `KIND_DEFINITION/{c}.md` | `{digest(kc / f'{c}.md')}` |" for c in CONTRACTS if (kc / f"{c}.md").is_file()]
     r += ["", "## 1. Each block kind, and the RI-2 answers it gives", "",
           "A block's YAML holds the fields its question names. Any other key stays in the package, and the",
           "projection drops it. `many` means a list of items, `value` one mapping, `one` exactly one of the",
@@ -234,25 +233,26 @@ def run(ri2: Path, out: Path) -> int:
     used = {q for qs in FEEDS.values() for q in qs}
     r += [f"- **{q} · {t['name']}**: {t['asks']} The projection writes `[]`." for q, t in template.items() if q not in used]
     r += ["", "## 2. Closed values", "",
-          "Each list is drawn from the kind contract named. Use one of its values, spelled as the last column says.", "",
-          "| Answer | Values | Kind contract | Spelled |", "| --- | --- | --- | --- |",
+          "Each list is drawn from the kind definition named. Use one of its values, spelled as the last column says.", "",
+          "| Answer | Values | Kind definition | Spelled |", "| --- | --- | --- | --- |",
           f"| `same_when`, how two identities compare | {', '.join(f'`{v}`' for v in ledger.SAME_WHEN)} | "
-          f"`PPKC_OBJECT_TYPE` | as listed |",
+          f"`PPKD_RECORD_TYPE` | as listed |",
           f"| A C-2 `reads_only`, what a computation reads | {', '.join(f'`{v}`' for v in ledger.READS_ONLY)} | "
           f"`tools/lib/ledger.py` | as listed. The second makes the computation a side effect through the "
-          f"platform's keyed-hash door, not a transform |"]
+          f"platform's keyed-hash door, not a transform |",
+          f"| A C-6 `reaches`, the outside system an operation reaches | {', '.join(f'`{v}`' for v in ledger.REACHES)} | "
+          f"`tools/lib/ledger.py` | as listed |"]
     for where, contract, key, spelled in CLOSED:
         values = closed_values(kc / f"{contract}.md", key)
         if not values:
             raise ValueError(f"{contract} lists no values for {key}; template_to_schema.py needs mending")
         if spelled == "UNIQUE":
             spelled = unique
-        if spelled is None:
-            spelled = "only the ledger's words: " + ", ".join(f"`{k}`" for k in ledger.REACHES)
         r.append(f"| {where} | {', '.join(f'`{v}`' for v in values)} | `{contract}` | {spelled} |")
     r += ["",
           "- **A C-1 field** holds only `type`, `role`, `required`, `unique_within`, `held_in` and `refuses_with`.",
-          "- **A lifecycle** holds `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`.",
+          "- **A lifecycle** holds `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`, the operation",
+          "  that takes it. That operation's `affects` names the same `from` and `to`.",
           "", "### The shape of each answer", "",
           "A worked example of each shape, drawn from a domain ledger RI-2 builds. Write the same shape.", ""]
     r += examples
@@ -267,7 +267,7 @@ def run(ri2: Path, out: Path) -> int:
           "### Across questions (`DOMAIN_LEDGER_LAWS.md`)", ""]
     table = re.search(r"^\| Law \|.*?(?=^\n|^## )", laws_path.read_text(), re.M | re.S)
     r.append(table.group(0).strip() if table else "")
-    r += ["", "### On the artifacts the blocks become (kind contracts)", "",
+    r += ["", "### On the artifacts the blocks become (kind definitions)", "",
           "Each line is the message RI-2 gives when the law breaks, with `…` where it names the element.", ""]
     for c in CONTRACTS:
         f = kc / f"{c}.md"

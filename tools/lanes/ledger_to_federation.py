@@ -6,15 +6,15 @@ when the federation creates a duty, the constitution.
 It checks the ledger first (tools/ledger/check_ledger.py) and writes nothing unless the ledger checks
 clean. Then it writes, under <registry>/federation-policy/:
 - FEDERATION_PROFILE/FPNP_<FEDERATION>.yaml, from F-1;
-- FEDERATION_MANIFEST/FPMF_<FEDERATION>.yaml, one member per item of F-2, one subscription per
+- MANIFEST/FPMF_<FEDERATION>.yaml, one member per item of F-2, one subscription per
   item of F-3, and one request per item of F-4;
 - FEDERATION_CONSTITUTION/FPCN_<FEDERATION>.yaml, one duty per item of F-5, when F-5 has any.
 
 The steward names each member by its release. The generator looks up the identity of the release's
 executable seal in the store's names index, so nobody copies a digest: its binding seal. It
 refuses a release the store does not hold.
-The steward names each request by its caller, its provider and the provider's service, and the
-generator writes the service contract's identity. <baseline> is the sealed genesis the federation's manifest seals against, and
+The steward names each request by its caller, its provider and the provider's service, and each event by
+its publisher and its word. The generator writes the identity of the service contract and of the event. <baseline> is the sealed genesis the federation's manifest seals against, and
 <inspect> the inspector that reads it (`tools/lib/baseline.py`).
 
 The same ledger and the same store always give the same bytes. Nobody edits what it writes. Uses only
@@ -64,7 +64,7 @@ def main(argv: list[str]) -> int:
     template, led, dec, registry, inspect, snapshot, store_dir = (Path(a) for a in argv[1:])
     out = io.StringIO()
     with redirect_stdout(out):
-        clean = ledger.check(template, led, dec) == 0
+        clean = ledger.check(template, led, dec, complete=True) == 0
     if not clean:
         print(out.getvalue())
         print("refused: the ledger does not check clean, so nothing is generated")
@@ -115,10 +115,10 @@ def main(argv: list[str]) -> int:
          envelope(fpnp, "federation_profile", f1["platform"]),
          {"federation": plain(name), "purpose": text(f1["purpose"]), "steward": plain(f1["steward"]), "platform": f1["platform"],
           "provenance": {"ledger": led_id, "answers": [{"question": "F-1", "digest": ledger.digest(f1)}]}}),
-        (Path(registry) / "federation-policy" / "FEDERATION_MANIFEST" / f"FPMF_{upper}.yaml",
-         envelope(fpmf, "federation_manifest", fpnp),
+        (Path(registry) / "federation-policy" / "MANIFEST" / f"FPMF_{upper}.yaml",
+         envelope(fpmf, "manifest", fpnp),
          {"federation": fpnp, "members": listed,
-          **({"subscriptions": [{"publisher": plain(x["publisher"]), "event": plain(x["event"]), "subscriber": plain(x["subscriber"])} for x in subs]} if subs else {}),
+          **({"subscriptions": [{"publisher": plain(x["publisher"]), "event": plain(f"{x['publisher']}::DBEV_{word(x['event']).upper()}"), "subscriber": plain(x["subscriber"])} for x in subs]} if subs else {}),
           **({"requests": [{"caller": plain(x["caller"]), "contract": plain(f"{x['provider']}::DBSC_{word(x['service']).upper()}")} for x in asks]} if asks else {}),
           "provenance": {"ledger": led_id, "answers": [{"question": "F-2", "digest": ledger.digest(m)} for m in members]
                          + [{"question": "F-3", "digest": ledger.digest(x)} for x in subs]
@@ -129,7 +129,7 @@ def main(argv: list[str]) -> int:
         written.append((constitution, envelope(fpcn, "federation_constitution", fpnp), {"federation": fpnp, "duties": [{
             "duty": plain(word(x["duty"])), "rule": text(x["rule"]), "concerns": plain(word(x["concerns"])), "covers": text(x["covers"]), "action": plain(x["action"]),
             **({"recipient": text(x["recipient"])} if x.get("recipient") else {}),
-            "starts": {"member": plain(x["starts"]["member"]), "event": plain(word(x["starts"]["event"]))},
+            "starts": {"member": plain(x["starts"]["member"]), "event": plain(f"{x['starts']['member']}::DBEV_{word(x['starts']['event']).upper()}")},
             "binds": [{"member": plain(b["member"]), "contract": plain(f"{b['member']}::DBSC_{word(b['service']).upper()}"), "owes": plain(word(b["owes"]))} for b in x["binds"]],
             "within": x["within"], "exceptions": [plain(word(e)) for e in x["exceptions"]], "answers": plain(word(x["answers"])), "reason": text(x["reason"])} for x in duties],
             "provenance": {"ledger": led_id, "answers": [{"question": "F-5", "digest": ledger.digest(x)} for x in duties]}}))

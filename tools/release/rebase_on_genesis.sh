@@ -3,7 +3,7 @@
 #
 #   bash pgc-ri2-transformation/tools/release/rebase_on_genesis.sh [<scratch folder>]
 #
-# A change to platform policy (a kind contract, a constitution, a platform ledger answer) reseals the
+# A change to platform policy (a kind definition, a constitution, a platform ledger answer) reseals the
 # genesis, so every release moves. Each CR_<n>_DIFF names its predecessor release by identity, and
 # each federation CR_<n>_DIFF_WEB names the manifest version before it, so the next conform.sh run
 # refuses them all. This script rebuilds each chain in a scratch store, as conform.sh builds it, and

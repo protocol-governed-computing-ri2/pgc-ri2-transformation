@@ -1,12 +1,12 @@
 """Plant one defect at a time in a copy of a ledger, and check that the ledger checker finds it.
 
-    python3 -I tools/tests/ledger_cases.py <template> <ledger> <decisions> <cases.json> [--laws <kind contract>...]
+    python3 -I tools/tests/ledger_cases.py <template> <ledger> <decisions> <cases.json> [--laws <kind definition>...]
 
 The case file belongs to the domain. Each case lists steps (`tools/tests/plant.py`) whose `file` is
 `ledger` or `decisions`, applied to copies in a temporary folder, and names the kind of finding it
 expects. A case may also name `says`, a text the report must hold. A lookalike names `finding: null`:
 its change is near a defect and still allowed, so the checker finds nothing but the decision log's
-missing confirmation of the changed answer. With `--laws`, the checker also applies the kind contracts' laws (`check_ledger.py check --laws`).
+missing confirmation of the changed answer. With `--laws`, the checker also applies the kind definitions' laws (`check_ledger.py check --laws`).
 The untouched ledger must check clean first. Uses only the Python standard library.
 """
 
@@ -28,7 +28,7 @@ import plant  # noqa: E402
 def run(template: Path, led: Path, dec: Path, laws: list | None = None) -> tuple[int, str]:
     out = io.StringIO()
     with redirect_stdout(out):
-        code = ledger.check(template, led, dec, laws)
+        code = ledger.check(template, led, dec, laws, complete=True)
     return code, out.getvalue()
 
 

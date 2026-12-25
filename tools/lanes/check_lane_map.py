@@ -1,8 +1,8 @@
-"""Check that every artifact the platform lane map can write fits its kind contract (D58).
+"""Check that every artifact the platform lane map can write fits its kind definition (D58).
 
     python3 -I tools/lanes/check_lane_map.py <template> <lane map> <policy seed> <behavior seed> <binding seed> <registry file>...
 
-The lane map turns a platform's answers into artifacts, and the kind contracts judge those
+The lane map turns a platform's answers into artifacts, and the kind definitions judge those
 artifacts. The two are written apart, so they can drift. This check finds the drift before a
 platform meets it.
 
@@ -16,9 +16,9 @@ field check (`check_lanes.py`). Free answers keep the platform's own values.
 
 It reports two kinds of finding:
   - the map refuses an answer the template allows;
-  - the map writes an artifact its kind contract refuses.
+  - the map writes an artifact its kind definition refuses.
 
-The registry files supply the kind contracts and the artifacts that generated ones refer to. The
+The registry files supply the kind definitions and the artifacts that generated ones refer to. The
 tool reads only the files it is given. It exits with status 1 on any finding. Uses only the Python
 standard library.
 """
@@ -131,16 +131,16 @@ def main(argv: list[str]) -> int:
     seeds = {"policy": policy["identity"], "behavior": behavior["identity"], "binding": binding["identity"]}
     authorities = {"platform": lane_map["platform_authority"], "owner": lane_map["owner_authority"]}
 
-    registry, contracts = {}, {}
+    registry, defined = {}, set()
     for f in argv[6:]:
         for text in check_lanes.blocks_in(Path(f)):
             b = check_lanes.read_block(text)
             registry[b["envelope"]["identity"]] = b
-            if b["envelope"]["kind"] == "kind_contract":
-                contracts[b["declaration"]["contract_for"]] = b["declaration"]
-    missing = sorted({s["kind"] for s in lane_map["artifacts"]} - set(contracts))
+            if b["envelope"]["kind"] == "kind_definition":
+                defined |= {e["kind"] for e in b["declaration"]["defines"]}
+    missing = sorted({s["kind"] for s in lane_map["artifacts"]} - defined)
     if missing:
-        print(f"refused: the registry files hold no kind contract for {', '.join(missing)}")
+        print(f"refused: the registry files hold no kind definition for {', '.join(missing)}")
         return 1
 
     try:
@@ -171,14 +171,14 @@ def main(argv: list[str]) -> int:
             if text is not None:
                 b = check_lanes.read_block(text)
                 written[b["envelope"]["identity"]] = b
-        run = check_lanes.Run({**registry, **written}, set(), set(contracts))
+        run = check_lanes.Run({**registry, **written}, set(), defined)
         for identity, b in written.items():
             judged += 1
             run.root = b["declaration"]
             misfits: list = []
-            check_lanes.fits_mapping(b["declaration"], contracts[b["envelope"]["kind"]]["fields"], identity, run, misfits)
+            check_lanes.fits_mapping(b["declaration"], kinds.of(b["envelope"]["kind"])["fields"], identity, run, misfits)
             for cond, path, detail in misfits:
-                found.setdefault(f"the {b['envelope']['kind']} contract refuses what the map writes: {cond} at {path}: {detail}", []).append(label)
+                found.setdefault(f"the definition of {b['envelope']['kind']} refuses what the map writes: {cond} at {path}: {detail}", []).append(label)
 
     for what, labels in found.items():
         print(f"finding: {what}")

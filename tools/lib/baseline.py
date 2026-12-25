@@ -63,20 +63,24 @@ class Baseline:
     def declaration(self, identity: str) -> dict:
         return self.ask(BY_IDENTITY, identity=identity)["declaration"]
 
-    def serves(self, name: str) -> bool:
-        """True when a platform side effect of the baseline serves the import `name`, such as
-        `keyed_hash`: the platform offers that door (D40, D48)."""
-        return any(self.declaration(identity).get("serves") == name
-                   for identity in self.ask(BY_KIND, kind="platform_capability_side_effect")["identities"])
+    def serving(self, name: str) -> str | None:
+        """The door of the baseline that serves the import `name`, such as `keyed_hash` (D40, D48), or
+        None when the platform offers no such door."""
+        return next((identity for identity in self.ask(BY_KIND, kind="door")["identities"]
+                     if self.declaration(identity).get("serves") == name), None)
 
-    def door(self, asks: str) -> tuple[dict, dict]:
-        """The one platform side effect whose `asks` declares the request `asks`, and that request.
-        The door says how the request falls under the blocks, whether it repeats safely, and which
-        of its outcomes are failures."""
+    def serves(self, name: str) -> bool:
+        """True when the platform offers a door that serves the import `name`."""
+        return self.serving(name) is not None
+
+    def door(self, asks: str) -> tuple[str, dict, dict]:
+        """The one door whose `asks` declares the request `asks`: its identity, its declaration and
+        that request. The door says how the request falls under the blocks, whether it repeats safely,
+        and which of its outcomes are failures."""
         found = []
-        for identity in self.ask(BY_KIND, kind="platform_capability_side_effect")["identities"]:
+        for identity in self.ask(BY_KIND, kind="door")["identities"]:
             d = self.declaration(identity)
-            found += [(d, r) for r in d.get("asks") or [] if r["ask"] == asks]
+            found += [(identity, d, r) for r in d.get("asks") or [] if r["ask"] == asks]
         if len(found) != 1:
             raise SystemExit(f"refused: C-6 asks {asks!r}, and {len(found)} doors of the baseline {self.identity} "
                              "declare it; exactly one must")
