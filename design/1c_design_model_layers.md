@@ -1,6 +1,7 @@
 # Design 1c — The Model in Five Layers
 
-A business states what it needs. Protocol-Governed Computing turns that into a specification that
+A business states what a system is for, and what the system must do. The model calls these *business
+intent* and *requirements*. Protocol-Governed Computing turns both into a specification that
 machines can check and run, and that a stranger can verify. The model behind it has five layers, and
 each layer answers one question.
 
@@ -16,13 +17,16 @@ back on the shelf. A separate mail domain sends Gomer each notice.
 
 | Layer | Question | In the shop |
 |---|---|---|
-| **1. Vocabulary** | What can we say? | An order is a record. Placing one is a decision |
-| **2. Rules** | What must be true? | A unit has at most one live order |
-| **3. Specification** | What did we decide? | The shop's sealed release |
-| **4. Runs** | What happens? | Gomer orders a unit, and an hour later the order expires |
-| **5. Binding** | Who and what makes it real? | Gomer opened a link sent to their address. A tested component sends the mail |
+| **1. Language** | What can be expressed? | An order is a record. Placing one is a decision |
+| **2. Rules** | What must hold? | A unit has at most one live order |
+| **3. Specification** | What does this system declare? | The shop's sealed release |
+| **4. Execution** | What may happen? | Gomer orders a unit, and an hour later the order expires |
+| **5. Binding** | Who and what makes it real, and how is it verified? | Gomer opened a link sent to their address. A tested component sends the mail |
 
-## Layer 1. Vocabulary: what can we say?
+## Layer 1. Language: what can be expressed?
+
+**The language fixes the words, how they connect, how to write them down and what they mean.** Every
+business uses the same language to describe itself.
 
 **Three building blocks describe any business.**
 
@@ -54,7 +58,7 @@ to the outside. A domain owns its business. A federation joins domains that agre
 **Statements come in three kinds.** Policy says what must hold. Behavior says what to do. Binding says who
 and what makes it real. A federation writes policy alone.
 
-## Layer 2. Rules: what must be true?
+## Layer 2. Rules: what must hold?
 
 **Each rule has one source, and later sources only narrow.** The standard speaks first, then the platform,
 then the domain. A domain can forbid what its platform allows. It can never allow what its platform
@@ -86,7 +90,7 @@ and supplies no default. When two rules conflict, it names both and picks no win
 **The machines follow rules too.** Construction judges and never repairs. The runtime runs only what was
 sealed. No proposal brings the rule that judges it. Evidence informs people and never decides.
 
-## Layer 3. Specification: what did we decide?
+## Layer 3. Specification: what does this system declare?
 
 **A release is one complete, sealed set of decisions.** It holds everything it needs, and nobody edits it. A
 change makes a new release that names the one before it.
@@ -126,7 +130,7 @@ proof of what it did, and the identifiers others still hold.
 **Nobody replaces a domain's owner alone.** The new owner signs, and so does the federation's steward. For a
 domain in no federation, the authority that set it up signs in the steward's place.
 
-## Layer 4. Runs: what happens?
+## Layer 4. Execution: what may happen?
 
 **A run is short. It decides once, commits once and ends once.** Whatever must wait becomes the state of a
 record. The unpaid order waits as an order, and no program waits with it.
@@ -174,7 +178,7 @@ record.
 
 **Every run leaves a record:** what started it, who allowed it, what it did and how it ended.
 
-## Layer 5. Binding: who and what makes it real?
+## Layer 5. Binding: who and what makes it real, and how is it verified?
 
 **A binding ties one name to one real thing, and says why anyone should believe it.**
 

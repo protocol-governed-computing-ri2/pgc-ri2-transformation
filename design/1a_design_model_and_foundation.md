@@ -1,7 +1,7 @@
 # Design 1a — Model and Mathematical Foundation
 
 This document sets out the model behind Protocol-Governed Computing (PGC). The model says what a
-specification can name, which rules it must obey, how it runs and how anyone can check a run. It
+specification can express, which rules it must obey, how it runs and how anyone can check a run. It
 partitions a business system, gives each part one owner and states the checks that keep the parts
 consistent. WebWallet illustrates the rules throughout.
 
@@ -89,13 +89,17 @@ PGC separates the business decision from the mechanics of storing its result.
 The model describes a system in five layers. Each layer answers one question. Each has an
 accountable source, or the model works it out from the other layers.
 
+**Business intent and requirements are inputs to the five layers.** Business intent says what the
+system is for. Requirements state the obligations that follow from it. The language expresses both,
+and the specification captures the one system that answers them.
+
 | Layer | Question | What it holds | Source |
 |---|---|---|---|
-| 1. Vocabulary | What can a specification name? | The kinds of declaration, and the relations allowed between them | The standard |
-| 2. Rules | What must a specification satisfy? | Statements that a specification makes true or false | The standard, then the platform profile, then the domain |
+| 1. Language | What can be expressed? | The vocabulary, relations, grammar, types and meanings that every specification uses | The standard |
+| 2. Rules | What must hold? | Statements that a specification makes true or false | The standard, then the platform profile, then the domain |
 | 3. Specification | What does this system declare? | One finite set of declarations and their links: a sealed snapshot | The governed unit |
-| 4. Runs | What may happen when it runs? | The records, and the histories the specification allows | Worked out from the specification and its binding |
-| 5. Binding | Who and what makes it real, and how can anyone tell? | The meaning of the specification's names in one environment: real actors, components and records | The binding tracks |
+| 4. Execution | What may happen? | The records, and the histories the specification allows | Worked out from the specification and its binding |
+| 5. Binding | Who and what makes it real, and how is it verified? | The meaning of the specification's names in one environment: real actors, components and records | The binding tracks |
 
 **The layers are five aspects of one model.** Their numbers set no order of execution.
 
@@ -129,12 +133,31 @@ Later sections use a few short names for these layers. Each section says the sam
 | $h$, $h'$ | Two histories |
 | $O_v(h)$ | What verifier $v$ may see of history $h$ |
 
-### 2.1 Vocabulary
+### 2.1 Language
+
+The formal name of this layer is the **specification language**. It has five parts.
+
+| Part | Holds | Where RI-2 keeps it |
+|---|---|---|
+| Vocabulary | The concepts, the kinds and their categories | The kind vocabulary (`PPKV`), the kind definitions (`PPKD`) and design 1b |
+| Relations | The typed links between kinds: the role each end plays, the kinds it joins and how many | The kind definitions |
+| Grammar | The forms for declaring a thing, writing an expression and composing declarations | The kind definitions, and the condition language of design 4c |
+| Type system | The types of values, of references and of aggregates | The kind definitions |
+| Semantics | What each concept, relation and expression means | The kind definitions, design 1b and design 4c |
+
+**The canonical vocabulary is `PPKV`, the kind definitions and design 1b together.** Section 2.6 maps
+its concepts.
+
+**The language can express a constraint, and a rule imposes it.** The condition language can say that
+two values are equal. A rule of layer 2 says that they must be.
+
+**The language says what a term means, and binding says which real thing it refers to.** The language
+defines *actor*. Binding says how the platform recognizes the person who acts as one.
 
 The vocabulary lists the kinds of thing a specification can name: an atomic workflow, a component
 contract, an actor, a grant, a record type. It also lists the links each kind may have. A workflow
 *calls* a contract. A component *realizes* a contract. A grant *lets* an actor start a workflow.
-A link belongs to the vocabulary just as a kind does, and much of a system's meaning lives in its
+A link belongs to the language just as a kind does, and much of a system's meaning lives in its
 links. A count of declarations loses that meaning.
 
 A kind code in RI-2 joins a road (platform, domain or federation), a track (policy, behavior or
@@ -157,11 +180,11 @@ A rule is a statement that a specification makes true or false. "Each atomic wor
 one ingress" is a rule. So is "each record type has exactly one owning subdomain".
 
 Rules build up in layers. The standard states the rules every system obeys. A platform profile adds
-rules for its platform. A domain adds rules for itself. **Over one shared vocabulary, each added
+rules for its platform. A domain adds rules for itself. **Over one shared language, each added
 rule can only rule things out.** Every specification a profile's rules accept, the standard accepts
 too. This is why a profile cannot add a capability the standard leaves out.
 
-A domain also adds vocabulary: its own workflows, records and actors. To compare a domain with its
+A domain also adds names: its own workflows, records and actors. To compare a domain with its
 platform, set the domain's own names aside and look at what remains. **What remains must be a
 specification the platform accepts, with every platform declaration the domain refers to
 unchanged.** Construction can check this.
@@ -190,7 +213,10 @@ observations that rule needs.
 **Admission** means the specification passes every structural rule that applies to it, and
 declares how each rule about runs is enforced.
 
-### 2.4 Runs
+### 2.4 Execution
+
+Execution is what happens when a system runs, and a **run** is one occurrence of it: one atomic
+workflow, from its trigger to its outcome.
 
 The specification stays fixed while the system runs, and the records change. A **history** is the
 sequence of steps one run takes: its trigger, each state operation call, each component call, its
@@ -260,17 +286,34 @@ language kinds then stand apart from the system kinds, with no separate list to 
 
 #### Roads, tracks and facets
 
-**Each road has one owner:** the platform, a domain or a federation. **Each road has tracks: policy,
-behavior and binding.** A track holds the kinds of one role, and the road's owner governs every track
-on it. A **lane** is one track of one road. **The binding track has three facets:** security, runtime and
-evidence.
+**A road says who owns a declaration:** the platform, a domain or a federation. **A track says what
+role the declaration plays:** policy says what must hold, behavior says what to do, and binding says
+who and what makes it real. **A lane is one track of one road.** The road's owner governs every lane
+on it.
+
+In this table each row is a road, each column is a track, and each filled cell is a lane with the two
+letters that open its kind codes.
+
+| Road | Policy track | Behavior track | Binding track |
+|---|---|---|---|
+| **Platform** | Platform policy, `PP` | Platform behavior, `PB` | Platform binding, `PE` |
+| **Domain** | Domain policy, `DP` | Domain behavior, `DB` | Domain binding, `DE` |
+| **Federation** | Federation policy, `FP` | None | None |
+
+So RI-2 has seven lanes. "The policy track" means policy on every road, and "the domain policy lane"
+means one domain's policy alone. In `DBWF`, `D` names the road, `B` names the track, and `DB` names the
+lane.
+
+**The binding track has three facets:** security, runtime and evidence.
 
 Every lane's artifacts are declarations in the specification. The tracks differ in what they
 declare. The policy track states rules (layer 2). The behavior track declares what the system does
 (layer 3). The binding track fixes what the specification's names mean in an environment (layer 5).
-The two remaining layers have no track of their own. The vocabulary (layer 1) travels on the
-platform's road, in its policy track, as the language kinds. Runs (layer 4) have no track, because
-machines produce them and nobody authors them.
+The two remaining layers have no track of their own. The language (layer 1) travels on the
+platform's road, in its policy track, as the language kinds. Execution (layer 4) has no track,
+because machines produce its records and nobody authors them.
+
+The next table shows what each lane holds.
 
 | Road | Policy | Behavior | Binding: security | Binding: runtime | Binding: evidence |
 |---|---|---|---|---|---|
@@ -1357,11 +1400,11 @@ count enters the standard on its own.
 
 ## 12. Deterministic specification by progressive refinement
 
-Explicit, governed refinement steps turn the business problem into a specification that
-construction can use.
+Explicit, governed refinement steps turn business intent and its requirements into a specification
+that construction can use.
 
 **Each step takes the current specification and one explicit design decision, and produces the
-next specification.** Write $M_0$ for the admitted business problem, $x_i$ for the decisions at
+next specification.** Write $M_0$ for the admitted business intent and requirements, $x_i$ for the decisions at
 step $i$ and $f_i$ for the rule the step applies:
 
 $$
@@ -1414,7 +1457,7 @@ time establish how the implementation behaves.
 Construction takes the admitted specification as its source. The model holds the following, grouped
 by layer.
 
-#### Vocabulary and rules (layers 1 and 2)
+#### Language and rules (layers 1 and 2)
 
 1. **Kinds and links:** the kinds a specification may name, and each kind's level, road, track,
    facet, concept and category; the relations each kind may have, each with its target kind, count and
@@ -1439,7 +1482,7 @@ by layer.
 11. **Interactions:** the links between independently owned capabilities, and the federations each
     domain accepts.
 
-#### Runs (layer 4)
+#### Execution (layer 4)
 
 12. **Transaction and recovery rules, as declared:** groups of changes that commit together, read
     dependencies, isolation, request identity and retries. The transactions and delivery attempts

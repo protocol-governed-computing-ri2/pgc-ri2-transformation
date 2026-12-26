@@ -33,6 +33,20 @@ Every member must accept the federation. A **composition** has one authority acr
 A **true federation** has two or more distinct member authorities. Count authorities, even when
 one authority governs several member domains.
 
+The model describes a system in five layers (design 1a §2). Business intent and requirements are their
+inputs.
+
+| Term | Meaning |
+|---|---|
+| **Business intent** | What a system is for: the purpose its stakeholders state. Always written in full, because "intent" alone names a workflow's declaration (Section 2) |
+| **Requirement** | An obligation that follows from business intent, or from a rule of the standard |
+| **Language** | Layer 1, what can be expressed. In full, the **specification language**: its vocabulary, relations, grammar, type system and semantics. It says what a term means, and binding says which real thing the term refers to |
+| **Canonical vocabulary** | The concepts, kinds and categories of the language. The kind vocabulary (`PPKV`), the kind definitions (`PPKD`) and this glossary hold it together |
+| **Rules** | Layer 2, what must hold. The language can express a constraint, and a rule imposes it |
+| **Specification** | Layer 3, what one system declares: one finite set of declarations and their links |
+| **Execution** | Layer 4, what may happen: the records, and the histories the specification allows. A run is one occurrence of execution |
+| **Binding**, as a layer | Layer 5, who and what makes a specification real, and how that is verified. Section 5 defines a binding as a declaration |
+
 ## 2. Behavior
 
 | Term | Meaning |
@@ -243,4 +257,6 @@ names a part of the PGC standard.
 | Dossier manifest | Dossier index |
 | Atomic commit | Commits together |
 | Intents and receipts, the runtime's log of outside effects | Effect journal |
+| Vocabulary, as the name of layer 1 | Language |
+| Runs, as the name of layer 4 | Execution |
 | R1a, R1b, R2a and the other R labels | design 1a, design 1b, design 2a and so on |

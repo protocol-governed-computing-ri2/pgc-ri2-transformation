@@ -5,7 +5,8 @@
 Instance 9 is published, and every repository works on `dev/10`. `.github/INSTANCES.md` lists
 instance 9's snapshots, components and results.
 
-**The design.** The owner closed the model design. Design 1c explains the model in five layers.
+**The design.** The owner closed the model design. Design 1c explains the model in five layers:
+Language, Rules, Specification, Execution and Binding (D190).
 `catalogs/MODEL_RULES.md` lists its 122 rules, and designs 1a to 4d state the rest. The model asked 37 changes
 of RI-2, R1 to R37. RI-2 implements all but R8, R19 and R35 to R37, and R4 beyond its marks.
 `ROADMAP.md` names what each of these waits for.
@@ -122,15 +123,16 @@ drives the head manifest in the browser, on the stand-in mail server or a real G
 | The model's rules | One catalog lists all 122, and one tool says what proves each |
 | The documents | Designs 1a to 4d, the architecture files, the READMEs, the runbook and `CLAUDE.md` state the model and use its names (D189). Design 4b describes the contracts, and design 3e is new: evidence, privacy and trust |
 | The working lists | `doc/model/` is gone. The designs, the catalog and the kind definitions hold its content, `ROADMAP.md` holds what waits, and the uniqueness proof sits in `proofs/` |
+| The layers' names | Layer 1 is now Language and layer 4 Execution, in designs 1a to 1c (D190). Business intent and requirements are the model's inputs. No artifact changed |
 | The ledger template | It calls an answer to O-6 or O-7 the owner's grant. No contract changed, and every approval holds |
 
 ## Build and tests
 
-`conform.sh --clean` ran in the workspace on these changes, and all 111 of its checks passed, over
+`conform.sh --clean` ran in the workspace from clean commits, and all 111 of its checks passed, over
 697 behavior cases. Law coverage is 77 of 77, and RI-2 refuses all 126 planted defects of the domains
 and the federation. Construction and the Python checker agree on all 109 parity cases, and each of
-the 88 conditions refuses a planted defect. The run started on uncommitted changes, so the next clean run
-has to prove that each regenerated file equals its committed bytes.
+the 88 conditions refuses a planted defect. Every regenerated file
+equals its committed bytes. The layers' new names came after that run, and change documents alone.
 
 ## Gaps
 
