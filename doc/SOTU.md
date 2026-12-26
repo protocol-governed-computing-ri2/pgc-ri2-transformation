@@ -1,4 +1,4 @@
-# RI-2 handoff · The proof as built is done
+# RI-2 handoff · RI-2 waits for the owner's review of the standard
 
 ## Where RI-2 stands
 
@@ -14,9 +14,10 @@ of RI-2, R1 to R37. RI-2 implements all but R8 and R35 to R37, and R4 beyond its
 **The plan.** The rebaseline is closed. `ROADMAP.md` lists what publication still needs, and RI-2 changes only
 for that work.
 
-**The standard** follows RI-2. The proposal names Changes 20 to 23, and publication writes
-their text. Change 23 brings the model, its terms and its 26 invariants into the
-standard as normative text. The owner decided that the model wins each conflict with `v1`, this once.
+**The standard.** Parts I to VII of `v2` are drafted and pushed on the standards repository's `v2-draft` branch,
+with every ruling the owner made so far. The owner reviews them later. RI-2 then follows `v2` in one
+change. Part 0 comes after that, and the annex leaves the standard with it: `8a` goes, except its test for
+an over-specified document, and `8b` moves to that repository's `doc/`.
 
 **The platform.** `local_unsigned` release 0 seals genesis in three snapshots, policy, behavior and
 binding, with the binding seal `local_unsigned.0:binding` `9b684d5d…`. Its answers fill three seeds.
@@ -117,13 +118,11 @@ drives the head manifest in the browser, on the stand-in mail server or a real G
 
 | Area | Change |
 |---|---|
-| Lost deliveries | The listener now reads a trail once for each workflow, in order. It used to read once for each start path, and could skip an event for good (D191). Two rules the catalog counted as held failed until this repair, `delivery_settles` and `order_per_record` |
-| Records | A run or a role change now names the constitution whose separation decided it (D192). `rejudge_records.py` judges every decision again from its record and the sealed snapshot |
-| The runtime's choices | `run-federation-scenario --vary` replays the federation's story turned round, repeated and late, and each ends with the same records (D193) |
-| The uniqueness proof | It covers deletes, and Lean 4.37.1 checked it. `proofs/PREMISES.md` ties each premise to a law or a test (D194) |
-| Boundaries | The contract reader refuses a machine's identity, and a test shows that a page decides nothing the runtime does not (D195) |
-| Cleanup | Every repository holds the Apache 2.0 licence. web_contacts' `CR_0` says *state operation*, under a new approval, and no release moved. The rebaseline plan is gone (D196) |
-| The layers' names | Layer 1 is Language and layer 4 Execution (D190). Design 1a shows the seven lanes in one table |
+| Standard | Parts II to VII drafted, and the owner's rulings applied. The standards repository's local `SOTU.md` holds the ordered action items |
+| Inspector, **Authorization** page | Two views, both about people. One shows what each person, role and member may run, and the records they may create, read, update and delete. The other shows who proposes, who decides and who may look. Each view lists the gaps in the declarations |
+| Inspector, other pages | **Atoms** is now **Workflows**, with each workflow's start paths and changes. The explorer shows what the store holds, and keeps the chosen page when the reader changes release |
+| Relation type | The owner agreed that *link type* becomes *relation type*, `DPLT` to `DPRL`. It waits for the change in which RI-2 follows `v2` |
+| Field Guide | A draft guide to working on RI-2, parked in `doc/FIELD_GUIDE.md`. The owner decides who uses it, when, and where it belongs |
 
 ## Build and tests
 
@@ -132,6 +131,9 @@ cases. Law coverage is 77 of 77, and RI-2 refuses all 126 planted defects of the
 Construction and the Python checker agree on every parity case, and each condition refuses a planted defect.
 Every regenerated file equals its committed bytes. The cleanup came after that run. A run in a scratch folder
 passed all 114 checks on it, and every sealed identity stayed the same.
+
+This session changed the inspector and documents only. The snapshot workspace's tests pass, and so does the store
+test, which opens the explorer's pages for every seal on a copy of the store. Nobody has run `conform.sh` since these changes.
 
 ## Gaps
 
@@ -163,17 +165,28 @@ passed all 114 checks on it, and every sealed identity stayed the same.
     contract states it as a disclosure. `ROADMAP.md` holds the stronger design: the new address confirms
     the change.
 
+17. **The declarations leave some authority unstated.** None says who may assign a role, which role accepts for each
+    platform authority (CA-14), or who signs for a new domain owner (CA-18). No declared read returns who holds a role,
+    or who proposed and accepted an artifact.
+18. **Some proposers accept their own work.** The envelopes name the platform architect as proposer and only acceptor of
+    125 platform artifacts, and the federation steward as both for every federation artifact. No declared read shows this.
+19. **The runbook still says *Atoms*** for the **Workflows** page. The next instance's release brings it current.
+
 ## Open questions for the owner
 
-None. The owner confirmed the wording of the platform's eight trust decisions: four bindings (the
+The Field Guide's audience, use and place. It is parked until RI-2 follows `v2`.
+
+The owner confirmed the wording of the platform's eight trust decisions: four bindings (the
 condition evaluator, the keyed hash, and the two doors that observe and change an outside system), two
 outside systems (the mail server and the local place), and the environment's clock and its operators.
 
 ## Next
 
-1. Draft Part II of the standard on its `v2-draft` branch, with the new `2g` Composition and Federation. The
-   owner accepted the map, its four choices and Part I. The standards repository's local `SOTU.md` holds
-   the working handoff.
-2. Draft Parts III to VII the same way, each with the owner's review. RI-2 then follows once, as
-   `doc/STANDARD_MAP.md` §9 says.
-3. Cut instance 10, then `v2`, and make the repositories public.
+1. The owner reviews Parts I to VII of the standard. Apply the comments there as declared changes.
+2. RI-2 follows `v2` in one change, as `doc/STANDARD_MAP.md` §9 says. It takes the new requirements or declares
+   them open, renames *link type*, and fills the authorization gaps. Move the 18 design sections that RI-2 keeps
+   into `doc/` before `design/` goes, and correct `STANDARD_MAP.md`, which still sends them to the annex.
+3. Finish Part 0 of the standard, and remove the annex.
+4. Cut instance 10, then `v2`, and make the repositories public.
+
+**First action next session:** ask the owner whether the review of the standard is done.
