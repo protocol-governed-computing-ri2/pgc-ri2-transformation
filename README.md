@@ -80,3 +80,7 @@ generate again.
 ## Acknowledgement
 
 RI-2 is designed and developed with the help of Claude Code, Anthropic's coding assistant.
+
+## Licence
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

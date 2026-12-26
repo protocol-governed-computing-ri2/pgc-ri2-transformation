@@ -11,10 +11,10 @@ Language, Rules, Specification, Execution and Binding (D190).
 of RI-2, R1 to R37. RI-2 implements all but R8 and R35 to R37, and R4 beyond its marks.
 `ROADMAP.md` names what each of these waits for.
 
-**The plan.** `doc/REBASELINE_PLAN.md` says how RI-2 takes the model and proves it on the running system.
-It is the only working plan, and RI-2 changes only through it. Steps 1 to 6 are done.
+**The plan.** The rebaseline is closed. `ROADMAP.md` lists what publication still needs, and RI-2 changes only
+for that work.
 
-**The standard** follows RI-2. The proposal names Changes 20 to 23, and step 7 writes
+**The standard** follows RI-2. The proposal names Changes 20 to 23, and publication writes
 their text. Change 23 brings the model, its terms and its 26 invariants into the
 standard as normative text. The owner decided that the model wins each conflict with `v1`, this once.
 
@@ -122,45 +122,44 @@ drives the head manifest in the browser, on the stand-in mail server or a real G
 | The runtime's choices | `run-federation-scenario --vary` replays the federation's story turned round, repeated and late, and each ends with the same records (D193) |
 | The uniqueness proof | It covers deletes, and Lean 4.37.1 checked it. `proofs/PREMISES.md` ties each premise to a law or a test (D194) |
 | Boundaries | The contract reader refuses a machine's identity, and a test shows that a page decides nothing the runtime does not (D195) |
+| Cleanup | Every repository holds the Apache 2.0 licence. web_contacts' `CR_0` says *state operation*, under a new approval, and no release moved. The rebaseline plan is gone (D196) |
 | The layers' names | Layer 1 is Language and layer 4 Execution (D190). Design 1a shows the seven lanes in one table |
 
 ## Build and tests
 
-`conform.sh --clean` ran in the workspace on these changes, and all 114 of its checks passed, over 697 behavior
+`conform.sh --clean` ran in the workspace from clean commits of step 6, and all 114 of its checks passed, over 697 behavior
 cases. Law coverage is 77 of 77, and RI-2 refuses all 126 planted defects of the domains and the federation.
 Construction and the Python checker agree on every parity case, and each condition refuses a planted defect.
-The run started on uncommitted changes, so a clean run from the commits has to prove that each regenerated
-file equals its committed bytes.
+Every regenerated file equals its committed bytes. The cleanup came after that run. A run in a scratch folder
+passed all 114 checks on it, and every sealed identity stayed the same.
 
 ## Gaps
 
-1. **web_contacts' `CR_0` still says "state workflow" three times.** The text binds, so a new wording needs the
-   owner's approval. Design 1b maps the name to *state operation*.
-2. **The regression runs no Lean.** It refuses a changed proof until someone checks it and writes its new
+1. **The regression runs no Lean.** It refuses a changed proof until someone checks it and writes its new
    digest into `proofs/PREMISES.md`.
-3. **No live member uses an `on_record` grant.** G3's planted run therefore meets the workflow's guard.
-4. **No governed exit.** `web_fun` stays standalone, and no member yet leaves the federation.
-5. **One worker per process.** Two processes commit in different subdomains side by side. No pool of
+2. **No live member uses an `on_record` grant.** G3's planted run therefore meets the workflow's guard.
+3. **No governed exit.** `web_fun` stays standalone, and no member yet leaves the federation.
+4. **One worker per process.** Two processes commit in different subdomains side by side. No pool of
    workers or partitions exists: the owner closed runtime scaling as outside the research.
-6. **Disclosures hold at construction alone** (R4). Nothing yet follows a protected value into logs, queues or
+5. **Disclosures hold at construction alone** (R4). Nothing yet follows a protected value into logs, queues or
    kept answers. Inspector standing covers the whole platform, and a request binding keeps plain values.
    web_contacts' readable file holds every field, and whoever runs the platform can open it.
-7. **Platform release 1.** The builder selects platform release 0 only.
-8. **A replay never repeats a list,** and the game's graph page waits for `serve`.
-9. **Deferred usability:** a page that lists the mail web_mail_client sent. The shop still names
+6. **Platform release 1.** The builder selects platform release 0 only.
+7. **A replay never repeats a list,** and the game's graph page waits for `serve`.
+8. **Deferred usability:** a page that lists the mail web_mail_client sent. The shop still names
     items, units and orders by record number.
-10. **An erased person's own wallets.** web_wallet erases its reference when it forgets a user, so nobody
+9. **An erased person's own wallets.** web_wallet erases its reference when it forgets a user, so nobody
     can then tell whose closed wallets they were, and no separation applies to them.
-11. **A test drive's sign-in proves nothing.** Its outbox page shows every mailed link, so only the owner
+10. **A test drive's sign-in proves nothing.** Its outbox page shows every mailed link, so only the owner
     runs one.
-12. **No run replaces a domain owner** (design 2c §9.4). The design says who co-signs.
-13. **One store engine.** The runtime stores records in SQLite only. A JSON store could return beside
+11. **No run replaces a domain owner** (design 2c §9.4). The design says who co-signs.
+12. **One store engine.** The runtime stores records in SQLite only. A JSON store could return beside
     it behind the same `RecordStore`, chosen by an operator flag or a platform answer.
-14. **RI-2 is narrower than the model in two places.** A workflow that changes the outside world may not
+13. **RI-2 is narrower than the model in two places.** A workflow that changes the outside world may not
     rest on records, and a request may not name a shorter life than 30 days (D178, D179).
-15. **The evidence obligation has a definition and no artifact.** The records it asks for wait (R35).
-16. **The operator's acts sit in the delivery log,** and make no record of their own yet.
-17. **An email change still tells whether an address is taken.** Only a registered person can ask, and the
+14. **The evidence obligation has a definition and no artifact.** The records it asks for wait (R35).
+15. **The operator's acts sit in the delivery log,** and make no record of their own yet.
+16. **An email change still tells whether an address is taken.** Only a registered person can ask, and the
     contract states it as a disclosure. `ROADMAP.md` holds the stronger design: the new address confirms
     the change.
 
@@ -172,4 +171,6 @@ outside systems (the mail server and the local place), and the environment's clo
 
 ## Next
 
-1. Step 7: publication. The standard's `v2` draft then continues, with Change 23.
+1. Settle which design content moves into the standard, and what stays with RI-2.
+2. Write it into the `v2` draft, with Changes 14 to 23, and change RI-2 where the text asks for it.
+3. Cut instance 10, then `v2`, and make the repositories public.

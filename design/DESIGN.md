@@ -427,6 +427,7 @@ compile and run it.**
 | D193 | **What the runtime chooses for itself changes no record** (RT-5). `run-federation-scenario --vary` replays the federation's story with the members turned round, with every relay and delivery repeated, and with late members and late clocks. All four end with the same records | Rebaseline step 6 |
 | D194 | **The uniqueness proof covers deletes** (R19), and `proofs/PREMISES.md` names the law or the test behind each of its premises. The regression checks the list. It runs no Lean, so a changed proof is refused until someone checks it and writes its new digest | Rebaseline step 6 |
 | D195 | **Two boundaries gain a test.** The contract reader refuses a clause that names an identity a machine builds (TR-6). A request sent through a page leaves the same decision as one sent straight to the runtime, even when the page hides the operation (IB-7) | Rebaseline step 6 |
+| D196 | **RI-2 goes public under Apache 2.0**, as the standard did. Each repository holds the licence and a notice. The three mailboxes the owner uses stay in the cast, the contracts and the cases. web_contacts' `CR_0` now says *state operation*, and the owner approved the new wording. The rebaseline plan retires, and `ROADMAP.md` lists what publication needs. Instance 10 waits until the designs and the standard settle | Publication |
 
 ### 2a. Decisions from PGSpec-RI1
 

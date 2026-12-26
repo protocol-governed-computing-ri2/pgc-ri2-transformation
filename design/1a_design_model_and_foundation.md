@@ -1582,8 +1582,7 @@ shows the guarantees at run time.
 ## 16. Where RI-2 stands
 
 `catalogs/MODEL_RULES.md` turns these invariants into 122 rules, and `tools/lanes/check_model_rules.py`
-says what proves each one in RI-2. 106 rules hold, 9 hold in part and 7 wait. A rule that waits names
-what it waits for.
+says what proves each one in RI-2, and how many hold. A rule that waits names what it waits for.
 
 | Model rule | What RI-2 does |
 |---|---|

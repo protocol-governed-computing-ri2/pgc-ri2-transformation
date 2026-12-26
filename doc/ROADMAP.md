@@ -64,9 +64,18 @@ database and chain, and instance 9 is published.
 
 ### The rebaseline
 
-`REBASELINE_PLAN.md` finishes slice 4's law coverage, brings RI-2 in line with the closed model design
-(design 1c), folds each domain to one release, and proves the result on the running system before RI-2
-goes public.
+The rebaseline is closed. RI-2 implements the model of design 1c, each domain holds one release and
+web_contacts two, and the regression proves the result on the running system.
+
+### Publication
+
+1. The designs and the standard settle: general rules move into the standard's `v2` draft, and RI-2 keeps
+   its own choices. RI-2 changes where the text asks for it.
+2. The owner cuts instance 10 (runbook §11), then `v2`.
+3. The repositories go public.
+
+RI-2 changes only for this work. A rule that fails stops it until the owner decides. Any other idea waits
+in section 4.
 
 ## 3. Open questions
 
