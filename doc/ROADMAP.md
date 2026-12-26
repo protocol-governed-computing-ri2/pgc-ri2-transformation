@@ -11,7 +11,7 @@ target. `../design/DESIGN.md` records every decision already made, `SOTU.md` the
 2. **The conformance suite is the regression.** `pgc-ri2-conformance` holds the members and the cases
    that prove them, and each slice adds the cases for what it builds. A case states its expected
    result before it runs, and a blocked case never counts as a pass.
-3. **One shared platform, autonomous domains.** The eight state workflows alone read and change
+3. **One shared platform, autonomous domains.** The eight state operations alone read and change
    records (D104). Domains declare, and add components only for computations and outside effects.
 4. **Federation means independent authorities.** A true federation's members answer to two or more
    authorities, and each accepts it.
@@ -20,12 +20,12 @@ target. `../design/DESIGN.md` records every decision already made, `SOTU.md` the
 
 ## 2. The slices
 
-### Slice 1 — the eight state workflows, proven by web_contacts
+### Slice 1 — the eight state operations, proven by web_contacts
 
-The platform gains its eight state workflows, and every record operation goes through them. A new
+The platform gains its eight state operations, and every record operation goes through them. A new
 domain, `web_contacts`, exercises each one, in the new repository `pgc-ri2-conformance`.
 
-The slice is closed. `web_contacts` runs every operation through the state workflows, with no
+The slice is closed. `web_contacts` runs every operation through the state operations, with no
 component. A commit checks the store's revision under its lock, a request identity makes a retry
 safe, and a release readies, migrates or retires each record type. `conform.sh` is RI-2's regression
 (D105 to D111). The instance 7 review hardened the slice (D112 to D121),
@@ -35,15 +35,13 @@ and one web interface now serves every domain release (D122).
 
 The slice is closed. Every member is specified by contract CRs: a parent, one child contract per
 workflow and a translation, with a permanent name on every binding clause. Each workflow has one
-security binding (D149). Four members, `web_contacts`, `web_mail_client`, `web_wallet` and
-`web_shop`, run under four authorities in the federation `web`, which seals one manifest version
-per path: mail, wallet and shop. `web_fun` runs standalone. A published release's change requests
+grant set (D149). Four members, `web_contacts`, `web_mail_client`, `web_wallet` and
+`web_shop`, run under four authorities in the federation `web`. `web_fun` runs standalone. A published release's change requests
 never fold (D150). See [Releases](RELEASES.md) for the numbering rules.
 
-Slice 2 leaves three pieces of its scope open, and section 4 lists each:
+Slice 2 leaves two pieces of its scope open, and section 4 lists each:
 
 - `web_fun` joins, upgrades and leaves the federation through a governed exit;
-- law F4 gets its planted defect with the first cross-member event;
 - the platform keeps each record type apart in the store, the inspector and the traces.
 
 ### Slice 3 — principals and roles, then stores per subdomain
@@ -72,13 +70,12 @@ goes public.
 
 ## 3. Open questions
 
-Each question is answered when a slice reaches it. The model design answered five more, and the
-rebaseline carries those answers into designs 2b, 3b and 3d.
+Each question is answered when a slice reaches it.
 
 | Question | Where it is stated | Reached by |
 |---|---|---|
-| Whether `registry` becomes a store class | Design 3b §15 | The rebaseline's pass over the designs |
-| Where a system declares its subsystems and the capabilities expected of each | Design 2b §8 | The rebaseline's pass over the designs |
+| Whether `registry` becomes a store class | Design 3b §15 | A member that needs one |
+| Where a system declares its subsystems and the capabilities expected of each | Design 2b §8 | The NHC-OS case |
 | Synchronous queries, consent bounds, the owner registry, nested federations, contract mappings and members on different platforms | Design 2a §13 | The NHC-OS case |
 
 ## 4. What waits
@@ -92,8 +89,14 @@ rebaseline carries those answers into designs 2b, 3b and 3d.
 | Several nodes, and members on different platforms | Runtime scaling |
 | Signed releases: the package carries the operator's signatures, and the verifier checks them | A federation member on a signed platform |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |
+| The operator's stop of one workflow, with its record (R8, design 3e §2) | RI-2 is public |
+| Following a protected value into logs, queues and kept answers (R4, design 3e §5.2) | RI-2 is public |
+| The records each evidence obligation asks for (R35, design 3e §4) | RI-2 is public |
+| A domain that narrows `signed_federated`, sealed on it (R36) | RI-2 is public |
+| A member that uses a link type (R37) | A domain that needs one |
+| The uniqueness proof gains a delete (R19, `../proofs/OneOrder.lean`) | A Lean checker on this machine |
+| A shorter life for one request, named by the caller (D178) | A caller that needs one |
 | A governed exit: `web_fun` joins, upgrades and leaves the federation, and every call, delivery and replay after its exit is refused | Slice 3, or the first member that leaves |
-| F4's planted defect: a release that takes another member's event without the grant the manifest gives | The first cross-member event |
 | Confidentiality per record type: the store keeps each record type apart, the profile grants inspector standing per domain and record type, and a trace keeps an identifier's keyed digest in place of its plain value | A member that holds regulated identifiers beside others, as `web_wallet` does |
 | A replay that repeats a list: a member asks for it in its own CR, as a declared retention rule construction checks | A member that needs one |
 | Platform release 1: the builder selects a platform release, and the store refuses to replace a released name (D42) | The first published platform release |
@@ -107,10 +110,10 @@ rebaseline carries those answers into designs 2b, 3b and 3d.
 ## 5. Rules that hold throughout
 
 1. Each part has one parent, and each domain belongs to one subsystem.
-2. A run changes only its subdomain's record types, and only through the state workflows.
+2. A run changes only its subdomain's record types, and only through the state operations.
 3. One atomic workflow owns each transition.
 4. Every read is declared.
 5. One event per successful run.
-6. Authority comes only from an actor rule or a standing policy.
+6. A run starts only through a grant, within its domain's policy.
 7. A domain is admitted whole.
 8. Authored artifacts hold no code, and code holds no rules.

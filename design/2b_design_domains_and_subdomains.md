@@ -10,7 +10,7 @@ A domain is the governed unit of business policy. It has:
 
 - one owner, who accepts its changes;
 - one ledger, which holds the designer's confirmed answers;
-- one policy, which narrows its platform's policy;
+- one policy, which narrows its platform's policy and leaves the platform's declarations as they are;
 - one snapshot chain, each release sealed on the one before it.
 
 Construction admits a domain whole, with every subdomain and atomic workflow in it.
@@ -24,6 +24,11 @@ Construction admits a domain whole, with every subdomain and atomic workflow in 
 | `subsystem` | The one subsystem the domain belongs to, in the stakeholder's view |
 | `federations` | Each federation that may compose the domain, with the reason its authority allows it |
 | `depends_on` | The other domains whose published events or service contracts it uses |
+
+**The domain's constitution (`DPCN`) states its rules, one row each.** It also lists the business
+capabilities the domain requires and permits, the facts each operation needs about its caller, the acts
+it keeps apart and every disclosure. Construction refuses a workflow whose capability the list leaves
+out, and a required capability that no workflow serves.
 
 **A domain that is an authority** decides changes to its own rules. The machine writes its domain
 authority artifact (`DPAU`), and every other artifact of the domain names it. **A domain that is a
@@ -42,7 +47,7 @@ bounded context does. PGC uses one name for both roles.
 
 ### 2.1 Declaration
 
-The kind `subdomain` (`DPSD`), in the domain policy lane, declares each subdomain. Object types, link
+The kind `subdomain` (`DPSD`), in the domain policy lane, declares each subdomain. Record types, link
 types and workflows refer to it, so it is definitional.
 
 | Field | Required | Holds |
@@ -56,7 +61,7 @@ types and workflows refer to it, so it is definitional.
 
 Each member names its one subdomain in a `subdomain` field:
 
-- each object type;
+- each record type;
 - each link type;
 - each atomic workflow.
 
@@ -72,23 +77,24 @@ after the domain. WebWallet names two: identity and wallet.
 
 | Law | Rule | Checked by |
 |---|---|---|
-| M1 | Each object type, link type and atomic workflow names exactly one subdomain of its own domain | The kind contracts |
-| M2 | An atomic workflow's `affects` names only record types of its own subdomain | The workflow contract, then the state workflows at run time |
-| M3 | A link type's two ends are object types of the link's own subdomain | The link type contract |
-| M4 | Each transition's `by` names an atomic workflow in the record type's subdomain | The object type contract |
-| M5 | An atomic workflow declares every record type it reads, in `affects` or `reads` | The workflow contract, then `READ_RECORD` at run time |
-| M6 | A term has one meaning in its subdomain | The subdomain contract |
+| M1 | Each record type, link type and atomic workflow names exactly one subdomain of its own domain | The kind definitions |
+| M2 | An atomic workflow's `affects` names only record types of its own subdomain | The workflow definition, then the state operations at run time |
+| M3 | A link type's two ends are record types of the link's own subdomain | The link type definition |
+| K11 | Each move a record type lists belongs to a workflow that claims it, in the record type's subdomain | Construction, then the state operations at run time |
+| M5 | An atomic workflow declares every record type it reads, in `affects` or `reads` | The workflow definition, then `READ_RECORD` at run time |
+| M6 | A term has one meaning in its subdomain | Construction |
 
 **M2 makes the subdomain a transaction boundary.** A run requests changes only to its own
-subdomain's record types, and the state workflows apply only those. So each transaction stays
+subdomain's record types, and the state operations apply only those. So each transaction stays
 inside one subdomain.
 
 **M3 keeps each change inside its subdomain.** Either end of a link may be removed, and a link whose
 ends sat in two subdomains would let a run in one change the other. A relation across subdomains
 uses a reference field (section 4).
 
-**M4 ties the authority to change a record to its ownership.** One atomic workflow owns each
-transition, and it belongs to the record type's subdomain. `UPDATE_RECORD` checks that the calling
+**K11 ties the authority to change a record to its ownership.** One atomic workflow owns each
+transition, and it belongs to the record type's subdomain. The record type names no workflow, because
+policy never names behavior. `UPDATE_RECORD` checks that the calling
 workflow owns the transition it requests.
 
 ## 4. References across subdomains
@@ -96,10 +102,11 @@ workflow owns the transition it requests.
 A field may hold a reference to a record of a named record type:
 
 ```yaml
-user: {type: reference, of: web_wallet::DPOT_USER}
+user: {type: reference, of: web_wallet::DPRT_USER}
 ```
 
-- A reference may point into another subdomain or another domain.
+- A reference may point into another subdomain. Across domains, the owner publishes the identifier's
+  type, and nobody follows the reference.
 - A reference locates a record. Access comes from a declared read or a projection.
 - **A reference stays as it was written.** When its target is deleted, the reference names a
   deleted record, and the target's removal leaves every other record as it was.
@@ -120,7 +127,7 @@ user: {type: reference, of: web_wallet::DPOT_USER}
 **A projection is a record type of the reading subdomain.** It declares:
 
 - `projects`: the published events that feed it;
-- `freshness`: the bound within which it may lag its source.
+- `freshness`: the bound within which it may lag its source. A workflow may demand fresher.
 
 An atomic workflow of the reading subdomain keeps it, started by those events. Only that subdomain's
 workflows change it. The owning domain stays the authority for the facts it copies. A consent
@@ -148,34 +155,29 @@ web_wallet is built as two subdomains.
 
 | Subdomain | Record types | Atomic workflows |
 |---|---|---|
-| identity | user, email fingerprint, issued handle, claims, holds handle | register new user, accept user, reject user, forget user, list users |
-| wallet | Ethereum account | create wallet |
+| identity | user | enroll user, forget user |
+| wallet | wallet | open BTC, ETH and USD wallets, open wallet, close wallets, list wallets, list my wallets |
 
 How the cut shows:
 
-- An Ethereum account names its user through a reference field,
-  `user: {type: reference, of: web_wallet::DPOT_USER}`. Every link stays inside one subdomain, as
-  M3 requires.
-- `user` is unique within the wallet subdomain, so a user holds at most one account.
-- Create wallet declares `reads: [web_wallet::DPOT_USER]`, and reads the user through
-  `READ_RECORD` to check that the user is accepted.
-- Forget user erases the user's names and email address and moves the user to `forgotten`. The
-  account's reference still names that record.
+- A wallet names its user through a reference field. Every link stays inside one subdomain, as M3
+  requires.
+- Each workflow that opens a wallet declares its read of the user, and checks through `READ_RECORD` that
+  the user exists.
+- Enroll user announces `USER_ENROLLED`, and three workflows of the other subdomain each open a wallet on
+  it, under a grant of their own.
+- Forget user erases the user's link to the person. Its event starts close wallets, which closes the
+  wallets in a run of its own.
 
 What the example proves:
 
 - M3 turns a relation across subdomains into a reference.
-- A uniqueness rule takes the place of the link's cardinality.
-- Create wallet declares its read apart from its subscription to `USER_ACCEPTED`. A standing policy
-  of web_wallet's constitution authorizes the event path.
+- A change across subdomains travels as an event, and each side commits on its own.
 
 ## 8. Open questions
 
-1. Is a reference into another domain checked at all, or only carried?
-2. Does a projection's freshness bound live on the projection, or on each atomic workflow that
-   reads it?
-3. Does a subdomain's `terms` replace the domain's terms, or add to them?
-4. Where does a system declare its subsystems and the capabilities its stakeholders expect of each?
+1. Does a subdomain's `terms` replace the domain's terms, or add to them?
+2. Where does a system declare its subsystems and the capabilities its stakeholders expect of each?
 
 ## 9. Invariants
 
@@ -183,7 +185,7 @@ What the example proves:
    it whole.
 2. Each domain belongs to exactly one subsystem, and names it in its own profile.
 3. A domain joins only the federations its own profile names.
-4. Each object type, link type and atomic workflow belongs to exactly one subdomain.
+4. Each record type, link type and atomic workflow belongs to exactly one subdomain.
 5. A run changes only its own subdomain's record types.
 6. A link's two ends sit in its own subdomain.
 7. One atomic workflow owns each transition, and it belongs to the record type's subdomain.

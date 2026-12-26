@@ -7,7 +7,7 @@ how it keeps one identity from definition to retirement.
 ## 1. Definition
 
 An **atomic workflow** is the one workflow that carries one business capability of a domain. Its
-artifact has the kind `workflow`, code `DBWF`, in the domain behavior lane. The workflow's identity
+artifact has the kind `atomic_workflow`, code `DBWF`, in the domain behavior lane. The workflow's identity
 is the capability's identity.
 
 **An atomic workflow is atomic for business and governance.** Splitting it would split one business
@@ -28,21 +28,21 @@ The workflow names every member, and each member serves this atomic workflow alo
 
 | Member | Kind | How many |
 |---|---|---|
-| Ingress (`TI_`) | `DBTI` | Exactly 1 |
-| Egress (`TE_`) | `DBTE` | Exactly 1 |
-| Event contract (`EV_`) | `DBEV` | Exactly 1. Each successful run announces one event |
-| Component contract (`CC_`) | `DBCC` | 1 or more |
-| Component transform (`CT_`) | `DBCT` | 0 or more |
-| Component side effect (`CS_`) | `DBCS` | 0 or more |
+| Ingress | `DBTI` | Exactly 1 |
+| Egress | `DBTE` | Exactly 1 |
+| Event | `DBEV` | Exactly 1. Each successful run announces it |
+| Component contract | `DBCC` | 0 or more. Each one is a check, a transform or a side effect |
+| Transform | `DBCT` | One for each contract of that form |
+| Side effect | `DBCS` | One for each contract of that form |
 
-Three parts stand outside the atomic workflow:
+Four parts stand outside the atomic workflow:
 
-- **Actors** (`AC`) may start it when its command grant admits them. Any number of actors may.
-- **The state workflows** belong to the platform. Every atomic workflow calls them, and none owns
+- **Actors** (`DBAC`) may start it when its command grant admits them. Any number of actors may.
+- **The state operations** belong to the platform. Every atomic workflow calls them, and none owns
   them.
-- **Bindings** say which component realizes each step and where runs execute. A runtime binding
-  changes where and how a step runs, and keeps the workflow's meaning and authority.
-- **The security binding** (`DESB`) holds one grant for each way the workflow may start. A change to
+- **Realization bindings** (`DERB`) say which component realizes each transform and side effect. A new
+  one changes how a step runs, and keeps the workflow's meaning and authority.
+- **The grant set** (`DEGS`) holds one grant for each way the workflow may start. A change to
   a grant changes who and what may start the workflow, and keeps its meaning.
 
 ## 3. The workflow artifact
@@ -56,7 +56,7 @@ what the capability takes, reads and changes.
 | `inputs` | Yes | Each input the caller supplies, in the field language. An optional input states `when_empty`, the value a run takes when the entry is empty |
 | `key` | For a change to an existing record | The input that identifies the record to change |
 | `reads` | For further reads | Record types the workflow reads beyond those in `affects` |
-| `affects` | For a change | Each object type or link type the workflow changes. An object type names its new state with `to`. A link type says whether the workflow `adds` or `ends` it. Each named field the change erases is listed in `erases` |
+| `affects` | For a change | Each record type or link type the workflow changes. A record type names its new state with `to`. A link type says whether the workflow `adds` or `ends` it. Each named field the change erases is listed in `erases` |
 | `works_out` | For a computation | The computation the workflow runs before it changes anything: `from`, the inputs it reads, and `gives`, the values it works out |
 
 The rest of the artifact states the behavior.
@@ -67,50 +67,49 @@ The rest of the artifact states the behavior.
 | `ingress`, `egress` | Its ingress and its egress, by identity |
 | `outcomes` | Every outcome a run may end in |
 | `steps` | The ordered steps, each with its inputs and the next step for each of its outcomes |
-| `announces` | Its event contract |
+| `announces` | Its event |
+| `requests` | Each service request its run makes of another member, and the outcome that makes it |
 | `provenance` | Every ledger answer behind the intent and the behavior |
 
-**A step is a component contract or a state workflow call.** A component contract computes or acts
-outside the run, through the component its binding names. A state workflow call reads a record or
-requests a change to one. Each step names where each input comes from: the request, or an earlier
-step's result.
+**A step takes one of three forms.** A component contract checks, computes or acts outside the run. A
+state operation reads a record or requests a change to one. A service request asks another member and
+waits for the reply. Each step names where each input comes from: the request, or an earlier step's
+result. Steps run forward only, so a machine can list every path a workflow can take.
 
-**A guard decides between a step's outcomes, and guards stay small.** A guard is a condition, written
-in the condition language, that ends the run with a declared outcome or lets it go on. A guard may
-test only four things:
+**A guard decides between a step's outcomes, and guards stay small.** A guard lets the
+run go on, or routes it to a declared outcome. A guard may test only three things:
 
-- a record's lifecycle state;
-- a comparison of a field with an input, a constant or another field;
-- whether a record exists;
-- whether a value is already taken under a uniqueness rule.
+- who calls;
+- a field that names a person, compared with the caller;
+- a record's lifecycle state.
 
-A decision that needs more becomes a component transform: a pure component that takes values and
+The state operation itself answers whether the record exists, and whether a value is in use.
+
+A decision that needs more becomes a transform: a pure component that takes values and
 returns an outcome. So declarations stay readable, and every computation stays in a component that
 the component check measures.
 
-WebWallet's `CREATE_WALLET`, in the wallet subdomain, shows the shape. Its intent:
+web_contacts' `CHANGE_CONTACT_EMAIL` shows the shape. Its intent:
 
 ```yaml
 intent:
-  operation: create_wallet
+  operation: change_contact_email
   inputs:
-    public_key: {holds: text, required: true}
-    user: {holds: reference, of: web_wallet::DPOT_USER, required: true}
-  reads: [web_wallet::DPOT_USER]
+    contact: {by: current_email, holds: reference, of: web_contacts::DPRT_CONTACT, required: true}
+    current_email: {holds: text, required: true}
+  key: contact
   affects:
-    - {target: web_wallet::DPOT_ETH_ACCOUNT, change: created, to: active}
-  works_out: {from: [public_key], gives: [address, key]}
+    - {target: web_contacts::DPRT_CONTACT, change: current email, from: registered, to: registered}
 ```
 
 Its steps:
 
 | # | Step | Uses | Outcomes |
 |---|---|---|---|
-| 1 | Derive the address | Component transform `DBCT_DERIVE_THE_ADDRESS`, from the request's `public_key` | `derived` goes on. `not_a_public_key` ends the run `refused_not_a_public_key` |
-| 2 | Read the user | `READ_RECORD` on the request's `user` | A user that is missing or not accepted ends the run refused |
-| 3 | Create the account | `CREATE_RECORD` on `DPOT_ETH_ACCOUNT`, with the address and key from step 1 | Success ends the run `wallet_created`. A taken address or a second account for the user ends it refused |
+| 1 | Check the entries | The contract `DBCC_CHECK_CHANGE_CONTACT_EMAIL`, a check the platform's condition evaluator runs over the constitution's rules | `passed` goes on. `refused` ends the run |
+| 2 | Update the contact | `UPDATE_RECORD` on `DPRT_CONTACT`, guarded: the contact's current email is the caller's own | `updated` ends the run `contact_email_changed`. `duplicate` ends it `refused_email_already_registered`. Every other outcome ends it `refused` |
 
-The run commits the account and announces `WALLET_CREATED` together.
+The run commits the contact and announces `CONTACT_EMAIL_CHANGED` together.
 
 **Four rules shape every workflow artifact:**
 
@@ -119,7 +118,7 @@ The run commits the account and announces `WALLET_CREATED` together.
 - **Every change of state is a declared transition** of the record type.
 - **An optional input states its value when empty.**
 - **One name ties the transports to their workflow.** `DBWF_<NAME>` names `DBTI_<NAME>` and
-  `DBTE_<NAME>`. The event contract takes the name of the fact it reports, such as
+  `DBTE_<NAME>`. The event takes the name of the fact it reports, such as
   `DBEV_USER_FORGOTTEN` for `DBWF_FORGET_USER`. The workflow references its contracts, and a reader
   finds the whole capability from its workflow.
 
@@ -140,50 +139,54 @@ observable contract.
 
 ## 5. Triggers
 
-The ingress declares each path that may start a run: a command, an event or a deadline.
+The ingress declares each path that may start a run. The workflow's grant set holds one grant for each
+path, under the path's name, and a run starts only through its grant.
 
-- **Command.** An actor asks for the operation. The ingress names the actor rule that decides
-  whether this actor may ask. Authentication establishes who the actor is, and the actor rule decides
-  whether that actor may request this action under the applicable policy.
+- **Command.** A person or a role asks for the operation. An identification says how the platform
+  knows them. The grant says which of them may ask, and which facts the platform must have proved.
 - **Event.** Another atomic workflow announced a fact, in the same domain or, along a subscription
-  the manifest lists, in another member. The ingress names the standing policy that authorizes the
-  run.
+  the manifest lists, in another member.
+- **Service request.** Another member asks for the operation under a service contract, along a
+  request the manifest permits.
+- **Reply.** Another member answers a request this domain made.
 - **Deadline.** The platform's scheduler reports that a record has waited in a declared state for a
-  declared time. The listener checks that the wait still applies, and the standing policy authorizes
-  the run. The run records the deadline as its cause.
+  declared time. The listener checks that the wait still applies. The run records the deadline as its
+  cause.
 
 Design 3d specifies each path.
 
 ## 6. Authorization and evidence
 
-**Authority is explicit.** An atomic workflow acts because an actor rule or a standing policy
-allows it, and for that reason alone. Receiving an event, reaching a component, sharing a runtime and
+**Authority is explicit.** An atomic workflow acts because a grant allows it, and for that reason
+alone. The domain's constitution bounds every grant. Receiving an event, reaching a component, sharing a runtime and
 appearing in a composition each leave its authority as it was.
 
 Three questions stay apart:
 
 1. **Who started the action?** The initiating actor, when there is one.
 2. **Who may receive the trigger?** The admitted subscription, when an event starts the run.
-3. **What authorizes the business action?** The actor rule, the standing policy or an explicit
-   delegation, evaluated for this action.
+3. **What authorizes the business action?** The grant for this path, checked for this run.
 
-Admission decides which atomic workflows may receive each event. The standing policy decides, at
-execution, whether the workflow may act on it now. An automated action runs under an explicitly
-bound standing policy when no person starts it. A delegation is explicit, scoped and verifiable.
+Admission decides which atomic workflows may receive each event. The grant decides, at execution,
+whether the workflow may act on it now. An automated action therefore has a grant of its own, with the
+owner's reason, although no person starts it.
+
+**The constitution keeps acts apart.** It names the roles nobody holds together. It also says whether a
+role's holder may act on a record about themselves.
 
 **Each consequential decision leaves evidence** that names:
 
 - the atomic workflow and the run;
 - the initiating actor and command, when there is one;
 - the triggering event and its source, when an event started the run;
-- the authority basis, with its policy or delegation identifier and version;
+- the grant that let the run start;
 - the snapshot the run executed under;
 - the subject and the business action;
 - the decision;
 - the causal references that connect the run to its trigger.
 
-The evidence keeps the initiating actor, the executing workflow and the authorizing policy as three
-separate identities.
+The evidence keeps the initiating actor, the executing workflow and the grant as three separate
+identities.
 
 ## 7. Commands and events
 
@@ -192,21 +195,21 @@ separate identities.
 | Meaning | Asks for an action | Reports that something happened |
 | Origin | An actor | An atomic workflow whose run committed |
 | Target | One operation | Every admitted subscriber |
-| Effect | Starts the operation when the actor rule allows it | Starts each subscribed workflow that its standing policy allows |
-| Decision | Accepted or refused under the actor rule | Delivered, settled without a run, or parked |
+| Effect | Starts the operation when a grant admits the actor | Starts each subscribed workflow whose grant admits the event |
+| Decision | Accepted or refused under the grant | Delivered, settled without a run, or parked |
 
-The platform owns the envelope, so every event has the same technical shape. Each event contract
-declares the event's name, meaning and carried values, which belong to its domain.
+The platform owns the envelope, so every event has the same technical shape. Each event declaration
+gives the event's name, meaning and carried values, which belong to its domain.
 
-**A subscription allows delivery.** It lets a workflow receive one class of events. The
-workflow's standing policy still decides each action that follows.
+**A subscription allows delivery.** It lets a workflow receive one class of events. The workflow's
+grant still decides each action that follows.
 
 **Every successful run announces one event, a read included.** A list or a view announces that
 it happened, and carries no field the read showed.
 
 ## 8. Records
 
-An atomic workflow owns behavior. Its subdomain owns the record types, and the state workflows apply
+An atomic workflow owns behavior. Its subdomain owns the record types, and the state operations apply
 every change.
 
 - One subdomain owns each record type.
@@ -228,7 +231,7 @@ An atomic workflow is a unit of business and governance. Many runs of it may exe
 its implementation may use parallel steps, queues, workers or accelerators where its declared
 behavior allows.
 
-**Concurrency keeps the business invariants.** The state workflows protect each fact a run's
+**Concurrency keeps the business invariants.** The state operations protect each fact a run's
 decision depends on until its transaction commits. Each lock covers only the records and invariant
 that need it, and the platform prevents and recovers from deadlock.
 
@@ -264,12 +267,12 @@ The domain's snapshot seals what its runs need:
 - each workflow's members and contracts;
 - record ownership and declared reads;
 - events published and subscriptions held;
-- actor rules, standing policies and delegations;
+- identifications, grants, separations and disclosures;
 - coordination and consistency rules;
 - bindings.
 
 Admission establishes that this whole is complete and consistent. **Execution carries out the
-authority the snapshot seals.** A change to a workflow, policy, subscription, delegation or binding
+authority the snapshot seals.** A change to a workflow, policy, subscription, grant or binding
 goes through a governed change and a new admission. An address locates a workflow, and authority
 comes only from the snapshot.
 
@@ -302,15 +305,15 @@ identity, and declares what it replaces.
 | AW-01 | One capability | Each atomic workflow carries one business capability, and one workflow artifact defines it |
 | AW-02 | Stable identity | An atomic workflow keeps its identity through its lifecycle until a governed replacement takes over |
 | AW-03 | One parent | Each atomic workflow belongs to one subdomain, and each subdomain to one domain |
-| AW-04 | Own members | The workflow names its ingress, egress, event contract and component contracts, which serve it alone |
-| AW-05 | Actors outside | Actors start an atomic workflow only under an actor rule |
+| AW-04 | Own members | The workflow names its ingress, egress, event and component contracts, which serve it alone |
+| AW-05 | Actors outside | Actors start an atomic workflow only under a command grant |
 | AW-06 | Bindings outside | Bindings come from the domain's sealed composition and placement |
-| AW-07 | Declared triggers | The ingress declares each command, event and deadline path |
-| AW-08 | Events report | An event reports a fact. A standing policy authorizes each run it starts |
+| AW-07 | Declared triggers | The ingress declares each start path, and each path has one grant |
+| AW-08 | Events report | An event reports a fact. A grant of the receiver authorizes each run it starts |
 | AW-09 | Explicit authority | Every consequential action has an explicit basis that a reader can inspect |
-| AW-10 | Traceable causality | Evidence names the initiating actor, the triggering event, the executing workflow and the authorizing policy separately |
+| AW-10 | Traceable causality | Evidence names the initiating actor, the triggering event, the executing workflow and the grant separately |
 | AW-11 | Record ownership | One subdomain owns each record type. One atomic workflow owns each transition |
-| AW-12 | Changes through state workflows | An atomic workflow reads and changes records only through the state workflows |
+| AW-12 | Changes through state operations | An atomic workflow reads and changes records only through the state operations |
 | AW-13 | Declared access | Every read and every change is declared in the intent |
 | AW-14 | Concurrency keeps invariants | Parallel and asynchronous runs keep every declared business and record invariant |
 | AW-15 | Declared coordination | A chain of runs declares its delivery, retries, ordering, deferral, compensation and closure |

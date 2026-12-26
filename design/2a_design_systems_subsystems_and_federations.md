@@ -32,7 +32,7 @@ business purpose. Governance sees a flat set of **domains**, each under its own 
 | Subdomain | Governance | State and consistency | Its record types | Its domain's snapshot |
 | Atomic workflow | Governance | Behavior | One business capability | Its domain's snapshot |
 
-The platform owns the eight state workflows that alone read and change records. Every atomic
+The platform owns the eight state operations that alone read and change records. Every atomic
 workflow calls them, and none owns them.
 
 **Each part has one parent in its own view.** Each atomic workflow belongs to one subdomain, each
@@ -77,16 +77,16 @@ provider govern their own domains.
 | Boundary | Set by | Question |
 |---|---|---|
 | Behavior | Atomic workflow | What does this capability do? |
-| Interaction | Atomic workflow (`TI_`, `TE_`, `EV_`) | What may cross, in which shape, by which path: a command, an event or a deadline? |
+| Interaction | Atomic workflow (its ingress, egress and event) | What may cross, in which shape, by which path? |
 | State | Subdomain | Which atomic workflow requests each change? What commits together? |
-| Storage | Platform (state workflows) | Which workflow applies a change to a stored record? |
-| Governance | Domain snapshot, federation manifest | What is admitted, under whose authority? |
-| Transport and trust | Platform (interaction binding, envelope, delivery guarantees) | How do bytes travel, and who is authenticated? |
+| Storage | Platform (state operations) | Which workflow applies a change to a stored record? |
+| Governance | Domain snapshot, manifest | What is admitted, under whose authority? |
+| Transport and trust | Platform (boundary, envelope, delivery guarantees) | How do bytes travel, and who is authenticated? |
 | Placement | Bindings | Which component realizes a step? Where does a run execute? |
 
 **Each boundary answers one question.** A domain is a governance boundary. Each atomic workflow owns
 its own interface, so it can be exposed, hidden, versioned or listened to on its own. A change of
-protocol touches only the platform's interaction binding.
+protocol touches only the platform's boundary.
 
 **A read across subdomains stays inside the domain.** The reader declares the dependency in
 `reads`, and reads through `READ_RECORD`. Ingress, egress and events alone cross the interaction
@@ -98,7 +98,7 @@ boundary.
    domain's surface is its public atomic workflows. Internal ones react to events inside the
    domain.
 2. **Generated from the ledger.** The machine generates every ingress and egress from the ledger,
-   in one shape the kind contract defines. Only the payload varies, so a new atomic workflow adds
+   in one shape the kind definition defines. Only the payload varies, so a new atomic workflow adds
    no interface design.
 3. **Read by subdomain.** The machine generates one catalog per domain, grouped by subdomain, and
    the inspector shows it. A reader learns one subdomain's surface at a time.
@@ -106,7 +106,7 @@ boundary.
    between domains counts contracts.
 
 **Cross-cutting rules live once.** Authorization, rate limits and version policy sit in domain or
-platform policy. An ingress names the rule it uses. The platform owns the envelope, so every
+platform policy. The platform owns the envelope, so every
 interface looks the same on the wire.
 
 **Placement keeps every boundary where it is.** The runtime may serialize writes per record key to
@@ -119,7 +119,7 @@ scale. That choice is placement, and ownership stays with the subdomain.
 - An owner registry keeps owner names unique. Authority comes from elsewhere: the registry only
   names.
 - A record's identity joins its record type's identity and its own identifying value:
-  `nhc.identity::DPOT_PERSON/8f21c0…`. It stays the same wherever the record is stored, and across
+  `nhc.identity::DPRT_PERSON/8f21c0…`. It stays the same wherever the record is stored, and across
   every revision.
 - A subdomain is a field of an artifact, so moving an atomic workflow between subdomains keeps its
   identity.
@@ -134,9 +134,9 @@ scale. That choice is placement, and ownership stays with the subdomain.
 | Between subdomains | Declared reads | Events | Eventual |
 | Between domains | The reader's own projections | Published events and service requests the manifest lists | Eventual |
 
-**Transports carry data, and state workflows store it.** Ingress defines the data an atomic
+**Transports carry data, and state operations store it.** Ingress defines the data an atomic
 workflow accepts. Egress defines the data it returns. An egress value may be transient, or may name
-a record the run created, changed or read. A run stores data only through the state workflows, on
+a record the run created, changed or read. A run stores data only through the state operations, on
 its own subdomain's record types.
 
 **A domain reads another domain's facts through its own projections.** A projection is a record
@@ -152,21 +152,21 @@ action itself, under its own policy.
 The same machinery delivers events inside a domain and between members.
 
 - **The listener.** Each domain's listener delivers each new event to the workflows that wait on
-  it. Each delivery leaves a run record or a delivery record. A delivery key drops a repeat. A
+  it. Each delivery leaves an execution record or a delivery record. A delivery key drops a repeat. A
   delivery whose run stops parks, and the operator releases it.
-- **The standing policy.** A row of the domain's constitution authorizes each run an event or a
-  deadline starts.
+- **The grant.** The receiving workflow's grant set holds one grant for each path, and a run starts only
+  through it.
 - **The join.** An event path may wait on a record the event carries. The listener reads the
   record's state at delivery, and starts the run only in a listed state. Any other state settles the
-  delivery without a run.
+  delivery without a run, and the domain says why (design 3d §3.3).
 - **The deadline.** A deadline path names a record type, a state and a number of seconds. The
   platform's scheduler alone reads the clock, and raises each deadline once, for the time the record
   entered the state.
 - **The key.** An event that advances an existing record carries that record. The run's key comes
   from the carried record's identity.
 
-Between members, the manifest adds one check: it lists the subscription. The receiving domain's
-standing policy still authorizes the run. A join reads only its own domain's records, so it waits
+Between members, the manifest adds one check: it lists the subscription. The receiving workflow's
+grant still authorizes the run. A join reads only its own domain's records, so it waits
 only on a record its own domain owns.
 
 ## 6. Authority
@@ -175,9 +175,9 @@ Four questions decide whether an action may happen. Each has one place that answ
 
 | Authorization | Question | Decided by |
 |---|---|---|
-| Actor | May this actor ask? | The actor rule the ingress names |
-| Interaction | May this domain receive this event or this request? | The federation manifest |
-| Action | May this workflow act now? | The receiving domain's standing policy |
+| Actor | May this actor ask, and has the platform proved enough about them? | The workflow's command grant, within its constitution |
+| Interaction | May this domain receive this event or this request? | The manifest |
+| Action | May this workflow act now? | The receiving workflow's grant |
 | Consent | Did the subject allow this use? | The subject's consent record |
 
 **Authority comes only from these four places.** An event reports a fact. A subscription allows a
@@ -190,10 +190,8 @@ decides what each of them allows.
   known.
 - **An emergency or statutory exception** carries its own authorization basis and evidence.
 - **Each consequential action records its authorization basis and decision.** The evidence names
-  the initiating actor when one exists, the standing policy or delegation, and the consent decision
-  when consent applies.
-- **Each run records what started it:** a command, an event or a deadline. A run an event started
-  names that event as its cause.
+  the initiating actor when one exists, the grant, and the consent decision when consent applies.
+- **Each run records what started it.** A run an event started names that event as its cause.
 
 ## 7. Federation mechanics
 
@@ -228,13 +226,13 @@ authority makes a composition, and two or more make a true federation.
 
 **An event crosses only along a subscription the manifest lists.** The publishing domain marks the
 event published. The subscribing domain declares an event path that names the publisher, and its
-own constitution authorizes the run. Construction checks both sides in the members' sealed
+own grant authorizes the run. Construction checks both sides in the members' sealed
 releases: the publisher publishes the event, the subscriber's path takes it, and every field the
 path takes is one the event carries. Construction admits an event path from another member only
 when the manifest lists its subscription.
 
 The platform's relay copies each subscribed event into the subscriber's trail. The subscriber's
-listener then delivers it like one of its own events, under its own standing policy.
+listener then delivers it like one of its own events, under its own grant.
 
 ### 7.4 Service contracts and service requests
 
@@ -251,18 +249,17 @@ listener then delivers it like one of its own events, under its own standing pol
   starts a run of its own.
 - **An interactive request is a step of the caller's run.** The step names the contract in `ask`.
   The platform runs the provider's service path at once, under the manifest's permit and the
-  provider's own constitution, and hands the reply's fields to the steps after the ask. When no
+  provider's own grant, and hands the reply's fields to the steps after the ask. When no
   reply arrives within the contract's `reply_within`, the step ends in `no_reply`, which the
-  workflow routes like any outcome. A member the provider's constitution does not authorize gets no
-  reply.
-- **The provider's constitution names each request by its service word,** as it names an event by
-  its word. The row also names the member that may ask, in `from`.
+  workflow routes like any outcome. A member that no grant of the provider names gets no reply.
+- **The provider's grant names the service contract, and the member that may ask,** in `from`.
 - **An interactive reply stays in the run that asked.** No trail, relay envelope, request binding,
   public response, event, log or evidence record keeps its fields. The provider's run keeps only
   its outcome and decisions. A member therefore reads another member's personal field, such as an
   address, at the moment it acts on it, and keeps nothing.
 - **The manifest's `requests` list each permitted request** as a `caller` and a service `contract`.
-  Construction checks both ends. F7 joins each permitted request to a caller whose workflow
+  Construction checks both ends. The request gives exactly
+  the fields the contract requires, and the caller waits only for replies the contract gives. F7 joins each permitted request to a caller whose workflow
   requests or asks the contract, and to a provider that holds the contract and an ingress service
   path for it. F8 refuses a member whose workflow requests or asks a contract the manifest does not
   permit it. The runtime builds its asker from the sealed manifest: `run`, `deliver` and `serve`
@@ -272,27 +269,105 @@ listener then delivers it like one of its own events, under its own standing pol
 ### 7.5 Erasure across members
 
 **Events carry only fields that stay for the record's whole life.** Each change declares the fields
-it erases, and the record type marks each one. The trail keeps every event, and the relay copies
+it erases, and the record type protects each one. The trail keeps every event, and the relay copies
 events into other members' trails. So every erasable value stays in its own record, under its own
 domain's retention rules. Forgetting crosses between members as an event that carries the record's
 identifier, and each receiver applies its own rules.
 
-### 7.6 Join, leave and replace
+**A federation states its duties in a constitution of its own** (`FPCN`). Each duty names what it
+concerns, the action, the event that starts it, the members it binds, the reply each one owes, the time
+allowed and who answers for a missing reply. The starting member's own workflows carry it out: they ask
+each bound member, join the answers and watch the time. Construction refuses a duty that the members'
+seals cannot do, and two duties that order one member to do opposite things. The `web` federation has
+one duty: forgetting a person reaches every member that keeps a record about them. Each member answers
+"settled", whether or not it knew the person.
 
-**Join.** A new manifest version lists the domain. Admission checks the contracts it claims and its
-acceptance of the federation.
+### 7.6 Can the duties all hold?
 
-**Leave.** A domain leaves through a governed exit:
+A machine compares duties only when people write them in a form it can compare. Each duty states
+seven things.
 
-1. A manifest version marks the domain leaving, with a date.
-2. Each assignment moves to another implementer, as a recorded decision.
-3. Open processes finish or hand over, under the contract's exit rules.
-4. Each person keeps their history, because the record domain holds every clinical fact.
-5. A later manifest version drops the domain. Its evidence stays for the retention period.
+| Part | Example |
+|---|---|
+| **Subject** | A class of data, a kind of record or an operation: a patient's contact details |
+| **Action** | One from the closed list below |
+| **Recipient** | Who learns something, when the action tells anyone anything: the patient's new provider |
+| **Bound members** | The members that owe it |
+| **Start** | The condition that begins it: the patient asks to be forgotten |
+| **Time** | From when, and until when or by when |
+| **Exceptions** | The other duties that come before this one |
 
-**Replace.** One manifest version records one leave and one join.
+**Each action has an opposite.**
 
-### 7.7 Versions
+| Action | Opposite | The two concern |
+|---|---|---|
+| Keep | Erase | The same data |
+| Disclose, or notify | Withhold | The same data and the same recipient |
+| Perform | Refrain | The same operation |
+
+**Members agree on the classes of data.** The federation's constitution names each class its duties use.
+Each member's constitution says which of its own fields fall under it. A field may fall under several
+classes: a visit's notes can hold a phone number beside a health fact. A duty on any of them covers the
+field.
+
+**Two duties conflict when four things are true:** they cover a common subject, they bind a common
+member, their times overlap, and their actions are opposites. A conflict stands unless one duty names
+the other as an exception.
+
+**A member of two federations owes the duties of both.** Neither federation sees the other. The member's
+own construction sees both, because its profile accepts each one at a pinned version. It compares their
+duties over the member's own fields, and it refuses the release while two conflict. A federation's new
+duty binds a member only after the member accepts it in a release of its own, so this comparison
+always runs first.
+
+**The machine answers in three ways.** It reports no conflict, a conflict, or that it cannot tell. It
+cannot tell when a subject or a time has no comparable form. A person then decides, and the
+manifest records the decision and its reason. Unknown never passes by itself.
+
+RI-2's `web` federation has one duty. Construction checks the actions, the members and the exceptions
+(F10), and it leaves the times to a person.
+
+### 7.7 Join, leave and replace
+
+**Join.** The domain accepts the federation in its own policy and seals. A new manifest version then
+pins it. Construction judges the whole composition again.
+
+**Leave.** A member leaves in three stages, so no duty is dropped.
+
+| Stage | Manifest | What happens |
+|---|---|---|
+| **Announce** | Marks the member as leaving, with a date | The member starts no new work. The manifest names a successor or an end for each duty it holds |
+| **Hand over** | Still pins the member | Open requests finish or move. Each successor accepts what it takes over |
+| **Close** | Drops the member | Every later crossing to it is refused |
+
+**The closing manifest version records five answers.**
+
+| What the member held | What the manifest answers |
+|---|---|
+| **Authority** over decisions others rely on | Who decides now, by a declared act |
+| **Records** others need | Who keeps them, and who may read them |
+| **Duties** still open | Who completes each one, or why it ends |
+| **Proof** of past runs | Where it stays readable, for how long and for whom |
+| **Identifiers** others stored | Who answers for them, or that nobody does |
+
+Construction refuses the closing version while any of the five has no answer.
+
+**Leaving one federation ends only the duties owed there.** A member of two federations keeps every duty
+it owes the other.
+
+**Replace.** One manifest version records one member's close and another's join.
+
+**A member that disappears leaves the same five questions open.** The federation's steward answers them
+in a new manifest version. The record says that the member itself accepted nothing.
+
+**The owner of a domain can change without a new release.** The domain's authority names the owner's
+office. Which person holds the office is state, like any role. Two parties sign that change: the new
+owner, and the steward of a federation the domain belongs to. For a domain in no federation, the
+authority that constituted the domain signs instead of a steward.
+
+RI-2 has let no member leave yet, so the three stages wait for the first one.
+
+### 7.8 Versions
 
 - A contract changes in a new snapshot and keeps its identity. The snapshot says which definition
   applies.
@@ -339,15 +414,15 @@ provider's authority.
 
 | # | Trigger | Domain · subdomain | Atomic workflow | Authority | Announces |
 |---|---|---|---|---|---|
-| 1 | Midwife's command | `riverside_clinic.therapeutic_care` · admissions | `RECORD_BIRTH` | Actor rule | `BIRTH_RECORDED` |
+| 1 | Midwife's command | `riverside_clinic.therapeutic_care` · admissions | `RECORD_BIRTH` | Command grant | `BIRTH_RECORDED` |
 | 2 | `BIRTH_RECORDED` | `nhc.identity` · vital events | `REGISTER_BIRTH` | Statutory duty | `BIRTH_REGISTERED` |
-| 3 | `BIRTH_REGISTERED` | `nhc.identity` · identity | `ISSUE_PERSON_ID` | Standing policy | `PERSON_IDENTIFIED` |
+| 3 | `BIRTH_REGISTERED` | `nhc.identity` · identity | `ISSUE_PERSON_ID` | Event grant | `PERSON_IDENTIFIED` |
 | 4 | `PERSON_IDENTIFIED` | `nhc.identity` · relationships | `ESTABLISH_GUARDIANSHIP` | The mother is guardian at birth | `GUARDIANSHIP_ESTABLISHED` |
-| 5 | `PERSON_IDENTIFIED` | `nhc.record` · clinical facts | `OPEN_RECORD` | Standing policy | `RECORD_OPENED` |
+| 5 | `PERSON_IDENTIFIED` | `nhc.record` · clinical facts | `OPEN_RECORD` | Event grant | `RECORD_OPENED` |
 | 6 | `GUARDIANSHIP_ESTABLISHED` | `nhc.coverage` · enrollment | `ENROLL_DEPENDENT` | The guardian's plan covers dependents | `DEPENDENT_ENROLLED` |
 | 7 | `DEPENDENT_ENROLLED` | `nhc.coverage` · provider assignment | `ASSIGN_PRIMARY_CARE` | Policy and the guardian's consent | `PRIMARY_CARE_ASSIGNED` |
 | 8 | `PRIMARY_CARE_ASSIGNED` | `oak_pediatrics.preventive_care` · visits | `ACCEPT_PATIENT` | Service contract and manifest | `PATIENT_ACCEPTED` |
-| 9 | `PATIENT_ACCEPTED` | `nhc.public_health` · immunizations | `SCHEDULE_IMMUNIZATIONS` | Standing policy | `IMMUNIZATIONS_SCHEDULED` |
+| 9 | `PATIENT_ACCEPTED` | `nhc.public_health` · immunizations | `SCHEDULE_IMMUNIZATIONS` | Event grant | `IMMUNIZATIONS_SCHEDULED` |
 
 What the trace shows:
 
@@ -379,7 +454,7 @@ Federations sit outside every platform, because their members may run on differe
 
 | Question | Decision |
 |---|---|
-| Who owns state? | The subdomain owns its record types. One atomic workflow owns each transition. Only state workflows apply changes |
+| Who owns state? | The subdomain owns its record types. One atomic workflow owns each transition. Only state operations apply changes |
 | What is admitted together? | A domain as one snapshot. A federation as one manifest version, sealed on the version before it |
 | What is a subsystem? | A stakeholder's grouping of domains, one per domain, outside governance |
 | When is a federation true? | When its members answer to two or more authorities, and each accepts it |
@@ -388,7 +463,7 @@ Federations sit outside every platform, because their members may run on differe
 | How does a domain join or leave? | Through manifest versions and a governed exit |
 | Who owns the health record? | One record domain, for NHC-OS. Its physical distribution stays open |
 | How does consent cross domains? | Through one consent domain, and projections with a freshness bound |
-| How does one subdomain change another? | Through an event its domain's listener delivers, under a standing policy |
+| How does one subdomain change another? | Through an event its domain's listener delivers, under a grant |
 | How does time start work? | Through a deadline path. The platform's scheduler alone reads the clock |
 | How does an event cross domains? | Along a subscription the manifest lists. The relay copies it into the subscriber's trail |
 | How does an erasable value cross domains? | It stays in its record. Forgetting crosses as an event that carries the identifier |
@@ -408,21 +483,21 @@ Federations sit outside every platform, because their members may run on differe
 
 1. Each atomic workflow has one parent subdomain, each subdomain one parent domain, and each domain
    one subsystem.
-2. A subdomain's atomic workflows alone request changes to its record types, and state workflows
+2. A subdomain's atomic workflows alone request changes to its record types, and state operations
    alone apply them. Each transition has one owning atomic workflow.
 3. Each set of changes that commits together stays inside one subdomain.
 4. Construction admits a domain as one snapshot, and a federation as one manifest version sealed on
    the version before it.
 5. A domain reads another domain's facts only through its own projections.
 6. Commands cross domains only as service requests the manifest permits.
-7. Authority comes only from actor rules, the manifest, standing policies and consent.
+7. Authority comes only from grants within policy, the manifest and consent.
 8. Each consequential action records its authorization basis and decision.
 9. A domain leaves only through a governed exit, and each person's history stays in the record
    domain.
 10. Placement keeps every boundary where it is.
 11. A consent-dependent action acts on a consent projection only within its freshness bound.
-12. Transports carry data, and only state workflows store it.
-13. An event or a deadline starts a run only under a standing policy.
+12. Transports carry data, and only state operations store it.
+13. Every run starts through a grant.
 14. A join waits only on a record its own domain owns.
 15. Construction admits a manifest only when every member it lists accepts the federation.
 16. Events carry only fields that stay for the record's whole life.

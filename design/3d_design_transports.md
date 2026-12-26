@@ -1,17 +1,17 @@
 # Design 3d — Transports
 
-This document specifies how a run starts and what it returns. Ingress (`TI_`) declares each path
-that may start an atomic workflow and how the path fills the workflow's inputs. Egress (`TE_`)
+This document specifies how a run starts and what it returns. Ingress declares each path
+that may start an atomic workflow and how the path fills the workflow's inputs. Egress
 declares what each outcome returns to the caller. Transports carry values, and only the state
-workflows store them.
+operations store them.
 
 ## 1. Roles
 
 | Artifact | Declares | Kind |
 |---|---|---|
 | Workflow intent | The input schema, once | `DBWF` |
-| Ingress (`TI_`) | Each activation path, and how it fills the intent's inputs | `DBTI` |
-| Egress (`TE_`) | Each outcome's result class, and what the caller receives | `DBTE` |
+| Ingress | Each activation path, and how it fills the intent's inputs | `DBTI` |
+| Egress | Each outcome's result class, and what the caller receives | `DBTE` |
 
 - Each atomic workflow has exactly one ingress and one egress, and its workflow names both.
 - Ingress and egress are contracts. They refer only to declarations, and every binding stays
@@ -19,16 +19,16 @@ workflows store them.
 
 ## 2. Ingress: activation paths
 
-An ingress declares one or more paths. Each path holds one `command`, one `event` or one `deadline`.
-The ingress says how the workflow reads each stimulus. The workflow's security binding says whether
-the stimulus may start it (section 2.5).
+An ingress declares one or more paths. Each path has a name and one trigger: a `command`, an `event`, a
+`service` request, a `reply` or a `deadline`. The ingress says how the workflow reads each trigger. The
+workflow's grant set says whether the trigger may start it (section 2.6).
 
 - **T1.** An ingress holds at most one command path. Each path fills every required input of the
   intent, and only inputs the intent declares.
 
 ### 2.1 Command path
 
-An actor asks for the action.
+A person or a role asks for the action.
 
 | Field | Holds |
 |---|---|
@@ -43,8 +43,7 @@ correlation (section 3.2).
 
 | Field | Holds |
 |---|---|
-| `event` | The event that starts the run |
-| `from` | For an event of another federation member, that member's domain |
+| `event` | The event that starts the run, by identity: one of the domain's own, or one another member publishes |
 | `inputs` | For each input, `carried` names a record the event carries. The optional `field` names one carried field. Without `field`, the input takes the record's identity. An input may instead take a fixed text, `value` |
 | `when` | The states the carried record must stand in for the path to start a run. Optional (section 3.3) |
 
@@ -52,8 +51,6 @@ Rules:
 
 - **T2. An input comes only from the event's carried values, or from a fixed value the path
   declares.**
-- **T3. Each path of a workflow's ingress has a grant in the workflow's security binding, and each
-  grant matches a path.**
 - Every mapping is written out. Construction maps an input only where the path names it.
 - The listener uses the receiving workflow and the event's identity to apply each event once.
 
@@ -62,14 +59,15 @@ Rules:
 ```yaml
 declaration:
   paths:
-    - command:
+    - path: command
+      command:
         operation_identity: coverage.enroll_dependent
         normalization:
           - {input: dependent, from: "the dependent's person id"}
           - {input: guardian, from: "the guardian's person id"}
-    - event:
+    - path: event_guardianship_established
+      event:
         event: nhc.identity::DBEV_GUARDIANSHIP_ESTABLISHED
-        from: nhc.identity
         inputs:
           - {input: dependent, carried: child}
           - {input: guardian, carried: guardian}
@@ -89,35 +87,51 @@ Time starts the run: a record has stayed in one state for a declared time.
 - **D1. A deadline path names a state its record type can leave, a positive time, and a workflow
   whose `key` takes that record type.**
 
-### 2.5 Security binding
+### 2.5 Service and reply paths
 
-Each workflow has one security binding, `DESB_<WORKFLOW>`, in the domain binding lane. It holds
-one grant per way the workflow may start, and each grant carries the owner's reason. A command grant
-names the actors it admits by the word each actor declares, the condition over the actor, the
-refusal message, and any sign-in account and owned records. An event, request, reply or deadline
-grant names its trigger, and may name a condition over the event that the domain's constitution
-states. The runtime starts a run only through a grant, and names the grant as
-`<binding>#<grant>` in the run's rules.
+Another member starts a workflow by a request, a reply or a published event, and never by a command.
 
-- **U1. Each grant holds exactly one trigger under a name of its own, and a binding holds at most one
+- A **service path** takes a request made under one of the domain's own service contracts. It fills each
+  input from a field the request carries, or from a fixed value the domain chooses.
+- A **reply path** takes one outcome of a request the domain made. Its input is the record the request
+  was about.
+- The manifest permits each request. The receiver's grant still decides whether the run starts.
+
+### 2.6 Grant set
+
+Each workflow has one grant set, `DEGS_<WORKFLOW>`, in the domain binding lane. It holds one grant for
+each path, under the path's name and with the owner's reason. The runtime starts a run only through a
+grant, and names it as `<grant set>#<grant>` in the run's record.
+
+A command grant names the people and roles it admits, and the facts the platform must have proved about
+the caller. It may name the record type that finds the caller's account, and the records that must
+belong to that account. The identification of each actor (`DEID`) proves those facts.
+
+- **T3. Each path has the grant of its name, and both name the same trigger.**
+- **U1. Each grant holds exactly one trigger under a name of its own, and a grant set holds at most one
   command grant.**
-- **U2. A command grant names only actors its domain declares.**
+- **U2. A command grant names only people and roles its domain declares.**
 - **U3. A grant's condition is one its own domain's constitution states over the event, for the
   workflow's operation.**
+- **G5. A command grant needs the facts its constitution sets for the operation, and each actor it names
+  has an identification that proves them.**
+
+The runtime checks a command in this order: the facts proved about the caller, the role, the inputs, the
+caller's account, the record's owner, the separations, the rules and the guard. So a caller who only
+states a name never learns who holds a role.
 
 ```yaml
-# nhc.coverage::DESB_ENROLL_DEPENDENT
+# web_shop::DEGS_SHIP_ORDER
 declaration:
-  workflow: nhc.coverage::DBWF_ENROLL_DEPENDENT
+  workflow: web_shop::DBWF_SHIP_ORDER
   grants:
     - grant: command
-      command:
-        actors: [clerk]
-        authorization: {when: 'actor.name == "clerk"', refuses_with: "Only a clerk may enroll.", checked: before_the_entries}
-      reason: only a clerk enrolls a dependent
-    - grant: event_nhc_identity_guardianship_established
-      member_event: {from: nhc.identity, event: guardianship_established}
-      reason: a guardian established at nhc.identity enrolls the dependent
+      command: {actors: [web_shop::DBAC_WAREHOUSE], needs: [controls_the_address]}
+      reason: "the warehouse ships by hand, when the shop has not already shipped the order"
+    - grant: event_order_picked
+      event: {event: web_shop::DBEV_ORDER_PICKED}
+      reason: a picked order that is paid for needs nothing more to ship
+  refuses_with: Not authorized.
 ```
 
 ## 3. Waiting for other events
@@ -139,7 +153,7 @@ record.**
 - **C1. An event path into such a workflow fills the key from a record the event carries, of the
   key's type.** The key is the correlation, so the path needs no separate correlation field.
 - Within one domain, commit order brings the record before any event about it. When `READ_RECORD`
-  finds no record, a guard ends the run with the workflow's declared outcome.
+  finds no record, the step routes `not_found` to the workflow's declared outcome.
 
 ### 3.3 Joining several events
 
@@ -150,6 +164,9 @@ record one step, and announces an event that carries it.
   `when: {carried, in}`: the carried record, and the states that end the wait.
 - The listener reads the record's state at delivery. In a listed state, it starts the run. In any
   other, it settles the delivery as `not_taken`, with a delivery record and no run.
+- **W2. Every arrival has an answer.** For each state in which the event can find the record, one path
+  takes it, or the domain says that a later path starts the workflow, or why the event no longer matters.
+  A reply counts only for the latest request. Construction works out the states from the lifecycle.
 - **W1. `when` names a record the event carries, a record type the workflow reads or changes, and
   states of that type's lifecycle.** A list of states keeps the join checkable at construction.
 - Each event a join waits on names the waiting record as its `subject`, so all of them share one
@@ -175,44 +192,43 @@ record one step, and announces an event that carries it.
 
 ### 3.5 Example
 
-`web_shop` sells units. A unit carries its order's stage: on shelf, ordered, paid, picked, shipped.
-Shipping waits for the pick, and an order left unpaid for an hour cancels itself.
+An order in `web_shop` passes through `ordered`, `paid`, `picked` and `shipped`. Shipping waits for the
+pick, and an order left unpaid for an hour expires.
 
 ```yaml
 # web_shop::DBTI_SHIP_ORDER
 declaration:
   paths:
-    - command: ...
-    - event:
+    - path: event_order_paid
+      event:
         event: web_shop::DBEV_ORDER_PAID
         inputs:
-          - {input: unit, carried: unit}
-        when: {carried: unit, in: [picked]}
-    - event:
-        event: web_shop::DBEV_ORDER_PICKED
-        inputs:
-          - {input: unit, carried: unit}
-        when: {carried: unit, in: [picked]}
+          - {input: order, carried: order}
+        when:
+          carried: order
+          in: [picked]
+          otherwise:
+            - {in: [paid], answer: later_path, reason: "the warehouse has yet to pick the order, and its pick ships it"}
+            - {in: [shipped], answer: no_longer_matters, reason: the order has already shipped}
 
-# web_shop::DBTI_CANCEL_ORDER
+# web_shop::DBTI_EXPIRE_ORDER
 declaration:
   paths:
-    - command: ...
-    - deadline:
-        record: web_shop::DPOT_UNIT
+    - path: deadline_order_ordered
+      deadline:
+        record: web_shop::DPRT_ORDER
         state: ordered
         after: 3600
         inputs:
-          - {input: unit, from: record}
+          - {input: order, from: record}
 ```
 
-The security binding `DESB_CANCEL_ORDER` grants `cancel_order` the deadline of a unit in `ordered`.
-The constitution's row `WS-201` states why. A
-payment reaches shipping while the unit stands paid, so its delivery is `not_taken`. A pick reaches
-it while the unit stands picked, so the unit ships at once.
+A payment reaches shipping while the order stands paid, so its delivery settles as `not_taken`. A pick
+reaches it while the order stands picked, so the order ships at once.
 
-Each question of the domain ledger numbers its own constitution rows: rules from 1, standing
-policies for events from 101, and standing policies for deadlines from 201. A change that adds a row
+Each question of the domain ledger numbers its own constitution rows: rules from 1,
+grants for events and requests from 101, grants for deadlines from 201, delivery terms from 301,
+separations from 401, and disclosures from 501. A change that adds a row
 leaves every other row's number as it was.
 
 ## 4. Egress: outcomes and outputs
@@ -235,45 +251,43 @@ leaves every other row's number as it was.
 ## 6. The run's path
 
 ```text
-command, event or deadline
+trigger
       │
-  ingress     picks the path, checks its grant in the security binding, fills the intent's inputs
+  ingress     picks the path, checks its grant in the grant set, fills the intent's inputs
       │
-  workflow    runs its steps: component contracts, and state workflow calls guarded by conditions
-      │       state workflow calls stage the transitions the intent declares
+  workflow    runs its steps: component contracts, state operation calls and service requests
+      │       state operation calls stage the transitions the intent declares
       │
   commit      records, outcome and event together, in one subdomain
       │
   egress      maps the outcome and outputs for the caller
 ```
 
-## 7. The run record
+## 7. The execution record
 
 Each run records:
 
 - its run identity, its atomic workflow and its snapshot;
-- the path taken, and its `trigger`: command, event or deadline;
+- the path taken, and its `trigger`;
 - the initiating actor, the triggering event's identity, or the time event's identity as its
   `cause`;
 - the waiting record it correlated, when it correlated one;
-- the authority basis and its decision;
-- each step, with each state workflow call, the fuel each step used and the fuel the run earned;
+- the grant and the decision;
+- each step, with each state operation call, the fuel each step used and the fuel the run earned;
 - the input digest, the outcome and the transitions committed.
 
 The event's envelope names the run, the snapshot, the actor and the cause.
 
 ## 8. Open questions
 
-1. How does a join accept a move from one of several states, so that two steps may finish in either
-   order?
-2. What does a caller receive for a run that the platform queued and has not yet finished?
+1. What does a caller receive for a run that the platform queued and has not yet finished?
 
 ## 9. Invariants
 
 1. The workflow's intent holds the input schema, and the ingress maps each path onto it.
 2. Every path fills every required input, through mappings it writes out.
-3. Each path has one grant in its workflow's security binding, and nothing else starts a run.
-4. Transports carry values, and only state workflows store them.
+3. Each path has one grant in its workflow's grant set, and nothing else starts a run.
+4. Transports carry values, and only state operations store them.
 5. A reference locates a record, and declared reads decide access.
 6. Each run records its path and its trigger.
 7. Each run ends with one outcome. A wait is the state of a record.

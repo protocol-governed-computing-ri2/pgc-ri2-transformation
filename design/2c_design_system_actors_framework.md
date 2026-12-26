@@ -33,8 +33,8 @@ PGC groups roles by what they do and records each kind in a different place.
 | Kind | What the role does | Where PGC records it |
 | --- | --- | --- |
 | Governance | Holds an authority over an artifact and proposes or accepts it. | An artifact's `proposed_by` and `accepted_by`, and the domain's authority (ledger B-1, B-2) |
-| Delivery | Answers questions in a change request. Estimates and plans the work. | The change request's role table. Delivery roles accept no artifact |
-| Runtime | Calls a domain's operations when the release runs. | One `DBAC_` actor per role in each domain that serves it (change request Q3) |
+| Delivery | Answers questions in a change request. Estimates and plans the work. | The decision log names who confirmed each answer. Delivery roles accept no artifact |
+| Runtime | Calls a domain's operations when the release runs. | One `DBAC_` actor per role in each domain that serves it (the change request's actors) |
 
 **A role is a responsibility, not a headcount.** One person can hold several roles.
 On a small system, one person might serve as the owner, all three architects
@@ -169,7 +169,7 @@ Each platform has its own ledger and its own genesis snapshot.
   several platforms.
 - **The delivery platform architect checks each domain's needs.** The delivery
   platform architect gathers requirements for response times, volumes,
-  availability and recovery (change request Q11). The delivery platform
+  availability and recovery. The delivery platform
   architect checks whether the domain's platform meets those requirements.
   If no platform does, the platform architect changes an existing platform or
   proposes a new one under the system architect's guidance.
@@ -198,7 +198,7 @@ roles on a small system, and each role keeps its own name.
 
 | Role | Responsibility |
 | --- | --- |
-| Change request worker (`AC_CR_WORKER`) | Numbers each line of the change request. Uses `Clarify` tables to ask about unclear lines. Records each answer only after the responsible role confirms it. Writes the package beneath the confirmed answers and runs the checks ([Design 4b](4b_design_change_requests.md)). Leaves all decisions to the responsible roles. A person or an AI agent may act as the worker. |
+| Change request worker (`AC_CR_WORKER`) | Drafts the contracts with the owner, and proposes each clause's permanent name. Records each answer only after the responsible role confirms it. Writes the translation of the approved clauses and runs the checks ([Design 4b](4b_design_change_requests.md)). Leaves all decisions to the responsible roles. A person or an AI agent may act as the worker. |
 
 ### Who protects personal data?
 
@@ -209,9 +209,9 @@ roles on a small system, and each role keeps its own name.
 ## 6. Who uses and operates the system?
 
 Each runtime role has one or more `DBAC_` actors in each domain that serves it.
-The change request names the actors in Q3 and explains how the domain
-recognizes each one. The domain's constitution grants each actor only
-the operations that the rows for that actor authorize.
+The change request names the actors and explains how the domain
+recognizes each one. Each workflow's grant set names the actors who may
+start it.
 
 | Role | Responsibility | Example actors |
 | --- | --- | --- |
@@ -259,20 +259,20 @@ owner of the Coverage domain, the insurer keeps authority over that domain's
 policy and releases. Each organization in NHC-OS governs its own domains.
 
 Each domain team records the changes in a
-[change request](../catalogs/CR_TEMPLATE.md). The lead for each part consults
+[change request](../catalogs/CR_AUTHORING_GUIDELINES.md). The lead for each part consults
 the roles in the table below. The domain owner confirms the whole request.
 [Design 4b](4b_design_change_requests.md) explains how the team turns the
 request into a specification.
 
 | Change request part | Leads | Consulted | Confirms |
 | --- | --- | --- | --- |
-| Q1, Q2: the domain and its purpose | Domain owner | Subsystem architect, federation steward | Domain owner |
-| Q3, Q4, Q5, Q8, Q10: who takes part, the workflows, sameness, names and examples | Business architect | End users, software administrator | Domain owner |
-| Q6: records and stages | Business architect | Software architect | Domain owner |
-| Q6: privacy, retention and the activity trail | Software architect | Privacy officer, delivery platform architect, software administrator | Domain owner |
-| Q7: events, requests between domains, time and outside systems | Software architect | Federation steward, the other domain's software architect | Domain owner |
-| Q11: operating limits and where capabilities run | Delivery platform architect | Platform architect, platform operator | Domain owner |
-| Q9: what waits and what is undecided | Domain owner | Every lead | Domain owner |
+| The domain, its purpose and its scope | Domain owner | Subsystem architect, federation steward | Domain owner |
+| Who takes part, the workflows, sameness, names and examples | Business architect | End users, software administrator | Domain owner |
+| Records and stages | Business architect | Software architect | Domain owner |
+| Privacy, disclosures, retention and the activity trail | Software architect | Privacy officer, delivery platform architect, software administrator | Domain owner |
+| Events, requests between domains, time and outside systems | Software architect | Federation steward, the other domain's software architect | Domain owner |
+| Operating limits and where capabilities run | Delivery platform architect | Platform architect, platform operator | Domain owner |
+| What waits and what is undecided | Domain owner | Every lead | Domain owner |
 
 ## 9. Principals and roles at run time
 
@@ -301,20 +301,20 @@ the server shows its sent letters at `/outbox`.
 
 ### 9.3 Admission by role
 
-1. **A condition sees two fields.** `actor.name` names the principal: a person's email address, or
-   a member's name. `actor.role` names the role the run acts in.
-2. **Each actor declares a kind,** in domain ledger B-4:
+1. **Each actor declares a kind,** in domain ledger B-4:
    - `person`: any signed-in principal, acting as themselves. Nobody assigns it.
    - `role`: a principal acts in it only while they hold it.
-   - `member`: a federation member, which the manifest and its link key prove.
-
-   A `role` may name `apart_from`, the roles one principal never holds together with it.
-3. **The platform admits a command by role.** It checks that the run's role is one of the grant's
-   `actors`, and that the principal holds that role, before it evaluates `when`. A `when` keeps only
-   business conditions, and a guard tells roles apart by `actor.role`.
-4. **The platform refuses** an unheld role, a revoked role, and a holding that breaks `apart_from`.
-   Construction refuses a grant that names an undeclared actor, and an `apart_from` that names an
-   undeclared role.
+   - `member`: a federation member, which the manifest and its link key prove. A member never calls by
+     command.
+2. **Each actor has an identification** (`DEID`). It names the method, the facts the method proves, how
+   long the proof lasts and what anyone takes on trust. A mailed link proves that a person controls an
+   address. A name a caller only states proves nothing.
+3. **The platform admits a command in a fixed order.** It checks the facts the grant needs, then the
+   role, the inputs, the caller's account, the record's owner, the separations, the rules and the guard.
+4. **The constitution keeps acts apart,** in domain ledger B-9. It names roles that one principal never
+   holds together. It also says whether a role's holder may act on their own record.
+5. **The platform refuses** an unproved fact, an unheld or revoked role, a holding that breaks a
+   separation, and an act a holder may not take on their own record.
 
 A person acts in each role they hold. The page offers each operation the person may call as
 themselves or in one of those roles, and says which role acted.

@@ -1,7 +1,6 @@
 # COHERENCE_LAWS
 
-The coherence laws every design meets, as data. `../ARCHITECTURE.md` §5 explains each one and its
-home. The regression measures the laws against this list (`tools/tests/measures.py`).
+The coherence laws every design meets, as data. `../ARCHITECTURE.md` §5 groups them by subject. The regression measures the laws against this list (`tools/tests/measures.py`).
 
 Each law names where it stops a defect: at the `ledger`, at `construction` or at the `runtime`. A
 law stops at the ledger when the ledger checker refuses the defect before anything is generated.
@@ -26,6 +25,8 @@ laws:
   - {law: P2, rule: "A field that names a person, or that a workflow erases, is protected by a class", stops_at: ledger}
   - {law: P3, rule: "A workflow shows a protected field to an actor only when a disclosure lets that actor learn its classes", stops_at: construction}
   - {law: P4, rule: "A workflow tells an actor that a protected value is in use only when a disclosure names that outcome", stops_at: construction}
+  - {law: P6, rule: "A change of a domain or a federation leaves every declaration of the platform as it was", stops_at: construction}
+  - {law: S14, rule: "A release changes a record type only in ways that every record stored under the release before it already meets", stops_at: construction}
   - {law: P5, rule: "Each disclosure opens something a workflow shows to the actor it names", stops_at: construction}
   - {law: K1, rule: "An operation takes only fields of what it changes, or the records it names", stops_at: ledger}
   - {law: K2, rule: "Each state change is a declared transition", stops_at: ledger}
@@ -84,7 +85,7 @@ laws:
   - {law: F4, rule: "Each path of a member that takes another member's event is listed as a subscription in the manifest", stops_at: construction}
   - {law: F5, rule: "Each manifest version seals on the version before it, and version 0 on its platform's genesis", stops_at: construction}
   - {law: F6, rule: "Each member's sealed profile accepts the federation its manifest composes", stops_at: construction}
-  - {law: F7, rule: "Each request a manifest permits joins a member that makes it to a member that serves it, and the caller routes every reply. A sign-in through a member proves only what that member proves about its own people", stops_at: construction}
+  - {law: F7, rule: "Each request a manifest permits joins a member that makes it to a member that serves it, and the caller routes every reply. The request gives each field its contract requires and no other, and the caller waits only for replies the contract gives. A sign-in through a member proves only what that member proves about its own people", stops_at: construction}
   - {law: F8, rule: "Each request a member makes of another is one the manifest permits", stops_at: construction}
   - {law: F9, rule: "Each member can do its part of each duty in the federation's constitution: the starting member announces the event, asks each bound member, takes the answer owed and sets a deadline within the duty's time, and each bound member's service gives that answer", stops_at: construction}
   - {law: F10, rule: "No two duties order one member to do opposite things to the same thing, unless one names the other as an exception", stops_at: construction}

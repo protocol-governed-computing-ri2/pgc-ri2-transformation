@@ -37,7 +37,7 @@ door (C14). Then it builds in seven stages:
 
 1. declare: the ledger checks clean under the declared ledger laws and the kind definitions the
    genesis admits;
-2. derive: the semantic model, the policy, the store components, the behavior without
+2. derive: the semantic model, the policy, the generated components, the behavior without
    bindings and the run cases;
 3. the policy proposal and its seal, on the genesis;
 4. the behavior proposal and its seal, on the policy;

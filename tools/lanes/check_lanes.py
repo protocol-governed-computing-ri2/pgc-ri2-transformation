@@ -79,6 +79,8 @@ BUILT_IN = sorted([
     "two_candidates_declare_one_identity", "reference_to_superseded_identity", "vocabulary_not_named_by_profile",
     # what construction alone reports: it looks a federation's members up in the store
     "pinned_members", "accepted_membership", "permitted_crossing", "duty_discharged",
+    # and what it alone can compare: a release with the one before it
+    "compatible_change",
 ])
 
 

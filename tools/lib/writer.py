@@ -8,7 +8,7 @@ no layout of its own.
 **Order.** At each mapping level, the writer writes the fields in the order of their definitions'
 `position` (law O1). A level whose fields declare no position keeps the order the generator gave,
 when the caller asks for that (`keep_order`), and is written alphabetically otherwise. A sealed kind
-contract sorts its keys, so a position is the only order that survives sealing.
+definition sorts its keys, so a position is the only order that survives sealing.
 
 **Fit.** Given a definition, the writer refuses a field the definition does not declare, when the
 definition is closed, and a required field that is missing. Construction judges everything else.

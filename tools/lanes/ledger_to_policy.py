@@ -9,11 +9,11 @@ Then it writes, under <registry>/domain-policy/:
 - DOMAIN_AUTHORITY/DPAU_<DOMAIN>.yaml, from B-2, for a domain that claims authority. The domains
   authority constitutes it, and every artifact the ledger generates answers to it;
 - DOMAIN_CONSTITUTION/DPCN_<DOMAIN>.yaml, one row and one condition per rule of O-2, then one row
-  per standing policy of O-6 and O-7, which states why one operation acts on one event or deadline.
+  per answer of O-6 and O-7, which states why one operation acts on one event or deadline.
   The workflow's grant set grants the run, and names the row's condition over the event. It restates
   O-2 by digest, so a change elsewhere in the ledger leaves it as it is. Each row is the rule in
   force, and a refusal names it by constitution and requirement, as in
-  `collatz_conjecture::DPCN_COLLATZ_CONJECTURE#CC-1`. Its `capabilities` list each operation B-5 names as
+  `web_shop::DPCN_WEB_SHOP#WS-1`. Its `capabilities` list each operation B-5 names as
   required, and construction judges the domain's workflows against that list. Its `facts_needed` sets the
   facts about a caller that each command needs (B-5), and its `separations` keep acts apart, one row for
   each answer of B-9. Its `disclosures` say who may learn each protected value, one row for each answer of B-10.
@@ -171,7 +171,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
                      "refuses_when": plain(cond), "evidence": "observational"})
         conds.append({"condition": plain(cond), "over": "request", "operation": plain(word(op)),
                       "check": text(rule["holds"]), "says": text("'" + rule["refuses_with"] + "'")})
-    # each standing policy of O-6: a row that states why one operation acts on one event, numbered in
+    # each answer of O-6: a row that states why one operation acts on one event, numbered in
     # its own band past the rules. Its condition over the event, when it gives one, decides each
     # delivery. The grant set grants the run (ledger_to_behavior.py)
     listens, waits = a.get("O-6") or [], a.get("O-7") or []

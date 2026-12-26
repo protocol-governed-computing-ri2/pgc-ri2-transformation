@@ -456,7 +456,7 @@ def identification(ns: str, act: dict, prov: dict) -> dict:
 def security(ns: str, name: str, auth: dict, commands: list, checks: dict, listens: list, trace) -> dict:
     """The workflow's grant set (DEGS): one grant per way it may start. The command grant names the
     people and roles B-5 admits, `commands`, the facts it needs about them, and in `checks` the caller's
-    account and records. A workflow that only another member starts gets none (U2). Each standing policy
+    account and records. A workflow that only another member starts gets none (U2). Each answer
     of O-6 and O-7 adds the grant for its trigger, with its reason and, for an event, the
     constitution's condition over it."""
     if not auth.get("actors") or not auth.get("reason"):
@@ -491,11 +491,10 @@ def security(ns: str, name: str, auth: dict, commands: list, checks: dict, liste
 
 
 def lane(argv: list[str], baseline: Baseline | None = None) -> int:
-    """The behavior lane of a domain whose ledger answers template V1 with states: one ingress, egress,
-    workflow and side effect for each operation of O-1. Each side effect is the operation's action. It
-    reaches the domain's records only through the platform's door, `store_records`, and carries the
-    operation's whole `affects`. The runtime finds the caller's account through the ingress, so no step
-    names the caller. The realization bindings wait for the component checks."""
+    """The behavior lane of a domain whose ledger answers template V1 with states: one ingress, egress
+    and workflow for each operation of O-1. The workflow's steps reach the domain's records only through
+    the platform's state operations, and its intent carries the operation's whole `affects`. The runtime
+    finds the caller's account through the grant, so no step names the caller. The realization bindings wait for the component checks."""
     template, led, dec, registry = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4])
     baseline = baseline or Baseline(Path(argv[5]), Path(argv[6]))
     out = io.StringIO()
@@ -574,7 +573,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
                 checks["on_record"] = [{"input": plain(word(i)), "record_type": plain(ident("DPRT", i))} for i in auth["on_record"]]
         elif auth.get("on_record"):
             return refuse(f"B-5 {name}: on_record names records, and no state C-1 declares has an owner")
-        # an event path for each standing policy of O-6 that starts this operation. It takes each
+        # an event path for each answer of O-6 that starts this operation. It takes each
         # input from what the event carries, and the grant set grants it
         listens = [(pol, req) for pol, req in ledger.standing_policies(a) if pol["operation"] == name]
         def event_input(m: dict) -> dict:

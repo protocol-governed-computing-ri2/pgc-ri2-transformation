@@ -22,12 +22,12 @@ people read** (D63).
 - **`snapshots/`** holds the chain from the head back to the genesis. A domain seals three times,
   for policy, behavior and binding, on the platform's genesis, which also seals three times. The
   package holds all six, so the domain runs without files outside the folder. Each sits in the folder
-  its name gives (D42), such as `snapshots/local_unsigned.0/web_mail/releases/0/binding/`, and
+  its name gives (D42), such as `snapshots/local_unsigned.0/web_shop/releases/0/binding/`, and
   `snapshots/names.json` binds each name to its identity. As in the store, each artifact and
   component sits once, in its governed unit's folder, under the release that first sealed it (D43, D61). The head, the binding seal, is the snapshot that
   runs. The others prove how the head was reached.
 - **`requirements/`** holds the files that the domain's dossier index lists, byte for byte: its
-  ledgers, decision log, problem statement and change requests (D62). Beside them sits the index,
+  ledgers, decision log and change requests (D62). Beside them sits the index,
   cut at the release's change request, and the ledger template the ledger answers.
 - **`verification/`** holds the domain's run cases and its derivation record, so anyone can rerun
   every case against the head. A run case that plants a defective component needs that component, so
@@ -36,7 +36,7 @@ people read** (D63).
   each component check, and the record of the run cases.
 
 - **`attestations/`** holds one attestation per runtime, named by the SHA-256 of its binary
-  (P6). It names the head the runtime ran, the run record by its determinative digest, and the
+  (P6). It names the head the runtime ran, the record of the run cases by its determinative digest, and the
   record's result, such as `19_of_19_pass`. A runtime digest stays outside the snapshot, because one
   snapshot runs on many runtimes.
 
@@ -63,8 +63,8 @@ the snapshot format fixes:
 | Field | Holds |
 |---|---|
 | `format` | `pgc-ri2-release-v0` |
-| `domain` | the domain's namespace, such as `web_mail` |
-| `name` | the release name, the head's name without its part, such as `web_mail.0@local_unsigned.0` |
+| `domain` | the domain's namespace, such as `web_shop` |
+| `name` | the release name, the head's name without its part, such as `web_shop.0@local_unsigned.0` |
 | `predecessor` | the previous release's identity, or `none` for the first |
 | `predecessor_head` | the predecessor's head, only in a later release. The release's own chain passes through it |
 | `head` | the identity of the snapshot that runs |
@@ -113,7 +113,7 @@ in order:
    predecessor's head, which must lie on its own chain. It lists each artifact whose leaf differs
    between the two heads.
 6. **Attestations.** The package attests at least one runtime. Each attestation is named by its
-   runtime's digest, names the head, and names a run record the package holds. That record ran
+   runtime's digest, names the head, and names a record of the run cases that the package holds. That record ran
    against the head and found what the attestation says.
 7. **Predecessor.** A later release needs the releases before it beside it, each in a folder named
    by its identity. The verifier verifies the predecessor first, and so the whole chain back to the
@@ -151,12 +151,10 @@ domain constitution included, which names one answer per rule of O-2.
 
 ## 5. What the tests show
 
-`tools/tests/release_cases.py` runs on the packages the regression builds for Collatz, and for the
-last release of `web_wallet` and of `web_mail`:
+`tools/tests/release_cases.py` runs on a package the regression builds:
 
 - **The package verifies and runs from an empty folder.** The test copies the package into a new
-  folder, verifies it, and reruns every run case against its head. Every case passes, Collatz's with
-  the planted component from the package.
+  folder, verifies it, and reruns every run case against its head. Every case passes.
 - **Verification refuses each altered member.** Each forged copy fails exactly one check:
 
   | Forged copy | Refused under |
@@ -179,13 +177,13 @@ last release of `web_wallet` and of `web_mail`:
   still holds it, is refused under `withheld`.
 - **An evidence record's observational part may change.** A copy that changes a record's time still
   verifies.
-- **A rebuild reproduces the identity.** A second build of `web_mail`'s first release into another
+- **A rebuild reproduces the identity.** A second build of a release into another
   folder gives the same release identity.
 
 ## 6. The published identity
 
 **A signed tag publishes each release's identity outside the package (RP11).**
-`tools/release/package_to_tag.py <release> <domains repository>` checks that the folder carries its identity.
+`tools/release/package_to_tag.py <release> <conformance repository>` checks that the folder carries its identity.
 It prints one command, `git tag -s release/<domain>/cr-<n>`, whose message holds the release
 identity and its predecessor. The owner runs it and signs with their own key. Anyone who rewrites a
 past release changes its identity, so the published tag no longer matches.

@@ -6,8 +6,10 @@ partitions a business system, gives each part one owner and states the checks th
 consistent. WebWallet illustrates the rules throughout.
 
 The model leads, and RI-2 follows it. When RI-2 and the model disagree, the model answers first:
-either RI-2 changes, or the model changes for a stated reason. Section 16 lists what the model asks
-of RI-2 today.
+either RI-2 changes, or the model changes for a stated reason. Section 16 says where RI-2 stands.
+
+Design 1c tells the same model in plain English, through one small shop. The catalog
+`catalogs/MODEL_RULES.md` lists every rule of the model under one permanent name.
 
 Each rule appears first in plain words. A few rules also appear in set notation, which makes them
 exact. The plain words always say the same thing, so a reader can skip every formula.
@@ -67,7 +69,7 @@ completes, retries or compensates an unfinished process.
 The **state** of a system is the set of business facts it records at one moment. A **transition**
 changes those facts. A **policy** says which states and transitions are allowed and who may act. An
 **atomic workflow** says how the system responds to a command, an event or a deadline. A **state
-workflow** carries out a requested record operation under the caller's authority.
+operation** carries out a requested record operation under the caller's authority.
 
 Together these form a governed state machine. Given the current state and a trigger, the
 specification names the responsible workflow, the conditions under which it may act and the
@@ -79,8 +81,8 @@ PGC separates the business decision from the mechanics of storing its result.
 |---|---|
 | Record | One stored instance of a record type. The record type declares its fields, identity rule, uniqueness rules and lifecycle |
 | Atomic workflow | The one workflow that carries one business capability. It decides which record changes the business rules require |
-| State workflow | One of eight platform workflows that alone read and change records. It checks and stages each change an atomic workflow requests |
-| Transaction | The changes the platform commits together or discards together. One run of an atomic workflow may call several state workflows, all inside one transaction |
+| State operation | One of the platform's eight operations that alone read and change records. It checks and stages each change an atomic workflow requests |
+| Transaction | The changes the platform commits together or discards together. One run of an atomic workflow may call several state operations, all inside one transaction |
 
 ## 2. The model in five layers
 
@@ -89,11 +91,11 @@ accountable source, or the model works it out from the other layers.
 
 | Layer | Question | What it holds | Source |
 |---|---|---|---|
-| 1. Vocabulary | What can a specification name? | The kinds of declaration, and the links allowed between them | The standard |
+| 1. Vocabulary | What can a specification name? | The kinds of declaration, and the relations allowed between them | The standard |
 | 2. Rules | What must a specification satisfy? | Statements that a specification makes true or false | The standard, then the platform profile, then the domain |
 | 3. Specification | What does this system declare? | One finite set of declarations and their links: a sealed snapshot | The governed unit |
 | 4. Runs | What may happen when it runs? | The records, and the histories the specification allows | Worked out from the specification and its binding |
-| 5. Binding | Who and what makes it real, and how can anyone tell? | The meaning of the specification's names in one environment: real actors, components and records | The binding lanes |
+| 5. Binding | Who and what makes it real, and how can anyone tell? | The meaning of the specification's names in one environment: real actors, components and records | The binding tracks |
 
 **The layers are five aspects of one model.** Their numbers set no order of execution.
 
@@ -135,30 +137,19 @@ contract, an actor, a grant, a record type. It also lists the links each kind ma
 A link belongs to the vocabulary just as a kind does, and much of a system's meaning lives in its
 links. A count of declarations loses that meaning.
 
-A kind code in RI-2 joins a scope (platform, domain or federation), a lane (policy, behavior or
-binding) and a two-letter suffix. `DBWF` is the domain scope, the behavior lane and the workflow
-suffix. **A suffix shared by two scopes is a lead, not a finding.** `PBSC` is scheduling and `DBSC`
-is a service contract. When one concept does appear at two scopes, the scope may be a setting of a
-single shared definition. `PERB` and `DERB` are a candidate: each binds a capability to a
-component, one for the platform and one for a domain. The test translates each into the other and
-back, and keeps the ownership and admission rules of both. A pair that fails that round trip stays
-two kinds.
+A kind code in RI-2 joins a road (platform, domain or federation), a track (policy, behavior or
+binding) and a two-letter suffix. `DBWF` is the domain road, the behavior track and the workflow
+suffix. **A suffix shared by two roads is a lead, not a finding.** The concept decides. When one concept
+appears on several roads, one kind definition serves it, and each road keeps a kind and a code of its
+own. RI-2 shares a definition for five concepts: authority, constitution, identification, realization
+binding and evidence obligation. A field that belongs to one road alone says so.
 
-RI-2's kind contracts already sort its nine shared suffixes. Authority (`PPAU`, `DPAU`) and
-execution runtime binding (`PERB`, `DERB`) are strong candidates for one definition each. The two
-constitutions (`PPCN`, `DPCN`) share one shape. The other six suffixes name different concepts at
-each scope: profile, actor, capability transform, capability side effect, scheduling against
-service contract, and platform evidence against domain event. **A shared definition changes the
-kind contracts and keeps every code**, because each code names a lane, and each lane has its own
-owner.
-
-Two kinds describe the language itself: the kind vocabulary (`PPKV`) and the kind contracts
-(`PPKC`). RI-2 writes them as artifacts so that a machine can read the language it checks. Three
+Two kinds describe the language itself: the kind vocabulary (`PPKV`) and the kind definitions
+(`PPKD`). RI-2 writes them as artifacts so that a machine can read the language it checks. Three
 nearby platform policy kinds serve the system instead. The admissibility table (`PPAD`) states
-rules about what may enter a proposal. The record field classification (`PPEC`) says which fields
-evidence records may hold, so it supports privacy. The projection contracts (`PPPJ`) define what
-readers of the governance see. An inventory of a business system leaves the two language kinds
-out. A study of how the language itself is governed keeps them.
+rules about what may enter a proposal. The evidence content rule (`PPEC`) says which fields
+evidence records may hold, so it supports privacy. The disclosure views (`PPDV`) define what
+readers of the governance see.
 
 ### 2.2 Rules
 
@@ -202,7 +193,7 @@ declares how each rule about runs is enforced.
 ### 2.4 Runs
 
 The specification stays fixed while the system runs, and the records change. A **history** is the
-sequence of steps one run takes: its trigger, each state workflow call, each component call, its
+sequence of steps one run takes: its trigger, each state operation call, each component call, its
 outcome and its event. The specification allows a set of histories, and that set includes refusals
 and failures.
 
@@ -215,18 +206,23 @@ has ended.
 
 ### 2.5 Binding
 
-Binding connects the names in a specification to real things. It has three parts, and each part has
+Binding connects the names in a specification to real things. It has four parts, and each part has
 its own test.
 
 | Part | Connects | To | Test |
 |---|---|---|---|
-| Security binding | An actor, a trigger and a grant | An identified and authenticated actor, or the standing authority for a mediated start | Policy bounds every grant. A start needs an admitted route, its conditions met and a matching grant, all in one configuration |
-| Runtime binding | A contract | A component, by digest, and a place to run it | The component does what the contract says, and meets every obligation that applies to it |
-| Evidence binding | A claim about a run | The records that prove it | What the verifier may see settles the claim (Section 10) |
+| Identification | An actor | A person, a system or a member the platform can recognize | The method proves the facts the identification claims, and the platform's boundary supports the method |
+| Grant | A start path | Permission to start | Policy bounds every grant. A start needs an admitted path, its conditions met and a matching grant, all in one configuration |
+| Realization binding | A contract | A component, by digest, and a place to run it | The component does what the contract says, and meets every obligation that applies to it |
+| Evidence obligation | A claim about a run | The observations that settle it | What the verifier may see settles the claim (Section 10) |
 
-The three parts describe one specification, so they share its names. Each part is declared,
-checked and replaced on its own, and every replacement needs a new admission. **A binding grants no
-business authority.** A component that passes its check gains no right to be invoked.
+The four parts describe one specification, so they share its names. Each part is declared,
+checked and replaced on its own, and every replacement needs a new admission. **A grant alone confers
+permission to start, and only within policy.** A component that passes its check gains no right to be
+invoked.
+
+**Each binding says why anyone should believe it.** A check passed, or a named person decided to trust
+it, and said what the decision covers and when to look again.
 
 **Each part supplies its own fact, and none stands in for another.** A route says a start can
 reach the workflow. An authenticated identity says who asked. A passing component check says the
@@ -245,16 +241,16 @@ component realizing a contract, and the evaluator realizing a check.
 
 ### 2.6 The structure behind the kind codes
 
-A list of kind codes looks flat. Behind it sits a structure: four levels, roads with lanes, and the
-links and wholes the kinds form. The model makes that structure explicit, so that construction
+A list of kind codes looks flat. Behind it sits a structure: four levels, roads with tracks, and the
+relations and wholes the kinds form. The model makes that structure explicit, so that construction
 checks shapes the same way everywhere, instead of rule by rule.
 
 #### Four levels
 
 | Level | What it holds | Example |
 |---|---|---|
-| 3. How kinds are defined | The rules for writing any kind: the field language, and the categories that say what a kind may refer to | The kind contract for kind contracts |
-| 2. Kinds | One definition per kind of declaration | The workflow kind and its contract |
+| 3. How kinds are defined | The rules for writing any kind: the field language, and the categories that say what a kind may refer to | The kind definition for kind definitions |
+| 2. Kinds | One definition per kind of declaration | The atomic workflow kind and its definition |
 | 1. Artifacts | The declarations of one system | `ACCEPT_USER` |
 | 0. Records and evidence | What runs produce | One accepted user, and the record of the run that accepted them |
 
@@ -262,71 +258,58 @@ People write levels 1 to 3, and machines produce level 0. A platform stores leve
 artifacts too, so a machine can read the language it checks. **Each kind declares its level.** The
 language kinds then stand apart from the system kinds, with no separate list to keep.
 
-#### Roads, lanes and facets
+#### Roads, tracks and facets
 
-**Each scope is a road, and each road has one owner:** the platform, a domain or a federation.
-**Each road has lanes: policy, behavior and binding.** A lane holds the kinds of one role, and the
-road's owner governs every lane on it. **A lane may divide into facets.** The binding lane has three
-(Section 2.5): security, runtime and evidence.
+**Each road has one owner:** the platform, a domain or a federation. **Each road has tracks: policy,
+behavior and binding.** A track holds the kinds of one role, and the road's owner governs every track
+on it. A **lane** is one track of one road. **The binding track has three facets:** security, runtime and
+evidence.
 
-Every lane's artifacts are declarations in the specification. The lanes differ in what they
-declare. The policy lane states rules (layer 2). The behavior lane declares what the system does
-(layer 3). The binding lane fixes what the specification's names mean in an environment (layer 5).
-The two remaining layers have no lane of their own. The vocabulary (layer 1) travels on the
-platform's road, in its policy lane, as the language kinds. Runs (layer 4) have no lane, because
+Every lane's artifacts are declarations in the specification. The tracks differ in what they
+declare. The policy track states rules (layer 2). The behavior track declares what the system does
+(layer 3). The binding track fixes what the specification's names mean in an environment (layer 5).
+The two remaining layers have no track of their own. The vocabulary (layer 1) travels on the
+platform's road, in its policy track, as the language kinds. Runs (layer 4) have no track, because
 machines produce them and nobody authors them.
 
-| Road | Policy lane | Behavior lane | Binding lane: security | Binding lane: runtime | Binding lane: evidence |
+| Road | Policy | Behavior | Binding: security | Binding: runtime | Binding: evidence |
 |---|---|---|---|---|---|
-| Platform | Profiles, authority, constitutions, the language | State workflows, effects, placement, scheduling, storage, recovery, evidence, inspection | How the boundary identifies an actor, and who can reach it | Which component realizes each platform capability | Open |
-| Domain | Profile, authority, constitution, subdomains, record types | Workflows, contracts, transforms, side effects, events, transports, actors | Who may start each workflow, through which trigger | Which component realizes each domain capability, and where it runs | Open |
-| Federation | Profile, manifest | None | None | None | None |
+| Platform | Profiles, authority, constitutions, evidence content, outside systems, the language | State operations, doors, placement, scheduling, storage, recovery, delivery, evidence store, inspection | The boundary, and how the platform identifies a reader | Which component realizes each door | The claims about the platform, and what settles each |
+| Domain | Profile, authority, constitution, subdomains, record types, link types | Atomic workflows, component contracts, transforms, side effects, events, service contracts, transports, actors | How the platform identifies each actor, and who may start each workflow, along which path | Which component realizes each transform and side effect | The claims about the domain, and what settles each |
+| Federation | Profile, manifest, constitution | None | None | None | None |
 
-**Binding stays a lane on each road, and is not a road of its own.** A road is an owner, and the
+**Binding stays a track on each road, and is not a road of its own.** A road is an owner, and the
 binding facets have different natural owners. A domain owner grants who may start its workflows.
-A platform owner chooses how the boundary identifies actors. Read across both roads, the three
-binding facets still form a useful view, the binding road, for comparing how each facet is met. A
-road answers "who governs this". A view answers "what is being bound, everywhere".
+A platform owner chooses how the boundary identifies actors.
 
-The evidence facet is open on both roads. Evidence today sits in the platform's behavior lane
-(where it lives and what protects it) and its policy lane (which fields evidence may hold).
-Nothing in either binding lane connects a claim to the records that settle it (Section 10).
+**Each track admits only certain categories,** as a railway track admits only certain rolling stock.
 
-**Open question: does each lane admit only certain categories?** On a road, a vehicle's class
-decides which lane it may use. A kind's category says what it may refer to, whether it carries
-authority and how it stands toward execution. A candidate rule: policy lanes admit definitional
-and normative kinds, and behavior lanes admit contractual, operational and participatory kinds. In
-RI-2, 38 of the 45 kinds fit. The binding lanes have no category of their own, and each binding
-kind borrows another lane's. No authored kind is evidential, because evidence is what runs produce.
-The rule holds as a question until each exception has a reason or a new home.
+| Track | Admits |
+|---|---|
+| Policy | Definitional and normative kinds |
+| Behavior | Contractual, operational and participatory kinds |
+| Binding | Binding kinds |
 
-The policy and behavior lanes have facets too. The kind-to-decision matrix suggests candidates:
-authority, rules, unit description and records in the policy lane; computation, interaction,
-effects and platform mechanism in the behavior lane. They stay candidates until the tests of
-Section 11 confirm them.
+A kind that runs produce is evidential, and sits on no track.
 
 #### The coordinates of a kind
 
-Each kind sits at six coordinates.
+Each kind sits at six coordinates, and the kind vocabulary declares them all.
 
-| Coordinate | Says | Where it is declared |
-|---|---|---|
-| Level | Which of the four levels the kind belongs to | The kind vocabulary |
-| Road | Which scope owns it | The kind code's first letter |
-| Lane | Its role on that road | The kind code's second letter |
-| Facet | Its part of the lane, where the lane has facets | The kind vocabulary |
-| Concept | What it is, which may recur on several roads | The kind contract. A shared concept shares one definition |
-| Category | What it may refer to, whether it carries authority and how it stands toward execution | The kind vocabulary |
+| Coordinate | Says |
+|---|---|
+| Level | Which of the four levels the kind belongs to |
+| Road | Who owns it |
+| Track | Its role on that road |
+| Facet | Its part of the binding track |
+| Concept | What it means. Several roads may share one concept, and its one definition |
+| Category | What it may refer to, whether it carries authority and how it stands toward execution |
 
-The kind code spells the road, the lane and a two-letter suffix. A suffix names the kind on its
-road, and a concept is what several roads may share. The two need not match (Section 2.1).
+#### Three structures the language declares
 
-#### Three structures to declare
+Each is written once, in the language, and every check reads it from there.
 
-The language declares three structures that today sit spread across separate rules and prose. Each
-is written once, in the language, and every check reads it from there.
-
-1. **Links with a shape.** Each link declares its target kind, how many targets it takes (exactly
+1. **Relations with a shape.** Each relation declares its target kind, how many targets it takes (exactly
    one, at most one, one or more, or any number) and its inverse, when the far end must know about
    it. "A workflow announces exactly one event" then becomes part of the link's shape, rather than a
    rule of its own. "A member serves its workflow alone" becomes an inverse of exactly one.
@@ -334,14 +317,13 @@ is written once, in the language, and every check reads it from there.
    together. The atomic workflow is one: its workflow, ingress, egress and event, its component
    contracts, transforms and side effects, each member serving it alone. A domain release and a
    federation composition are others. Each aggregate declares its members and the count of each.
-   Actors, bindings and the shared state workflows stay outside the atomic workflow's membership.
-   The open count of component contracts (Section 6.1) becomes one value in that declaration,
-   decided once.
+   Actors, bindings and the shared state operations stay outside the atomic workflow's membership.
+   A workflow may have any number of component contracts, none included.
 3. **Levels.** Each kind declares its level, as above.
 
-With these three declared, the link graph of a whole system becomes a view that anyone can work
-out from the language. Construction checks every link and every aggregate against its declared
-shape, using one rule for all of them.
+With these three declared, the graph of a whole system becomes a view that anyone can work out from
+the language. Construction checks every relation and every aggregate against its declared shape, using
+one rule for all of them.
 
 ### 2.7 Three atoms
 
@@ -362,23 +344,138 @@ The other names appear where the three atoms are compared.
 holds no atoms of its own. It holds rules, and four classes of its own: the language (Section
 2.6), the operations every state atom shares, the mechanisms that run the atoms (placement,
 scheduling, storage, recovery, delivery, evidence) and inspection, which lets readers see the
-governance. In RI-2's census, 282 of the 304 domain artifacts are atoms, ports, members or rules.
-The other 22 are actors and runtime bindings, which are trigger sources and bindings rather than
-atoms. 87 of the platform's 118 artifacts belong to its own four classes and its bindings.
+governance.
 
-**The eight state workflows are not atoms.** They are the operations every state atom shares. The
+**The eight state operations are not atoms.** They are the operations every state atom shares. The
 platform owns the operations, and each subdomain owns its record types.
 
 **A state atom may have an outside counterpart.** Some state lives outside the system: a mail
 server, or a log the platform appends to. An **outside system** holds such state. The domain reaches
 it only through side effects, which are members of atomic workflows, and it holds no record type
-there. A subdomain whose state all lives outside has no state atom. In RI-2, the mail client and
-the Collatz domain are such subdomains.
+there. A subdomain whose state all lives outside has no state atom. In RI-2, the mail client is such
+a subdomain.
+
+#### How the concepts connect
+
+A node's color gives its category: blue normative, yellow definitional, purple contractual, green
+operational, orange participatory, teal binding, grey evidential.
+
+```mermaid
+flowchart LR
+    subgraph rules["Rules"]
+        AU["Authority"]
+        CN["Constitution"]
+        MF["Manifest"]
+        ER["Evidence content rule"]
+    end
+    subgraph state["State"]
+        SD["Subdomain"]
+        RT["Record type<br/>(state atom)"]
+        OS["Outside system"]
+    end
+    subgraph decide["Decision"]
+        AW["Atomic workflow<br/>(domain atom)"]
+        CC["Component contract"]
+        TR["Transform"]
+        SE["Side effect"]
+    end
+    subgraph ports["Ports of an atomic workflow"]
+        TI["Ingress"]
+        TE["Egress"]
+        EV["Event"]
+        SC["Service contract"]
+    end
+    subgraph road["The platform: the road"]
+        SO["State operation"]
+        PD["Pure door"]
+        CE["Condition evaluator<br/>(a pure door)"]
+        DR["Door to the outside"]
+    end
+    subgraph bind["Binding"]
+        GS["Grant set<br/>(security)"]
+        ID["Identification<br/>(security)"]
+        RB["Realization binding<br/>(runtime)"]
+        EO["Evidence obligation<br/>(evidence)"]
+    end
+    AC["Actor"]
+    IA(("Interaction<br/>atom"))
+    subgraph l0["Level 0: what runs produce"]
+        XR["Execution record"]
+        EC["Event occurrence"]
+        RC["Record"]
+    end
+
+    AU -- "accountable for" --> CN
+    CN -- "conditions scoped to" --> SD
+    CN -- "conditions scoped to" --> TI
+    RT -- "belongs to" --> SD
+    AW -- "belongs to" --> SD
+    AW -- "claims transitions of" --> RT
+    AW -- "port" --> TI
+    AW -- "port" --> TE
+    AW -- "port" --> EV
+    TI -- "answers" --> SC
+    AW -- "a step calls" --> CC
+    AW -- "a step calls" --> SO
+    AW -- "a step asks, or an outcome requests" --> SC
+    TR -- "realizes" --> CC
+    SE -- "realizes" --> CC
+    CE -- "realizes each check" --> CC
+    TR -- "uses" --> PD
+    SE -- "uses" --> PD
+    SE -- "uses" --> DR
+    DR -- "reaches" --> OS
+    SO -- "acts on" --> RT
+    AC -- "command" --> IA
+    EV -- "event" --> IA
+    SC -- "service request or reply" --> IA
+    RT -- "deadline" --> IA
+    IA -- "starts through" --> TI
+    GS -- "grants" --> IA
+    MF -- "permits when it crosses members" --> IA
+    ID -- "identifies" --> AC
+    ID -- "signs in through" --> SC
+    RB -- "binds" --> TR
+    RB -- "binds" --> SE
+    RB -- "binds" --> DR
+    EO -- "about an outcome of" --> TE
+    EO -- "selects fields defined by" --> ER
+    XR -. "matched after the run" .-> EO
+    AW -. "a run produces" .-> XR
+    AW -. "a run announces" .-> EC
+    SO -. "writes" .-> RC
+
+    classDef normative fill:#DCE8F7,stroke:#2F5E99,color:#14304F
+    classDef definitional fill:#FAF0D4,stroke:#946014,color:#593B09
+    classDef contractual fill:#EAE1F5,stroke:#5E3D8F,color:#2E1A4D
+    classDef operational fill:#D6EDE2,stroke:#216756,color:#123E34
+    classDef participatory fill:#FBE3D2,stroke:#A0522D,color:#5A2A10
+    classDef binding fill:#D3EEF0,stroke:#1F6F78,color:#0E3A3F
+    classDef evidential fill:#E6E6E6,stroke:#6B6B6B,color:#2B2B2B
+    classDef aggregate fill:#FFFFFF,stroke:#333333,color:#111111,stroke-dasharray: 5 3
+    class AU,CN,MF,ER normative
+    class SD,RT,OS definitional
+    class TI,TE,EV,SC,CC contractual
+    class AW,TR,SE,SO,PD,CE,DR operational
+    class AC participatory
+    class GS,ID,RB,EO binding
+    class XR,EC,RC evidential
+    class IA aggregate
+```
+
+**Reading the first map.** Each atomic workflow owns one business decision. It claims transitions of
+its subdomain's record types and changes them through the platform's state operations. It meets the
+world through its ports. An interaction atom carries a trigger from a source to a receiving ingress.
+A grant permits each interaction, and the manifest also permits it when it crosses members. Bindings
+say who an actor is, which component does the work and which observations prove a claim. Solid arrows
+are declared. Dotted arrows appear only when something runs. The map shows the main relations, and
+the kind definitions
+list every one.
 
 #### Ports and connections
 
 Each atomic workflow meets its surroundings through **ports**: its ingress, its egress, its event
-contract (Section 6.2), and each service contract it answers. A workflow may answer several
+(Section 6.2), and each service contract it answers. A workflow may answer several
 service contracts. The ports are members of the atomic workflow. An interaction atom joins one
 source port to one receiving port, and owns neither.
 
@@ -406,7 +503,7 @@ each sits in its own place.
 | Status | The occurrence informs the caller or an observer, and starts nothing | The source port: its egress, or the event as observers read it | The disclosure policy of the data's owner |
 | Cascade | The occurrence starts a receiving workflow | The interaction atom: once per receiver | The receiver, through its grant (Section 8.2) |
 
-**The event contract is a port of its source workflow.** The fan-out test shows why. In Wallet,
+**The event is a port of its source workflow.** The fan-out test shows why. In Wallet,
 `ENROLL_USER` announces `USER_ENROLLED`, and three workflows open a bitcoin, an ether and a dollar
 wallet on it. Three placements were compared.
 
@@ -417,8 +514,8 @@ wallet on it. Three placements were compared.
 | An event with no receiver still has a home | Yes | No | No |
 | Evidence is kept once per occurrence | Yes, at the port | No: three times, or never | Yes |
 
-Only the first placement passes all four tests. The third test is not a corner case: in RI-2, 41 of
-44 events have no receiver at all. They exist for evidence and status alone.
+Only the first placement passes all four tests. The third test is not a corner case: most of RI-2's
+events have no receiver at all. They exist for evidence and status alone.
 
 **Each atom then has one owner.** The source owns its port and the fact it announces. **The
 receiver owns each interaction atom that reaches it:** the route its ingress declares, the route's
@@ -436,8 +533,8 @@ neither state atom alone. It belongs to the subdomain, which is also the transac
 declares each transition with its move, from one state to another, and the atomic workflow that
 takes it. Several decisions may share one move. An order moves from ordered to cancelled when a
 customer cancels it, and also when its hour expires. Those are two transitions with one move, and
-each has one owner. So the state atom names its deciders, and each decider names the transitions
-it takes: a link and its inverse (Section 2.6).
+each has one owner. The record type lists its moves, and names no workflow, because policy never names
+behavior. Each atomic workflow claims the transitions it takes.
 
 #### What the three atoms rule out
 
@@ -447,21 +544,19 @@ it takes: a link and its inverse (Section 2.6).
   atomic workflows, joined by interaction atoms and paced by state atom lifecycles. PGC uses no
   process engine that decides from outside the atoms.
 - **A state atom computes nothing.** It declares its record type and lifecycle, and the shared
-  state workflows act on it. A computed value belongs in an atomic workflow or its component. Its
+  state operations act on it. A computed value belongs in an atomic workflow or its component. Its
   one way to start anything is a deadline, which the scheduler raises.
 - **No atom spans two subdomains.** A change across subdomains travels as an interaction, and each
   side commits on its own (Section 6.4).
 
-#### What the three atoms open
+#### What the three atoms give a home
 
-- **A home for interactions.** The parts of one interaction sit today in several kinds: the
-  source's event, the receiver's route and its grant, the federation's subscription and the
-  service contract. The interaction atom is the aggregate of Section 2.6 that names them together.
-- **A home for evidence.** The persistence facet gives an evidence obligation a place to attach:
-  the source port, where each occurrence is kept once (Section 10).
-- **A home for rules across record types.** The subdomain needs a place for rules that span its
-  state atoms. Today a subdomain declares its purpose and terms, and the domain's constitution
-  holds every rule.
+- **Interactions.** The parts of one interaction sit in several kinds: the source's event, the
+  receiver's path and its grant, the manifest's permission and the service contract. The interaction
+  atom is the aggregate of Section 2.6 that names them together.
+- **Evidence.** An evidence obligation attaches to the source port, where each occurrence is kept once
+  (Section 10).
+- **Rules across record types.** The domain's constitution holds them, each scoped to its subdomain.
 - **Composition as a set of crossings.** A federation's manifest lists exactly the interaction
   atoms that cross between members. Federation closure (I-24) then asks whether every crossing has
   its source's publication, the federation's permission and the receiver's grant.
@@ -484,6 +579,84 @@ check, its stage and the assumptions it rests on. A structural rule checked only
 broken release through. A comparison rule cannot be checked on a single run. So the platform
 supports it with structural rules about what records may hold, and records the assumption that
 links the two.
+
+### 3.1 Where checks are not enough: proof obligations
+
+A machine can check every structural rule, because a release is finite. Two other questions have no
+such check.
+
+- **Do the checks together guarantee the requirement?** Runs can commit in more orders than anyone can
+  test.
+- **Does what one verifier sees stay the same across histories?** No single run shows it.
+
+A **proof obligation** closes that distance. The rule that needs one declares it.
+
+| Part | Holds |
+|---|---|
+| **Claim** | What the proof shows, in the terms of the model |
+| **Model** | The description of runs, operations and records it reasons about, at a pinned version |
+| **Premises** | Everything it takes as true, each with the rule or test that establishes it |
+| **Proof** | The argument itself, in a form a machine can check |
+| **Checker** | The small program that checks it, at a pinned version |
+| **Left open** | What the claim leaves out, such as timing or exhausted resources |
+
+**One proof serves every release that meets its premises.** Domains share the same kinds and the same
+state operations, so the proof speaks about those. Construction then checks the premises in each
+release, which is a structural check. A changed model, vocabulary or state operation needs the proof
+again.
+
+**A proof speaks about the model, and tests connect the model to the machine.** The premise "the runtime
+commits as the model says" rests on tests, on the runtime's own structure or on a proof of its code. A
+rule never hides that premise.
+
+**A search can stand in while a proof is missing.** A tool that tries every history up to a size finds
+many mistakes, and says nothing about larger ones. The rule then records the size it reached as a gap.
+
+**A review can stand in where no search fits.** A reviewer the constitution names, who did not write the
+design, compares what each verifier can see and records what stays open. The review ends when a
+declaration it read changes.
+
+**Some comparisons need no proof.** A workflow's steps run forward only, so construction can list the
+paths of one run and compare what a verifier sees of each. That settles a claim about one run's path.
+
+These rules need a proof. Checks alone support the others.
+
+| Rule | What the proof must show |
+|---|---|
+| `invariants_hold` | Each subdomain condition survives every order in which runs can commit |
+| `changes_stay_home` | No chain of calls changes a record outside the caller's subdomain |
+| `one_transaction`, `guard_rechecked` | Every set of runs that commits gives the result of some one-at-a-time order |
+| `retry_once`, `safe_outside_effect`, `outside_change_accounted` | No order of failure and retry gives a second effect, or hides an uncertain one |
+| `delivery_settles`, `order_per_record` | No order of failure and delivery loses an event, applies it twice or swaps two events about one record |
+| `claim_can_be_settled`, for claims across several runs | Any two histories that look the same to the verifier give the claim the same answer |
+| `protected_input_hidden` | Histories that differ only in a protected input look the same to the verifier |
+
+**The first proof covers uniqueness, under `invariants_hold`.** `proofs/OneOrder.lean` holds it. It shows two facts about every history of
+runs that overlap and commit in any order. At most one live record holds a value, and a value nobody
+holds can be taken again. The proof covers every record type, with any number of records, values and
+runs. A machine checked it. It rests on seven premises.
+
+| Premise | Established by |
+|---|---|
+| A new record starts in a state that holds its value | Construction, from the record type |
+| Every state the rule calls live holds the value | Construction, from the record type |
+| No transition leads from a state that gave the value up to one that holds it | Construction, from the record type |
+| A commit takes only a declared transition | `declared_transition` |
+| A commit finds the record in the state the run read | `one_transaction` |
+| A commit finds no other record that holds the value | Tests of the platform's state operations |
+| A record that leaves its holding states, or takes another value, frees the old one | Tests of the platform's state operations |
+
+A planted defect removed each of five premises in turn: the second, the third and the last three. Each
+time, a search found a broken history. **Left open:** a delete, which RI-2's store has, and a
+condition that joins several records.
+
+**A search stands in for the proof about outside changes.** It covers one request with two outside
+changes, three attempts, refused commits and lost answers. It found no change that was made twice or
+hidden. Longer runs stay open.
+
+**The proof of `protected_input_hidden` comes next,** because it matters most to a person.
+
+**No proof shows that a rule says what people meant.** A person accepts the requirement.
 
 ## 4. Two views of one system
 
@@ -512,7 +685,7 @@ Authority starts at the domain.
 A subsystem groups domains for stakeholders. Policies, ledgers and snapshots belong to domains, so
 the subsystem sits outside the chain of authority. Each domain belongs to exactly one subsystem. A
 domain contains one or more subdomains. Each subdomain contains one or more atomic workflows, and
-each atomic workflow belongs to exactly one subdomain. The platform owns the eight state workflows.
+each atomic workflow belongs to exactly one subdomain. The platform owns the eight state operations.
 Each atomic workflow calls only the record operations it needs. A computation with no record access
 calls none.
 
@@ -536,7 +709,8 @@ manifest only when every member it lists accepts its federation.
 one publishes and another receives, the service requests one makes and another answers, and the
 platform under them all. When the members agree on that interface, the federation asks one
 question. Does the joined whole still pass every member's rules? Where the answer depends on more
-than the members declare, the federation states its own rules in its manifest and its policy.
+than the members declare, the federation states the duties its members owe together in a constitution
+of its own.
 
 **A federation is closed for a declared purpose when its joined whole meets every obligation
 together.** Three things hold. Its pinned interfaces resolve. The interactions it needs are
@@ -690,12 +864,12 @@ A policy may permit both opening and closing accounts while one release offers o
 child narrows the permissions of its parent. An admitted release keeps the policy version under
 which construction admitted it, so new authority needs a governed policy change first.
 
-### 5.1 Platform policy and the state workflows
+### 5.1 Platform policy and the state operations
 
 Business policy says which actions a domain permits. Platform policy limits the operations
 available to carry them out.
 
-The platform defines eight state workflows once, for every domain. Four manage record types during
+The platform defines eight state operations once, for every domain. Four manage record types during
 a release. Four manage records during runs. Every platform profile refers to the same eight. A
 profile may constrain their use and choose storage bindings that meet their contracts. A domain
 declares its record types and permissions, and a subdomain may narrow them further.
@@ -707,8 +881,8 @@ declares its record types and permissions, and a subdomain may narrow them furth
 | Update | `UPDATE_RECORD_TYPE` | `UPDATE_RECORD` |
 | Delete | `DELETE_RECORD_TYPE` | `DELETE_RECORD` |
 
-Atomic workflows and state workflows hold different privileges, and no workflow is both. The eight
-state workflows split into four for record types and four for records. The number eight counts
+Atomic workflows and state operations hold different privileges. The eight
+state operations split into four for record types and four for records. The number eight counts
 definitions. Many runs may call the same definition at once.
 
 **A workflow may request a record operation only when the platform, the domain and the subdomain
@@ -722,7 +896,7 @@ U(w,x) \subseteq S_{rec} \cap L_p(x) \cap L_g(x) \cap L_h(x)
 $$
 
 A subdomain that adds no restriction inherits its domain's permissions. Passing this test is
-necessary, and the state workflow still checks more: the record, the fields, the transition and the
+necessary, and the state operation still checks more: the record, the fields, the transition and the
 current state. Only the release process changes a record type, so a registration command reaches
 records alone.
 
@@ -740,7 +914,7 @@ conditions under which its action may proceed, the data it needs and the outcome
 The domain declares it once under a stable identity. Many runs may execute it at the same time.
 
 An atomic workflow usually acts on one business entity. The record type declares the entity's
-fields. The workflow requests only the fields it needs, and the called state workflow enforces the
+fields. The workflow requests only the fields it needs, and the called state operation enforces the
 permitted access and transition. One business action may change several related records in the
 same transaction.
 
@@ -753,28 +927,22 @@ to invoke it. RI-2 uses three call forms today.
 
 | Form | Resolves to | Example |
 |---|---|---|
-| State workflow call | The platform operation | `ACCEPT_USER` calls `UPDATE_RECORD` |
+| State operation call | The platform operation | `ACCEPT_USER` calls `UPDATE_RECORD` |
 | Component contract call | The contract's admitted realization | A send step calls the contract for sending a notice |
 | Service request | The other domain's pinned public interface. That domain controls how it realizes the request | A notice workflow asks the contact domain for a delivery address |
 
-**The number of component contracts per workflow is an open decision.** Design 3a gives each atomic
-workflow one or more component contracts. RI-2's workflows separate two rules that sound alike:
-30 call only state workflows, six make no direct state call, and one makes a service request. "At
-least one operation" and "at least one component contract" are different rules, and a workflow
-that calls only state workflows meets the first and breaks the second. Design 3a stays the
-baseline until the owner chooses. The choice traces direct and delegated calls separately.
-Workflow ownership, record ownership and the line between a workflow's own members and its
-bindings hold either way.
+**A workflow needs at least one step, and may have no component contract.** Many of RI-2's workflows call
+only state operations.
 
-### 6.2 The workflow's three transport contracts
+### 6.2 The workflow's three ports
 
-Three contracts describe how an atomic workflow meets its surroundings.
+Three declarations describe how an atomic workflow meets its surroundings.
 
-| Contract | Purpose |
+| Port | Purpose |
 |---|---|
-| Ingress (`TI_`) | How a command, event or deadline fills the workflow's inputs |
-| Egress (`TE_`) | What each outcome returns to the caller |
-| Event (`EV_`) | The business fact the workflow announces when its run commits |
+| Ingress | How each trigger fills the workflow's inputs |
+| Egress | What each outcome returns to the caller |
+| Event | The business fact the workflow announces when its run commits |
 
 WebWallet's `ACCEPT_USER` takes a user reference and the reviewer's grounds through its ingress. It
 checks that the user awaits review, and asks `UPDATE_RECORD` to change only `stage` and `grounds`.
@@ -787,12 +955,12 @@ Three questions separate the responsibilities in a change of state.
 |---|---|
 | Who defines the record type and its lifecycle? | One subdomain owns each record type |
 | Who decides whether to request a transition? | Exactly one atomic workflow in that subdomain owns each transition |
-| Who may stage the stored change? | The called state workflow checks the request and stages it |
+| Who may stage the stored change? | The called state operation checks the request and stages it |
 
 In WebWallet, Identity owns the user record type. Five atomic workflows show how business decisions
 map to record operations.
 
-| Atomic workflow | Business effect | State workflow calls |
+| Atomic workflow | Business effect | State operation calls |
 |---|---|---|
 | `REGISTER_NEW_USER` | Creates the user in `awaiting_review` with its related records and links | Five calls to `CREATE_RECORD` |
 | `ACCEPT_USER` | Moves a pending user to `accepted` | `READ_RECORD`, then `UPDATE_RECORD` |
@@ -822,12 +990,12 @@ In words: the owner and the record type sit in the same subdomain.
 
 An atomic workflow may own several transitions. A read-only atomic workflow owns none.
 
-**A state workflow stages a change only for the transition's owner.** Three state workflows change
+**A state operation stages a change only for the transition's owner.** Three state operations change
 records: `CREATE_RECORD`, `UPDATE_RECORD` and `DELETE_RECORD`. A request to apply a transition is
 staged only when the requesting workflow owns that transition and calls one of these three.
 
-Only state workflows hold the storage binding that changes records. Component transforms and
-component side effects reach records only through them. The platform keeps its evidence and
+Only state operations hold the storage binding that changes records. Transforms and
+side effects reach records only through them. The platform keeps its evidence and
 recovery data apart from records.
 
 An atomic workflow declares in `affects` the record types it may change, and in `reads` the further
@@ -865,7 +1033,7 @@ other run rechecks its precondition before it proceeds.
 A successful run commits its records, its outcome and its event together. Only then does the
 platform acknowledge completion or deliver the event. A workflow that reacts to the event runs in a
 separate transaction. When that second run fails, the first commit stands. Any compensation is an
-authorized action of its own. A transaction cannot undo an action an outside service already took.
+authorized action of its own. A transaction cannot undo an action an outside system already took.
 Before it retries an uncertain effect, the platform recovers the effect's outcome from the effect
 journal and the service, or uses a request identity the service can deduplicate. When neither is
 possible, the platform reports the uncertainty and follows the declared recovery procedure.
@@ -920,7 +1088,7 @@ $$
 K_i \cap K_j = \varnothing \quad \text{for different workflows } i \text{ and } j
 $$
 
-Sharing a state workflow adds no overlap. Two atomic workflows may update the same fields and still
+Sharing a state operation adds no overlap. Two atomic workflows may update the same fields and still
 meet this rule.
 
 **Behavioral completeness: every specified capability has an owner.**
@@ -951,38 +1119,40 @@ Each node of the graph is a participant: an actor, the scheduler or a workflow. 
 governed interaction, and it names five things: its source, its target, the kind of interaction,
 the authority behind it and the contract it uses.
 
-A command, event or deadline can start a run. A record operation takes part in that run. A
-cross-domain service request reaches a public atomic workflow through its command path. The
-manifest must permit the request, and the receiving domain must authorize the action. The reply
-uses egress. The receiving run has its own transaction.
+A command, an event, a service request, a reply or a deadline can start a run. A record operation takes part in that run. A
+cross-domain service request reaches an atomic workflow through a service path of its ingress. The
+manifest must permit the request, and the receiving domain must grant the start. The receiving run
+has its own transaction.
 
-Each atomic workflow has one ingress, one egress and one event contract. Ingress declares how each
+Each atomic workflow has one ingress, one egress and one event. Ingress declares how each
 trigger fills the workflow's inputs. Egress maps outcomes to what the caller receives. Neither
 transport stores data.
 
 | Trigger | Meaning | Authority to act |
 |---|---|---|
-| Command | An actor requests an action | The actor rule of the workflow's constitution |
-| Event | A workflow reports a fact to admitted subscribers | Each receiver's own standing policy |
-| Deadline | The scheduler reports that a record has spent its declared time in a state | The receiver's standing policy, and whether the wait still applies |
+| Command | A person or a role requests an action | The workflow's command grant, and the facts proved about the caller |
+| Event | A workflow reports a fact to admitted subscribers | Each receiver's own grant |
+| Service request | Another member asks for an action | The manifest's permission and the receiver's grant |
+| Reply | Another member answers a request | The receiver's grant, and whether the wait still applies |
+| Deadline | The scheduler reports that a record has spent its declared time in a state | The receiver's grant, and whether the wait still applies |
 
 Each successful run announces one event, and the event never changes. A refused or failed run
 leaves evidence and announces nothing. The event reports what happened, and each receiver's own
 policy decides what it may do about it.
 
 WebWallet's `ACCEPT_USER` in Identity announces `USER_ACCEPTED`. `CREATE_WALLET` in Wallet may then
-run under WebWallet's standing policy. It reads the user through a declared read, and changes only
+run under its own grant. It reads the user through a declared read, and changes only
 Wallet records.
 
-### 8.1 State workflow calls within a run
+### 8.1 State operation calls within a run
 
-An atomic workflow calls a state workflow through a typed request. The request names the record
+An atomic workflow calls a state operation through a typed request. The request names the record
 type, the target, the requested change or selection, and any expected revision. The runtime
 supplies the verified caller, the transaction, the authority and the snapshot. A snapshot
 identifies the sealed release under which the workflow runs. The runtime takes the caller's
 privileges from this trusted context alone.
 
-The state workflow returns a provisional result through egress, and records the call as a step of
+The state operation returns a provisional result through egress, and records the call as a step of
 the run. Only the enclosing run commits its changes and announces the event that may start a
 subscriber.
 
@@ -1017,13 +1187,12 @@ Before construction admits a release, the checker establishes that each interact
 conditions.
 
 1. Each participant and activation path resolves. An event that crosses domains is published by its
-   source and subscribed in the federation manifest.
+   source and subscribed in the manifest.
 2. The contracts in the relevant snapshots agree. Every required input has an explicit mapping.
    Events carry only permitted fields of changed records, and only fields that stay for the
    record's whole life.
-3. An actor rule or a standing policy authorizes the action, apart from the permission to receive
-   its trigger.
-4. Each state workflow call uses a permitted state workflow, fields and subdomain. For a change, the
+3. A grant authorizes the action, apart from the permission to receive its trigger.
+4. Each state operation call uses a permitted state operation, fields and subdomain. For a change, the
    calling atomic workflow owns the transition. Each record operation takes part in the current
    transaction.
 5. Egress covers every outcome. When a later event advances a waiting record, its path fills the
@@ -1159,7 +1328,7 @@ must keep.
 
 So the model uses the layers to say what is being studied, and a **named view** to measure
 inventory, variation or coverage. Each named view states its scope and what it leaves out. The five
-layers, the three lanes and the number of independent concerns answer three different questions.
+layers, the three tracks and the number of independent concerns answer three different questions.
 
 **State the class without the vocabulary.** "Every system RI-2 can express" makes the test
 circular. State the class in business terms instead. A first candidate: systems with explicit
@@ -1183,11 +1352,8 @@ Five experiments apply the test.
 | Join two complete domains | Compose them with delegation, revocation, retries and partial failure | An obligation with no home shows a missing link, rule or concern |
 | Try an unfamiliar system | Apply the fixed vocabulary to a workload chosen in advance, such as providers leaving a health care federation while patient records stay available | A counterexample narrows the class or calls for an extension |
 
-In RI-2 today, the 45 kind codes use 35 distinct two-letter suffixes. Nine suffixes recur: eight
-twice and `NP` three times, which gives eleven pairs to compare. A shared suffix is only a lead.
-`PBSC` is scheduling and `DBSC` is a service contract. `PBEV` is platform evidence and `DBEV` is a
-domain event. So the suffix count gives neither a count of concepts nor a limit on one. The number
-of independent concerns is open, and no count from the census enters the standard on its own.
+The number of independent concerns is open. No count of kinds, codes or artifacts gives it, and no such
+count enters the standard on its own.
 
 ## 12. Deterministic specification by progressive refinement
 
@@ -1231,7 +1397,7 @@ Before construction, the checker answers each question from the declarations and
 | Coverage | Is each subsystem covered? Within each domain, does every required capability appear, and does every specified capability have exactly one owner? |
 | Ownership | Does each record type have one owning subdomain, and each transition one owning atomic workflow in that subdomain? |
 | Steps | Does every step resolve, in a call form the profile supports, to an authorized operation with an owner and a contract? |
-| Interactions | Do the activation paths and state workflow calls pass the checks of Section 8.3? Does every event activation have both a link and a grant? |
+| Interactions | Do the activation paths and state operation calls pass the checks of Section 8.3? Does every event activation have both a link and a grant? |
 | Binding | Does policy bound every grant? Does every realization meet its contract and the admission and recovery obligations that apply? |
 | Evidence | Does every evidence obligation name its claim, records, verifier and the consequence of missing proof? |
 | Rules about runs | Does the specification declare how each rule about future runs is enforced, with its assumptions? |
@@ -1250,8 +1416,8 @@ by layer.
 
 #### Vocabulary and rules (layers 1 and 2)
 
-1. **Kinds and links:** the kinds a specification may name, and each kind's level, road, lane,
-   facet, concept and category; the links each kind may have, each with its target kind, count and
+1. **Kinds and links:** the kinds a specification may name, and each kind's level, road, track,
+   facet, concept and category; the relations each kind may have, each with its target kind, count and
    inverse; and the aggregates, each with its members and their counts.
 2. **Policy:** the applicable standard, platform and domain rules, their scope, their versions and
    the class of each rule.
@@ -1265,9 +1431,9 @@ by layer.
 6. **Behavior:** workflows, their steps, business rules, conditions, transitions and permitted
    outcomes.
 7. **Atomic workflows:** each workflow's identity and the one business capability it carries.
-8. **State workflows:** references to the eight platform workflows, their typed contracts and the
+8. **State operations:** references to the platform's eight operations, their typed contracts and the
    operations each caller may request.
-9. **Records and ownership:** object and link types, identity rules, fields, constraints,
+9. **Records and ownership:** record types and link types, identity rules, fields, constraints,
    lifecycles, owning subdomains and the atomic workflow that owns each transition.
 10. **Contracts:** inputs, outputs, events and interactions.
 11. **Interactions:** the links between independently owned capabilities, and the federations each
@@ -1282,8 +1448,7 @@ by layer.
 
 #### Binding (layer 5)
 
-13. **Authorization:** actor rules for commands, and standing policies and grants for events and
-    deadlines.
+13. **Authorization:** the identification of each actor, and one grant for each start path.
 14. **Realization:** for each contract, the component or platform facility that realizes it, and
     where it runs.
 15. **Evidence obligations:** for each claim, its records, its verifier and the consequence of
@@ -1293,7 +1458,7 @@ by layer.
 
 16. **Closure evidence:** open declarations, invariant checks and the evidence of closure.
 17. **Version and snapshot identity:** the admitted domain snapshots, the platform definitions and
-    each federation manifest that refers to them.
+    each manifest that refers to them.
 
 The model keeps declarations apart from derived results. Each derived artifact and each validation
 result traces back to the declarations and refinement rules that produced it.
@@ -1305,7 +1470,7 @@ Construction admits a domain whole. Its snapshot seals the workflows, contracts,
 policies, subscriptions and bindings that govern its runs. A contract keeps its identity when it
 changes, and the snapshot identifies the definition that applies.
 
-Each version of a federation manifest refers to specific member snapshots and lists the permitted
+Each version of a manifest refers to specific member snapshots and lists the permitted
 interactions. Version 0 seals on the genesis of the federation's platform. Each later version seals
 on the version before it. A new release of one member leaves the existing manifest as it was, and a
 later manifest version adopts it.
@@ -1328,7 +1493,7 @@ read retained records and evidence.
 
 `DELETE_RECORD` removes a record from active use. Archival keeps an inactive record. Restoration
 returns an eligible record to use. Erasure removes named fields for good. Each of these follows the
-record type's declared lifecycle within the eight state workflows.
+record type's declared lifecycle within the eight state operations.
 
 Forgetting a user keeps the record's identity. One transaction moves the stage and erases the named
 fields together. Erasure across replicas, indexes, caches, backups and outside processors completes
@@ -1348,19 +1513,19 @@ shows the guarantees at run time.
 | I-05 | Record and transition ownership | Each record type belongs to one subdomain. Each transition, a move together with the decision that takes it, has exactly one owning atomic workflow in that subdomain. Several transitions may share one move |
 | I-06 | Additive accounting | Capabilities with distinct owners add up without double counting |
 | I-07 | Explicit interaction | Governed contracts and links carry all communication across boundaries |
-| I-08 | Explicit authority | An admitted path permits delivery. An actor rule or standing policy separately authorizes the action |
+| I-08 | Explicit authority | An admitted path permits delivery. A grant separately authorizes the action |
 | I-09 | Closure without invention | The checker reports each missing or ambiguous declaration for the designer to resolve |
 | I-10 | Snapshot integrity | A complete domain release identifies its sealed parts. Each manifest version names its member releases and its authorized baseline |
 | I-11 | One transaction per run | Each run that changes records commits within one subdomain under serializable isolation, with atomicity, consistency and durability |
 | I-12 | Exclusive change privilege | Only `CREATE_RECORD`, `UPDATE_RECORD` and `DELETE_RECORD` change records |
-| I-13 | Shared definitions | Every platform profile refers to the same eight state workflows. Concurrent runs keep their transactions separate |
+| I-13 | Shared definitions | Every platform profile refers to the same eight state operations. Concurrent runs keep their transactions separate |
 | I-14 | Publication and recovery | Only a committed run announces an event. A retry with the same identity and input recovers any committed outcome without repeating its effects |
 | I-15 | Subsystem partition | Each domain belongs to exactly one subsystem, and its domains cover each subsystem's expected capabilities |
 | I-16 | Member acceptance | A manifest lists only members that accept its federation |
 | I-17 | Inherited constraints | A child keeps its inherited constraints. With its own names set aside, it passes the parent's rules and leaves every parent declaration it refers to unchanged |
 | I-18 | Accountable source | Each requirement has one accountable source and a complete set of checks, each with its stage and assumptions recorded |
 | I-19 | Resolved steps | Each step resolves to an authorized operation with an owner and a contract. The profile declares the call forms it supports and how each resolves |
-| I-20 | Binding correctness | Policy bounds every grant. Every realization meets its contract and the admission and recovery obligations that apply. No binding grants business authority |
+| I-20 | Binding correctness | Policy bounds every grant. Every realization meets its contract and the admission and recovery obligations that apply. A grant alone confers permission to start |
 | I-21 | Event activation | A receiver starts only on an enabled, admitted path with a matching grant. Concurrent starts keep the declared transition constraints |
 | I-22 | Evidence sufficiency | For each required claim, what its verifier may see tells the cases apart, under the stated trust assumptions. Missing proof has a declared consequence |
 | I-23 | Evidence privacy | Changing a protected input leaves what each verifier sees unchanged, apart from disclosures the policy explicitly permits |
@@ -1368,22 +1533,21 @@ shows the guarantees at run time.
 | I-25 | Declared shape | Every link declares its target kind, its count and, where the far end must know, its inverse. Every aggregate declares its members and their counts. Every kind declares its level. Construction checks each one against its declaration |
 | I-26 | Three atoms | Each atomic workflow and each state atom has one owning subdomain. An interaction atom joins one source port to one receiving port, belongs to its receiver and decides nothing. Persistence and status sit at the source port, once per occurrence. Cascade sits in the interaction atom, once per receiver |
 
-## 16. What the model asks of RI-2
+## 16. Where RI-2 stands
 
-Each item gives the model's rule, where RI-2 stands and the change to study. The model decides the
-direction, and the regression decides when RI-2 is ready to follow. A census alone carries no
-count of dimensions, no merger of kinds and no change to a workflow's members into the standard.
-Each such change needs the tests of Section 11 first.
+`catalogs/MODEL_RULES.md` turns these invariants into 122 rules, and `tools/lanes/check_model_rules.py`
+says what proves each one in RI-2. 106 rules hold, 9 hold in part and 7 wait. A rule that waits names
+what it waits for.
 
-| # | Model rule | RI-2 today | Change to study |
-|---|---|---|---|
-| 1 | Each step resolves to an authorized operation, in a call form the profile declares (I-19) | Design 3a asks for at least one component contract and describes two step forms. 30 workflows call only state workflows, six make no direct state call, and one uses a service request (`ask`) | Choose between "at least one operation" and "at least one component contract", tracing direct and delegated calls separately. Design 3a stays the baseline until then |
-| 2 | A check contract may use the platform's evaluator when its governing declaration names the evaluator and its meaning (Section 2.5) | Check contracts declare no realization | Declare the evaluator and its meaning, and resolve every check contract to it |
-| 3 | An effect declares whether it observes or changes the outside world, and recovery reads that declaration (Section 6.4) | `DBCS.effect` records whether an effect observes or mutates, beside `idempotent` and `determinism` | Check that the retry and recovery rules read `DBCS.effect`. RI-2 needs no new kind |
-| 4 | Authority lives in rules, and a reason explains them (Section 12.1) | Each grant encodes its restriction in `actors` and an `authorization` condition, and a free-text `reason` explains it. Some reasons say "only the reply completes it" beside a command grant | Compare each reason with its encoded restriction in review. Then decide which workflows keep a command path |
-| 5 | A shared suffix is a lead (Sections 2.1 and 11) | Nine suffixes recur. The kind contracts mark authority and runtime binding as strong candidates for one definition, the constitutions as a candidate, and six suffixes as different concepts | Test the three candidates by translating both ways while keeping ownership and admission rules. Share a definition only where the round trip succeeds, and keep every code |
-| 6 | Language kinds sit in layers 1 and 2 (Section 2.1) | `PPKV` and `PPKC` sit beside system kinds in platform policy | Mark the two language kinds. `PPAD`, `PPEC` and `PPPJ` stay system kinds |
-| 7 | Each requirement has one accountable source and a complete set of checks (I-18) | The census checks that each requirement has exactly one home | Let the census record several checks for one requirement, each with its stage and assumptions |
-| 8 | With its own names set aside, a domain passes its platform's rules and leaves platform declarations unchanged (I-17) | Construction checks that a domain narrows its platform | Add that one-way check. Claim the stronger conservative property only with a separate argument |
-| 9 | Every evidence obligation names its claim, records, verifier and missing-proof consequence (Section 10) | Platform evidence records each run's snapshot, workflow, outcome and cause | Write the obligations for one workflow end to end, starting with a notice that can end as `no_address` |
-| 10 | A kind with no artifacts marks a gap in the examples (Section 11) | `PBCT` and `DPLT` have no artifacts | Find examples that need them before considering retirement |
+| Model rule | What RI-2 does |
+|---|---|
+| Each step resolves to an authorized operation (I-19) | A step calls a component contract, a state operation or another member's service. The profile lists the forms it admits |
+| The evaluator may realize a check (Section 2.5) | The condition evaluator is a door with a binding of its own, and it realizes every check |
+| An effect says whether it observes or changes (Section 6.4) | Each side effect says so, each door does too, and recovery reads the note that only a changing door writes |
+| Authority lives in rules, and a reason explains them (Section 12.1) | Each grant names its actors and the facts it needs, and construction compares both with the constitution |
+| One concept has one definition (Section 2.1) | Five definitions serve several roads each |
+| Language kinds stand apart (Section 2.6) | The vocabulary puts them at level 2 |
+| Each requirement has one source and a complete set of checks (I-18) | Each has one row, and the catalog lists every check of a rule with its stage |
+| A child leaves its parent's declarations unchanged (I-17) | Construction refuses a domain's change that proposes a declaration of the platform |
+| An evidence obligation names its claim, observations, verifier and missing proof (Section 10) | The kind has a definition. Recording what each obligation asks for waits |
+| A kind with no artifacts marks a gap in the examples (Section 11) | The link type and the evidence obligation wait for a member that needs one |

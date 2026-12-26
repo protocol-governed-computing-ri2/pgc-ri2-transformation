@@ -1,9 +1,8 @@
 # Design 4c — The Condition Language
 
 A constitution states each cross-artifact rule as a condition in its `conditions` field. The
-checker evaluates each condition and refuses a check that fails. A kind contract states the laws
-for its kind in the same way. It uses `block` conditions over each artifact of that kind. An atomic
-workflow's guards use the same language (design 3a §3). This document defines a small subset of the
+checker evaluates each condition and refuses a check that fails. A kind definition states the laws
+for its kind in the same way. It uses `block` conditions over each artifact of that kind. This document defines a small subset of the
 Common Expression Language (CEL). Every expression in the subset is valid CEL.
 
 ## A condition
@@ -86,15 +85,15 @@ themselves, with no regular expression library, so they cannot drift apart.
 question, and the ledger checker (`tools/ledger/check_ledger.py`) checks it before anything is generated:
 
 - **Typed inputs.** A rule reads only inputs its operation declares, and calls `matches` only on an
-  input whose type is text. An authorization reads only the actor.
-- **One evaluator.** A domain rule runs at construction, against its cases, and later at run time,
-  against each request. Both use one evaluator, `pgc-ri2-conditions` in
-  `pgc-ri2-snapshot/crates/conditions`, which construction and the runtime share (D25). Recording
-  the evaluator's identity in each snapshot is still to do.
+  input whose type is text.
+- **One evaluator.** The run-case generator evaluates a domain rule against its cases, and the runtime
+  evaluates it against each request. Construction and the runtime share one evaluator,
+  `pgc-ri2-conditions` in `pgc-ri2-snapshot/crates/conditions` (D25). It is a door of the platform, with
+  a realization binding of its own, and it realizes every check contract (D169).
 
 ## The shared cases
 
-`pgc-ri2-construction/tests/cel_cases.txt` holds the cases both readers must agree on: the
-Collatz rules, the pattern subset, faults and the budget. `cargo test` runs them through the Rust
+`pgc-ri2-construction/tests/cel_cases.txt` holds the cases both readers must agree on: domain
+rules, the pattern subset, faults and the budget. `cargo test` runs them through the Rust
 reader, and `python3 -I tools/tests/cel_cases.py ../pgc-ri2-construction/tests/cel_cases.txt` through the
 Python one.

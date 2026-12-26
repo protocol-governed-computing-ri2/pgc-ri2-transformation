@@ -1,7 +1,7 @@
-# Design 3b — State Workflows and Records
+# Design 3b — State Operations and Records
 
 This document specifies how PGC stores business facts. It defines the record and the eight platform
-state workflows that alone read and change records, and it states how one run's changes commit
+state operations that alone read and change records, and it states how one run's changes commit
 together, how concurrent runs stay correct, how a lost reply is recovered, and how a record is
 retired or erased.
 
@@ -11,30 +11,34 @@ When WebWallet registers a user, it creates a user, reserves the email address t
 fingerprint, issues a handle, and links both to the user. A successful registration leaves five
 records. A failed registration leaves none of them.
 
-Two kinds of workflow share this work.
+An atomic workflow and a state operation share this work.
 
 - **The atomic workflow** `REGISTER_NEW_USER` carries the business capability. It decides whether
   registration may proceed, and which records and links the business requires.
-- **The state workflow** `CREATE_RECORD` checks and stages the creation of one record, under the
+- **The state operation** `CREATE_RECORD` checks and stages the creation of one record, under the
   authority of the calling atomic workflow.
 
 Registration calls `CREATE_RECORD` five times. The platform commits all five records together with
 the registration's outcome and event. A later acceptance runs as a separate transaction.
 
-**Only state workflows change stored records, and the run decides which changes commit together.**
+**Only state operations change stored records, and the run decides which changes commit together.**
 
 ## 2. Records
 
 A **record type** declares one kind of record: its fields and their types, its identity rule, its
-uniqueness rules, and its lifecycle of states, initial states, final states and transitions. It is
-an object type (`DPOT`) or a link type (`DPLT`), and one subdomain owns it.
+uniqueness rules, and its lifecycle of states, initial states, final states and moves (`DPRT`). A
+**link type** declares how records of two record types connect (`DPLT`). One subdomain owns each.
+
+**A record type marks its protected fields.** Each one carries a class in the domain's own words, such
+as `names` or `contact_details`. A field that names a person, or that a workflow erases, always carries
+one. Nobody learns a protected value except through a disclosure in the domain's constitution.
 
 A **record** is one stored instance of a record type, such as the user `U17`. A caller may see only
 some of its fields. A storage binding may spread one record over several physical structures, and
 the record keeps one identity.
 
 The same record serves many business decisions. Registration, acceptance and forgetting each have
-their own purpose, and all three use the same user record type and the same state workflows
+their own purpose, and all three use the same user record type and the same state operations
 throughout the record's life.
 
 ### 2.1 Identity
@@ -43,7 +47,7 @@ A record's identity joins its record type's identity with its own identifying va
 
 ```text
 <namespace>::<CODE>_<NAME>/<record id>
-nhc.identity::DPOT_PERSON/8f21c0…
+nhc.identity::DPRT_PERSON/8f21c0…
 ```
 
 - The identity stays the same wherever the record is stored: any store, region or provider.
@@ -53,8 +57,8 @@ nhc.identity::DPOT_PERSON/8f21c0…
 ### 2.2 Revision and history
 
 - Each committed change gives the record a new revision number.
-- The run record holds each change and its authority. A record's history is its current revision
-  together with the run records that changed it.
+- The execution record holds each change and its authority. A record's history is its current revision
+  together with the execution records that changed it.
 - A record type declares whether its store keeps only the current revision (`mutable_record`) or
   every revision (`append_only_log`).
 
@@ -71,14 +75,14 @@ Each stored record carries:
 | `written_by` | The atomic workflow and run that wrote this revision |
 | `snapshot` | The snapshot that run executed under |
 
-## 3. The eight state workflows
+## 3. The eight state operations
 
-The platform defines one set of eight state workflows, kind `state workflow`, code `PBSW`, in the
+The platform defines one set of eight state operations, kind `state_operation`, code `PBSW`, in the
 platform behavior lane. Every platform profile references the same eight. A profile may restrict
 their use and select storage bindings that meet their contracts. Domains and subdomains use them as
 defined.
 
-**Each state workflow has one definition, and runs many times at once.** Many runs may call
+**Each state operation has one definition, and runs many times at once.** Many runs may call
 `UPDATE_RECORD` at the same moment, on different records, record types and domains. The platform may
 distribute those runs, and each keeps the workflow's contract.
 
@@ -87,24 +91,25 @@ distribute those runs, and each keeps the workflow's contract.
 A record type decides which records can exist. Only the release process calls these four, under
 explicit administrative authority, and only to establish what a sealed snapshot declares.
 
-| State workflow | Input | Result |
+| State operation | Input | Result |
 |---|---|---|
 | `CREATE_RECORD_TYPE` | A record type the snapshot seals | Establishes the record type in the store, at its first revision |
 | `READ_RECORD_TYPE` | A record type identity and revision | Returns the record type as the store holds it |
-| `UPDATE_RECORD_TYPE` | The current revision, the sealed successor and its approved migration | Establishes the successor after compatibility and migration checks |
+| `UPDATE_RECORD_TYPE` | The current revision and the sealed successor | Establishes the successor, and migrates every record, once the change proves safe |
 | `DELETE_RECORD_TYPE` | The revision to retire, and the authority to retire it | Retires the record type once no dependency and no retention rule holds it |
 
-**The snapshot is the authority for every record type.** These four state workflows bring the store
+**The snapshot is the authority for every record type.** These four state operations bring the store
 in line with what construction sealed. A record type changes in a governed change, a new release
 seals it, and the release process then calls `UPDATE_RECORD_TYPE`. The store keeps every
-definition needed to interpret existing records and old evidence. A migration states how to verify
-its result and recover from failure before the new revision takes effect.
+definition needed to interpret existing records and old evidence.
 
-**The platform's migration covers the safe changes.** In a new revision, each new optional field
-takes its empty value in every record: empty text, or `false` for a yes or no value. Each migrated
-record gains one revision. A field that leaves the type, changes its type or becomes required needs
-a migration that the change request declares. Until one exists, `UPDATE_RECORD_TYPE` refuses the
-change. `DELETE_RECORD_TYPE` retires a type once no record of it remains.
+**The platform makes the safe changes, and refuses any other** (law S14). A safe change is one that
+every stored record already meets: a new optional field, a field that becomes optional, or a new
+state. Each new optional field takes its empty value in every record: empty text, or `false` for a yes
+or no value. Each migrated record gains one revision. Construction compares each record type with the
+release before it. It refuses a change that drops a field, changes a field's type, makes a field
+required or drops a state a record may stand in. `UPDATE_RECORD_TYPE` checks the store itself at
+activation. `DELETE_RECORD_TYPE` retires a type once no record of it remains.
 
 **Only a successor release changes a record type.** The store records the release that established
 each type. A release changes or retires the type only when that release lies on its own chain of
@@ -115,7 +120,7 @@ seals. An older release therefore cannot migrate a store back.
 Atomic workflows call these four during a run. Each result is provisional until the run's
 transaction commits.
 
-| State workflow | Input | Result |
+| State operation | Input | Result |
 |---|---|---|
 | `CREATE_RECORD` | The record type, typed values, and any identity the record type requires | Stages a new record and returns its identity |
 | `READ_RECORD` | A record identity or an authorized selection, and the fields wanted | Returns the permitted view, and records what the read depended on |
@@ -132,39 +137,38 @@ staged records. When the transaction aborts, the returned identity names nothing
 ## 4. Who does what
 
 Three decisions govern a change of state. The atomic workflow decides what the business action
-requires. Policy decides whether the actor and the workflow may take that action. The state workflow
+requires. Policy decides whether the actor and the workflow may take that action. The state operation
 enforces the permitted operation on the actual record.
 
 | Responsibility | Where it belongs |
 |---|---|
-| Define the eight state workflows and their observable behavior | The platform |
+| Define the eight state operations and their observable behavior | The platform |
 | Constrain their use and the execution guarantees | The platform profile |
 | Declare record types, business rules, permissions and retention | The domain |
 | Own record types, and bound what commits together | The subdomain |
 | Decide a business outcome and request its declared transitions | The atomic workflow |
-| Check and stage each read and change | The state workflow |
+| Check and stage each read and change | The state operation |
 | Coordinate commit, conflict detection, recovery and event publication | The platform's runtime |
 | Map records onto physical storage | The platform's storage binding |
 
 `ACCEPT_USER` and `REJECT_USER` both change `stage` and `grounds`. Each owns a different transition
-out of `awaiting_review`, and both call `UPDATE_RECORD`. The state workflow checks that the calling
+out of `awaiting_review`, and both call `UPDATE_RECORD`. The state operation checks that the calling
 workflow owns the transition it requests. The decision whether the user deserves acceptance stays
 with the atomic workflow and its reviewer.
 
 **The platform enforces this division where execution meets storage.** Components receive no handle
-to the business store. A component transform may compute a proposed change, and a component side
-effect acts outside the run. Each durable change passes through a state workflow, which alone holds
+to the business store. A transform may compute a proposed change, and a side effect acts outside the run. Each durable change passes through a state operation, which alone holds
 the storage binding. The platform keeps its own evidence, delivery records and recovery data apart
 from business records, and access to them confers no right to change a business record.
 
-## 5. Calling a state workflow
+## 5. Calling a state operation
 
-**A step names its state workflow, its record type and where each value comes from.** The step's
+**A step names its state operation, its record type and where each value comes from.** The step's
 outcomes route through the same `on` list a component step uses:
 
 ```yaml
 - state: platform::PBSW_UPDATE_RECORD
-  record_type: web_contacts::DPOT_CONTACT
+  record_type: web_contacts::DPRT_CONTACT
   guard:
     - {field: current_email, equals: caller}
   inputs:
@@ -175,27 +179,29 @@ outcomes route through the same `on` list a component step uses:
 ```
 
 A guard lists alternatives, and the step passes when one holds. An alternative tests the caller's
-name (`caller_is`), a field of the record against the caller (`field` and `equals: caller`), or the
-record's lifecycle state (`in_state`). A create or a selection has no record to test, so its guard
-tests only the caller. An update may name the fields it `erases`. A read names the fields it shows
+name (`caller_is`), a field that names a person against the caller (`field` and `equals: caller`), or
+the record's lifecycle state (`in_state`). A create has no record to test, so its guard tests the
+caller, or compares the caller with a value the step stores. It answers before the search for a value in
+use, so a stranger learns nothing about a value that is not theirs. A guard on a selection tests only
+the caller. An update may name the fields it `erases`. A read names the fields it shows
 in `visible`, and a selection names `at_most`, the most records it returns, in the order they were
 created. A selection may also name `states`, the lifecycle states it lists, and `when_none`, what it
 lists when given no filter value. A query that names `answers` returns only whether a record
-matches, under that name. Construction checks each step against rules S1 to S10 of the workflow
-contract.
+matches, under that name. Construction checks each step
+against rules S1 to S13 of the kind definition `PPKD_ATOMIC_WORKFLOW`.
 
 **A run returns one public response.** The egress names the outputs a caller sees. The runtime
 takes them from the step that ended the run, and every client shows that response and nothing
 else.
 
-An atomic workflow calls a state workflow as a step of its run. The platform binds each call to the
+An atomic workflow calls a state operation as a step of its run. The platform binds each call to the
 run's transaction, so every call commits with the run or with none of it.
 
 ### 5.1 Requests, results and events
 
 | Contract | Role |
 |---|---|
-| Ingress | The typed inputs the state workflow accepts |
+| Ingress | The typed inputs the state operation accepts |
 | Egress | The result or refusal it returns to its caller |
 | Event | Announced by the atomic workflow once its run commits |
 
@@ -203,7 +209,7 @@ A request asks for work. A result tells the caller how that call went. An event 
 has become true. A provisional result stays inside the run, because another workflow acting on it
 could act on a record that a rollback removes.
 
-A state workflow call is one step of the run, and the run record holds it as a step. The atomic
+A state operation call is one step of the run, and the execution record holds it as a step. The atomic
 workflow announces its own event once, on success, including after a successful read. A refused or
 failed run announces nothing. A change to a record type runs in its own release transaction, with
 its own evidence.
@@ -215,26 +221,26 @@ trusted context of the admitted run.
 
 | The caller supplies | The platform establishes or verifies |
 |---|---|
-| The state workflow and the record type | The calling atomic workflow, its admitted release and the platform profile |
-| A record identity, a selection or proposed values | The actor rule or standing policy, and the permitted records and fields |
+| The state operation and the record type | The calling atomic workflow, its admitted release and the platform profile |
+| A record identity, a selection or proposed values | The grant, and the permitted records and fields |
 | The requested transition and the expected revision | The declared transition, the current state and the record type's constraints |
 | References to earlier results in the run | The transaction, the request identity and the causal history |
 
-The runtime refuses an unknown state workflow, a missing declaration, an unpermitted field and a
+The runtime refuses an unknown state operation, a missing declaration, an unpermitted field and a
 mismatched record type. The runtime takes the caller's privileges from the trusted context alone. A
 record identity in the payload names a target, and the declared reads and transitions decide access.
 
 ## 6. One run, one transaction
 
-A run may call several state workflows, repeat one, and mix reads with changes. All of its changes
+A run may call several state operations, repeat one, and mix reads with changes. All of its changes
 stay inside one subdomain and commit together. The runtime coordinates the transaction, and the set
-of state workflows stays at eight.
+of state operations stays at eight.
 
 ### 6.1 Registration
 
 Each row runs in the same transaction.
 
-| Step | State workflow | Record staged | Result used later |
+| Step | State operation | Record staged | Result used later |
 |---|---|---|---|
 | 1 | `CREATE_RECORD` | User, in `awaiting_review` | The user's identity |
 | 2 | `CREATE_RECORD` | Email fingerprint | The fingerprint's identity |
@@ -268,6 +274,27 @@ A process that spans subdomains takes separate authorized runs. A later failure 
 commits in place. Where the business needs a reversal, the design declares a compensating action
 and its authority.
 
+### 6.3 How a run ends
+
+Every trigger occurrence reaches exactly one of five endings.
+
+| Ending | Meaning | Records changed | Event | A repeat of the request |
+|---|---|---|---|---|
+| **Refused start** | The caller lacks the authority, or no path fits | None | None | Is judged again |
+| **Does not apply** | The guard is false | None | None | Is judged again |
+| **Declined** | The workflow decided no | None | None | Is judged again |
+| **Failed** | The run could not finish | None | None | Is tried again |
+| **Committed** | The workflow decided, and the changes hold | All it staged, which may be none | One | Gets the same outcome |
+
+- **Each ending leaves a record.** An execution record names the trigger, the grant, the release, the
+  ending and the reason. A trigger that does not apply leaves a delivery record.
+- **An event or a deadline counts as handled once it reaches an ending other than failed.** A delivery
+  that keeps failing parks (design 3c §6).
+- **An uncertain outcome is a committed outcome.** It moves the record to a state that says so, and
+  the next workflow starts from that state.
+- **A run that caused an outside change ends committed, or leaves an open item.** Section 8 gives
+  the rule.
+
 ## 7. Concurrency
 
 Many runs execute at once. Two runs may read the same record, decide, and write it, and the second
@@ -282,7 +309,7 @@ in parallel, through three layers. The first guarantees correctness. The other t
 - When any revision has moved on, the store refuses the commit. The platform runs the atomic workflow
   again, from its inputs, against the current records.
 - A retry is safe for the run's own records, because a run changes no record before it commits.
-- A retry is bounded. A run that loses every retry ends `unavailable`, and its run record says why.
+- A retry is bounded. A run that loses every retry ends `unavailable`, and its execution record says why.
 
 **Each subdomain keeps what its runs write in a database of its own,** `data/<domain>/<subdomain>.db`:
 its record types' records, envelopes and counters, and its own trail, commit sequence, request
@@ -332,6 +359,21 @@ go when the process ends.
 
 Law M2 keeps the check local: a run commits in one subdomain, so one store checks every revision in
 one transaction.
+
+**Committed runs behave as if they took turns.** Write $S$ for the records of one subdomain, $R_r$ for
+the facts run $r$ relied on, and $W_r$ for its changes. Run $r$ commits only when each fact in $R_r$
+has the same value in the current $S$ as it had when $r$ read it. Then:
+
+$$
+S_{n+1} = S_n \oplus W_r
+$$
+
+The run would have read the same facts and made the same decision at that very moment. So the commit
+order is an order in which the runs could have taken turns. The argument rests on three premises:
+
+1. The platform checks the facts and applies the changes as one indivisible act.
+2. The remembered facts include every absence and every list.
+3. A run decides from its remembered facts and its captured inputs alone.
 
 ### 7.2 Layer 2: one writer per key
 
@@ -406,9 +448,18 @@ An effect outside the platform, such as sending a notice, needs its own rules fo
 duplicates. Where possible, a listener performs it from the committed event, after the commit. A
 rollback cannot recall an outside effect.
 
-A component side effect that acts during the run writes to the platform's **effect journal**: what
-it asked the outside world to do, and the receipt it got. After a crash, the platform reconciles the
-journal with the outside world.
+**One run decides, and another acts outside** (law X2). A workflow that changes an outside system rests
+on no record. One run commits the decision, and its event starts the run that acts.
+
+- The platform settles a run's identity before its first attempt. The key of each outside change comes
+  from that identity, so every attempt uses one key.
+- The door writes to the platform's **effect journal** what it asked the outside world to do, and the
+  receipt it got. After a crash, the platform reconciles the journal with the outside world.
+- A change that is unsafe to repeat names an **uncertain outcome** (law X1). The run ends there when
+  nobody can confirm the change.
+
+**A request identity lasts 30 days.** The platform counts from the moment it first binds the identity.
+After that it refuses a repeat, and it never runs a late repeat as a new request.
 
 ## 9. Asynchronous execution and recovery
 
@@ -437,7 +488,7 @@ checks again that it still has authority to act.
 
 ## 11. Lifecycle: delete, archive, restore, erase
 
-| Intent | Meaning | State workflow |
+| Intent | Meaning | State operation |
 |---|---|---|
 | Delete | Remove a record from active use, under its lifecycle | `DELETE_RECORD` |
 | Archive | Keep a record for restricted historical access | `UPDATE_RECORD`, to an archived state |
@@ -446,13 +497,17 @@ checks again that it still has authority to act.
 
 The record type and the policy say which of these intents each transition may carry.
 
+**A final state may keep its record.** A change deletes its record only when it says `deleted`. A shipped
+order stays on record, and a cancelled one frees its unit: the record type lists, in `held_in`, the
+states in which a record holds its unique value.
+
 **Erasure is declared before it happens.** The atomic workflow lists, in its intent's `affects`, the
-fields its change erases. The record type marks each such field as erased by that workflow. The
+fields its change erases. The
 field is optional, because a record must stay valid without it. `UPDATE_RECORD` drops each erased
 field and moves the record to its new state in the same transaction.
 
-`FORGET_USER` moves an accepted user to `forgotten` and erases the user's names and email address.
-The record keeps its identity, so the account's reference still names it.
+web_contacts' `FORGET_CONTACT` moves a contact to `forgotten` and erases every personal detail. The
+record keeps its identity, so a late report still finds it.
 
 **Events carry only fields that stay for the record's whole life.** The trail keeps every event, and
 the relay copies events into other members' trails. So each erasable value stays in its own record.
@@ -469,11 +524,11 @@ instructions.
 
 - **A run earns its fuel from the data it is handed.** Each component's binding declares three
   costs: `base`, `per_record` and `per_byte`.
-- A run starts with `base`, plus `per_byte` for each byte of its request. Each state workflow reply
+- A run starts with `base`, plus `per_byte` for each byte of its request. Each state operation reply
   adds `per_record` for each record and `per_byte` for each byte it hands back. The node's ceiling
   caps the total.
 - Fuel counts instructions, so the costs mean the same on every machine.
-- A loop that calls no state workflow earns nothing more, and stops at what it started with.
+- A loop that calls no state operation earns nothing more, and stops at what it started with.
 - The component check measures the costs. It runs each input set three more times: with each listed
   record handed back eight times, with each input eight times as long, and with each returned text
   eight times as long. Each rate is the steepest rise the measuring runs show. The base is the
@@ -482,14 +537,14 @@ instructions.
   a defect.
 - A platform's rate, in fuel per millisecond, gives a run's expected time, which sets a lease and
   the scheduler's estimates. Each node measures its own rate.
-- Each run record keeps the fuel each step used and the fuel the run earned. The inspector reports,
+- Each execution record keeps the fuel each step used and the fuel the run earned. The inspector reports,
   per binding, its costs and the median, 95th percentile and maximum fuel, and the peak share of
   earned fuel any run used. The same evidence gives the same profile on any machine.
 
 ## 13. Readiness
 
 A deployment is ready with zero records. Before it accepts any request, the platform verifies the
-eight state workflows, the sealed record types, the required indexes, the storage bindings, the
+eight state operations, the sealed record types, the required indexes, the storage bindings, the
 authorization rules and the recovery facilities. The release process calls `CREATE_RECORD_TYPE` for
 each sealed record type the store lacks.
 
@@ -509,7 +564,7 @@ transaction in its evidence.
 
 | Case | Required observation |
 |---|---|
-| Two domains under different profiles | Both reference the same eight state workflows. Each enforces its own permissions |
+| Two domains under different profiles | Both reference the same eight state operations. Each enforces its own permissions |
 | A component tries to write a record directly | The runtime refuses, and records the attempt |
 | A registration requests a record type change | The platform refuses it before the record type changes |
 | A deployment with zero records | Readiness succeeds with complete declarations, and the first registration takes the normal path |
@@ -524,22 +579,19 @@ transaction in its evidence.
 
 **The decisive test is one business decision kept across several record operations.** When
 registration can leave a partial user, or announce an event for a failed transaction, the design
-fails, even if every state workflow did its own part correctly.
+fails, even if every state operation did its own part correctly.
 
 ## 15. Open questions
 
-1. How does a run that changed the outside world retry after a refused commit? Either the platform
-   holds the change until the commit, which works only when no later step routes on the change's
-   outcome, or the change carries the run's request identity and the outside party drops a repeat.
-2. Should `registry` become a store class for records that keep every revision, apart from logs?
+1. Should `registry` become a store class for records that keep every revision, apart from logs?
 
 ## 16. Invariants
 
 1. Only `CREATE_RECORD`, `UPDATE_RECORD` and `DELETE_RECORD` change records.
 2. Only the release process changes record types, and only to establish what a sealed snapshot
    declares.
-3. Every platform profile references the same eight state workflows.
-4. A state workflow stages a change only for the atomic workflow that owns the transition.
+3. Every platform profile references the same eight state operations.
+4. A state operation stages a change only for the atomic workflow that owns the transition.
 5. Each run's changes stay in one subdomain and commit together, with its outcome and its event.
 6. A record's identity stays the same across stores and revisions.
 7. A commit holds only when every revision its run read is still current.
@@ -547,4 +599,4 @@ fails, even if every state workflow did its own part correctly.
 9. Correctness rests on the revision check alone, and a lease only saves work.
 10. A repeated request returns the committed outcome, and the change happens once.
 11. Events carry only fields that stay for the record's whole life.
-12. Components reach records only through state workflows.
+12. Components reach records only through state operations.

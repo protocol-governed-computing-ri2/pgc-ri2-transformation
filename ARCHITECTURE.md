@@ -18,7 +18,7 @@ prove that every generated artifact matches its source, and package each release
 > repository is the checked path between the two, and it refuses a step it cannot trace.
 
 It also holds what every platform and domain shares: the CR template, the ledger templates, the
-capability map, the platform lane map and the laws. And it holds the documents about building RI-2.
+capability map, the platform lane map, the laws and the rules of the model. And it holds the documents about building RI-2.
 
 **What this repo is not.** It holds no platform and no domain. It runs before a snapshot exists, and
 no snapshot ever admits a ledger. It is not part of the running system: no runtime calls a tool, and
@@ -27,7 +27,7 @@ no tool runs a request.
 ## 2. Where it sits
 
 ```text
-   a signed CR, or a     ┌──────────────────────────────────────────────┐     lane artifacts,
+   an approved CR or a   ┌──────────────────────────────────────────────┐     lane artifacts,
    ledger answered  ────▶│  transformation          ← YOU ARE HERE      │───▶ proposals and run
    directly              │  tools/ by stage: change_request · ledger ·  │     cases in a platform
                          │  lanes · proposal · evidence · release       │     or domain folder
@@ -61,7 +61,7 @@ A domain takes its answers one of two ways:
   change holds only what it changes (D57). The tools compose `CR_0` to `CR_<n>` and project the
   ledger, the decision log and, from `CR_1` on, the ledger diff. Nobody edits what they project.
 - **From a ledger answered directly.** A designer answers a copy of the template, and a worker logs
-  each confirmed answer. `address_book` and `book_library` work this way.
+  each confirmed answer. Every platform and every federation works this way.
 
 A ledger question has a heading, one line of facts, its fields or options, and one answer:
 
@@ -119,7 +119,7 @@ flowchart TB
     SEEDS["dossier/seeds/"]:::made
     STPL[["lanes/seeds_to_platform_lanes.py<br/>with catalogs/PLATFORM_LANE_MAP.md"]]:::tool
     PREG["platform registry/"]:::made
-    SHARED["pgc-ri2-platforms/registry/<br/>kind contracts and constitutions"]:::person
+    SHARED["pgc-ri2-platforms/registry/<br/>kind definitions and constitutions"]:::person
     RTPG[["proposal/registry_to_proposal.py"]]:::tool
     GENP["GENESIS_PLATFORM.yaml"]:::made
     CCAP{{"ledger/check_capabilities.py<br/>with catalogs/CAPABILITY_MAP.md"}}:::gate
@@ -151,13 +151,13 @@ flowchart TB
   CRF --> PTL
 
   subgraph LED["2 · Ledger · dossier/"]
-    HAND["a ledger answered directly<br/>address_book, book_library"]:::person
+    HAND["a ledger answered directly"]:::person
     FULL["CR_n_FULL_DOMAIN_LEDGER"]:::made
     DEC["DOMAIN_DECISIONS"]:::made
     CASEQ["CASE_REQUESTS<br/>a domain that keeps records"]:::made
     DIFF["CR_n_DIFF<br/>from CR_1 on"]:::made
     DTL{{"ledger/diff_to_ledger.py<br/>must give the projection, byte for byte"}}:::gate
-    CL{{"ledger/check_ledger.py check<br/>with kind contracts and ledger laws"}}:::gate
+    CL{{"ledger/check_ledger.py check<br/>with kind definitions and ledger laws"}}:::gate
   end
   PTL --> FULL & DEC & CASEQ & DIFF
   HAND --> FULL & DEC
@@ -170,9 +170,9 @@ flowchart TB
     LTB[["ledger_to_behavior.py"]]:::tool
     LTMOD[["ledger_to_components.py"]]:::tool
     LTRC[["ledger_to_run_cases.py"]]:::tool
-    RPOL["registry/domain-policy/<br/>profile, constitution, object and link types"]:::made
-    RBEH["registry/domain-behavior/<br/>actor, workflow, contracts,<br/>side effects, event, ingress, egress"]:::made
-    CRATE["implementation/CAPABILITY/<br/>store modules and mail side effects"]:::made
+    RPOL["registry/domain-policy/<br/>profile, constitution, subdomains,<br/>record types and link types"]:::made
+    RBEH["registry/domain-behavior/<br/>actors, workflows, contracts,<br/>events, ingress, egress"]:::made
+    CRATE["implementation/CAPABILITY/<br/>mail side effects"]:::made
     DEVC["implementation/CAPABILITY/<br/>transforms, other side effects,<br/>every INPUT_SETS.json"]:::person
     RC["verification/RUN_CASES"]:::made
   end
@@ -209,7 +209,7 @@ flowchart TB
     CHK(["check-component"]):::machine
     CREC["check records"]:::made
     LTB2[["lanes/ledger_to_behavior.py --checks"]]:::tool
-    DERB["registry/domain-binding/<br/>runtime bindings"]:::made
+    DERB["registry/domain-binding/<br/>identifications, grant sets<br/>and realization bindings"]:::made
     RTP3[["registry_to_proposal.py"]]:::tool
     BIP["DOMAIN_BINDING.yaml"]:::made
     CON3(["construct"]):::machine
@@ -223,7 +223,7 @@ flowchart TB
   subgraph PROVE["6 · Run and prove"]
     direction LR
     RUN(["run-cases"]):::machine
-    RREC["run record"]:::made
+    RREC["record of the run cases"]:::made
     RTD[["evidence/registry_to_derivation.py"]]:::tool
     DERJ["verification/DERIVATION"]:::made
     FS{{"from scratch: CR_n_FULL built again<br/>in its own store, snapshots compared"}}:::gate
@@ -250,14 +250,14 @@ flowchart TB
 
 | Stage | What happens | Where it stops |
 |---|---|---|
-| 0 · Platform genesis | `ledger_to_seeds.py` turns the platform ledger into one seed per lane. `seeds_to_platform_lanes.py` applies `catalogs/PLATFORM_LANE_MAP.md` and writes the platform's own lane artifacts. The genesis proposal adds the shared registry's kind contracts and constitutions, and must match the capability map. Construction seals it | A ledger answer not decided yet; a proposal that differs from the capability map |
+| 0 · Platform genesis | `ledger_to_seeds.py` turns the platform ledger into one seed per lane. `seeds_to_platform_lanes.py` applies `catalogs/PLATFORM_LANE_MAP.md` and writes the platform's own lane artifacts. The genesis proposal adds the shared registry's kind definitions and constitutions, and must match the capability map. Construction seals it | A ledger answer not decided yet; a proposal that differs from the capability map |
 | 1 · Change request | `contract.py` reads the contracts by permanent name. `package_to_ledger.py` composes `CR_0` to `CR_<n>` from the translations and projects the ledger. `draw_diagrams.py` and `check_cr.py` write views and a report for people | A contract that breaks the format; an untranslated clause; a committed projection that differs from a fresh one |
-| 2 · Ledger | From `CR_1` on, `diff_to_ledger.py` applies the diff to the ledger before it, and must give the projection byte for byte. `check_ledger.py check` applies the kind contracts and the ledger laws | Any finding |
+| 2 · Ledger | From `CR_1` on, `diff_to_ledger.py` applies the diff to the ledger before it, and must give the projection byte for byte. `check_ledger.py check` applies the kind definitions and the ledger laws | Any finding |
 | 3 · Derive | Five generators read the ledger, and the platform through the inspector. They write the domain policy, the domain behavior, the generated Rust components and the run cases | A generator that refuses an answer |
 | 4 · Seal | `registry_to_proposal.py` drafts the policy proposal, then the behavior proposal. Construction seals each on the snapshot before it. A change lists only the artifacts that differ, and removes what the ledger no longer gives | Construction's refusal, naming its rule |
-| 5 · Realize and bind | Cargo builds each component into `component_cache/`. `check-component` checks it against the sealed behavior, the run cases and its `INPUT_SETS.json`. Each passing check record lets `ledger_to_behavior.py --checks` write a runtime binding, and the binding proposal seals the executable snapshot | A failing component check |
+| 5 · Realize and bind | Cargo builds each component into `component_cache/`. `check-component` checks it against the sealed behavior, the run cases and its `INPUT_SETS.json`. Each passing check record lets `ledger_to_behavior.py --checks` write a realization binding. The binding proposal adds the identifications and the grant sets, and seals the executable snapshot | A failing component check |
 | 6 · Run and prove | `run-cases` runs every case end to end. `registry_to_derivation.py` regenerates every artifact, compares it with the registry, and writes the derivation record with its three measures. A change also builds its full ledger from scratch in a store of its own: the two executable snapshots may differ only in their chain (D57) | A failing run case; drift between a change and its build from scratch |
-| 7 · Release | `snapshot_to_package.py` packages the chain of seals, the dossier and signed CRs, the run cases, the derivation record and the records. The next change names this package as its predecessor. A public copy and a signed tag branch off it | — |
+| 7 · Release | `snapshot_to_package.py` packages the chain of seals, the dossier and its change requests, the run cases, the derivation record and the records. The next change names this package as its predecessor. A public copy and a signed tag branch off it | — |
 
 **The leaves, and why each stays a leaf:**
 
@@ -277,60 +277,36 @@ tool. The snapshot holds each block as canonical JSON.
 
 ## 5. The model view and the coherence laws
 
-**One neutral view of a domain's model serves both ends.** `lib/model_view.py` builds the object
+**One neutral view of a domain's model serves both ends.** `lib/model_view.py` builds the record
 types, link types and the intent of each workflow from the ledger's answers. `lanes/check_models.py` builds the same
 view from the generated artifacts. Both must be equal, byte for byte.
 
 **The laws judge that view.** Each law sits in exactly one home. Where the standard has a
 requirement behind a law, the law fills that requirement's row. Where it has none, the law lives in
-the kind contract of the kind it judges, as a condition in the condition language. Kind contracts
-are platform policy, so a domain cannot weaken them. The ledger checker applies the kind contracts'
+the kind definition of the kind it judges, as a condition in the condition language. Kind definitions
+are platform policy, so a domain cannot weaken them. The ledger checker applies the kind definitions'
 conditions to the view (`check_ledger.py check --laws`), so a breach stops at the ledger, naming the
 question to fix. Construction applies the same conditions again.
 
-| Law | Every design meets | Home |
-|---|---|---|
-| S1 | Each object type declares one identity, which no mutable field can alter | `PPKC_OBJECT_TYPE` |
-| S2 | Each field has a type from a closed list | `PPKC_OBJECT_TYPE` |
-| S3 | Each link joins two declared object types and states its cardinality | `PPKC_LINK_TYPE` |
-| S4 | Each state is reachable from an initial state, and each non-final state has a way out | `PPKC_OBJECT_TYPE` |
-| K1 | An operation takes only fields of what it changes, or the records it names | `PPKC_WORKFLOW` |
-| K2 | Each state change is a declared transition, and each link change says whether it adds or ends the link | `PPKC_WORKFLOW` |
-| K3 | Every outcome has a result class, and the runtime stops on an outcome its step does not route | The ledger laws; the runtime (EX-5) |
-| K4 | An optional input states its value when empty, and the runtime fills it | `PPKC_WORKFLOW`; the runtime |
-| K5 | Every change has a capability bound behind it, and a run makes only the changes its operation declares | The ledger laws; the runtime grant |
-| K6 | An operation's changes commit as one whole | The runtime's record store (SM-7a) |
-| G1 | Each operation names who may call it, and each object type names its owner field | `PPKC_OBJECT_TYPE`; the ledger checker |
-| G2 | The domain owner holds a domain role, never a platform role | `PPKC_DOMAIN_PROFILE` |
-| G3 | An operation on a record checks that the caller owns that record | The command grant's `on_record`; the runtime |
-| N1 | A name mirrors the reference it rests on: a workflow's ingress and egress carry its name, a capability its contract's, a binding its capability's, and a check contract its workflow's | The workflow, transport, capability and binding kind contracts |
-| K9 | A check step runs at least one rule | `PPKC_WORKFLOW` |
-| K10 | A workflow that changes an existing record names it in `key`, through a reference input of that record's type. One that changes `every` record of one owner names the owner, and no event carries those records | `PPKC_WORKFLOW` |
-| I1 | An input that holds a reference names the object type it refers to | `PPKC_WORKFLOW` |
-| V1 | An event that carries a record names one of its carried records as its subject | `PPKC_DOMAIN_EVENT` |
-| V2 | An event carries only references to record types its workflow changes | `PPKC_DOMAIN_EVENT`; `PPKC_WORKFLOW` |
-| V3 | A carried field belongs to its record type | `PPKC_DOMAIN_EVENT` |
-| V4 | An event carries no field that an operation erases, so no trail and no other member holds an erasable value | `PPKC_DOMAIN_EVENT`; the ledger checker |
-| T1 | Each ingress path is one command or one event, at most one is a command, and each path fills its workflow's intent | `PPKC_TRANSPORT_INGRESS`; `PPKC_WORKFLOW` |
-| T2 | An event path takes only the records and fields its event carries | `PPKC_TRANSPORT_INGRESS` |
-| T3 | Each path of a workflow's ingress has a grant in the workflow's security binding, and each grant matches a path | `PPKC_DOMAIN_SECURITY_BINDING` |
-| U1 | Each grant of a security binding holds exactly one trigger under a name of its own, and a binding holds at most one command grant | `PPKC_DOMAIN_SECURITY_BINDING` |
-| U2 | A command grant names only actors its domain declares | `PPKC_DOMAIN_SECURITY_BINDING` |
-| U3 | A grant's condition is one its own domain's constitution states over the event, for the workflow's operation | `PPKC_DOMAIN_SECURITY_BINDING` |
-| C1 | An event path into a workflow with a key fills the key from a carried record of the key's type | `PPKC_WORKFLOW` |
-| W1 | A join waits on a record its event carries, in states of that record's lifecycle, of a type the workflow reads or changes | `PPKC_WORKFLOW` |
-| D1 | A deadline waits in a state its record can leave, for a positive time, and its key takes the record | `PPKC_WORKFLOW` |
-| B1 | A binding gives its component the fuel a run earns: a positive base, and costs per record and per request byte of at least zero | `PPKC_DOMAIN_EXECUTION_RUNTIME_BINDING` |
-| F1 | Each member of a federation manifest is a sealed domain binding the store holds under its release name, that passes acceptance, on the manifest's platform | `PPKC_FEDERATION_MANIFEST`; construction, through the store |
-| F2 | Each domain appears once in a manifest version | `PPKC_FEDERATION_MANIFEST` |
-| F3 | Each subscription joins an event its publisher's sealed binding publishes to a member event path of its subscriber that takes it, and each field that path takes is one the event carries | `PPKC_FEDERATION_MANIFEST`; construction, through the store |
-| F4 | Each member event path of a member is listed as a subscription in the manifest | `PPKC_FEDERATION_MANIFEST`; construction, through the store |
-| F5 | Each manifest version seals on the version before it, and version 0 on its platform's genesis | `PPKC_FEDERATION_MANIFEST`; construction, through the store (SU-13) |
-| F6 | Each member's sealed profile accepts the federation its manifest composes | `PPKC_FEDERATION_MANIFEST`; `PPKC_DOMAIN_PROFILE`; construction, through the store |
-| F9 | Each member can do its part of each duty in the federation's constitution: the starting member announces the event, asks each bound member, takes the answer owed and sets a deadline within the duty's time, and each bound member's service gives that answer | `PPKC_FEDERATION_CONSTITUTION`; construction, through the store |
-| F10 | No two duties order one member to do opposite things to the same thing, unless one names the other as an exception | `PPKC_FEDERATION_CONSTITUTION` |
-| P1 | A field an operation erases is an attribute that no record requires, of the record the operation changes | `PPKC_OBJECT_TYPE`; the ledger checker |
-| O1 | Each field of a kind contract has a position, numbered 1 to n among its siblings | `PPKC_KIND_CONTRACT`; both readers |
+`catalogs/COHERENCE_LAWS.md` lists every law, with the stage where it stops a defect. Its letter says what
+the law is about:
+
+| Laws | About |
+|---|---|
+| S | Records: identity, types, states, and the steps that act on them |
+| K, I | Operations: what each one takes, changes and answers |
+| G, U | Who may start an operation: identification, grants and separations |
+| M | Subdomains |
+| V, E | Events |
+| T, C, W, D | Start paths, waits and deadlines |
+| P | Protected fields, disclosures and the platform's own declarations |
+| X | Changes to outside systems |
+| A, N, B, O | Members, names, bindings and kind definitions |
+| F | Federations |
+
+**The laws are part of a larger list.** `catalogs/MODEL_RULES.md` holds the 122 rules of the model. Each
+one names the requirements of the standard it carries and the laws that plant its defects.
+`lanes/check_model_rules.py` says what proves each rule, and at which stage, or what it waits for.
 
 A law that judges answers outside the model view, such as result classes, bindings and messages,
 lives in `catalogs/DOMAIN_LEDGER_LAWS.md`, again as a condition. The ledger checker applies these
@@ -365,8 +341,8 @@ No tool holds a rule about a particular platform or domain.
   platform's read operations and capabilities from its answers. Nobody chooses them.
 - **The lane map holds the platform's transformation rules.** `catalogs/PLATFORM_LANE_MAP.md`
   says how each field of each platform artifact comes from the seeds. `lanes/check_lane_map.py`
-  proves that every artifact it can write fits its kind contract (D58).
-- **The constitutions and kind contracts hold the rules.** A rule that spans artifacts is a
+  proves that every artifact it can write fits its kind definition (D58).
+- **The constitutions and kind definitions hold the rules.** A rule that spans artifacts is a
   condition in the condition language (`design/4c_design_condition_language.md`). The checker evaluates it, and
   its code holds no rule.
 
@@ -409,10 +385,10 @@ From a domain folder, check the web_contacts ledger under its laws:
 ```sh
 cd ~/protocol-governed-computing-ri2/pgc-ri2-conformance/web_contacts
 T=../../pgc-ri2-transformation
-K=../../pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
+K=../../pgc-ri2-platforms/registry/platform-policy/KIND_DEFINITION
 python3 -I $T/tools/ledger/check_ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE.md \
   dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md dossier/DOMAIN_DECISIONS_WEB_CONTACTS.md \
-  --laws $K/PPKC_OBJECT_TYPE.md $K/PPKC_LINK_TYPE.md $K/PPKC_WORKFLOW.md $T/catalogs/DOMAIN_LEDGER_LAWS.md
+  --laws $K/PPKD_RECORD_TYPE.md $K/PPKD_LINK_TYPE.md $K/PPKD_ATOMIC_WORKFLOW.md $T/catalogs/DOMAIN_LEDGER_LAWS.md
 ```
 
 ```text
@@ -423,7 +399,7 @@ laws: 0 findings
 model: 0 findings
 decisions: 0 findings
 
-ledger: 24 of 24 questions answered
+ledger: 31 of 31 questions answered
 ```
 
 Then ask a platform ledger what comes next:
@@ -464,36 +440,42 @@ tools/
                            ledger_to_seeds.py      a platform ledger → one seed per lane
                            check_capabilities.py   a proposal compared with the capability map
     lanes/                 seeds_to_platform_lanes.py  a platform's seeds → its own lane artifacts
-                           check_lane_map.py       the lane map against the kind contracts
-                           ledger_to_models.py     a domain ledger → its object and link types
+                           check_lane_map.py       the lane map against the kind definitions
+                           ledger_to_models.py     a domain ledger → its record types and link types
                            ledger_to_policy.py     a domain ledger → the domain policy lane
                            ledger_to_behavior.py   a domain ledger → the domain behavior lane and bindings
                            ledger_to_components.py    a domain ledger → its generated components
                            ledger_to_run_cases.py  a domain ledger → its run cases
                            ledger_to_federation.py a federation ledger and the store → its profile and manifest
                            check_lanes.py          the reference checker
-                           check_models.py         a domain's model against its kind contracts
+                           check_models.py         a domain's model against its kind definitions
                            check_rows.py           a constitution's rows against the standard
                            check_census.py         the standard's requirements, each in one place
+                           check_model_rules.py    the model's rules, and what proves each one
+                           check_proofs.py         each test a constitution cites, against the tests that exist
+                           draw_meta_model.py      the kind vocabulary → a drawing of the kinds
                            draw_reading_views.py   a proposal → reading views
     proposal/              registry_to_proposal.py a registry → a proposal construction reads
     evidence/              registry_to_derivation.py  regenerate, compare, write the derivation record
-                           check_records.py        each record against the shape the platform defines
+                           check_records.py        each evidence record against the shape the platform defines
                            check_chain.py          a domain's chain of execution records
                            check_parity.py         the reference checker and construction, report for report
+                           run_federation_cases.py, run_federation_link.py  the federation's cases, in one process and over HTTP
+                           show_store.py           a domain's store → one JSON text
                            ri2_sloc.py             how much of RI-2 is declared behavior, and how much is code
     release/               snapshot_to_package.py  a chain of seals → a release package
                            package_to_public_copy.py  a package → a copy with the decision logs withheld
                            package_to_tag.py       a package → a signed tag
                            rebase_on_genesis.sh    after a platform policy change: rebase every chain onto the new genesis
                            cut_instance.sh         cut instance N: the release commits, the tag and dev/N+1
-    lib/                   ledger.py baseline.py condition_language.py model_view.py  what the tools import
+    lib/                   what the tools import: the ledger, the baseline, the condition language, the model view,
+                           the kind definitions, the dossier index and the store
     tests/                 *_cases.py plant.py plant_component.py measures.py  the planted defects and the measures
 
 catalogs/                  the CR template, the ledger templates, the capability map, the platform lane
-                           map, the ledger laws, the coherence laws and the CR schema
-design/                    the design, the dossier process, the CR format, the condition language and
-                           the release package (design/README.md lists them)
+                           map, the ledger laws, the coherence laws, the rules of the model and the CR schema
+design/                    the design documents (design/README.md lists them, with the reading order)
+proofs/                    the uniqueness proof, checked by Lean, and the two models a search covers
 doc/                       the workspace: the session handoff, the runbook, the roadmap and the proposed
                            standard revision
 ```
@@ -522,12 +504,12 @@ bash pgc-ri2-conformance/conform.sh --clean
 
 The clean regression deletes every seed, generated artifact, run case file and proposal,
 regenerates them from the ledgers and CRs, and compares each with its old bytes. Along the way it
-checks every signed CR, builds each release chain, and runs every planted defect: ledger, model,
+checks every approved CR, builds each release chain, and runs every planted defect: ledger, model,
 case, behavior, policy, derivation, parity, baseline and planted components. A tool that stops refusing
 what it should fails the run.
 
 ## 13. Where to read more
 
 `design/README.md` lists every design document and says when to read it. `doc/` holds the
-work in progress: `SOTU.md`, `ROADMAP.md`, `RELEASES.md`, `PROPOSED_STANDARD_REVISION.md` and the working notes of the slice under way, which go when the
-slice closes.
+work in progress: `SOTU.md`, `ROADMAP.md`, `RELEASES.md`, `PROPOSED_STANDARD_REVISION.md` and the plan of
+the work under way.

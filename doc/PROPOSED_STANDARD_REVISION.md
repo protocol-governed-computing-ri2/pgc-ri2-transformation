@@ -17,7 +17,7 @@ RI-2 implements its new model.
 change of meaning must be a new identity (ID-5), so an artifact's name ends in `_V<n>`, and each
 change makes a new name and a supersession (`4e`). In RI-2 that rule shows three costs:
 
-- **Every change ripples through names.** Changing one kind contract renames it, and every artifact
+- **Every change ripples through names.** Changing one kind definition renames it, and every artifact
   that names it must change too, though their meaning stays the same.
 - **The version says less than the snapshot already says.** A sealed snapshot is immutable, and its
   identity covers every constituent (SN-1, SN-2). Inside one snapshot, an identity already names
@@ -192,7 +192,7 @@ its closure gives that principal standing. Otherwise the determination MUST be `
 
 - **K2** is already EX-8: every change to governed state is a transition the declarations determined.
 - **N1** is a naming convention that kinds define and enforce, which `2c` §6.1 permits. It stays a
-  property of RI-2's kind contracts.
+  property of RI-2's kind definitions.
 
 ## What RI-2 already does ahead of `v2`
 
@@ -203,7 +203,7 @@ Changes 10 to 13 with them (D45).
 | Area | Change |
 |---|---|
 | Names | No identity carries a `_V<n>` suffix: not in the registries, the generators or the lane map |
-| Envelope | No envelope carries `version`. `PPCN_MACHINE_BLOCK` defines the envelope without it, and each kind contract states which changes change an artifact's meaning |
+| Envelope | No envelope carries `version`. `PPCN_MACHINE_BLOCK` defines the envelope without it, and each kind definition states which changes change an artifact's meaning |
 | Construction | A candidate that keeps a baseline identity with another canonical form is an amendment, and replaces that artifact. Construction then judges the whole resulting package again, and refuses the proposal when any artifact no longer holds |
 | Refusals | `version_raised_without_semantic_change` and `identity_kept_while_canonical_form_changed` retired. `reference_to_superseded_identity` stays, because SU-5 still governs supersession between two identities |
 | Constitutions | Rows ID-5, KV-8, SU-11 and NP-9 carry the gap `revised_in_v2`. Rows ID-16, SU-13, EX-19, EX-20, EX-21 and IB-16 carry the gap `added_in_v2`. Each row's reason names its change and states the rule RI-2 keeps |

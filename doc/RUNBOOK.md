@@ -1,6 +1,5 @@
 # RI-2 runbook
 
-Use `dev/10` for current development. Instance 9 is the published baseline.
 `pgc-ri2-conformance` holds the five domains and the `web` federation.
 Section 11 cuts an instance. Its script takes the instance number.
 
@@ -25,7 +24,7 @@ The reference at the end describes the workspace, what each check proves, and th
 Set `N` to the current development branch, `dev/<N>`.
 
 ```sh
-N=8
+N=10
 mkdir -p ~/protocol-governed-computing-ri2 && cd ~/protocol-governed-computing-ri2
 for r in .github pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-conformance pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution; do
   git clone -b dev/$N https://github.com/protocol-governed-computing-ri2/$r.git
@@ -74,9 +73,9 @@ release with the preceding package and checks it against a fresh build.
 | System | Stages |
 |---|---|
 | Platform | 1 the seeds · 2 the lanes · 3 the genesis proposal · 4 the platform components · 5 the genesis seal |
-| Domain | 1 declare: the ledger under the kind contracts, or the change request applied · 2 derive: the model, the policy, the store components, the behavior and the run cases · 3 seal the policy · 4 seal the behavior · 5 realize: build and check each component · 6 bind: generate and seal the execution runtime bindings (`DERB`) · 7 run the run cases, and write the derivation record · 8 the release package, with `--package` |
+| Domain | 1 declare: the ledger under the kind definitions, or the change request applied · 2 derive: the model, the policy, the generated components, the behavior and the run cases · 3 seal the policy · 4 seal the behavior · 5 realize: build and check each component · 6 bind: generate and seal the identifications (`DEID`), the grant sets (`DEGS`) and the realization bindings (`DERB`) · 7 run the run cases, and write the derivation record · 8 the release package, with `--package` |
 
-The build prints each identity it seals, each check record, the run record, and whether the domain
+The build prints each identity it seals, each check record, the record of the run cases, and whether the domain
 is complete. `--into <dir>` seals into `<dir>/snapshots` and records into `<dir>/evidence` instead
 of the workspace's. Components always go to `component_cache/`, named by their digests. Construction reads
 each component a binding names from there when it seals, and keeps it as a component leaf.
@@ -135,10 +134,12 @@ W=~/protocol-governed-computing-ri2
 R=$W/pgc-ri2-execution/target/release
 S=$W/snapshots/local_unsigned.0/web_contacts/releases/0/binding
 Q=$(mktemp -d)
+mkdir -p "$Q/data/platform/secrets"
+cp "$W/data/platform/secrets/web_contacts.secret" "$Q/data/platform/secrets/"
 "$R/ready" "$S" --data "$Q/data"
 "$R/activate" "$S" --data "$Q/data"
 "$R/ready" "$S" --data "$Q/data" --type web_contacts.contact
-"$R/run" "$S" contacts.register --caller isha.adams@omnibachi.org --data "$Q/data" --evidence "$Q/evidence" --fuel 1000000 first_name=Isha current_email=isha.adams@omnibachi.org web_wallet=false
+"$R/run" "$S" contacts.register --signed-in isha.adams@omnibachi.org --data "$Q/data" --evidence "$Q/evidence" --fuel 1000000 first_name=Isha current_email=isha.adams@omnibachi.org web_wallet=false
 ```
 
 For an existing store, review `ready` and pass the exact `--expect`
@@ -158,12 +159,17 @@ G=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects              # the platform's planted defects
 python3 -I $T/lanes/check_lanes.py $G | tail -1                                                        # ... 0 refused
 python3 -I $T/evidence/check_parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1               # 0 failed
-python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json --components $W/component_cache | tail -1   # 15 cases, 0 failed
+python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json --components $W/component_cache | tail -1   # 16 cases, 0 failed
 python3 -I $T/tests/construction_cases.py $B $G --components $W/component_cache | tail -1                             # 12 cases, 0 failed
 python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES.json --components $W/component_cache | tail -1      # 6 cases, 0 failed
 python3 -I $T/lanes/check_census.py $SPEC $G | tail -1                                                        # every requirement belongs to exactly one place
 python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt | tail -1                    # conditions evaluated alike, 0 failed
+K=$W/pgc-ri2-transformation/catalogs
+python3 -I $T/lanes/check_model_rules.py $K/MODEL_RULES.md $K/COHERENCE_LAWS.md ../../registry/platform-policy/PLATFORM_CONSTITUTION --view views/MODEL_RULES.md
 ```
+
+`check_model_rules.py` says how many of the model's 122 rules hold, hold in part and wait. Its view lists
+each rule with what proves it, or what it waits for.
 
 When parity prints `DIFFERENT`, the two reports wait in the system's temporary folder:
 
@@ -190,7 +196,7 @@ done
 **Reading views.** `draw_reading_views.py` writes a view of every artifact a proposal lists, from its
 machine block alone. With `--compare` it reports each `.md` whose prose names an identity or a field
 that its block does not hold. It reports drift and refuses nothing. The view of a shared policy
-artifact, such as a kind contract or a constitution, is the whole artifact: the author's prose, with
+artifact, such as a kind definition or a constitution, is the whole artifact: the author's prose, with
 the header rows and standard sections the block gives (D59). `--compare` also reports each of those
 parts an author wrote out, which only repeats the block.
 
@@ -248,7 +254,7 @@ first request and then uses a cookie. Allow cookies and stay on `127.0.0.1`
 in the same browser. A bookmark to the bare address needs a valid cookie. The
 `--as` option only applies to actors identified by a declared name.
 
-Choose **web → R2 → Family rules** for the federation and its
+Choose **web → R1 → Family rules** for the federation and its
 four pinned domain releases. **Manifest members** shows the exact seals
 and permitted calls. A missing pin blocks the combined view. **Explorer**
 returns to the store. Choose **Compare seals** to see which artifacts
@@ -262,10 +268,10 @@ A seal includes inherited parts. **Parts held by this seal** lists them.
 The explorer reads these snapshots without activating stores or running
 workflows. To run the four domains together, use `pgc-ri2-conformance/testdrive.sh`.
 
-For Contacts alone, choose **web_contacts → R3 → binding → Rules**.
+For Contacts alone, choose **web_contacts → R1 → binding → Rules**.
 Search for `WC-3` to see the email check and its message. To restrict
 the whole server to one seal, replace `"$W/snapshots"` in the command
-with `"$W/snapshots/local_unsigned.0/web_contacts/releases/3/binding"`.
+with `"$W/snapshots/local_unsigned.0/web_contacts/releases/1/binding"`.
 
 For a comparison, choose **Clear all**, select **Domain requirements** and
 search for `current_email.matches`. Apply the search and choose **Compare
@@ -306,7 +312,7 @@ earned. The **Profile** page of `--serve` shows the same rows. To see one bindin
 leaf:
 
 ```sh
-B=$W/snapshots/local_unsigned.0/web_mail_client/releases/3/binding
+B=$W/snapshots/local_unsigned.0/web_mail_client/releases/0/binding
 $I $B ${=A} platform::PBRO_PROFILE system=web_mail_client
 $I $B ${=A} --show web_mail_client::DERB_LIST_INBOX
 ```
@@ -326,7 +332,7 @@ closure failure, such as a component that runs out of fuel.
 ### Run cases and record checks
 
 Section 4 builds the releases. Use the matching case file for each seal.
-The checked-in Contacts cases target R3. Section 8 shows how to run R0
+The checked-in Contacts cases target R1. Section 8 shows how to run R0
 from its own package. Section 4 shows a standalone registration.
 
 ```sh
@@ -334,26 +340,25 @@ W=~/protocol-governed-computing-ri2
 C=$W/pgc-ri2-conformance
 T=$W/pgc-ri2-transformation/tools
 X=$W/pgc-ri2-execution/target/release
-B=$W/snapshots/local_unsigned.0/web_contacts/releases/5/binding
+B=$W/snapshots/local_unsigned.0/web_contacts/releases/1/binding
 Q=$(mktemp -d)
 "$X/run-cases" "$B" "$C/web_contacts/verification/RUN_CASES_WEB_CONTACTS.json" --evidence "$Q/evidence" --fuel 1000000 > "$Q/run.log"
 tail -2 "$Q/run.log"
 R=$(awk '/^record /{print $2}' "$Q/run.log")
 ```
 
-**Check the record shape separately.** The diagnostic checks each execution record against the
-platform's evidence definition, `PPCN_EVIDENCE_ATTESTATION_PROVENANCE`, which names every field the
-runtime writes, `run`, `principal` and `role` among them. It reports each record and its misses, and
-a run that agrees reports `0 misses`.
+**Check the records separately.** The tool holds each record to the evidence content rule (`PPEC`) and to
+the record shape in `PPCN_EVIDENCE_ATTESTATION_PROVENANCE`. Give it a folder to check every record in
+it, or `--executions-of` for the runs behind one record. It ends with `0 misses` when all agree.
 
 ```sh
+python3 -I "$T/evidence/check_records.py" "$W/pgc-ri2-platforms/registry" "$Q/evidence"
 python3 -I "$T/evidence/check_records.py" "$W/pgc-ri2-platforms/registry" --executions-of "$Q/evidence/$R.json"
 ```
 
 ### Run a scenario
 
-The Contacts scenario exercises the six test identities at R0. The Shop
-scenario exercises orders and expiry at R1. Each starts with fresh data.
+The Contacts scenario exercises the cast at R0. The Shop scenario exercises orders and expiry at R0. Each starts with fresh data.
 The scenarios use the releases in `snapshots/` after `conform.sh --clean`.
 
 ```sh
@@ -363,12 +368,12 @@ X=$W/pgc-ri2-execution/target/release
 S=$W/snapshots/local_unsigned.0
 Q=$(mktemp -d)
 "$X/run-scenario" "$S/web_contacts/releases/0/binding" "$C/web_contacts/verification/SCENARIO_WEB_CONTACTS.json" --data "$Q/data" --evidence "$Q/evidence" --fuel 1000000
-"$X/run-scenario" "$S/web_shop/releases/1/binding" "$C/web_shop/verification/SCENARIO_WEB_SHOP.json" --data "$Q/data" --evidence "$Q/evidence" --fuel 1000000
+"$X/run-scenario" "$S/web_shop/releases/0/binding" "$C/web_shop/verification/SCENARIO_WEB_SHOP.json" --data "$Q/data" --evidence "$Q/evidence" --fuel 1000000
 ```
 
 ### Serve the federation
 
-`web.2` pins Contacts R3, Mail Client R1, Wallet R0 and Shop R1.
+`web.1` pins Contacts R1, Mail Client R0, Wallet R0 and Shop R0.
 The mail client uses a stand-in mailbox. The server activates no store
 itself. The launcher calls `activate` for each member before
 starting the server. Run it from the workspace root.
@@ -388,7 +393,7 @@ manifest in section 6, or ask its declared read directly.
 
 ```sh
 W=~/protocol-governed-computing-ri2
-M=$W/snapshots/federations/web/releases/2/manifest
+M=$W/snapshots/federations/web/releases/1/manifest
 "$W/pgc-ri2-snapshot/target/release/inspect" "$M" --evidence "$W/evidence" --token "$W/data/platform/operator.token" platform::PBRO_ARTIFACT_BY_IDENTITY identity=web::FPMF_WEB
 ```
 
@@ -478,7 +483,7 @@ what it does: `<from>_to_<to>.py` transforms, `check_<what>.py` checks, and `dra
 | --- | --- | --- |
 | `change_request/` | `contract`, `package_to_ledger`, `draw_diagrams`, `check_cr`, `template_to_schema` | 9a |
 | `ledger/` | `check_ledger`, `diff_to_ledger`, `ledger_to_seeds`, `check_capabilities` | 9b, 9e |
-| `lanes/` | `seeds_to_platform_lanes`, `check_lane_map`; `ledger_to_models`, `ledger_to_policy`, `ledger_to_behavior`, `ledger_to_components`, `ledger_to_run_cases`; `check_lanes`, `check_models`, `check_rows`, `check_census`, `draw_reading_views` | 9b, 9e |
+| `lanes/` | `seeds_to_platform_lanes`, `check_lane_map`; `ledger_to_models`, `ledger_to_policy`, `ledger_to_behavior`, `ledger_to_components`, `ledger_to_run_cases`; `check_lanes`, `check_models`, `check_rows`, `check_census`, `check_model_rules`, `check_proofs`, `draw_reading_views` | 5, 9b, 9e |
 | `proposal/` | `registry_to_proposal`, then `construct` seals it | 9c, 9d, 9f |
 | `evidence/` | `registry_to_derivation`, `check_records`, `check_chain`, `check_parity` | 9e |
 | `release/` | `snapshot_to_package`, `package_to_public_copy`, `package_to_tag` | 8 |
@@ -533,11 +538,11 @@ out. `package_to_ledger.py` composes `CR_0` to `CR_<n>`, and writes
 `dossier/CR_<n>_DIFF_<DOMAIN>.md`, the questions whose answer changed. The diff builds on the head
 of the `CR_<n-1>` release, which `--baseline` names the first time; later runs keep the committed
 diff's baseline. It refuses unless `diff_to_ledger.py` applies the diff to the full ledger the
-projection writes, byte for byte. For example, check web_contacts' shop path against its
-predecessor:
+projection writes, byte for byte. For example, check web_contacts' wallet and shop paths
+against their predecessor:
 
 ```sh
-P=$W/pgc-ri2-conformance/web_contacts/dossier/change_requests/cr_3/CR_3_PARENT_WEB_CONTACTS.md
+P=$W/pgc-ri2-conformance/web_contacts/dossier/change_requests/cr_1/CR_1_PARENT_WEB_CONTACTS.md
 python3 -I "$C/check_cr.py" "$P" "$W" "$(mktemp -d)/carry"
 ```
 
@@ -549,7 +554,7 @@ refuses a change whose executable snapshot differs from that build beyond the ch
 every new requirement goes into a later change, so a store that ran the release upgrades along the
 chain that built it.
 
-After RI-2's template, kind contracts, ledger laws, condition language or design change, redraw the
+After RI-2's template, kind definitions, ledger laws, condition language or design change, redraw the
 schema:
 
 ```sh
@@ -577,7 +582,7 @@ python3 -I $T/ledger/check_capabilities.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOC
 The first line checks the ledger. The second tells a worker where the ledger stands. The third
 regenerates the seeds, and writes them for an incomplete ledger too, because a seed is a draft. The
 fourth proves that every artifact the lane map can write from these seeds, with one answer changed
-at a time, fits its kind contract (D58). The fifth compares the read operations and capabilities the ledger implies with those the proposal
+at a time, fits its kind definition (D58). The fifth compares the read operations and capabilities the ledger implies with those the proposal
 holds. For the other platform, work in `pgc-ri2-platforms/platforms/signed_federated` and use
 `SIGNED_FEDERATED`. In bash,
 write `$P` where zsh writes `${=P}`.
@@ -598,8 +603,15 @@ python3 -I "$T/build.py" platform "$PL" --workspace "$W" --into "$Q" --log "$Q/c
 "$B" --accept "$Q/snapshots/local_unsigned.0/genesis/releases/0/binding"
 ```
 
-After a platform change, rebuild the first domain release on this genesis.
-Rebase each later draft against its new predecessor in order (section 8).
+After a platform change, rebase every later change request onto the new genesis. The script rebuilds each
+chain in a scratch store, and changes only the headers that name a predecessor. No approval moves.
+
+```sh
+cd ~/protocol-governed-computing-ri2
+bash pgc-ri2-transformation/tools/release/rebase_on_genesis.sh
+```
+
+Then run the clean rebuild in section 4.
 
 ### 9d. Seal a change against the genesis
 
@@ -643,7 +655,7 @@ runs the full chain and packages the result.
 
 ### 9f. Components and bindings
 
-Contacts R0 uses platform state workflows. Mail Client R0 exercises the
+Contacts R0 uses platform state operations. Mail Client R0 exercises the
 component path. Stage 5 builds and checks each WASM implementation against
 the behavior seal. Stage 6 generates the bindings and seals them. Use a
 fresh copy and keep the exact component commands in the build log.
@@ -722,7 +734,7 @@ git, and nobody runs `git` at the workspace root.
 
 | Folder | Holds |
 |---|---|
-| `.github/` | The architecture, this runbook and the instance history |
+| `.github/` | The architecture and the instance history |
 | `pgc-ri2-transformation/` | The Python tools, the shared catalogs, the design documents in `design/`, and the workspace in `doc/` (the SOTU, the roadmap and the proposed standard revision). The tools hold no content |
 | `pgc-ri2-platforms/` | One folder per platform, such as `platforms/local_unsigned/`, in the five folders below, and the registry every platform shares |
 | `pgc-ri2-conformance/` | Five web domains, the `web/` federation, shared cast, scenarios, defects, release checks and `conform.sh` |
@@ -730,7 +742,7 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
 | `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it. Deleting it costs only a rebuild |
-| `data/` | What runs keep: the platform's intent log and debug log, each domain's databases and views (`web_contacts/`, `web_shop/` and `web_fun/`, from their own scenarios), the chain heads in `platform/heads/`, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members (`web/` holds the four members' stores), and `keys/`, a signed platform's operator key |
+| `data/` | What runs keep: the platform's effect journal and debug log, each domain's databases and views (`web_contacts/`, `web_shop/` and `web_fun/`, from their own scenarios), the chain heads in `platform/heads/`, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members (`web/` holds the four members' stores), and `keys/`, a signed platform's operator key |
 | `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/web_contacts/releases/0/binding/`, holding its root and projections, inside one folder per system that stores each version of each artifact and component once (D43, D61); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |
@@ -741,7 +753,7 @@ Every platform and every domain folder has the same five folders, grouped by who
 |---|---|---|
 | `dossier/` | The definition: its manifest, `MANIFEST_<SYSTEM>.yaml`, which lists every file below (D62); a platform or domain ledger, its decision log, its change requests, and a platform's seeds | The designer, through a worker. A tool writes the seeds and each full ledger after the first |
 | `registry/` | The lane artifacts, one folder per lane and one per kind | The architect for a platform. The generators for a domain |
-| `implementation/` | One folder per component, holding its Rust source | The generators for a store component. The capability implementer for the rest |
+| `implementation/` | One folder per component, holding its Rust source | The generators for a mail side effect. A developer for the rest |
 | `construction_proposals/` | What construction takes, one file per sealing | `registry_to_proposal.py` |
 | `verification/` | The proof: a domain's case requests, run cases and derivation record, and `defects/`, the planted defects | The tools, from the dossier and registry. People write the case requests and the defects |
 
@@ -762,7 +774,9 @@ organization. RI-2 cites it by revision and never copies it.
 | `refusal_coverage.py` | Each condition has a planted defect it refuses, and a lookalike it admits |
 | `ledger_cases.py` | The ledger checker finds each planted ledger defect, and admits each lookalike |
 | `change_cases.py` | Construction refuses each planted defect in a domain's change against its sealed baseline, such as a step input that resolves to nothing (EX-7) |
-| `check_records.py` | Every determination record it is given fits the shape `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` defines |
+| `check_records.py` | Every evidence record holds only the fields the evidence content rule lists, in the shape `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` defines |
+| `check_model_rules.py` | Every row and every law belongs to one rule of the model, and each rule names what proves it or what it waits for |
+| `check_proofs.py` | Each test a constitution cites exists |
 | `check-component` | A component exports the core-module interface, imports only what it declares, replies within its fuel with the same bytes each time, and gives every run case that reaches it the outcome the case expects. Its measuring runs give the binding's costs |
 | `run-cases` | Every run case ends, end to end through the runtime, in the outcome, result class, refusal, output and kept entry its case expects, and the runtime catches each planted component |
 | `run-scenario` | A domain's story, told in requests, reaches each outcome it expects, starts the runs it names, and exercises every operation |

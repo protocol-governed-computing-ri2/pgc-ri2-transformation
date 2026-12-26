@@ -137,9 +137,6 @@ new: construction refuses a condition that no row names.
 
 **Group 5.3 is done** (D177 to D181). It also took two rows this plan did not name, `circles_pause` and EX-17.
 
-**Group 5.4 is done** (D182 to D184). One stated disclosure remains wider than R17 asks: a registered person who changes their
-email learns whether the new address is taken.
-
 | What shows it | Result |
 |---|---|
 | Late arrivals | Construction refused web_contacts and web_shop until each waiting path answered for every state it can meet. web_wallet waits for no state, and needed no change |
@@ -148,7 +145,18 @@ email learns whether the new address is taken.
 | Circles | No release and no manifest holds one. Construction refuses a planted circle inside a release, and a unit test plants one across members |
 | The laws | W2, W3, X1 and X2 join the catalog, and each one refuses a planted defect |
 
-`model/` goes when group 5.5 ends, because the artifacts and the designs then hold its content.
+**Group 5.4 is done** (D182 to D184). One stated disclosure remains wider than R17 asks: a registered person who changes their
+email learns whether the new address is taken.
+
+**Group 5.5 is done** (D185 to D189).
+
+| What shows it | Result |
+|---|---|
+| A safe change | Construction compares each record type with the release before it, and refuses the planted changes that a stored record does not meet |
+| The platform's own declarations | Construction refuses a domain's change that also edits one. Before this group it sealed such a change |
+| The records | The regression checks every evidence record it writes. The check found two faults in the runtime, and both are fixed |
+| The model's rules | `catalogs/MODEL_RULES.md` lists all 122. 106 hold, 9 hold in part and 7 wait, each for a named reason |
+| The documents | Designs 1a to 4d, the architecture files and the runbook state the model. The working lists are gone, and design 3e holds what had no home |
 
 ## 6. Step 6 — the proof as built
 

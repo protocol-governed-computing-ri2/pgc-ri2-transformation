@@ -11,7 +11,8 @@ such as `6c` §7, names a part of the PGC standard.
 
 Read design 1c first. It explains the whole model in plain English, through one small shop. Then read
 design 1b for the terms, design 1a for the theory, and design 2a for how independently governed domains
-form one system. Parts 3 and 4 serve implementers.
+form one system. Parts 3 and 4 serve implementers. `../catalogs/MODEL_RULES.md` lists every rule of the
+model, with the place where RI-2 keeps it.
 
 ## The set
 
@@ -29,12 +30,13 @@ Each part changes for its own reason, and that reason sets how long its document
 | `2c_design_system_actors_framework.md` | The roles that plan, govern, deliver, use and operate a system; which role leads each part of a change request; how a principal signs in and acts in a role it holds | A role is added, the change request's parts change, or admission by role changes |
 | **Part 3 — Workflows** | | A mechanism is redesigned |
 | `3a_design_atomic_workflows.md` | One atomic workflow: declaration, triggers, authorization, ownership and lifecycle | Workflow rules change |
-| `3b_design_state_workflows_and_records.md` | The eight state workflows; records and their identity; transactions, concurrency, erasure and readiness | The runtime's storage and concurrency mature |
-| `3c_design_events.md` | The event contract, its envelope, delivery guarantees and parallel listening | Delivery mechanics change |
-| `3d_design_transports.md` | Ingress paths, joins and deadlines; egress; the run record | Activation mechanics change |
+| `3b_design_state_operations_and_records.md` | The eight state operations; records and their identity; transactions, concurrency, erasure and readiness | The runtime's storage and concurrency mature |
+| `3c_design_events.md` | The event's declaration, its envelope, delivery guarantees and parallel listening | Delivery mechanics change |
+| `3d_design_transports.md` | Ingress paths, grants, joins and deadlines; egress; the execution record | Activation mechanics change |
+| `3e_design_evidence_privacy_and_trust.md` | Consent, the fitness of a component, the claims a system makes and who may check them, protected values, and what a release takes on trust | RI-2 builds more of it, or a kind of claim changes |
 | **Part 4 — Process and formats** | | The tools change |
 | `4a_design_dossier_process.md` | How a designer and a worker answer a ledger and write a change request | The dossier process changes |
-| `4b_design_change_requests.md` | How a change request is written: numbered lines and the package under them | The change request format changes |
+| `4b_design_change_requests.md` | What a change request holds, how its contracts become a ledger, and how to find a domain's workflows | The change request format changes |
 | `4c_design_condition_language.md` | The language every cross-artifact rule is written in | The condition language changes |
 | `4d_design_release_package.md` | What a release package holds, and what the verifier checks | The release package changes |
 
@@ -55,8 +57,6 @@ Two documents stand beside the set.
 - `SOTU.md`, the state of the current work, replaced at the end of every session;
 - `ROADMAP.md`, the open work and ideas, updated with each slice;
 - a slice's working plan, deleted when the slice closes;
-- `model/`, the five exact lists behind design 1c, and `DESIGN_SCOPE.md`, the register of what the
-  design settled and what it asks of RI-2. They go once the artifacts and designs 2a to 4d hold their content;
 - `PROPOSED_STANDARD_REVISION.md`, the changes RI-2 asks of the standard, kept until the standard's
   next revision.
 

@@ -378,7 +378,7 @@ def requirement_prefix(domain: str) -> str:
 
 
 def standing_policies(answers: dict) -> list[tuple[dict, str]]:
-    """Each standing policy of O-6 and then of O-7, with the requirement of its constitution row. Each
+    """Each answer of O-6 and then of O-7 that grants a start, with the requirement of its constitution row. Each
     question numbers its own rows in a band of its own: O-6 from 101 and O-7 from 201, past the rules
     of O-2. A new rule, listener or deadline then leaves every other row's requirement as it was, so a
     change request never moves a row that sealed behavior names."""
@@ -424,7 +424,7 @@ LATE = {"a later path starts it": "later_path", "it no longer matters": "no_long
 
 
 def path_name(pol: dict, listens: list[dict]) -> str:
-    """The name of the ingress path one standing policy of O-6 or O-7 gives, among all those of its
+    """The name of the ingress path one answer of O-6 or O-7 gives, among all those of its
     operation. The grant that admits the path bears the same name. The command path is `command`."""
     word = lambda s: re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the ", "", str(s).lower())).strip("_")  # noqa: E731
     if "request" in pol:
@@ -525,7 +525,7 @@ def model_findings(answers: dict, ledger_id: str, laws: list[Path]) -> list[tupl
     view = model_view.from_ledger(answers, ledger_id.split("::")[0])
     run = cl.Run(view, set(view), set(contracts))
     # the view holds the domain's policy and its workflows, so it is judged as a behavior is
-    env = {"admitted": view, "proposed": list(view.values()), "judged": 1}
+    env = {"admitted": view, "proposed": list(view.values()), "proposer": None, "judged": 1}
     where = {"subdomain": "P-2", "record_type": "C-1", "link_type": "C-4", "atomic_workflow": "O-1"}
     out = []
     for ident, b in view.items():
@@ -916,7 +916,7 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                 if (c, f) in erased:
                     found.append(("references", "O-4", f"{i.get('event')!r} carries {c!r}'s {f!r}, which an operation erases, and no event may carry it (V4)"))
     # listeners (O-6): an event another operation announces starts an operation, which takes each
-    # input from what the event carries. The answer is the domain's standing policy (design 3d §2.2)
+    # input from what the event carries. The answer is the owner's grant (design 3d §2.6)
     events_by = {e.get("event"): e for e in answer("O-4") if isinstance(e, dict)}
     seen_listeners = set()
     own_name = ((l.get("P-1") or {}).get("answer") or {}).get("name") if isinstance((l.get("P-1") or {}).get("answer"), dict) else None

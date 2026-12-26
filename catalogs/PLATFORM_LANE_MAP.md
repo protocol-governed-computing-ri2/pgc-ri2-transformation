@@ -276,7 +276,7 @@ artifacts:
     items: [C11-1, C11-2]
     fields:
       switch: {one: C11-1, values: [["stop and switch", stop_and_switch], ["each node accepts and switches on its own", each_node_accepts_and_switches]]}
-      schema_change: {one: C11-2, values: [["no schema changes allowed", not_allowed], ["the transformation declares a migration", migration_declared_by_transformation]]}
+      schema_change: {one: C11-2, values: [["no schema changes allowed", not_allowed], ["the platform makes the safe changes, and refuses any other", safe_changes_only], ["the transformation declares a migration", migration_declared_by_transformation]]}
   - name: PBDL_{P}
     kind: debug_log
     lane: platform-behavior

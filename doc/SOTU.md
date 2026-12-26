@@ -1,4 +1,4 @@
-# RI-2 handoff · Group 5.4 of the rebaseline is done
+# RI-2 handoff · The rebaseline's five groups are done
 
 ## Where RI-2 stands
 
@@ -6,19 +6,19 @@ Instance 9 is published, and every repository works on `dev/10`. `.github/INSTAN
 instance 9's snapshots, components and results.
 
 **The design.** The owner closed the model design. Design 1c explains the model in five layers.
-`doc/model/` holds its exact lists, and `DESIGN_SCOPE.md` there lists the 37 changes the model asks of
-RI-2. RI-2 implements R1 to R3, R5 to R7, R9 to R13, R16 to R18,
-R20 to R24 and R27 to R33, and the marks of R4.
+`catalogs/MODEL_RULES.md` lists its 122 rules, and designs 1a to 4d state the rest. The model asked 37 changes
+of RI-2, R1 to R37. RI-2 implements all but R8, R19 and R35 to R37, and R4 beyond its marks.
+`ROADMAP.md` names what each of these waits for.
 
 **The plan.** `doc/REBASELINE_PLAN.md` says how RI-2 takes the model and proves it on the running system.
-It is the only working plan, and RI-2 changes only through it. Steps 1 to 4 and groups 5.1 to 5.4 are done.
+It is the only working plan, and RI-2 changes only through it. Steps 1 to 4 and groups 5.1 to 5.5 are done.
 
 **The standard** follows RI-2. The proposal names Changes 20 to 23, and their text waits until RI-2
 proves the model as built. Change 23 brings the model, its terms and its 26 invariants into the
 standard as normative text. The owner decided that the model wins each conflict with `v1`, this once.
 
 **The platform.** `local_unsigned` release 0 seals genesis in three snapshots, policy, behavior and
-binding, with the binding seal `local_unsigned.0:binding` `12cb3319…`. Its answers fill three seeds.
+binding, with the binding seal `local_unsigned.0:binding` `800cbb31…`. Its answers fill three seeds.
 `signed_federated` keeps its ledger, and seals no release yet.
 
 **The kinds** (D163). The vocabulary holds 57 kinds. It gives each one a level, a road, a concept and a
@@ -72,6 +72,13 @@ states who may learn each class or each telling outcome, about whom, and why. Co
 that shows a protected value without such a disclosure. A person registers only the address they signed
 in with, so a stranger learns nothing about anybody else's address.
 
+**What a change may do** (D185, D186). Construction compares each record type with the release before it, and
+refuses a change that a stored record does not meet. A domain's change never edits a declaration of the
+platform.
+
+**What proves each rule** (D188). `tools/lanes/check_model_rules.py` joins the model's 122 rules with the
+constitutions and the laws. 106 hold, 9 hold in part and 7 wait, each for a named reason.
+
 **The store** (D157). Each subdomain keeps its records in a SQLite database of its own,
 `data/<domain>/<subdomain>.db`, with its own trail, revision check, lock and chain of execution
 records. A run writes only its subdomain's database. A commit checks only what its run read, and the
@@ -109,26 +116,26 @@ drives the head manifest in the browser, on the stand-in mail server or a real G
 
 | Area | Change |
 |---|---|
-| Protected fields | web_contacts marks names, addresses, KYC grounds and the wallet address. web_wallet and web_shop mark web_contacts' reference for a person (P2) |
-| Disclosures | The ledger asks a new question, B-10. Seven disclosures answer it: five in web_contacts, one in web_wallet and one in web_shop. Construction refuses a missing one (P3, P4) and one that opens nothing (P5) |
-| Registration | A create's guard may compare the caller with a value it is about to store, before the search for a value in use (S10). Another person's address gets one answer, taken or free |
-| Run cases | A case says `signed_in_as` when its person signed in with another address than the actor's sample |
-| The contracts | 25 lines changed in four change requests, and the owner approved them. web_mail_client's and web_fun's stay as they were |
+| Safe changes | Construction judges a new release against the one before it (S14). The platform's answer to C11-2 now says so, and the owner confirmed it |
+| The platform's declarations | Construction refuses a domain's change that also edits the platform (P6). It used to seal one |
+| Records | The regression checks every evidence record it writes (D187). The check found two faults in the runtime, and both are fixed |
+| The model's rules | One catalog lists all 122, and one tool says what proves each |
+| The documents | Designs 1a to 4d, the architecture files, the READMEs, the runbook and `CLAUDE.md` state the model and use its names (D189). Design 4b describes the contracts, and design 3e is new: evidence, privacy and trust |
+| The working lists | `doc/model/` is gone. The designs, the catalog and the kind definitions hold its content, `ROADMAP.md` holds what waits, and the uniqueness proof sits in `proofs/` |
+| The ledger template | It calls an answer to O-6 or O-7 the owner's grant. No contract changed, and every approval holds |
 
 ## Build and tests
 
-`conform.sh --clean` ran in the workspace on these changes, and all 108 of its checks passed, over
-697 behavior cases. Law coverage is 75 of 75, and RI-2 refuses all 123 planted defects of the domains
+`conform.sh --clean` ran in the workspace on these changes, and all 111 of its checks passed, over
+697 behavior cases. Law coverage is 77 of 77, and RI-2 refuses all 126 planted defects of the domains
 and the federation. Construction and the Python checker agree on all 109 parity cases, and each of
-the 86 conditions refuses a planted defect. The run started on uncommitted changes, so the next clean run
+the 88 conditions refuses a planted defect. The run started on uncommitted changes, so the next clean run
 has to prove that each regenerated file equals its committed bytes.
 
 ## Gaps
 
-1. **Some documents still use the old names, or describe the system before steps 2 and 4:** the READMEs,
-   the runbook, `RELEASES.md`, the workspace's `CLAUDE.md`, the repositories' `ARCHITECTURE.md` files and
-   designs 1a to 4d. They wait for group 5.5 (R34), as the owner asked. `DESIGN.md` records every
-   decision (D163 to D184), and its earlier sections keep the old names until then.
+1. **web_contacts' `CR_0` still says "state workflow" three times.** The text binds, so a new wording needs the
+   owner's approval. Design 1b maps the name to *state operation*.
 2. **The uniqueness proof leaves out deletes** (R19). Changing it needs a Lean checker, which this
    machine lacks. Runtime tests cover the store: a record that ends, changes its value or goes frees it.
 3. **No live member uses an `on_record` grant.** G3's planted run therefore meets the workflow's guard.
@@ -165,5 +172,5 @@ outside systems (the mail server and the local place), and the environment's clo
 
 ## Next
 
-1. Group 5.5: the machines and the documents (R14, R15, R25, R26, R34).
-2. Steps 6 and 7: the proof as built, and publication. The standard's `v2` draft then continues.
+1. Step 6: the proof as built. It takes the 9 rules that hold in part, and the 7 that wait.
+2. Step 7: publication. The standard's `v2` draft then continues, with Change 23.

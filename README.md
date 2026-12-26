@@ -24,17 +24,17 @@ transforms, `check_<what>.py` checks, and `draw_<what>.py` draws a view (D56).
 | Path | Holds |
 |---|---|
 | `tools/build.py` | The one-command build of a platform, or of a domain on its platform |
-| `tools/change_request/` | The CR tools: number a CR's lines, check it, project it into the domain's ledger, and draw its diagrams |
+| `tools/change_request/` | The CR tools: read a change's contracts, check them, project them into the domain's ledger, and draw their diagrams |
 | `tools/ledger/` | The ledger check, the diff that makes the next full ledger, the platform seeds, and the capability comparison |
-| `tools/lanes/` | The lane generators, the reference checker, and the model, row and census checks and reading views |
+| `tools/lanes/` | The lane generators, the reference checker, the checks of models, rows, the census and the model's rules, and the reading views |
 | `tools/proposal/` | The proposal draft tool |
-| `tools/evidence/` | The derivation record, and the execution chain, record shape and parity checks |
-| `tools/lib/` | The ledger library, the condition language, the model view and the baseline reader, which other tools import |
+| `tools/evidence/` | The derivation record, the checks of execution chains, record shapes and parity, and the federation's cases |
+| `tools/lib/` | The libraries that other tools import |
 | `tools/release/` | The release package, the public copy that withholds decision logs, and the signed tag command |
 | `tools/tests/` | The planted-defect tests for every tool |
-| `catalogs/` | The CR template, the platform and domain ledger templates, and the capability map |
-| `design/` | The design documents: the dossier process, the CR format, the condition language and the release package. `design/README.md` lists them |
-| `doc/` | The workspace: the session handoff, the roadmap and the changes RI-2 asks of the standard |
+| `catalogs/` | The CR guidelines and templates, the three ledger templates, the capability and lane maps, the laws, and the rules of the model |
+| `design/` | The design documents. `design/README.md` lists them, with the reading order |
+| `doc/` | The runbook, the roadmap, the session handoff and the changes RI-2 asks of the standard |
 
 ## Use
 
@@ -58,7 +58,7 @@ domain runs them.
 All of it lands in the platform or domain folder that called the tool, never here:
 
 - a platform's seeds, in `dossier/seeds/`;
-- a domain's policy and behavior lanes, in `registry/`;
+- a domain's policy, behavior and binding lanes, in `registry/`;
 - a domain's run cases and derivation record, in `verification/`;
 - each proposal, in `construction_proposals/`.
 
@@ -75,7 +75,7 @@ generate again.
 | `pgc-ri2-construction` | proposal → sealed snapshot |
 | `pgc-ri2-snapshot` | the snapshot format, the inspector and the condition language |
 | `pgc-ri2-execution` | sealed snapshot → governed runs |
-| `.github` | the runbook and the regression |
+| `.github` | the architecture of the whole, and the record of each instance |
 
 ## Acknowledgement
 

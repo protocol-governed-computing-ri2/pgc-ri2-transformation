@@ -58,7 +58,7 @@ def main(contract_paths: list[Path], artifact_paths: list[Path]) -> int:
     index = {b["envelope"]["identity"]: b for b in blocks.values()}
     run = cl.Run(index, set(index), set(contracts))
     # the artifacts given stand for a proposal: each is admitted and proposed
-    env = {"admitted": index, "proposed": list(index.values()), "judged": 1}
+    env = {"admitted": index, "proposed": list(index.values()), "proposer": None, "judged": 1}
     findings = 0
     for path, b in blocks.items():
         env_ = b.get("envelope", {})

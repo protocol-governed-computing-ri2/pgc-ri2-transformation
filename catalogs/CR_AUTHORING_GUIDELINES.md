@@ -111,7 +111,7 @@ clauses the element rests on. The name's kind maps to design 4b's kind:
 | `profile` | domain profile answer | `workflow` | workflow card |
 | `actor` | actor | `computation` | computation |
 | `term` | term | `effect` | effect written out |
-| `subdomain` | subdomain | `outside_service` | outside service |
+| `subdomain` | subdomain | `outside_service` | outside system |
 | `record` | record | `service` | service contract |
 | `link` | link | `request` | request record |
 | `lifecycle` | lifecycle of one record | `rule` | rule |
