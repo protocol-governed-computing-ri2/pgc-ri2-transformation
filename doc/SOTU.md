@@ -171,7 +171,9 @@ outside systems (the mail server and the local place), and the environment's clo
 
 ## Next
 
-1. The owner reviews `doc/STANDARD_MAP.md`, which gives each section of `design/` its place in the standard or
-   in RI-2, and rules on its four open choices.
-2. Write it into the `v2` draft, with Changes 14 to 23, and change RI-2 where the text asks for it.
+1. Draft Part II of the standard on its `v2-draft` branch, with the new `2g` Composition and Federation. The
+   owner accepted the map, its four choices and Part I. The standards repository's local `SOTU.md` holds
+   the working handoff.
+2. Draft Parts III to VII the same way, each with the owner's review. RI-2 then follows once, as
+   `doc/STANDARD_MAP.md` §9 says.
 3. Cut instance 10, then `v2`, and make the repositories public.
