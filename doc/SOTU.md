@@ -1,4 +1,4 @@
-# RI-2 handoff · Group 5.2 of the rebaseline is done
+# RI-2 handoff · Group 5.3 of the rebaseline is done
 
 ## Where RI-2 stands
 
@@ -7,17 +7,17 @@ instance 9's snapshots, components and results.
 
 **The design.** The owner closed the model design. Design 1c explains the model in five layers.
 `doc/model/` holds its exact lists, and `DESIGN_SCOPE.md` there lists the 37 changes the model asks of
-RI-2. RI-2 implements R1 to R3, R9, R11, R12, R16, R18, R20 to R23 and R27 to R33.
+RI-2. RI-2 implements R1 to R3, R5 to R7, R9 to R13, R16, R18, R20 to R24 and R27 to R33.
 
 **The plan.** `doc/REBASELINE_PLAN.md` says how RI-2 takes the model and proves it on the running system.
-It is the only working plan, and RI-2 changes only through it. Steps 1 to 4 and groups 5.1 and 5.2 are done.
+It is the only working plan, and RI-2 changes only through it. Steps 1 to 4 and groups 5.1 to 5.3 are done.
 
 **The standard** follows RI-2. The proposal names Changes 20 to 23, and their text waits until RI-2
 proves the model as built. Change 23 brings the model, its terms and its 26 invariants into the
 standard as normative text. The owner decided that the model wins each conflict with `v1`, this once.
 
 **The platform.** `local_unsigned` release 0 seals genesis in three snapshots, policy, behavior and
-binding, with the binding seal `local_unsigned.0:binding` `68b1209a…`. Its answers fill three seeds.
+binding, with the binding seal `local_unsigned.0:binding` `bf275096…`. Its answers fill three seeds.
 `signed_federated` keeps its ledger, and seals no release yet.
 
 **The kinds** (D163). The vocabulary holds 57 kinds. It gives each one a level, a road, a concept and a
@@ -27,7 +27,7 @@ each aggregate (D164). The platform offers components *doors*, and names each ou
 reaches (D169). Each binding says why its component is believed fit (D170).
 
 **The rules** (D165). Each rule has one name, one condition and one home. The 24 constitutions hold 385
-rows, and `PPCN_MODEL_RULES` holds the rules that restate no requirement of the standard. 30 rows wait,
+rows, and `PPCN_MODEL_RULES` holds the rules that restate no requirement of the standard. 24 rows wait,
 and each says for what.
 
 **Change requests.** The owner states each domain in contract CRs: a parent,
@@ -59,6 +59,12 @@ actors by kind: a person, a member or a role. The domain owner assigns and revok
 every separation. The constitution keeps two roles apart, or keeps a role's holder from acting on their
 own record (D176). Each execution record names the principal, as the member's own reference, and the
 role.
+
+**Late, repeated and failed work** (D177 to D181). Each path that waits for an event or a reply answers for
+every state it can find its record in. A request identity lasts 30 days, and the platform refuses a later
+repeat. Every attempt of a run shares one identity, so a retry never repeats an outside change. A change
+nobody can confirm ends in an outcome that says so. No circle of automatic starts runs without a
+deadline or a person.
 
 **The store** (D157). Each subdomain keeps its records in a SQLite database of its own,
 `data/<domain>/<subdomain>.db`, with its own trail, revision check, lock and chain of execution
@@ -97,27 +103,26 @@ drives the head manifest in the browser, on the stand-in mail server or a real G
 
 | Area | Change |
 |---|---|
-| The caller | Every actor has an identification, and so has each reader the platform can identify. It names the method, the facts that method proves, and why anybody trusts it |
-| The grant | A command grant names the facts it needs. `run --signed-in` proves an address, and `run --caller` proves nothing |
-| The members | 13 workflows lost their command path, because only a member starts them. `verify person` became a service that web_contacts serves to web_fun |
-| The separations | The constitution answers for each role whether its holder may act on their own record. The contacts administrator may not accept or reject their own KYC, and the wallet operator may not open or close their own wallets |
-| The cast | Isha is a second contacts administrator, so Isha decides Bhash's KYC |
-| The laws | Seven join (G4 to G9 and S13), and U2 and F7 say more |
-| The contracts | Sentences about sign-in, trust, members and separations changed in all six change requests, and the owner approved each one |
+| Late arrivals | Each waiting path of web_contacts and web_shop says what an arrival means in every state it leaves out. Construction works the states out, and refuses a missing answer (W2) |
+| Request identities | The platform answers that one lasts 30 days (C15-4). The runtime refuses a later repeat and keeps the store as it was |
+| Retries | The platform settles a run's identity before its first attempt. A workflow that changes the outside world rests on no record (X2) |
+| Uncertain changes | A side effect that is unsafe to repeat names its uncertain outcome (X1). The game tells the player when nobody can say whether the result was saved |
+| Answers | The runtime holds each component's answer to its contract before it routes (EX-17) |
+| Circles | Construction refuses one inside a release and across a manifest (W3) |
+| The contracts | 11 sentences changed in five change requests, and the owner approved each one. web_mail_client's stays as it was |
 
-**Three faults came to light, and each is fixed.**
+**Two faults came to light, and each is fixed.**
 
-- A person who only stated a name could command a workflow from the command line (G6).
-- A role's holder could act on their own record, and the federation scenario showed Bhash accepting his
-  own KYC (G8).
-- A member could start another's workflow by command, beside its service path (U2).
+- A command without a request identity took a new effect key on each attempt. No workflow could repeat an
+  outside change by it, because none both changed the outside world and kept records.
+- A result half written to the game's log counted as not saved.
 
 ## Build and tests
 
 `conform.sh --clean` ran in the workspace on these changes, and all 108 of its checks passed, over
-681 behavior cases. Law coverage is 66 of 66, and RI-2 refuses all 111 planted defects of the domains
+681 behavior cases. Law coverage is 70 of 70, and RI-2 refuses all 117 planted defects of the domains
 and the federation. Construction and the Python checker agree on all 109 parity cases, and each of
-the 81 conditions refuses a planted defect. The run started on uncommitted changes, so the next clean run
+the 85 conditions refuses a planted defect. The run started on uncommitted changes, so the next clean run
 has to prove that each regenerated file equals its committed bytes.
 
 ## Gaps
@@ -125,7 +130,7 @@ has to prove that each regenerated file equals its committed bytes.
 1. **Some documents still use the old names, or describe the system before steps 2 and 4:** the READMEs,
    the runbook, `RELEASES.md`, the workspace's `CLAUDE.md`, the repositories' `ARCHITECTURE.md` files and
    designs 1a to 4d. They wait for group 5.5 (R34), as the owner asked. `DESIGN.md` records every
-   decision (D163 to D176), and its earlier sections keep the old names until then.
+   decision (D163 to D181), and its earlier sections keep the old names until then.
 2. **The uniqueness proof leaves out deletes** (R19). Changing it needs a Lean checker, which this
    machine lacks. Runtime tests cover the store: a record that ends, changes its value or goes frees it.
 3. **No live member uses an `on_record` grant.** G3's planted run therefore meets the workflow's guard.
@@ -145,8 +150,8 @@ has to prove that each regenerated file equals its committed bytes.
 12. **No run replaces a domain owner** (design 2c §9.4). The design says who co-signs.
 13. **One store engine.** The runtime stores records in SQLite only. A JSON store could return beside
     it behind the same `RecordStore`, chosen by an operator flag or a platform answer.
-14. **A side effect's own answer picks the next step** before anything judges it (EX-17). Group 5.3
-    settles it with the uncertain outcomes (R13).
+14. **RI-2 is narrower than the model in two places.** A workflow that changes the outside world may not
+    rest on records, and a request may not name a shorter life than 30 days (D178, D179).
 15. **The evidence obligation has a definition and no artifact.** The records it asks for wait (R35).
 16. **The operator's acts sit in the delivery log,** and make no record of their own yet.
 
@@ -158,6 +163,6 @@ outside systems (the mail server and the local place), and the environment's clo
 
 ## Next
 
-1. Group 5.3 of the plan: late, repeated and failed work (R5, R6, R7, R10, R13, R24).
-2. Groups 5.4 and 5.5, each with a regression of its own.
+1. Group 5.4 of the plan: what people may see (R4's marks, R17).
+2. Group 5.5: the machines and the documents (R14, R15, R25, R26, R34).
 3. Steps 6 and 7: the proof as built, and publication. The standard's `v2` draft then continues.

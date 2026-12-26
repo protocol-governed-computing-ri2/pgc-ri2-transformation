@@ -6,23 +6,23 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `f41993211e61af62` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `356e3d6991478ef9` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `3cf7426b0309150a` |
 | `design/4c_design_condition_language.md` | `0b88cb7f35bb0473` |
-| `design/DESIGN.md` | `006784680ce8b866` |
-| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `34bd6b478aad823b` |
-| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `6037a09e558e4661` |
-| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `2d3c8625733df62b` |
-| `tools/lib/ledger.py` | `0f834f483977ec1f` |
+| `design/DESIGN.md` | `a57bf9337f9d7e40` |
+| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `9d52f117eb13a0ee` |
+| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `430bbdddfa151784` |
+| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `8880998e92cbc3d0` |
+| `tools/lib/ledger.py` | `c34718cd8d6e01fb` |
 | `tools/lib/model_view.py` | `1f0e270b19ebc42d` |
 | `tools/lanes/ledger_to_run_cases.py` | `777062b7eed7587a` |
-| `tools/lanes/ledger_to_behavior.py` | `9c8e7bc19e7c0d0e` |
+| `tools/lanes/ledger_to_behavior.py` | `a0adeb830418879c` |
 | `KIND_DEFINITION/PPKD_RECORD_TYPE.md` | `9396bbc5e5ce6f6d` |
 | `KIND_DEFINITION/PPKD_LINK_TYPE.md` | `6cd2808d2bffb4b2` |
 | `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` | `af815749c79e070a` |
 | `KIND_DEFINITION/PPKD_COMPONENT_CONTRACT.md` | `e42a62871634dcf2` |
 | `KIND_DEFINITION/PPKD_TRANSFORM.md` | `e14531c18c80ce6a` |
-| `KIND_DEFINITION/PPKD_SIDE_EFFECT.md` | `9f0c24e7a7794ace` |
+| `KIND_DEFINITION/PPKD_SIDE_EFFECT.md` | `b2d3a35b7a461a7d` |
 | `KIND_DEFINITION/PPKD_EVENT.md` | `3ea8b8c26231181c` |
 | `KIND_DEFINITION/PPKD_EGRESS.md` | `4abcc6874525def0` |
 | `KIND_DEFINITION/PPKD_SERVICE_CONTRACT.md` | `bb5249321fcc429c` |
@@ -95,7 +95,7 @@ listed answers.
 ### LS
 
 - **O-6 · listens** · `many`: Which operation does an event start?
-  - fields: `operation`, the O-1 operation the answer starts; one of `event`, `request` or `reply`, what starts it; `from`, the member whose event, request or reply it is; `outcome`, for a reply, the reply's outcome; `inputs`, one for each input of the operation the answer fills, each with `input` and one of `carried`, `field`, `value` or `about`; `when`, for a join, the `carried` state or the record a reply is about, and the lifecycle states it must stand `in`; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the answer start the operation. An `event` is an O-4 event another operation announces, or with `from` an event another member of a federation publishes: each input then names `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier, or `value`, a fixed text in place of `carried`. A `request` names a C-7 service the domain serves, with `from`, the member whose requests start the operation: each input then names `field`, one of the fields the service takes, or `value`, a fixed text. A `reply` names the C-7 service of the member `from` that the domain asked, with `outcome`, the reply's outcome: each input then names `about`, which takes the record the request was about, or `field`, one of the fields the reply gives; and `when` names only `in`, the lifecycle states that record must stand in. The event, request or reply grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
+  - fields: `operation`, the O-1 operation the answer starts; one of `event`, `request` or `reply`, what starts it; `from`, the member whose event, request or reply it is; `outcome`, for a reply, the reply's outcome; `inputs`, one for each input of the operation the answer fills, each with `input` and one of `carried`, `field`, `value` or `about`; `when`, for a join, the `carried` state or the record a reply is about, and the lifecycle states it must stand `in`, and `otherwise`, for each other state the arrival can find the record in: the states `in`, the `answer`, `a later path starts it` or `it no longer matters`, and the `reason`; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the answer start the operation. An `event` is an O-4 event another operation announces, or with `from` an event another member of a federation publishes: each input then names `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier, or `value`, a fixed text in place of `carried`. A `request` names a C-7 service the domain serves, with `from`, the member whose requests start the operation: each input then names `field`, one of the fields the service takes, or `value`, a fixed text. A `reply` names the C-7 service of the member `from` that the domain asked, with `outcome`, the reply's outcome: each input then names `about`, which takes the record the request was about, or `field`, one of the fields the reply gives; and `when` names only `in`, the lifecycle states that record must stand in. The event, request or reply grants no authority: the answer is the domain's standing policy, and the machine writes it as a row of the domain constitution
 
 ### DL
 
@@ -121,7 +121,7 @@ listed answers.
 ### EF
 
 - **C-3 · effect** · `many`: What does the domain write out that it never reads back?
-  - fields: `effect`, `by`, `after`, `writes`, each field with its `type` and what it `means`; `reads`, `mode`, `removed_by`, `when_it_fails`
+  - fields: `effect`, `by`, `after`, `writes`, each field with its `type` and what it `means`; `reads`, `mode`, `removed_by`; `when_it_fails` and `when_unknown`, each with the `outcome` the operation then ends with and what it `shows`: the first when nothing was written, the second when nobody can say whether it was
 
 ### OS
 
@@ -561,6 +561,7 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - asks … , which no door the side effect uses answers
 - target_permits_it: … is … , and a domain may only … declaration.domains_may
 - a_door_reaches_it: … is … declaration.effect.reaches … , and uses no door that reaches it that way
+- X1: … changes an outside system and is unsafe to repeat, and names no failing outcome for a change nobody can confirm
 - reads the domain secret, so it uses exactly the keyed_hash door and is deterministic
 - uses the keyed_hash door, so its effect reads domain_secret
 - N1: … realizes contract … , so its name ends in

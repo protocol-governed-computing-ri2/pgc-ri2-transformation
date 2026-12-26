@@ -135,9 +135,15 @@ new: construction refuses a condition that no row names.
 | The separations | Construction refuses a constitution that leaves out whether a role's holder may act on their own record. The runtime refuses the contacts administrator who accepts their own KYC, and the wallet operator who opens a wallet for themselves |
 | The laws | Seven join the catalog and two say more. Each one refuses a planted defect or a planted run |
 
-**Group 5.3 takes two rows this plan did not name.** `circles_pause` says that every circle of automatic
-starts passes through a deadline or a person. EX-17 says that routing comes from the snapshot alone,
-and today a side effect's own answer picks the next step before anything judges it.
+**Group 5.3 is done** (D177 to D181). It also took two rows this plan did not name, `circles_pause` and EX-17.
+
+| What shows it | Result |
+|---|---|
+| Late arrivals | Construction refused web_contacts and web_shop until each waiting path answered for every state it can meet. web_wallet waits for no state, and needed no change |
+| Repeats | A request identity lasts 30 days. The runtime refuses a later repeat, and the store stays as it was |
+| Outside changes | Every attempt of a run shares one key. The game says so when nobody can tell whether its result was saved |
+| Circles | No release and no manifest holds one. Construction refuses a planted circle inside a release, and a unit test plants one across members |
+| The laws | W2, W3, X1 and X2 join the catalog, and each one refuses a planted defect |
 
 `model/` goes when group 5.5 ends, because the artifacts and the designs then hold its content.
 

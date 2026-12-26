@@ -262,11 +262,12 @@ artifacts:
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
-    items: [C15-1, C15-2, C15-3]
+    items: [C15-1, C15-2, C15-3, C15-4]
     fields:
       partitions: {one: C15-1, values: [["one", 1]]}
       attempts: {one: C15-2, values: [["once", 1], ["three times", 3], ["five times", 5]]}
       released_by: {one: C15-3, values: [["the operator", operator]]}
+      identity_lasts: {one: C15-4, values: [["one day", 86400], ["seven days", 604800], ["thirty days", 2592000]]}
   - name: PBCV_{P}
     kind: change_and_versioning
     lane: platform-behavior

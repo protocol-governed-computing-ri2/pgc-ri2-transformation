@@ -412,6 +412,10 @@ def commanders(auth: dict, kinds: dict) -> list[str]:
     return [x for x in auth.get("actors") or [] if kinds.get(x) != "member"]
 
 
+# what the domain says of an arrival its path does not take, in the ledger's words and the artifact's (W2)
+LATE = {"a later path starts it": "later_path", "it no longer matters": "no_longer_matters"}
+
+
 def path_name(pol: dict, listens: list[dict]) -> str:
     """The name of the ingress path one standing policy of O-6 or O-7 gives, among all those of its
     operation. The grant that admits the path bears the same name. The command path is `command`."""
@@ -746,6 +750,9 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
     for i in answer("C-3"):
         if i.get("after") not in outcomes:
             found.append(("references", "C-3", f"after {i.get('after')!r} is not an outcome O-1 declares"))
+        for key in ("when_it_fails", "when_unknown"):
+            if not isinstance(i.get(key), dict) or i[key].get("outcome") not in outcomes:
+                found.append(("shape", "C-3", f"{i.get('by')!r}: `{key}` names the `outcome` the operation then ends with, one O-1 declares (X1)"))
     # in a domain that remembers state, an operation names what it acts on, and its link changes and
     # refusals, in fields (template O-1)
     states_of = {st.get("state"): st for st in answer("C-1") if isinstance(st, dict)}
@@ -980,8 +987,12 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             for k, v in ins.items():
                 if isinstance(v, dict) and v.get("required") and k not in mapped:
                     found.append(("references", "O-6", f"{name!r} leaves its required input {k!r} unfilled when a {kind} starts it"))
-            if "when" in i and (kind == "request" or not isinstance(i["when"], dict) or set(i["when"]) != {"in"}):
-                found.append(("shape", "O-6", f"{name!r}: only a reply joins, and its `when` names only `in`"))
+            when = i.get("when")
+            if "when" in i and (kind == "request" or not isinstance(when, dict) or set(when) - {"otherwise"} != {"in"}):
+                found.append(("shape", "O-6", f"{name!r}: only a reply joins, and its `when` names `in`, and `otherwise` for the states it leaves out"))
+            for o in when.get("otherwise") or [] if isinstance(when, dict) else []:
+                if not isinstance(o, dict) or set(o) != {"in", "answer", "reason"} or not isinstance(o["in"], list) or not o["in"] or o["answer"] not in LATE or not o["reason"]:
+                    found.append(("shape", "O-6", f"{name!r}: each `otherwise` names the states `in`, the `answer`, {' or '.join(LATE)}, and the `reason` (W2)"))
             if not i.get("reason"):
                 found.append(("shape", "O-6", f"{name!r}: the answer gives the `reason` the domain lets the {kind} start it"))
             continue
@@ -1040,7 +1051,7 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                                                f"{key!r} from no {key!r} it carries (C1)"))
         when = i.get("when")
         if when is not None:
-            if not isinstance(when, dict) or set(when) != {"carried", "in"} or not isinstance(when["in"], list) or not when["in"]:
+            if not isinstance(when, dict) or set(when) - {"otherwise"} != {"carried", "in"} or not isinstance(when["in"], list) or not when["in"]:
                 found.append(("shape", "O-6", f"{name!r}: `when` names `carried` and the states it must stand `in`"))
             elif when["carried"] not in (ev.get("carries") or []):
                 found.append(("references", "O-6", f"{name!r} joins on {when['carried']!r}, which {ev_name!r} does not carry (W1)"))
@@ -1051,6 +1062,9 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                         found.append(("references", "O-6", f"{name!r} joins on {when['carried']!r} in {s_!r}, which is no lifecycle state of it (W1)"))
                 if when["carried"] not in touched(operations.get(name) or {}):
                     found.append(("references", "O-6", f"{name!r} joins on {when['carried']!r}, which it neither reads nor changes (W1)"))
+        for o in when.get("otherwise") or [] if isinstance(when, dict) else []:
+            if not isinstance(o, dict) or set(o) != {"in", "answer", "reason"} or not isinstance(o["in"], list) or not o["in"] or o["answer"] not in LATE or not o["reason"]:
+                found.append(("shape", "O-6", f"{name!r}: each `otherwise` names the states `in`, the `answer`, {' or '.join(LATE)}, and the `reason` (W2)"))
         if ("holds" in i) != ("refuses_with" in i):
             found.append(("shape", "O-6", f"{name!r}: `holds` and `refuses_with` come together"))
         for n in cel_names(str(i.get("holds", ""))) - {"event"}:

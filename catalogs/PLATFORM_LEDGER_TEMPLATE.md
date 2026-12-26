@@ -714,6 +714,13 @@ options: the operator
 ~
 ```
 
+#### C15-4 · How long does a request identity stay good?
+`one` · seeds `PBDY` · traces `3a` §8
+options: one day · seven days · thirty days
+```yaml
+~
+```
+
 ## X. Open, parked and unplaced
 
 ### X-1 · open · Which questions wait on someone?

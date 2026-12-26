@@ -67,6 +67,10 @@ laws:
   - {law: U3, rule: "A grant's condition is one its own domain's constitution states over the event, for the workflow's operation", stops_at: construction}
   - {law: C1, rule: "An event path into a workflow with a key fills the key from a carried record of the key's type", stops_at: construction}
   - {law: W1, rule: "A join waits on a record its event carries, in states of that record's lifecycle, of a type the workflow reads or changes", stops_at: construction}
+  - {law: W2, rule: "Each event or reply a path waits for has an answer in every state it can find its record in: a path takes it, a later path starts the workflow, or the domain says why it no longer matters", stops_at: construction}
+  - {law: W3, rule: "No workflow starts itself again through events, requests and replies alone: every circle passes through a deadline or a person", stops_at: construction}
+  - {law: X1, rule: "A change to an outside system that is unsafe to repeat names the outcome for the case that nobody can confirm it", stops_at: construction}
+  - {law: X2, rule: "A workflow that changes an outside system rests on no record, so a second attempt never decides otherwise", stops_at: construction}
   - {law: D1, rule: "A deadline waits in a state its record can leave, for a positive time, and its key takes the record", stops_at: construction}
   - {law: B1, rule: "A binding gives its component the fuel a run earns: a positive base, and costs per record and per request byte of at least zero", stops_at: construction}
   - {law: F1, rule: "Each member of a manifest is a sealed domain release the store holds under its name, that passes acceptance, on the manifest's platform", stops_at: construction}

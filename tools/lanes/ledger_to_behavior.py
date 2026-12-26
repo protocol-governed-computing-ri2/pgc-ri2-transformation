@@ -14,7 +14,7 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 | `DEID` identification | B-4: how the platform knows the actor, and which facts that proves, in `<registry>/domain-binding/` |
 | `DBTI` ingress | B-6, P-3, O-1, B-5 for the command path, O-6 for each event path, and O-7 for each deadline path |
 | `DBTE` egress | B-6, P-3, O-1 |
-| `DBWF` workflow | O-1, its `ends`, and C-3's `when_it_fails`. Its `intent` holds the operation's inputs and, under template V1, its `affects`, which names C-1 states and C-4 links, and the C-2 computation it works out first. Each step's inputs come from the step that routes into it, where that step's contract gives a value of the same name, and otherwise from the request (D24) |
+| `DBWF` workflow | O-1, its `ends`, and C-3's `when_it_fails` and `when_unknown`. Its `intent` holds the operation's inputs and, under template V1, its `affects`, which names C-1 states and C-4 links, and the C-2 computation it works out first. Each step's inputs come from the step that routes into it, where that step's contract gives a value of the same name, and otherwise from the request (D24) |
 | `DBCC` component contracts | O-1 (one `check` step for its rules), C-2, C-3 |
 | `DBCT` transform | C-2, unless its `reads_only` names the domain's secret: then a `DBCS` that uses the platform's `keyed_hash` door (D48) |
 | `DBCS` side effect | C-3 |
@@ -588,6 +588,11 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             if "value" in m:
                 return {"input": plain(word(m["input"])), "value": text(m["value"])}
             return {"input": plain(word(m["input"])), "field": plain(word(m["field"]))}
+        def otherwise(pol: dict) -> dict:
+            """What the domain answers for each state its path leaves out (W2)."""
+            rows = pol["when"].get("otherwise")
+            return {"otherwise": [{"in": [plain(word(s_)) for s_ in o["in"]], "answer": ledger.LATE[o["answer"]],
+                                   "reason": text(o["reason"])} for o in rows]} if rows else {}
         policies = [pol for pol, _ in listens]
         event_paths = [{"path": plain(ledger.path_name(pol, policies)), **({"service": {
             "contract": plain(ident("DBSC", pol["request"])),
@@ -595,11 +600,11 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             if "request" in pol else {"reply": {
             "contract": plain(f"{pol['from']}::DBSC_{word(pol['reply']).upper()}"), "outcome": plain(word(pol["outcome"])),
             "inputs": [service_input(m) for m in pol["inputs"]],
-            **({"when": {"in": [plain(word(s_)) for s_ in pol["when"]["in"]]}} if pol.get("when") is not None else {})}}
+            **({"when": {"in": [plain(word(s_)) for s_ in pol["when"]["in"]], **otherwise(pol)}} if pol.get("when") is not None else {})}}
             if "reply" in pol else {"event": {
             "event": plain(f"{pol.get('from') or ns}::DBEV_{word(pol['event']).upper()}"),
             "inputs": [event_input(m) for m in pol["inputs"]],
-            **({"when": {"carried": plain(word(pol["when"]["carried"])), "in": [plain(word(s_)) for s_ in pol["when"]["in"]]}}
+            **({"when": {"carried": plain(word(pol["when"]["carried"])), "in": [plain(word(s_)) for s_ in pol["when"]["in"]], **otherwise(pol)}}
                if pol.get("when") is not None else {})}}
             if "event" in pol else {"deadline": {
             "record": plain(ident("DPRT", pol["record"])), "state": plain(word(pol["state"])), "after": pol["after"],
@@ -666,7 +671,8 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             files.append(("SIDE_EFFECT", dbcs, "side_effect", {
                 "realizes": plain(dbcc), "inputs": defs(action_inputs), "outcomes": rows,
                 "effect": {"external": "observing" if door["serves"] == "observe_external" else "mutating",
-                           "reaches": plain(ledger.REACHES[o6["reaches"]]), "asks": plain(o6["asks"])},
+                           "reaches": plain(ledger.REACHES[o6["reaches"]]), "asks": plain(o6["asks"]),
+                           **({"unknown": plain(word(ends["unknown"]))} if ends.get("unknown") else {})},
                 "determinism": {"captures": ["outside"]}, "idempotent": bool(request["repeats_safely"]),
                 "uses": [plain(door_id)], "provenance": trace(("O-1", op), ("C-6", o6))}))
         else:
@@ -933,10 +939,11 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     failed_outputs = dict(returned)
     if "save_note" in visible and effect["when_it_fails"].get("shows"):
         failed_outputs["save_note"] = field("text")
-    appended = [outcome("appended", False, returned), outcome("not_appended", True, failed_outputs)]
+    # an append that stops halfway leaves nobody able to say what the place holds (X1)
+    appended = [outcome("appended", False, returned), outcome("not_appended", True, failed_outputs), outcome("append_unknown", True, failed_outputs)]
     add("SIDE_EFFECT", dbcs, "side_effect", {
         "realizes": plain(append), "inputs": defs(writes), "outcomes": appended,
-        "effect": {"external": "mutating", "reaches": "platform::PPOS_LOCAL_PLACE", "mode": "append_only", "removed_by": text(effect["removed_by"])},
+        "effect": {"external": "mutating", "reaches": "platform::PPOS_LOCAL_PLACE", "mode": "append_only", "removed_by": text(effect["removed_by"]), "unknown": "append_unknown"},
         "determinism": "deterministic", "idempotent": False, "uses": [plain(baseline.serving("mutate_external"))], "provenance": trace("C-3", "P-3")})
 
     # component contracts: each transform and side effect names the contract it realizes
@@ -997,7 +1004,8 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
                           {"contract": plain(work), "inputs": work_in or None, "on": ends or None},
                           {"contract": plain(append), "inputs": append_in or None,
                            "on": [{"outcome": "appended", "next": {"end": plain(after)}},
-                                  {"outcome": "not_appended", "next": {"end": plain(failed)}}]}])}
+                                  {"outcome": "not_appended", "next": {"end": plain(failed)}},
+                                  {"outcome": "append_unknown", "next": {"end": plain(word(effect["when_unknown"]["outcome"]))}}]}])}
     if events:
         workflow["announces"] = [plain(e) for e in sorted(events)]
     workflow["provenance"] = trace(*(["O-1"] + (["C-2"] if any(q == "C-2" for q, _ in intent_from) else []) + ["C-3"]
