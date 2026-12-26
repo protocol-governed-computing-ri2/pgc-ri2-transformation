@@ -16,8 +16,8 @@ for that work.
 
 **The standard.** Parts I to VII of `v2` are drafted and pushed on the standards repository's `v2-draft` branch,
 with every ruling the owner made so far. The owner reviews them later. RI-2 then follows `v2` in one
-change. Part 0 comes after that, and the annex leaves the standard with it: `8a` goes, except its test for
-an over-specified document, and `8b` moves to that repository's `doc/`.
+change. Part 0 is done too: one document makes the case, *A Gentle Introduction* takes in design 1c, and the annex is
+gone. The adoption advice sits in that repository's `doc/`.
 
 **The platform.** `local_unsigned` release 0 seals genesis in three snapshots, policy, behavior and
 binding, with the binding seal `local_unsigned.0:binding` `9b684d5d…`. Its answers fill three seeds.
@@ -182,11 +182,10 @@ outside systems (the mail server and the local place), and the environment's clo
 
 ## Next
 
-1. The owner reviews Parts I to VII of the standard. Apply the comments there as declared changes.
+1. The owner reviews Part 0 and Parts I to VII of the standard. Apply the comments there as declared changes.
 2. RI-2 follows `v2` in one change, as `doc/STANDARD_MAP.md` §9 says. It takes the new requirements or declares
    them open, renames *link type*, and fills the authorization gaps. Move the 18 design sections that RI-2 keeps
-   into `doc/` before `design/` goes, and correct `STANDARD_MAP.md`, which still sends them to the annex.
-3. Finish Part 0 of the standard, and remove the annex.
-4. Cut instance 10, then `v2`, and make the repositories public.
+   into `doc/` before `design/` goes. `STANDARD_MAP.md` lists them.
+3. Cut instance 10, then `v2`, and make the repositories public.
 
 **First action next session:** ask the owner whether the review of the standard is done.
