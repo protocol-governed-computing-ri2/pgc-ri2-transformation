@@ -126,6 +126,15 @@ and version 1 on its release 1.
 **R32 needed half its change.** NP-6 already named `placement_role_outside_environment`. The other half is
 new: construction refuses a condition that no row names.
 
+**Group 5.2 is done** (D173 to D176).
+
+| What shows it | Result |
+|---|---|
+| The callers | Every actor of a domain has an identification, and every command grant names the facts it needs. A caller who only states a name starts nothing |
+| The members | No member starts a workflow by command |
+| The separations | Construction refuses a constitution that leaves out whether a role's holder may act on their own record. The runtime refuses the contacts administrator who accepts their own KYC, and the wallet operator who opens a wallet for themselves |
+| The laws | Seven join the catalog and two say more. Each one refuses a planted defect or a planted run |
+
 **Group 5.3 takes two rows this plan did not name.** `circles_pause` says that every circle of automatic
 starts passes through a deadline or a person. EX-17 says that routing comes from the snapshot alone,
 and today a side effect's own answer picks the next step before anything judges it.

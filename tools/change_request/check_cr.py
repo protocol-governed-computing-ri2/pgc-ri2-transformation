@@ -37,7 +37,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-PREFIXES = ("DN", "AC", "TM", "SD", "RC", "LK", "LC", "EV", "LS", "DL", "WF", "CP", "EF", "OS", "SV", "RQ", "RU", "VL", "RN", "BD")
+PREFIXES = ("DN", "AC", "TM", "SD", "SP", "RC", "LK", "LC", "EV", "LS", "DL", "WF", "CP", "EF", "OS", "SV", "RQ", "RU", "VL", "RN", "BD")
 
 
 def load(name: str, path: Path):
@@ -288,9 +288,14 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     D-47, fix d: then RI-2's coverage law, over the cases RI-2 runs (`feeds O-5`). Each rule, and each
     authorization, refuses some case and passes another, and removing it changes some case.
 
-    An authorization's `guard` (design 3b) runs after its `when`, over the caller and each record the
+    An authorization's `guard` (design 3b) runs after the rules, over the caller and each record the
     request names as `@<workflow>/case.<name>`: the record that case's request made, with the inputs of each later case
-    in `after` that names it again. A caller named as an actor calls under that actor's sample name."""
+    in `after` that names it again. A caller named as an actor calls under that actor's sample name.
+
+    A member in a case starts the operation as it would in a federation, by a request or a reply. A
+    caller in a role is held to the separations of B-9: where one refuses the holder's own record, the
+    case's request stops at a record that names the caller, or that `known_as` names. RI-2 gives each
+    caller the facts their identification proves, so no case stops for want of one."""
     cl = load("ri2_condition_language", ri2 / "pgc-ri2-transformation" / "tools" / "lib" / "condition_language.py")
     roles = load("ri2_roles", ri2 / "pgc-ri2-transformation" / "tools" / "lib" / "roles.py")
 
@@ -314,7 +319,10 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         """What the runtime says when it refuses the case's caller by role, or None, and the actor
         the grant's condition reads."""
         a = auth.get(v["when"]) or {}
-        typed = [(kinds[w], str(w)) for w in a.get("actors") or [] if kinds.get(w)]
+        # a member the answer names starts the operation by its own request or reply
+        if kinds.get(v.get("caller")) == "member" and v["caller"] in (a.get("actors") or []):
+            return None, {"name": str(v["caller"])}
+        typed = [(kinds[w], str(w)) for w in a.get("actors") or [] if kinds.get(w) != "member"]
         role = v.get("caller") if kinds.get(v.get("caller")) == "role" else None
         held = {role} if role and v.get("holding", "held") == "held" else set()
         return roles.admit(typed, declared, caller_of(v), role, held, a.get("refuses_with"))
@@ -334,6 +342,7 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
                 rec |= {word(k): str(x) for k, x in req.items() if str(x) != ref}
         return rec
     rules = [ru for ru in blocks if ru["prefix"] == "RU" and "O-2" in ru["feeds"]]  # in O-2 order, the RU ids
+    apart = [sp for sp in blocks if sp["prefix"] == "SP" and "B-9" in sp["feeds"]]  # in B-9 order
 
     def entries_of(v) -> dict:
         """A case's request as the run sees it: each input of its operation, empty ones filled."""
@@ -396,31 +405,46 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         if a and drop != "the authorization" and refused is not None:
             return "the authorization", refused
         actor = actor or {"name": caller_of(v)}
-        if a and drop != "the authorization" and not cl.truth(value(a.get("when", "true"), {"admitted": {}, "actor": actor})):
-            return "the authorization", a.get("refuses_with")
         # an operation that names its caller's account refuses a caller no account holds: the
         # account is the state that owns others, found by its one field unique within the service
         if a and a.get("account") is True and not opens_account(v["when"]) and drop != "the authorization" and not has_account(v, actor["name"]):
             return "the authorization", a.get("refuses_with")
+        # the constitution's separations: a role never acts on its holder's own record where B-9 refuses it
+        for b9 in apart:
+            if v["when"] in (b9["value"].get("operations") or []) and b9["value"].get("own_record") == "refused" \
+                    and kinds.get(v.get("caller")) == "role" and b9["id"] != drop and own_record(v):
+                return b9["id"], b9["value"].get("refuses_with")
         for ru in rules:
             r = ru["value"]
             if r.get("applies_to") == v["when"] and ru["id"] != drop and not cl.truth(value(r.get("holds"), {"admitted": {}, **entries})):
                 return ru["id"], r.get("refuses_with")
         # the state step's guard, after the rules, as the runtime runs it
         if a and a.get("guard") and drop != "the authorization":
-            records = {word(k): record_of(v, str(x)) for k, x in (v.get("request") or {}).items() if str(x).startswith("@")}
-            # an input that finds its record by a field (O-1 `by`) names the earlier case whose
-            # request gave that field the value, the latest one first
-            for k, d in ((ops.get(v["when"]) or {}).get("inputs") or {}).items():
-                x = str((v.get("request") or {}).get(k, ""))
-                if isinstance(d, dict) and d.get("by") and x and not x.startswith("@"):
-                    holder = next((e for e in reversed(v.get("after") or [])
-                                   if str(((made.get(e) or {}).get("request") or {}).get(d["by"], "")) == x), None)
-                    if holder is not None:
-                        records[word(k)] = record_of(v, "@" + holder)
-            if not cl.truth(value(a["guard"], {"admitted": {}, "actor": actor, **records})):
+            if not cl.truth(value(a["guard"], {"admitted": {}, "actor": actor, **records_of(v)})):
                 return "the authorization", a.get("refuses_with")
         return "passes", None
+
+    def records_of(v) -> dict:
+        """Each record a case's request names: by the case that made it, or by a field that finds it."""
+        records = {word(k): record_of(v, str(x)) for k, x in (v.get("request") or {}).items() if str(x).startswith("@")}
+        # an input that finds its record by a field (O-1 `by`) names the earlier case whose
+        # request gave that field the value, the latest one first
+        for k, d in ((ops.get(v["when"]) or {}).get("inputs") or {}).items():
+            x = str((v.get("request") or {}).get(k, ""))
+            if isinstance(d, dict) and d.get("by") and x and not x.startswith("@"):
+                holder = next((e for e in reversed(v.get("after") or [])
+                               if str(((made.get(e) or {}).get("request") or {}).get(d["by"], "")) == x), None)
+                if holder is not None:
+                    records[word(k)] = record_of(v, "@" + holder)
+        return records
+
+    def own_record(v) -> bool:
+        """True when a record the request names is about the caller: a field that names a person holds
+        their sign-in name, or the reference the sign-in member gives for them (C-1 `names_principal`)."""
+        me = {caller_of(v), str(v.get("known_as") or "")} - {""}
+        states = {word(st.get("state")): st for st in answers.get("C-1") or [] if isinstance(st, dict)}
+        return any(str(rec.get(word(f))) in me for k, rec in records_of(v).items()
+                   for f, d in ((states.get(k) or {}).get("fields") or {}).items() if isinstance(d, dict) and d.get("names_principal"))
 
     def wrong_of(v, stopped, message):
         then = str(v.get("then"))
@@ -463,10 +487,12 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
 
     # the coverage law, as RI-2's case generator applies it
     lines += ["", "| Check | Refuses | Passes | Removing it changes |", "| --- | --- | --- | --- |"]
-    for name in ops:
-        mine = [(b, st) for b, st in ran if b["value"]["when"] == name]
-        checks = ([("the authorization", f"{name}: the authorization")] if name in auth else []) + \
-                 [(ru["id"], ru["id"]) for ru in rules if ru["value"].get("applies_to") == name]
+    groups = [([name], ([("the authorization", f"{name}: the authorization")] if name in auth else [])
+               + [(ru["id"], ru["id"]) for ru in rules if ru["value"].get("applies_to") == name]) for name in ops]
+    # a separation covers all its operations together: one check, over the cases of each
+    groups += [(sp["value"].get("operations") or [], [(sp["id"], sp["id"])]) for sp in apart if sp["value"].get("own_record") == "refused"]
+    for names, checks in groups:
+        mine = [(b, st) for b, st in ran if b["value"]["when"] in names]
         for drop, label in checks:
             refused = [b["id"] for b, st in mine if st == drop]
             passed = [b["id"] for b, st in mine if st != drop]

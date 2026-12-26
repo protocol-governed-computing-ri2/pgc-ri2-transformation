@@ -289,6 +289,13 @@ READS_ONLY = {"its inputs": False, "its inputs and the domain's secret": True}
 def uses_secret(comp: dict) -> bool:
     """True when a C-2 computation hashes with the domain's secret."""
     return READS_ONLY.get(comp.get("reads_only", "its inputs"), False)
+# how the platform knows a caller (B-4 `identified_by`): each method, with the credential it verifies
+METHODS = {"a mailed link": ("verified_credential", "mailed_link"), "a member's key": ("verified_credential", "member_key"),
+           "a sign-in through a member": ("sign_in_through_member", None), "a declared name": ("declared_name", None)}
+# the facts about a caller a method may prove (B-4 `proves`), and an operation may need (B-5 `needs`)
+FACTS = {"controls the address": "controls_the_address", "holds the key": "holds_the_key", "one principal per person": "one_principal_per_person"}
+# what a trust decision says (B-4 `trusts`)
+TRUSTS = ("covers", "looked_at", "look_again")
 # how two values compare (C-1 same_when, O-1 filters): each option names one closed rule
 SAME_WHEN = ("exactly", "ignoring case and repeated spaces")
 
@@ -385,6 +392,24 @@ def service_rules(answers: dict) -> list[tuple[dict, str]]:
     rule, numbered from 301, past the deadlines."""
     prefix = requirement_prefix(answers["P-1"]["name"])
     return [(sv, f"{prefix}-{n}") for n, sv in enumerate(answers.get("C-7") or [], 301)]
+
+
+def separation_rules(answers: dict) -> list[tuple[dict, str]]:
+    """Each separation of B-9, with the requirement of the constitution row that states it, numbered
+    from 401, past the services."""
+    prefix = requirement_prefix(answers["P-1"]["name"])
+    return [(sep, f"{prefix}-{n}") for n, sep in enumerate(answers.get("B-9") or [], 401)]
+
+
+def kinds_of(answers: dict) -> dict:
+    """Each actor of B-4, by name, with its kind: `person`, `role` or `member`."""
+    return {i.get("actor"): i.get("kind") for i in answers.get("B-4") or [] if isinstance(i, dict)}
+
+
+def commanders(auth: dict, kinds: dict) -> list[str]:
+    """The actors of one B-5 answer that may command its operation: each person and each role. Another
+    member never calls by command. It starts an operation by a request, a reply or an event (O-6)."""
+    return [x for x in auth.get("actors") or [] if kinds.get(x) != "member"]
 
 
 def path_name(pol: dict, listens: list[dict]) -> str:
@@ -640,13 +665,57 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                 condition_language.pattern(p)
             except condition_language.Fault as e:
                 found.append(("types", "O-2", f"the rule's pattern is outside the subset: {e}"))
+    # who may call, and how the platform knows them (B-4): each actor has a kind, one method, the facts
+    # the method proves, how long it lasts and what it takes on trust
+    kinds = {i.get("actor"): i.get("kind") for i in answer("B-4") if isinstance(i, dict)}
+    for i in answer("B-4"):
+        if not isinstance(i, dict):
+            continue
+        who, method, via = i.get("actor"), i.get("identified_by"), i.get("signs_in_through")
+        if i.get("kind") not in ("person", "role", "member"):
+            found.append(("shape", "B-4", f"{who!r}: `kind` is person, role or member, not {i.get('kind')!r}"))
+        if method not in METHODS:
+            found.append(("shape", "B-4", f"{who!r}: `identified_by` is one of {', '.join(METHODS)}, not {method!r}"))
+        if (method == "a sign-in through a member") != (isinstance(via, dict) and bool(via.get("from")) and bool(via.get("service"))):
+            found.append(("shape", "B-4", f"{who!r}: a sign-in through a member names that member `from` and its `service` in `signs_in_through`, and no other method does"))
+        proves = i.get("proves")
+        if not isinstance(proves, list) or [f for f in proves if f not in FACTS] or (method == "a declared name") != (proves == []):
+            found.append(("shape", "B-4", f"{who!r}: `proves` lists facts among {', '.join(FACTS)}. A declared name proves none, and every other method at least one"))
+        if not i.get("lasts") or not isinstance(i.get("trusts"), dict) or set(i["trusts"]) != set(TRUSTS) or not all(i["trusts"].values()):
+            found.append(("shape", "B-4", f"{who!r}: the answer gives `lasts`, and `trusts` with {', '.join(TRUSTS)}"))
     for i in answer("B-5"):
         operation("B-5", "operation", i.get("operation"))
         for a in i.get("actors") or []:
             if a not in actors:
                 found.append(("references", "B-5", f"actor {a!r} is not an actor B-4 declares"))
-        for n in cel_names(str(i.get("when", ""))) - {"actor"}:
-            found.append(("references", "B-5", f"the authorization reads {n!r}; it may read only the actor"))
+            # a member never calls by command: a request or a reply of its own starts the operation
+            elif kinds[a] == "member" and not any(isinstance(ls, dict) and ls.get("operation") == i.get("operation") and ls.get("from") == a
+                                                  and ("request" in ls or "reply" in ls) for ls in answer("O-6")):
+                found.append(("references", "B-5", f"{i.get('operation')!r} admits the member {a!r}, and no O-6 answer names a request or a reply of {a!r} that starts it"))
+        commands, needs = [a for a in i.get("actors") or [] if kinds.get(a) != "member"], i.get("needs")
+        if bool(commands) != isinstance(needs, list) or [f for f in needs or [] if f not in FACTS]:
+            found.append(("shape", "B-5", f"{i.get('operation')!r}: `needs` lists facts among {', '.join(FACTS)} when a person or a role may command the operation, and stays out when only members start it"))
+        if not commands and (i.get("account") or i.get("on_record") or i.get("guard")):
+            found.append(("references", "B-5", f"{i.get('operation')!r} checks its caller's account or records, and no person or role may command it"))
+    # the acts the domain keeps apart (B-9): roles nobody holds together, or whether a role's holder may
+    # act on a record about themselves. Construction says which operations need an answer (G7)
+    for n, i in enumerate(answer("B-9"), 1):
+        if not isinstance(i, dict):
+            continue
+        roles_, ops_ = i.get("roles"), i.get("operations")
+        listed = roles_ if roles_ is not None else ops_
+        if (roles_ is None) == (ops_ is None) or not isinstance(listed, list) or not listed or not i.get("reason"):
+            found.append(("shape", "B-9", f"item {n} names `roles` to keep apart or the `operations` it answers for, never both, and gives its `reason`"))
+            continue
+        if (ops_ is not None) != (i.get("own_record") in ("refused", "allowed")) or (i.get("own_record") == "refused") != bool(i.get("refuses_with")):
+            found.append(("shape", "B-9", f"item {n}: `operations` come with `own_record`, refused or allowed, and `refused` with `refuses_with`"))
+        for r in roles_ or []:
+            if kinds.get(r) != "role":
+                found.append(("references", "B-9", f"item {n} keeps {r!r} apart, which is no role B-4 declares"))
+        if roles_ is not None and len(set(roles_)) < 2:
+            found.append(("shape", "B-9", f"item {n} keeps one role apart from nothing"))
+        for o in ops_ or []:
+            operation("B-9", "operation", o)
     for i in answer("B-6"):
         operation("B-6", "operation", i.get("operation"))
         for o in (i.get("result_classes") or {}):
@@ -889,6 +958,8 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             if ("request" in i) == ("reply" in i) or "event" in i or not isinstance(i.get("from"), str) or i["from"] == own_name:
                 found.append(("shape", "O-6", f"{name!r}: an answer names one of `event`, `request` or `reply`, and a request or a reply names another member in `from`"))
                 continue
+            if kind == "request" and kinds.get(i["from"]) != "member":
+                found.append(("references", "O-6", f"{name!r} serves a request from {i['from']!r}, which is no member B-4 declares"))
             if kind == "request" and i["request"] not in services:
                 found.append(("references", "O-6", f"{name!r} serves {i['request']!r}, which is no service C-7 names"))
             if kind == "reply" and not i.get("outcome"):

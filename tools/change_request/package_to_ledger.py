@@ -82,10 +82,10 @@ PREFIX = {  # an element's kind, the part of its name before the dot, and design
     "profile": "DN", "actor": "AC", "term": "TM", "subdomain": "SD", "record": "RC", "link": "LK",
     "lifecycle": "LC", "event": "EV", "listener": "LS", "deadline": "DL", "workflow": "WF",
     "computation": "CP", "effect": "EF", "outside_service": "OS", "service": "SV", "request": "RQ",
-    "rule": "RU", "table": "VL", "case": "RN", "binding": "BD",
+    "rule": "RU", "table": "VL", "case": "RN", "binding": "BD", "separation": "SP",
 }
 ELEMENT_KEYS = ("kind", "title", "from", "feeds", "label", "since", "value")
-C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_with", "numbered_within", "normalize", "held_in")
+C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_with", "numbered_within", "normalize", "held_in", "names_principal")
 
 
 class FormatError(Exception):
@@ -375,7 +375,8 @@ def project(blocks: list[dict], template: dict) -> tuple[dict, dict]:
         items["C-1"].append(item)
         sources["C-1"].append(srcs)
 
-    # P-3: every message a person sees, from the rules, the authorization and the public sentences
+    # P-3: every message a person sees, from the rules, the authorization, the separations and the
+    # public sentences
     for operation, n in workflows:
         messages = []
         for item in items["O-2"]:
@@ -383,6 +384,9 @@ def project(blocks: list[dict], template: dict) -> tuple[dict, dict]:
                 messages.append(item["refuses_with"])
         for item in items["B-5"]:
             if item.get("operation") == operation and item.get("refuses_with"):
+                messages.append(item["refuses_with"])
+        for item in items["B-9"]:
+            if operation in (item.get("operations") or []) and item.get("refuses_with"):
                 messages.append(item["refuses_with"])
         for item in items["B-6"]:
             if item.get("operation") == operation:
@@ -541,7 +545,7 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
             raise FormatError(f"{b['id']}: holding {holding!r}; a case whose caller is a role says `held`, `none` or `revoked`")
         restated.append({"case": n, "id": b["id"], "cr": b["since"], "caller": caller(v),
                          "acting_as": v["caller"] if v.get("caller") in roles else None,
-                         "holding": holding, "given": given,
+                         "holding": holding, "known_as": v.get("known_as"), "given": given,
                          "request": flow(v.get("request") or {}), "changes": made})
     return restated
 
@@ -562,7 +566,8 @@ def case_requests_text(domain: str, blocks: list[dict], answers: dict) -> str:
     if any(r["acting_as"] for r in restated):
         lines[8:8] = ["  When that actor is a role, the person acts in it (`acting_as`) and holds it when the case",
                         "  starts. A case lists under `unheld` a role its caller never held, and under `revoked` a",
-                        "  role the owner revoked before its request runs."]
+                        "  role the owner revoked before its request runs. `known_as` is the reference the sign-in",
+                        "  member gives for that person, when it knows them."]
     lines += ["", "## Machine block", "", "```yaml"]
     for r in restated:
         lines.append(f"- case: {r['case']}")
@@ -571,6 +576,8 @@ def case_requests_text(domain: str, blocks: list[dict], answers: dict) -> str:
         lines.append(f"  caller: {quoted(r['caller'])}")
         if r["acting_as"]:
             lines.append(f"  acting_as: {quoted(r['acting_as'])}")
+        if r["known_as"] is not None:
+            lines.append(f"  known_as: {quoted(r['known_as'])}")
         if r["holding"] == "none":
             lines.append(f"  unheld: [{quoted(r['acting_as'])}]")
         if r["holding"] == "revoked":

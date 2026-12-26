@@ -150,7 +150,8 @@ def artifact(spec: dict, items: dict, platform: str, seeds: dict, authorities: d
     name = spec["name"].replace("{P}", platform)
     identity = f"platform::{name}"
     path = Path(spec["lane"]) / spec["kind"].upper() / f"{name}.yaml"
-    if "only_when" in spec and not evaluate({"has": spec["only_when"]}, items, platform, f"{name}.only_when"):
+    pairs = spec.get("only_when") or []
+    if not all(evaluate({"has": p}, items, platform, f"{name}.only_when") for p in ([pairs] if pairs and isinstance(pairs[0], str) else pairs)):
         return path, None
     declaration, refusals = {}, []
     for k, r in spec["fields"].items():

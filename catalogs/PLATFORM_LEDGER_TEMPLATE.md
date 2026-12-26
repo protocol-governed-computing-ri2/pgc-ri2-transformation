@@ -539,9 +539,9 @@ options: HTTP · CLI · MCP
 ~
 ```
 
-#### C7-2 · How does the platform establish who an actor is?
-`one` · seeds `PEIB` · requires A-1 · when `("interaction boundary" in as_list(answer["A-1"])) == (answer["C7-2"] != "not applicable")` · traces `5a`
-options: declared by caller · verified credential at the adapter · not applicable
+#### C7-2 · By which methods does the boundary establish who a caller is?
+`many` · seeds `PEIB` · requires A-1 · when `("interaction boundary" in as_list(answer["A-1"])) == (size(as_list(answer["C7-2"])) > 0)` · traces `5a`
+options: a link mailed to the caller's address · a key each member holds · a sign-in through a member · a name the caller gives
 ```yaml
 ~
 ```

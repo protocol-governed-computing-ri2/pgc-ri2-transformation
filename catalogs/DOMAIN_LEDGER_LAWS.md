@@ -18,7 +18,7 @@ question to its answer, so `get(x, "answers.O-1")` reads O-1.
 | K11 | C-1 names the operation that takes each transition, and that operation's `affects` names the same two states. The two answers agree both ways: the record type then lists the move, and the workflow claims it |
 | K7 | Each M-1 binding of an operation that keeps its state in the domain's records places it in `domain_records` |
 | B-6 | Every sentence B-6 `says` belongs to one of its operation's result classes |
-| P-3 | Every message a person sees has a source: a B-5 or O-2 `refuses_with`, or a B-6 `says`. A message may add words after its source |
+| P-3 | Every message a person sees has a source: a B-5, B-9 or O-2 `refuses_with`, or a B-6 `says`. A message may add words after its source |
 | S1 | A change operation that keeps its record writes neither the key of the record it changes nor a field with the role identity. It writes each input named after a field, each field it copies and each field it erases. A change into a final state may erase the key, as forgetting a person does, and the record then leaves the view it keys |
 | E1 | Each operation announces exactly one event in O-4 (D-77). An event that carries nothing takes the name of one of its operation's outcomes, the only outcome it announces on (D53) |
 
@@ -89,11 +89,11 @@ ledger_laws:
     question: P-3
     let:
       - name: sources
-        value: 'flatten([as_list(get(x, "answers.B-5")).map(i, string(get(i, "refuses_with"))), as_list(get(x, "answers.O-2")).map(i, string(get(i, "refuses_with"))), flatten(as_list(get(x, "answers.B-6")).map(b, values(get(b, "says"))))])'
+        value: 'flatten([as_list(get(x, "answers.B-5")).map(i, string(get(i, "refuses_with"))), as_list(get(x, "answers.B-9")).filter(i, get(i, "refuses_with") != null).map(i, i.refuses_with), as_list(get(x, "answers.O-2")).map(i, string(get(i, "refuses_with"))), flatten(as_list(get(x, "answers.B-6")).map(b, values(get(b, "says"))))])'
     each: 'flatten(as_list(get(x, "answers.P-3")).map(i, as_list(get(i, "messages"))))'
     check: 'sources.exists(s, it == s || starts_with(it, s + " "))'
     at: answers.P-3
-    says: '"P-3: message " + it + " has no source: no B-5 or O-2 refuses_with and no B-6 says gives it"'
+    says: '"P-3: message " + it + " has no source: no B-5, B-9 or O-2 refuses_with and no B-6 says gives it"'
   - condition: ledger_law_breached
     over: block
     question: O-1, O-4

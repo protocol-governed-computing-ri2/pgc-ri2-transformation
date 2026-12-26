@@ -14,7 +14,9 @@ Then it writes, under <registry>/domain-policy/:
   O-2 by digest, so a change elsewhere in the ledger leaves it as it is. Each row is the rule in
   force, and a refusal names it by constitution and requirement, as in
   `collatz_conjecture::DPCN_COLLATZ_CONJECTURE#CC-1`. Its `capabilities` list each operation B-5 names as
-  required, and construction judges the domain's workflows against that list.
+  required, and construction judges the domain's workflows against that list. Its `facts_needed` sets the
+  facts about a caller that each command needs (B-5), and its `separations` keep acts apart, one row for
+  each answer of B-9.
 
 <baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
 (`tools/lib/baseline.py`). The profile the baseline claims judges the domain profile. Each rule's
@@ -203,14 +205,33 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     for sv, requirement in ledger.service_rules(a):
         rows.append({"requirement": plain(requirement), "title": text(f"{sv['service']}: {sv['delivery']} delivery"), "checked": "execution",
                      "evidence": "observational", "reason": text(sv["rule"])})
+    # each separation of B-9: a row that states it, and the acts it keeps apart (G7, G8, G9)
+    separations = []
+    for sep, requirement in ledger.separation_rules(a):
+        if sep.get("roles") is not None:
+            title = f"nobody is {' and '.join(sep['roles'])} at once"
+            what = {"roles": [plain(word(r)) for r in sep["roles"]]}
+        else:
+            title = f"a role's holder {'never acts' if sep['own_record'] == 'refused' else 'may act'} on their own record in {', '.join(sep['operations'])}"
+            what = {"operations": [plain(word(o)) for o in sep["operations"]], "own_record": sep["own_record"],
+                    **({"says": text(sep["refuses_with"])} if sep["own_record"] == "refused" else {})}
+        rows.append({"requirement": plain(requirement), "title": text(title), "checked": "execution", "evidence": "observational",
+                     "reason": text(sep["reason"])})
+        separations.append({"requirement": plain(requirement), **what})
     if not rows:
         print("refused: the ledger states no rule, so there is no constitution to generate")
         return 1
+    # the facts each command needs about its caller (G5): the constitution sets them, and the grant names them
+    kinds_of = ledger.kinds_of(a)
+    needed = [{"operation": plain(word(i["operation"])), "facts": [ledger.FACTS[f] for f in i["needs"]]}
+              for i in a["B-5"] if ledger.commanders(i, kinds_of)]
     # the capabilities the domain requires: each operation B-5 names, and no other is permitted
     capabilities = model_view.capabilities(a)
     dec = {"restates": {"ledger": led_id, "digest": ledger.digest(answered["O-2"])}, "applies_to": ["domain_behavior"],
            "enforcement": rows, "conditions": conds, "capabilities": {"required": [plain(c) for c in capabilities], "permitted": []},
+           **({"facts_needed": needed} if needed else {}), **({"separations": separations} if separations else {}),
            "provenance": {"ledger": led_id, "answers": [{"question": "B-5", "digest": ledger.digest(r)} for r in a["B-5"]]
+                          + [{"question": "B-9", "digest": ledger.digest(r)} for r in a.get("B-9") or []]
                           + [{"question": "O-2", "digest": ledger.digest(r)} for r in a["O-2"]]
                           + [{"question": "O-6", "digest": ledger.digest(r)} for r in listens]
                           + [{"question": "O-7", "digest": ledger.digest(r)} for r in waits]

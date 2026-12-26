@@ -10,8 +10,9 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 
 | Kind | From |
 |---|---|
-| `DBAC` actor | B-4, and how the baseline's boundary identifies a caller |
-| `DBTI` ingress | B-6, P-3, O-1, O-6 for each event path, and O-7 for each deadline path |
+| `DBAC` actor | B-4 |
+| `DEID` identification | B-4: how the platform knows the actor, and which facts that proves, in `<registry>/domain-binding/` |
+| `DBTI` ingress | B-6, P-3, O-1, B-5 for the command path, O-6 for each event path, and O-7 for each deadline path |
 | `DBTE` egress | B-6, P-3, O-1 |
 | `DBWF` workflow | O-1, its `ends`, and C-3's `when_it_fails`. Its `intent` holds the operation's inputs and, under template V1, its `affects`, which names C-1 states and C-4 links, and the C-2 computation it works out first. Each step's inputs come from the step that routes into it, where that step's contract gives a value of the same name, and otherwise from the request (D24) |
 | `DBCC` component contracts | O-1 (one `check` step for its rules), C-2, C-3 |
@@ -22,13 +23,12 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 | `DERB` domain realization binding | M-1, and the passing component-check record for each capability (`--checks`), under `<registry>/domain-binding/` |
 
 <baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
-(`tools/lib/baseline.py`). The generator reads the platform only from there: the one boundary
-the baseline holds. It writes one `DBEV` for each O-4 answer, and none while O-4 is empty, in either kind of domain. It writes one `DERB` for each M-1
+(`tools/lib/baseline.py`). The generator reads the platform only from there. It writes one `DBEV` for each O-4 answer, and none while O-4 is empty, in either kind of domain. It writes one `DERB` for each M-1
 answer, from the one passing component-check record `--checks` gives for that capability: the
 binding names the record's component digest and, as provenance, the digest of the record's
 determinative part (D20, D30), so a rerun of the same check gives the same binding. Construction
 never reads the record (AI-15). `--before-checks` writes every element except the realization bindings. Each grant set
-is written in either mode, and joins the binding change,
+and each identification is written in either mode, and joins the binding change,
 for the behavior change that the component checks run against. The bindings then arrive as a
 change of their own, from the passing records (runbook §9e, §9f). The same inputs always give the same bytes. Nobody edits what it writes.
 Uses only the Python standard library.
@@ -149,7 +149,7 @@ def intent_section(op: dict, a: dict, ns: str) -> tuple[dict, list[tuple[str, ob
 
 def write_files(files: list, registry: Path, led_id: str, authority: str, profile: str, owner: str, kinds: Kinds) -> None:
     for folder, identity, kind, declaration in files:
-        base = registry / ("domain-binding" if kind in ("domain_realization_binding", "grant_set") else "domain-behavior")
+        base = registry / ("domain-binding" if kind in ("domain_realization_binding", "domain_identification", "grant_set") else "domain-behavior")
         name = identity.split("::")[1]
         envelope = {"identity": identity, "kind": kind,
                     "governance": {"authority": plain(authority), "governed_by": [plain(profile)],
@@ -440,17 +440,33 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
 
 
 
-def security(ns: str, name: str, auth: dict, authorization: dict, listens: list, trace) -> dict:
-    """The workflow's grant set (DEGS): one grant per way it may start. The command grant
-    names the actors B-5 admits and the authorization; each standing policy of O-6 and O-7 adds the
-    grant for its trigger, with its reason and, for an event, the constitution's condition over it."""
+def identification(ns: str, act: dict, prov: dict) -> dict:
+    """How the platform knows one actor (DEID): the method B-4 names, the facts it proves, how long it
+    lasts and what it takes on trust. Construction refuses a method the platform's boundary does not
+    support (G4), and the ledger check has already judged the words."""
+    method, credential = ledger.METHODS[act["identified_by"]]
+    via = act.get("signs_in_through")
+    return {"identifies": plain(f"{ns}::DBAC_{word(act['actor']).upper()}"), "method": method,
+            **({"credential": credential} if credential else {}),
+            **({"signs_in_through": plain(f"{via['from']}::DBSC_{word(via['service']).upper()}")} if via else {}),
+            "proves": [ledger.FACTS[f] for f in act["proves"]], "lasts": text(act["lasts"]),
+            "trusts": {k: text(act["trusts"][k]) for k in ledger.TRUSTS}, "provenance": prov}
+
+
+def security(ns: str, name: str, auth: dict, commands: list, checks: dict, listens: list, trace) -> dict:
+    """The workflow's grant set (DEGS): one grant per way it may start. The command grant names the
+    people and roles B-5 admits, `commands`, the facts it needs about them, and in `checks` the caller's
+    account and records. A workflow that only another member starts gets none (U2). Each standing policy
+    of O-6 and O-7 adds the grant for its trigger, with its reason and, for an event, the
+    constitution's condition over it."""
     if not auth.get("actors") or not auth.get("reason"):
         raise SystemExit(f"refused: B-5 {name}: the authorization names no actors or no reason, and the grant set grants by both")
-    grants = [{"grant": "command", "command": {"actors": [plain(f"{ns}::DBAC_{word(x).upper()}") for x in auth["actors"]],
-                                                "authorization": authorization}, "reason": text(auth["reason"])}]
+    grants = [{"grant": "command", "command": {"actors": [plain(f"{ns}::DBAC_{word(x).upper()}") for x in commands],
+                                                "needs": [ledger.FACTS[f] for f in auth["needs"]], **checks},
+               "reason": text(auth["reason"])}] if commands else []
     for pol in listens:
         if "request" in pol:
-            g = {"service": {"contract": plain(f"{ns}::DBSC_{word(pol['request']).upper()}"), "from": plain(pol["from"])}}
+            g = {"service": {"contract": plain(f"{ns}::DBSC_{word(pol['request']).upper()}"), "from": plain(f"{ns}::DBAC_{word(pol['from']).upper()}")}}
         elif "reply" in pol:
             g = {"reply": {"contract": plain(f"{pol['from']}::DBSC_{word(pol['reply']).upper()}"), "outcome": plain(word(pol["outcome"]))}}
         elif "event" not in pol:
@@ -467,7 +483,9 @@ def security(ns: str, name: str, auth: dict, authorization: dict, listens: list,
     names = [g["grant"] for g in grants]
     if len(set(map(str, names))) != len(names):
         raise SystemExit(f"refused: {name}: two ways to start it share one path name, so the grant set cannot tell them apart")
-    return {"workflow": plain(f"{ns}::DBWF_{word(name).upper()}"), "grants": grants,
+    if not grants:
+        raise SystemExit(f"refused: {name}: no person, role, request, reply, event or deadline starts it, so nothing grants it")
+    return {"workflow": plain(f"{ns}::DBWF_{word(name).upper()}"), "grants": grants, "refuses_with": text(auth["refuses_with"]),
             "provenance": trace(("B-5", auth),
                                 *[("O-7" if "record" in pol else "O-6", pol) for pol in listens])}
 
@@ -491,14 +509,13 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
     led_id = re.search(r"identity: `([^`]+)`", led.read_text()).group(1)
     ns = a["P-1"]["name"]
     authority, profile, owner = ledger.authority_of(a["B-2"], ns), f"{ns}::DPNP_{ns.upper()}", ledger.domain_owner(ns)
-    identifies = baseline.declaration(baseline.only("boundary"))["actor_identity"]
     # a record identified by a keyed address needs the platform's keyed-hash door (D49)
     for st in a.get("C-1") or []:
         if identity_form(st.get("identity")) == "keyed_address" and not baseline.serves("keyed_hash"):
             return refuse(f"C-1 {st['state']!r} is identified by a keyed address, and the baseline {baseline.identity} "
                           "offers no door that serves keyed_hash")
-    identified_by = {"declared_by_caller": "declared_name", "verified_credential_at_adapter": "verified_credential"}[identifies]
     states = {st["state"]: st for st in a["C-1"] or []}
+    kinds = ledger.kinds_of(a)
     rules = {r["applies_to"] for r in a["O-2"] or []}
     outside = {i["operation"]: i for i in a.get("C-6") or []}
 
@@ -514,23 +531,11 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
 
     files: list = []
     for act in a["B-4"]:
-        via = act.get("signs_in_through")
-        if via is not None and (not isinstance(via, dict) or not via.get("from") or not via.get("service")):
-            return refuse(f"B-4 {act['actor']!r}: signs_in_through names a member `from` and its `service`")
-        kind, apart = act.get("kind"), act.get("apart_from") or []
-        if kind is not None and kind not in ("person", "role", "member"):
-            return refuse(f"B-4 {act['actor']!r}: kind is person, role or member, not {kind!r}")
-        if apart and kind != "role":
-            return refuse(f"B-4 {act['actor']!r}: only a role names apart_from")
-        declared = {x["actor"] for x in a["B-4"] if x.get("kind") == "role"}
-        if any(r not in declared or r == act["actor"] for r in apart):
-            return refuse(f"B-4 {act['actor']!r}: apart_from names only the domain's other roles, and gives {apart!r}")
         files.append(("ACTOR", ident("DBAC", act["actor"]), "actor", {
-            "actor": plain(word(act["actor"])), "identified_by": plain(identified_by), "declared_as": text(act["actor"]),
-            **({"signs_in_through": text(f"{via['from']}::DBSC_{word(via['service']).upper()}")} if via else {}),
-            **({"kind": plain(kind)} if kind else {}),
-            **({"apart_from": [plain(word(r)) for r in apart]} if apart else {}),
+            "actor": plain(word(act["actor"])), "declared_as": text(act["actor"]), "kind": plain(act["kind"]),
             "provenance": trace(("B-4", act))}))
+        files.append(("DOMAIN_IDENTIFICATION", ident("DEID", act["actor"]), "domain_identification",
+                      identification(ns, act, trace(("B-4", act)))))
 
     for op in a["O-1"]:
         name = op["operation"]
@@ -542,13 +547,13 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         inputs = {word(k): given(k, v, {st["state"]: st for st in a.get("C-1") or []}, ns) for k, v in op["inputs"].items()}
         intent, intent_from = intent_section(op, a, ns)
 
-        # ingress: the authorization, the caller's account, and the records that account must own.
-        # The account is the one state that owns others. The caller's name finds it, through its one
-        # field unique within the service. Only an operation that creates the account admits a
+        # the command grant: who may command the operation, the caller's account, and the records that
+        # account must own. The account is the one state that owns others. The caller's name finds it,
+        # through its one field that names a person (S13). Only an operation that creates the account admits a
         # caller who has none. Only an operation whose B-5 answer names `account: true` looks up the
         # caller's account; any other reaches every record its authorization admits it to (D138)
         owners = {st["object_owner"] for st in states.values() if st.get("object_owner")}
-        authorization = {"when": text(auth["when"]), "refuses_with": text(auth["refuses_with"]), "checked": "before_the_entries"}
+        commands, checks = ledger.commanders(auth, kinds), {}
         if auth.get("account") is True and not owners:
             return refuse(f"B-5 {name}: names an account, and no state C-1 declares has an owner")
         if auth.get("account") is not True and auth.get("on_record"):
@@ -557,16 +562,16 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             if len(owners) != 1 or next(iter(owners)) not in states:
                 return refuse(f"C-1: the states name owners {sorted(owners)}; the caller's account must be one state C-1 declares")
             account = states[next(iter(owners))]
-            keys = [f for f, d in account["fields"].items() if d.get("unique_within") == "the service" and d.get("held_in") is None]
+            keys = [f for f, d in account["fields"].items() if d.get("names_principal") and d.get("unique_within") == "the service" and d.get("held_in") is None]
             if len(keys) != 1:
-                return refuse(f"C-1 {account['state']}: one field must be unique within the service, to find the caller's account")
+                return refuse(f"C-1 {account['state']}: one field names a person and is unique within the service, to find the caller's account (S13)")
             creates = any(t == account["state"] and "from" not in (c or {}) for t, c in (op.get("affects") or {}).items())
-            authorization["account"] = {"record_type": plain(ident("DPRT", account["state"])), "field": plain(word(keys[0])),
+            checks["account"] = {"record_type": plain(ident("DPRT", account["state"])), "field": plain(word(keys[0])),
                                         "if_none": "admit" if creates else "refuse"}
             if auth.get("on_record"):
                 if any(i not in states or states[i].get("object_owner") != account["state"] for i in auth["on_record"]):
                     return refuse(f"B-5 {name}: on_record names {auth['on_record']}, which must be states the account owns")
-                authorization["on_record"] = [{"input": plain(word(i)), "record_type": plain(ident("DPRT", i))} for i in auth["on_record"]]
+                checks["on_record"] = [{"input": plain(word(i)), "record_type": plain(ident("DPRT", i))} for i in auth["on_record"]]
         elif auth.get("on_record"):
             return refuse(f"B-5 {name}: on_record names records, and no state C-1 declares has an owner")
         # an event path for each standing policy of O-6 that starts this operation. It takes each
@@ -600,14 +605,15 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             "record": plain(ident("DPRT", pol["record"])), "state": plain(word(pol["state"])), "after": pol["after"],
             "inputs": [{"input": plain(word(pol["record"])), "from": "record"}]}})}
             for pol, req in listens]
+        # a workflow that no person and no role may command has no command path (U2)
+        command_path = [{"path": "command", "command": {
+            "operation_identity": plain(pub["public_name"]),
+            "normalization": [{"input": plain(word(k)), "from": text(v.get("means", k))} for k, v in op["inputs"].items()]}}] if commands else []
         files.append(("INGRESS", ident("DBTI", name), "ingress", {
-            "paths": [{"path": "command", "command": {
-                "operation_identity": plain(pub["public_name"]),
-                "normalization": [{"input": plain(word(k)), "from": text(v.get("means", k))} for k, v in op["inputs"].items()]}}]
-                + event_paths,
+            "paths": command_path + event_paths,
             "provenance": trace(("B-6", pub), ("O-1", op), *[("O-7" if "record" in pol else "O-6", pol) for pol, _ in listens])}))
         files.append(("GRANT_SET", ident("DEGS", name), "grant_set",
-                      security(ns, name, auth, authorization, policies, trace)))
+                      security(ns, name, auth, commands, checks, policies, trace)))
 
         # the computation the operation works out first (O-1 `works_out`, C-2), whose values the
         # action takes beside the operation's inputs. Its outcomes that end the operation never
@@ -834,8 +840,6 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     authority = ledger.authority_of(a["B-2"], ns)
     profile = f"{ns}::DPNP_{ns.upper()}"
     owner = word(a["B-1"]["owner"])
-    identifies = baseline.declaration(baseline.only("boundary"))["actor_identity"]
-    identified_by = {"declared_by_caller": "declared_name", "verified_credential_at_adapter": "verified_credential"}[identifies]
 
     def ident(code: str, name: str) -> str:
         return f"{ns}::{code}_{word(name).upper()}"
@@ -869,16 +873,12 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     inputs = {word(k): field(v["type"], bool(v.get("required"))) for k, v in op["inputs"].items()}
 
     # actors
+    traced = lambda *items: {"ledger": plain(led_id), "answers": [{"question": plain(q), "digest": plain(ledger.digest(i))} for q, i in items]}
     for act in a["B-4"]:
-        kind = act.get("kind")
-        if kind is not None and kind not in ("person", "role", "member"):
-            return refuse(f"B-4 {act['actor']!r}: kind is person, role or member, not {kind!r}")
-        if act.get("apart_from"):
-            return refuse(f"B-4 {act['actor']!r}: a domain of one operation keeps no roles apart")
         add("ACTOR", ident("DBAC", act["actor"]), "actor", {
-            "actor": plain(word(act["actor"])), "identified_by": plain(identified_by), "declared_as": text(act["actor"]),
-            **({"kind": plain(kind)} if kind else {}),
-            "provenance": trace("B-4")})
+            "actor": plain(word(act["actor"])), "declared_as": text(act["actor"]), "kind": plain(act["kind"]),
+            "provenance": traced(("B-4", act))})
+        add("DOMAIN_IDENTIFICATION", ident("DEID", act["actor"]), "domain_identification", identification(ns, act, traced(("B-4", act))))
 
     # the workflow, which carries the operation's intent
     dwf = ident("DBWF", op["operation"])
@@ -889,6 +889,9 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if auth.get("refuses_with") is None:
         return refuse(f"B-5 {op['operation']}: the authorization gives no refuses_with, the message a caller it refuses sees")
     pub = next(x for x in a["B-6"] if x["operation"] == op["operation"])
+    commands = ledger.commanders(auth, ledger.kinds_of(a))
+    if not commands:
+        return refuse(f"B-5 {op['operation']}: a domain that keeps no state takes no request, reply or event, so a person or a role commands its operation")
     enters = next(iter(a["P-3"]))["enters"]
     add("INGRESS", ident("DBTI", op["operation"]), "ingress", {
         "paths": [{"path": "command", "command": {
@@ -896,9 +899,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
             "normalization": [{"input": plain(word(k)), "from": text(f"the {k} entry, as the person typed it: {enters[k]}")}
                               for k in op["inputs"]]}}],
         "provenance": trace("B-6", "P-3", "O-1")})
-    add("GRANT_SET", ident("DEGS", op["operation"]), "grant_set", security(
-        ns, op["operation"], auth, {"when": text(auth["when"]), "refuses_with": text(auth["refuses_with"]), "checked": "before_the_entries"}, [],
-        lambda *items: {"ledger": plain(led_id), "answers": [{"question": plain(q), "digest": plain(ledger.digest(i))} for q, i in items]}))
+    add("GRANT_SET", ident("DEGS", op["operation"]), "grant_set", security(ns, op["operation"], auth, commands, {}, [], traced))
     sees = next(iter(a["P-3"]))["sees"]
     add("EGRESS", ident("DBTE", op["operation"]), "egress", {
         "operation_identity": plain(pub["public_name"]),

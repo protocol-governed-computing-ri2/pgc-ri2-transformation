@@ -222,7 +222,7 @@ def play(step: dict, pair: Pair, key: str, kept: dict) -> None:
         domain = step["domain"]
         env = {"PGC_STOP_AT": f"{step['stop']}@{step['run']}"} if step.get("stop") else None
         role = ["--role", step["role"]] if step.get("role") else []
-        done = call([pair.bin / "run", pair.members[domain], step["run"], "--caller", step["caller"], *role, "--data", pair.data(domain), "--evidence", pair.evidence,
+        done = call([pair.bin / "run", pair.members[domain], step["run"], *(["--signed-in", step["signed_in"]] if step.get("signed_in") else ["--caller", step["caller"]]), *role, "--data", pair.data(domain), "--evidence", pair.evidence,
                      "--fuel", pair.fuel, "--federation", pair.manifest, *[f"{k}={value(v)}" for k, v in step.get("request", {}).items()]], env)
         if step.get("stop"):
             if done.returncode != STOPPED:

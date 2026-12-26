@@ -21,6 +21,7 @@ laws:
   - {law: S4, rule: "Each state is reachable from an initial state, and each non-final state has a way out", stops_at: ledger}
   - {law: S11, rule: "A record holds its unique value from its first state through every live state, and no transition takes a value back once a state frees it", stops_at: construction}
   - {law: S12, rule: "A step routes every outcome its operation gives, and no other", stops_at: construction}
+  - {law: S13, rule: "A check that compares the caller with a field reads a field its record type says names a person", stops_at: construction}
   - {law: K1, rule: "An operation takes only fields of what it changes, or the records it names", stops_at: ledger}
   - {law: K2, rule: "Each state change is a declared transition", stops_at: ledger}
   - {law: K3, rule: "Every outcome has a result class", stops_at: ledger}
@@ -32,6 +33,12 @@ laws:
   - {law: G1, rule: "Each operation names who may call it, and each record type names its owner field", stops_at: ledger}
   - {law: G2, rule: "The domain owner holds a domain role, never a platform role", stops_at: construction}
   - {law: G3, rule: "An operation on a record checks that the caller owns that record", stops_at: runtime}
+  - {law: G4, rule: "An identification claims only the facts its method proves at the platform boundary", stops_at: construction}
+  - {law: G5, rule: "A command grant needs the facts its constitution sets for the operation, and each actor it names has an identification that proves them", stops_at: construction}
+  - {law: G6, rule: "A command starts a workflow only when the platform has proved every fact the grant needs about its caller", stops_at: runtime}
+  - {law: G7, rule: "When a role may start a workflow that changes a record about a person, the constitution says whether its holder may act on their own record", stops_at: construction}
+  - {law: G8, rule: "A role's holder never changes their own record through an operation the constitution keeps from it", stops_at: runtime}
+  - {law: G9, rule: "No person holds two roles the constitution keeps apart", stops_at: runtime}
   - {law: S8, rule: "A reference field names the record type it refers to, and only a reference field names one", stops_at: ledger}
   - {law: M1, rule: "Each record type, link type and workflow names one subdomain of its own domain", stops_at: ledger}
   - {law: M2, rule: "A workflow changes only its own subdomain's record types", stops_at: ledger}
@@ -56,7 +63,7 @@ laws:
   - {law: T3, rule: "Each path of a workflow's ingress has the grant of its name in the workflow's grant set, and both name one trigger", stops_at: construction}
   - {law: T4, rule: "An operation a caller names leads to one workflow", stops_at: construction}
   - {law: U1, rule: "Each grant of a grant set holds exactly one trigger under a name of its own, and a grant set holds at most one command grant", stops_at: construction}
-  - {law: U2, rule: "A command grant names only actors its domain declares", stops_at: construction}
+  - {law: U2, rule: "A command grant names only people and roles its domain declares, and a member starts a workflow by a service request, a reply or an event", stops_at: construction}
   - {law: U3, rule: "A grant's condition is one its own domain's constitution states over the event, for the workflow's operation", stops_at: construction}
   - {law: C1, rule: "An event path into a workflow with a key fills the key from a carried record of the key's type", stops_at: construction}
   - {law: W1, rule: "A join waits on a record its event carries, in states of that record's lifecycle, of a type the workflow reads or changes", stops_at: construction}
@@ -68,7 +75,7 @@ laws:
   - {law: F4, rule: "Each path of a member that takes another member's event is listed as a subscription in the manifest", stops_at: construction}
   - {law: F5, rule: "Each manifest version seals on the version before it, and version 0 on its platform's genesis", stops_at: construction}
   - {law: F6, rule: "Each member's sealed profile accepts the federation its manifest composes", stops_at: construction}
-  - {law: F7, rule: "Each request a manifest permits joins a member that makes it to a member that serves it, and the caller routes every reply", stops_at: construction}
+  - {law: F7, rule: "Each request a manifest permits joins a member that makes it to a member that serves it, and the caller routes every reply. A sign-in through a member proves only what that member proves about its own people", stops_at: construction}
   - {law: F8, rule: "Each request a member makes of another is one the manifest permits", stops_at: construction}
   - {law: F9, rule: "Each member can do its part of each duty in the federation's constitution: the starting member announces the event, asks each bound member, takes the answer owed and sets a deadline within the duty's time, and each bound member's service gives that answer", stops_at: construction}
   - {law: F10, rule: "No two duties order one member to do opposite things to the same thing, unless one names the other as an exception", stops_at: construction}

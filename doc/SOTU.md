@@ -1,4 +1,4 @@
-# RI-2 handoff · Group 5.1 of the rebaseline is done
+# RI-2 handoff · Group 5.2 of the rebaseline is done
 
 ## Where RI-2 stands
 
@@ -7,17 +7,17 @@ instance 9's snapshots, components and results.
 
 **The design.** The owner closed the model design. Design 1c explains the model in five layers.
 `doc/model/` holds its exact lists, and `DESIGN_SCOPE.md` there lists the 37 changes the model asks of
-RI-2. RI-2 implements R12, R16, R18, R20 to R23 and R27 to R33.
+RI-2. RI-2 implements R1 to R3, R9, R11, R12, R16, R18, R20 to R23 and R27 to R33.
 
 **The plan.** `doc/REBASELINE_PLAN.md` says how RI-2 takes the model and proves it on the running system.
-It is the only working plan, and RI-2 changes only through it. Steps 1 to 4 and group 5.1 are done.
+It is the only working plan, and RI-2 changes only through it. Steps 1 to 4 and groups 5.1 and 5.2 are done.
 
 **The standard** follows RI-2. The proposal names Changes 20 to 23, and their text waits until RI-2
 proves the model as built. Change 23 brings the model, its terms and its 26 invariants into the
 standard as normative text. The owner decided that the model wins each conflict with `v1`, this once.
 
 **The platform.** `local_unsigned` release 0 seals genesis in three snapshots, policy, behavior and
-binding, with the binding seal `local_unsigned.0:binding` `2db0eec6…`. Its answers fill three seeds.
+binding, with the binding seal `local_unsigned.0:binding` `68b1209a…`. Its answers fill three seeds.
 `signed_federated` keeps its ledger, and seals no release yet.
 
 **The kinds** (D163). The vocabulary holds 57 kinds. It gives each one a level, a road, a concept and a
@@ -26,8 +26,8 @@ definition, `PPKD`. Construction counts relations and the members of
 each aggregate (D164). The platform offers components *doors*, and names each outside system it
 reaches (D169). Each binding says why its component is believed fit (D170).
 
-**The rules** (D165). Each rule has one name, one condition and one home. The 24 constitutions hold 384
-rows, and `PPCN_MODEL_RULES` holds the rules that restate no requirement of the standard. 33 rows wait,
+**The rules** (D165). Each rule has one name, one condition and one home. The 24 constitutions hold 385
+rows, and `PPCN_MODEL_RULES` holds the rules that restate no requirement of the standard. 30 rows wait,
 and each says for what.
 
 **Change requests.** The owner states each domain in contract CRs: a parent,
@@ -43,15 +43,21 @@ leaves out (D166). A record type lists its moves, and each move belongs to one w
 (D167).
 
 **The grant set.** Each workflow has one `DEGS_<WORKFLOW>` in the domain binding track. It grants each path
-by which the workflow may start: the command, with the actors and roles it admits, its condition and
-refusal; and each event, request, reply and deadline. A grant carries the name of its path (D168). The
-runtime starts a run only through a grant, and each run's rules name it.
+by which the workflow may start: the command, with the people and roles it admits and the facts it needs
+about them; and each event, request, reply and deadline. A grant carries the name of its path (D168). The
+runtime starts a run only through a grant, and each run's rules name it. A member never starts a workflow
+by command (D175).
+
+**Who a caller is** (D173, D174). Each actor of a domain has an identification, which says how the
+platform knows them and which facts that proves. The runtime proves the facts a grant needs before it
+looks at the caller's role or their inputs. A caller who only states a name starts nothing.
 
 **Principals and roles** (design 2c §9). A person signs in by link: the server mails a one-time link
 to the address they give, and only opening it starts a session (D153). Every member declares its
 actors by kind: a person, a member or a role. The domain owner assigns and revokes each role, with
 `roles assign` and `roles revoke` or on the People and roles page (D154), and the platform checks
-every separation. Each execution record names the principal, as the member's own reference, and the
+every separation. The constitution keeps two roles apart, or keeps a role's holder from acting on their
+own record (D176). Each execution record names the principal, as the member's own reference, and the
 role.
 
 **The store** (D157). Each subdomain keeps its records in a SQLite database of its own,
@@ -80,7 +86,7 @@ over an HTTP link. The federation scenario tells a story over ten cast people, a
 each test drive (D155).
 
 **Conformance.** `pgc-ri2-conformance/conform.sh --clean` runs one regression at a time, in about
-three minutes. Each law has a planted defect that the build refuses at its declared stage, under the
+three and a half minutes. Each law has a planted defect that the build refuses at its declared stage, under the
 rule the case names. The ledger laws start from a planted breach in a copy of a contract CR
 (`CR_DEFECTS.json`). The construction laws start from a planted generator edit
 (`BUILD_DEFECTS.json`), and O1 from a planted kind definition. The regression also runs the platform's own
@@ -91,37 +97,35 @@ drives the head manifest in the browser, on the stand-in mail server or a real G
 
 | Area | Change |
 |---|---|
-| The kinds | 24 of the 46 kinds take a new name, eight codes change, and the platform's two capability kinds become one, the door. 12 kinds join: the outside system, the identification and the evidence obligation of a platform and of a domain, and the seven kinds that runs produce |
-| The rows | 145 rows said `pending`, and 33 still do. The rest refuse under a condition, name the test that shows them, or say why nothing can break them |
-| Relations | Construction refuses an artifact that the wrong number of others reach, and an aggregate that lacks a member |
-| References | A grant, a path, a subscription and a duty name their event and their actors by identity |
-| The runtime | Reads the new names, and stops a run whose step gives an outcome that no route takes, or whose component the snapshot lacks. Both rules held before, and each has a test now |
-| The inspector | Shows each kind's coordinates, a workflow's transitions, and where a row runs ahead of the standard |
-| The contracts | No sentence of a change request changed, and every approval still holds |
+| The caller | Every actor has an identification, and so has each reader the platform can identify. It names the method, the facts that method proves, and why anybody trusts it |
+| The grant | A command grant names the facts it needs. `run --signed-in` proves an address, and `run --caller` proves nothing |
+| The members | 13 workflows lost their command path, because only a member starts them. `verify person` became a service that web_contacts serves to web_fun |
+| The separations | The constitution answers for each role whether its holder may act on their own record. The contacts administrator may not accept or reject their own KYC, and the wallet operator may not open or close their own wallets |
+| The cast | Isha is a second contacts administrator, so Isha decides Bhash's KYC |
+| The laws | Seven join (G4 to G9 and S13), and U2 and F7 say more |
+| The contracts | Sentences about sign-in, trust, members and separations changed in all six change requests, and the owner approved each one |
 
-**Four faults came to light, and each is fixed.**
+**Three faults came to light, and each is fixed.**
 
-- Construction judged only the platform's authorities by their jurisdiction. web_shop's service contract
-  stood under an authority that left its kind out (D171).
-- Two artifacts that ruled each other out could both lose their findings, so the report named no cause
-  (D165).
-- Builds that ran side by side could read a platform file that another build was writing.
-- The platform checks ran outside the regression, and eight of their cases had gone stale (D172).
+- A person who only stated a name could command a workflow from the command line (G6).
+- A role's holder could act on their own record, and the federation scenario showed Bhash accepting his
+  own KYC (G8).
+- A member could start another's workflow by command, beside its service path (U2).
 
 ## Build and tests
 
-`conform.sh --clean` ran in the workspace on these changes, and all 105 of its checks
-passed, over 666 behavior cases. Law coverage is 59 of 59, and RI-2 refuses all 102 planted defects of
-the domains and the federation. Construction and the Python checker agree on all 103 parity cases, and
-each of the 76 conditions refuses a planted defect. The run started on uncommitted changes, so the next
-clean run has to prove that each regenerated file equals its committed bytes.
+`conform.sh --clean` ran in the workspace on these changes, and all 108 of its checks passed, over
+681 behavior cases. Law coverage is 66 of 66, and RI-2 refuses all 111 planted defects of the domains
+and the federation. Construction and the Python checker agree on all 109 parity cases, and each of
+the 81 conditions refuses a planted defect. The run started on uncommitted changes, so the next clean run
+has to prove that each regenerated file equals its committed bytes.
 
 ## Gaps
 
 1. **Some documents still use the old names, or describe the system before steps 2 and 4:** the READMEs,
    the runbook, `RELEASES.md`, the workspace's `CLAUDE.md`, the repositories' `ARCHITECTURE.md` files and
    designs 1a to 4d. They wait for group 5.5 (R34), as the owner asked. `DESIGN.md` records every
-   decision (D163 to D172), and its earlier sections keep the old names until then.
+   decision (D163 to D176), and its earlier sections keep the old names until then.
 2. **The uniqueness proof leaves out deletes** (R19). Changing it needs a Lean checker, which this
    machine lacks. Runtime tests cover the store: a record that ends, changes its value or goes frees it.
 3. **No live member uses an `on_record` grant.** G3's planted run therefore meets the workflow's guard.
@@ -134,18 +138,16 @@ clean run has to prove that each regenerated file equals its committed bytes.
 8. **A replay never repeats a list,** and the game's graph page waits for `serve`.
 9. **Deferred usability:** a page that lists the mail web_mail_client sent. The shop still names
     items, units and orders by record number.
-10. **No rule stops a person acting on their own record,** such as the contacts administrator accepting
-    their own KYC (R3).
-11. **All domain actors still declare `declared_name`,** though the web interface proves an address by
-    a mailed link (R1). Some contract sentences also describe the system before roles, sign-in links and
-    cancelled orders, such as web_shop's `term.stage`. Group 5.2 rewrites them.
+10. **An erased person's own wallets.** web_wallet erases its reference when it forgets a user, so nobody
+    can then tell whose closed wallets they were, and no separation applies to them.
+11. **A test drive's sign-in proves nothing.** Its outbox page shows every mailed link, so only the owner
+    runs one.
 12. **No run replaces a domain owner** (design 2c §9.4). The design says who co-signs.
 13. **One store engine.** The runtime stores records in SQLite only. A JSON store could return beside
     it behind the same `RecordStore`, chosen by an operator flag or a platform answer.
 14. **A side effect's own answer picks the next step** before anything judges it (EX-17). Group 5.3
     settles it with the uncertain outcomes (R13).
-15. **Identification and evidence obligations have a definition and no artifact.** Group 5.2 writes the
-    first, and the records that the second asks for wait (R35).
+15. **The evidence obligation has a definition and no artifact.** The records it asks for wait (R35).
 16. **The operator's acts sit in the delivery log,** and make no record of their own yet.
 
 ## Open questions for the owner
@@ -156,6 +158,6 @@ outside systems (the mail server and the local place), and the environment's clo
 
 ## Next
 
-1. Group 5.2 of the plan: who may start a workflow (R1, R2, R3, R9, R11).
-2. Groups 5.3 to 5.5, each with a regression of its own.
+1. Group 5.3 of the plan: late, repeated and failed work (R5, R6, R7, R10, R13, R24).
+2. Groups 5.4 and 5.5, each with a regression of its own.
 3. Steps 6 and 7: the proof as built, and publication. The standard's `v2` draft then continues.

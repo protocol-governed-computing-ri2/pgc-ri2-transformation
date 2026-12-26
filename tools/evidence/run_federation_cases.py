@@ -11,10 +11,11 @@
   it acknowledges it. The runner activates each member's release on the empty store.
 - **A case states what it expects before it runs.** Each step names one action and what it must
   give:
-  - `run`: one request, with `domain`, `caller` and `request`. `expect` is its outcome. `gives`
+  - `run`: one request, with `domain`, `signed_in` and `request`. `expect` is its outcome. `gives`
     names response fields and their values. `as` keeps its `id` output, and `@<name>` gives it back.
-    `signed_in`, in place of `caller`, names a person by the address they signed in with, so the run
-    reaches the member under the member's own reference for them.
+    `@<domain>.<type>` gives the identifier of the only record of that type the domain's store holds.
+    `signed_in` names a person by the address they signed in with, so the run reaches the member under
+    the member's own reference for them. `caller`, in its place, only states a name, which proves nothing.
   - `settle`: relay with `relay`, and deliver with `deliver` to every member, until a round delivers
     nothing, at most five rounds. `expect` lists each delivery as an operation and its outcome.
   - `deliver`: deliver to one `domain` once, after one relay, with `now` passed to the scheduler.
@@ -217,7 +218,17 @@ def ready_then_activate(bin_: Path, release: Path, data: Path) -> subprocess.Com
 def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: str, kept: dict) -> None:
     members, manifest = now["members"], now["manifest"]
     fed = ["--federation", manifest]
-    value = lambda v: kept[v[1:]] if isinstance(v, str) and v.startswith("@") else v if isinstance(v, str) else json.dumps(v)
+    def value(v):
+        """A request's value as text: a kept identifier, the only record of a type a store holds, or as given."""
+        if not isinstance(v, str) or not v.startswith("@"):
+            return v if isinstance(v, str) else json.dumps(v)
+        if v[1:] in kept:
+            return kept[v[1:]]
+        domain, kind = v[1:].split(".")
+        held = list(((stores.read(data / domain) or {}).get("records") or {}).get(kind) or {})
+        if len(held) != 1:
+            raise Missed(f"{domain} holds {len(held)} {kind} records, and {v} names the only one")
+        return held[0]
     if "run" in step:
         domain = step["domain"]
         env = {"PGC_STOP_AT": f"{step['stop']}@{step['run']}"} if step.get("stop") else None

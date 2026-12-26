@@ -21,7 +21,7 @@ from pathlib import Path
 
 FEEDS = {  # package kind -> the RI-2 questions its blocks feed (design 4b §3, §5)
     "DN": ["P-1", "P-2", "P-4", "P-5", "B-1", "B-2", "B-3", "B-8"],
-    "AC": ["B-4"], "TM": ["T-1"], "SD": ["B-7"], "RC": ["C-1"], "LC": ["C-1"], "LK": ["C-4"], "EV": ["O-4"], "LS": ["O-6"], "DL": ["O-7"],
+    "AC": ["B-4"], "TM": ["T-1"], "SD": ["B-7"], "SP": ["B-9"], "RC": ["C-1"], "LC": ["C-1"], "LK": ["C-4"], "EV": ["O-4"], "LS": ["O-6"], "DL": ["O-7"],
     "WF": ["O-1", "B-5", "B-6", "P-3"], "CP": ["C-2"], "EF": ["C-3"], "OS": ["C-6"], "SV": ["C-7"], "RQ": ["C-5"],
     "RU": ["O-2"], "VL": ["O-3"], "RN": ["O-5"], "BD": ["M-1"],
 }
@@ -53,9 +53,10 @@ FACTS = [
      "written as `_`: `last name` is `last_name`. It reads no record, no O-3 table and no clock. A limit "
      "a rule checks is written into the rule; a VL block keeps the business's view of it."),
     ("The order of the checks", "`tools/lanes/ledger_to_run_cases.py`",
-     "The runtime checks a request in this order: the authorization, the caller's account, the records "
-     "the request names, then the operation's rules in the order O-2 lists them, which is the order of "
-     "the RU ids. It stops at the first check that fails."),
+     "The runtime checks a request in this order: the facts about the caller, the role, the caller's "
+     "account, the records the request names, the separations of B-9, then the operation's rules in the "
+     "order O-2 lists them, which is the order of the RU ids. A guard comes last. It stops at the first "
+     "check that fails."),
     ("What a refusal is called", "`tools/lanes/ledger_to_run_cases.py`, `tools/lanes/ledger_to_behavior.py`",
      "A request that the authorization or a rule stops ends in the outcome `refused`, and shows the "
      "rule's `refuses_with`. So every operation with a rule declares `refused`, and a run case a rule "
@@ -74,9 +75,14 @@ FACTS = [
      "No run reads a clock: each log entry carries its position in the log. A time enters only through a "
      "side effect that declares it `captures` the clock."),
     ("Who may call", "`tools/lanes/ledger_to_behavior.py`, `tools/lanes/ledger_to_run_cases.py`",
-     "Every authorization gives `when` and `refuses_with`, the message a caller it refuses sees. Its "
-     "`when` reads only `actor.name`, the name the platform gives the caller. A `when` of `true` refuses "
-     "no case, so the coverage law fails; `actor.name != ''` admits every caller the platform names."),
+     "Every authorization gives its `actors` and `refuses_with`, the message a caller it refuses sees. "
+     "A person or a role commands the operation, and `needs` lists the facts about the caller that the "
+     "platform must have proved. A member never commands one: an O-6 answer names the request or the "
+     "reply by which it starts the operation, and the authorization then gives no `needs`."),
+    ("A caller's own record", "`KIND_DEFINITION/PPKD_GRANT_SET.md`",
+     "A record is about a person when a field with `names_principal` holds their name or reference, or "
+     "when its `object_owner`'s record does. Construction refuses an operation that a role may command and "
+     "that changes such a record, until one B-9 answer says whether the role's holder may act on their own."),
     ("Every check is shown", "`tools/lanes/ledger_to_run_cases.py`",
      "RI-2's coverage law: over the run cases that feed O-5, each rule and each authorization refuses "
      "some case and passes another, and removing it changes some case. `check_cr.py` applies it."),
@@ -133,7 +139,10 @@ SHAPES = [
     ("O-5", "request", "a run case's request", lambda v: isinstance(v, dict) and bool(v)),
     ("O-5", "shows", "what a run case shows; a refused case shows its rule's message under `message`",
      lambda v: isinstance(v, dict) and "message" in v),
-    ("B-5", "when", "an authorization's condition", None),
+    ("B-4", "trusts", "what a method of identification takes on trust", None),
+    ("B-5", "needs", "the facts an operation needs about its caller", lambda v: isinstance(v, list) and bool(v)),
+    ("B-9", "roles", "roles nobody holds together", None),
+    ("B-9", "operations", "the operations one answer about a holder's own record covers", None),
     ("B-6", "result_classes", "each outcome's result class", None),
     ("B-6", "says", "the sentence an outcome shows", None),
     ("B-2", None, "whether the domain is an authority, or a concern of one", None),
@@ -241,6 +250,10 @@ def run(ri2: Path, out: Path) -> int:
           f"`tools/lib/ledger.py` | as listed. The second makes the computation a side effect through the "
           f"platform's keyed-hash door, not a transform |",
           f"| A C-6 `reaches`, the outside system an operation reaches | {', '.join(f'`{v}`' for v in ledger.REACHES)} | "
+          f"`tools/lib/ledger.py` | as listed |",
+          f"| A B-4 `identified_by`, how the platform knows a caller | {', '.join(f'`{v}`' for v in ledger.METHODS)} | "
+          f"`tools/lib/ledger.py` | as listed |",
+          f"| A B-4 `proves` and a B-5 `needs`, the facts about a caller | {', '.join(f'`{v}`' for v in ledger.FACTS)} | "
           f"`tools/lib/ledger.py` | as listed |"]
     for where, contract, key, spelled in CLOSED:
         values = closed_values(kc / f"{contract}.md", key)
@@ -250,7 +263,7 @@ def run(ri2: Path, out: Path) -> int:
             spelled = unique
         r.append(f"| {where} | {', '.join(f'`{v}`' for v in values)} | `{contract}` | {spelled} |")
     r += ["",
-          "- **A C-1 field** holds only `type`, `role`, `required`, `unique_within`, `held_in` and `refuses_with`.",
+          f"- **A C-1 field** holds only {', '.join(f'`{k}`' for k in project.C1_FIELD_KEYS)}.",
           "- **A lifecycle** holds `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`, the operation",
           "  that takes it. That operation's `affects` names the same `from` and `to`.",
           "", "### The shape of each answer", "",

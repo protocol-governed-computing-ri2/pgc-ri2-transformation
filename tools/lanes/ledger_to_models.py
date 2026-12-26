@@ -115,6 +115,9 @@ def record_type(st: dict, ns: str, prov: dict, sub: str) -> dict:
             if not isinstance(f["held_in"], list) or not f["held_in"]:
                 refuse(f"C-1 {st['state']!r}: field {name!r} is held in no list of states")
             field["held_in"] = words(f["held_in"])
+        # the field holds the name or the reference the domain knows a person by (S13)
+        if f.get("names_principal") is not None:
+            field["names_principal"] = bool(f["names_principal"])
         fields.append(field)
     dec["fields"] = fields
     if st.get("object_owner") is not None:

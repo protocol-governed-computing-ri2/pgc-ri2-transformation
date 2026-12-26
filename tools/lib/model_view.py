@@ -143,6 +143,8 @@ def _object(st: dict, ns: str, sub: str | None = None) -> dict:
             out["numbered_within"] = [word(k) for k in f["numbered_within"]] if isinstance(f["numbered_within"], list) else f["numbered_within"]
         if f.get("held_in") is not None:
             out["held_in"] = [word(s) for s in f["held_in"]] if isinstance(f["held_in"], list) else f["held_in"]
+        if f.get("names_principal") is not None:
+            out["names_principal"] = f["names_principal"]
         fields.append(out)
     life = st.get("lifecycle") if isinstance(st.get("lifecycle"), dict) else {}
     decl = {"object": word(st.get("state")), "subdomain": sub or subdomain_of(ns), "identified_by": identity}

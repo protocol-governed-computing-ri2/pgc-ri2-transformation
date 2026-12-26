@@ -6,7 +6,7 @@ the same template questions with the same options, so one map serves every platf
 comes from a seed answer or from this map.
 
 The map covers the artifacts that belong to one platform: 12 named after it, the read operations,
-which each name the platform's profile, one reader for each reader class the platform chose (A-26),
+which each name the platform's profile, one reader for each reader class the platform chose (A-26), with its identification,
 and one outside system for each kind of system an effect may reach (C6-3). The capability map decides which read operations
 a platform's genesis lists. The artifacts every platform shares sit in `pgc-ri2-platforms/registry/`.
 A platform's answers select them, and nothing generates them.
@@ -25,8 +25,9 @@ A field's rule is one of these. A field that holds a mapping of rules is worked 
 | `each:` a list of `{when: [<item>, <option>], item: <value>}` | Each value whose option the platform chose |
 | `when: [<item>, <option>]` with `then:` and `otherwise:` | The `then` rule when the item chose that option, else the `otherwise` rule |
 
-An artifact with `only_when: [<item>, <option>]` exists only when the item chose that option. The
-tool writes it then, and removes its file otherwise.
+An artifact with `only_when: [<item>, <option>]` exists only when the item chose that option. With a list
+of such pairs, it exists only when every item chose its option. The tool writes it then, and removes its
+file otherwise.
 
 `values` lists `[option, value]` pairs, for an option whose words are not its value. `at` reads
 a part of an answer that holds several parts. A `null` value leaves the field out. `keep: true` keeps an option's text as written. A word
@@ -213,11 +214,18 @@ artifacts:
     lane: platform-binding
     governed_by: [platform::PPNP_{P}]
     seed: binding
-    items: [C7-1, C7-2, C7-3]
+    items: [A-24, C7-1, C7-2, C7-3]
     only_when: [A-1, "interaction boundary"]
     fields:
       protocols: {chosen: C7-1}
-      actor_identity: {one: C7-2, values: [["declared by caller", declared_by_caller], ["verified credential at the adapter", verified_credential_at_adapter]]}
+      identifies_by:
+        each:
+          - {when: [A-24, "a token only the operator can read"], item: {method: verified_credential, credential: operator_token, proves: [holds_the_key]}}
+          - {when: [A-24, "the name the caller gives"], item: {method: declared_name, proves: []}}
+          - {when: [C7-2, "a link mailed to the caller's address"], item: {method: verified_credential, credential: mailed_link, proves: [controls_the_address]}}
+          - {when: [C7-2, "a key each member holds"], item: {method: verified_credential, credential: member_key, proves: [holds_the_key]}}
+          - {when: [C7-2, "a sign-in through a member"], item: {method: sign_in_through_member, proves: [controls_the_address]}}
+          - {when: [C7-2, "a name the caller gives"], item: {method: declared_name, proves: []}}
       reach: {one: C7-3}
   - name: PBED_{P}
     kind: evidence_store
@@ -294,7 +302,20 @@ artifacts:
     only_when: [A-26, "operator"]
     fields:
       actor: {value: operator}
-      identified_by: {one: A-24, values: [["a token only the operator can read", operator_token], ["the name the caller gives", declared_name]]}
+  - name: PEID_OPERATOR
+    kind: platform_identification
+    lane: platform-binding
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [A-24, A-26]
+    only_when: [A-26, "operator"]
+    fields:
+      identifies: {value: platform::PBAC_OPERATOR}
+      method: {one: A-24, values: [["a token only the operator can read", verified_credential], ["the name the caller gives", declared_name]]}
+      credential: {one: A-24, values: [["a token only the operator can read", operator_token], ["the name the caller gives", null]]}
+      proves: {when: [A-24, "a token only the operator can read"], then: {value: [holds_the_key]}, otherwise: {value: []}}
+      lasts: {one: A-24, values: [["a token only the operator can read", "one command, or one session of the inspector's pages until their server stops"], ["the name the caller gives", "one read"]]}
+      trusts: {one: A-24, values: [["a token only the operator can read", {covers: "whoever reads the token file acts as the operator", looked_at: "the file: only its owner can read it, and that account also owns the snapshot. The inspector checks both before it takes the token", look_again: "when a second person operates the platform"}], ["the name the caller gives", {covers: "the name the caller gives, which proves nothing", looked_at: "nothing, because the platform takes the name as given", look_again: "when a reader must not see what another may"}]]}
   - name: PBAC_CLIENT
     kind: reader
     lane: platform-behavior
@@ -304,7 +325,19 @@ artifacts:
     only_when: [A-26, "client"]
     fields:
       actor: {value: client}
-      identified_by: {when: [A-24, "the name the caller gives"], then: {value: declared_name}, otherwise: {value: verified_credential}}
+  - name: PEID_CLIENT
+    kind: platform_identification
+    lane: platform-binding
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [A-24, A-26]
+    only_when: [[A-26, "client"], [A-24, "the name the caller gives"]]
+    fields:
+      identifies: {value: platform::PBAC_CLIENT}
+      method: {value: declared_name}
+      proves: {value: []}
+      lasts: {value: "one read"}
+      trusts: {value: {covers: "the name the caller gives, which proves nothing", looked_at: "nothing, because the platform takes the name as given", look_again: "when a reader must not see what another may"}}
   - name: PBAC_CHECKER
     kind: reader
     lane: platform-behavior
@@ -314,7 +347,19 @@ artifacts:
     only_when: [A-26, "checker"]
     fields:
       actor: {value: checker}
-      identified_by: {when: [A-24, "the name the caller gives"], then: {value: declared_name}, otherwise: {value: verified_credential}}
+  - name: PEID_CHECKER
+    kind: platform_identification
+    lane: platform-binding
+    governed_by: [platform::PPNP_{P}]
+    seed: behavior
+    items: [A-24, A-26]
+    only_when: [[A-26, "checker"], [A-24, "the name the caller gives"]]
+    fields:
+      identifies: {value: platform::PBAC_CHECKER}
+      method: {value: declared_name}
+      proves: {value: []}
+      lasts: {value: "one read"}
+      trusts: {value: {covers: "the name the caller gives, which proves nothing", looked_at: "nothing, because the platform takes the name as given", look_again: "when a reader must not see what another may"}}
   - name: PBAC_EVERY_CALLER
     kind: reader
     lane: platform-behavior
@@ -324,7 +369,6 @@ artifacts:
     only_when: [A-26, "every caller"]
     fields:
       actor: {value: every_caller}
-      identified_by: {value: not_identified}
   - name: PBRO_ARTIFACTS_BY_KIND
     kind: read_operation
     lane: platform-behavior
