@@ -103,6 +103,8 @@ Each question is answered when a slice reaches it.
 | The records each evidence obligation asks for (R35, design 3e §4) | RI-2 is public |
 | A domain that narrows `signed_federated`, sealed on it (R36) | RI-2 is public |
 | A member that uses a link type (R37) | A domain that needs one |
+| *Link type* becomes *relation type*: kind `relation_type`, code `DPRL`, in the vocabulary, the kind definitions, both platforms, ledger question C-4, the tools, the runtime and the design | The change in which RI-2 follows `v2`. It reseals the genesis anyway |
+| The gaps that the inspector's **Authorization** page lists. No declaration says who may assign a role, which role accepts for each platform authority (CA-14), or who signs for a new domain owner (CA-18). No declared read returns who holds a role, who proposed and accepted an artifact, what a person may do, or who may change an artifact | The change in which RI-2 follows `v2` |
 | A shorter life for one request, named by the caller (D178) | A caller that needs one |
 | A governed exit: `web_fun` joins, upgrades and leaves the federation, and every call, delivery and replay after its exit is refused | Slice 3, or the first member that leaves |
 | Confidentiality per record type: the store keeps each record type apart, the profile grants inspector standing per domain and record type, and a trace keeps an identifier's keyed digest in place of its plain value | A member that holds regulated identifiers beside others, as `web_wallet` does |
