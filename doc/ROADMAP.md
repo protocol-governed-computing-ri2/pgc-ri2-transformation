@@ -70,7 +70,7 @@ web_contacts two, and the regression proves the result on the running system.
 ### Publication
 
 1. The designs and the standard settle: general rules move into the standard's `v2` draft, and RI-2 keeps
-   its own choices. RI-2 changes where the text asks for it.
+   its own choices. [STANDARD_MAP.md](STANDARD_MAP.md) gives each section its place. RI-2 changes where the text asks for it.
 2. The owner cuts instance 10 (runbook §11), then `v2`.
 3. The repositories go public.
 

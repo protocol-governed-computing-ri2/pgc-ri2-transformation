@@ -171,6 +171,7 @@ outside systems (the mail server and the local place), and the environment's clo
 
 ## Next
 
-1. Settle which design content moves into the standard, and what stays with RI-2.
+1. The owner reviews `doc/STANDARD_MAP.md`, which gives each section of `design/` its place in the standard or
+   in RI-2, and rules on its four open choices.
 2. Write it into the `v2` draft, with Changes 14 to 23, and change RI-2 where the text asks for it.
 3. Cut instance 10, then `v2`, and make the repositories public.
