@@ -17,7 +17,7 @@ for that work.
 **The standard.** Parts I to VII of `v2` are drafted and pushed on the standards repository's `v2-draft` branch,
 with every ruling the owner made so far. The owner reviews them later. RI-2 then follows `v2` in one
 change. Part 0 is done too: one document makes the case, *A Gentle Introduction* takes in design 1c, and the annex is
-gone. The adoption advice sits in that repository's `doc/`.
+gone. The adoption advice is `MIGRATION_AND_ADOPTION.md`, here in `doc/`.
 
 **The platform.** `local_unsigned` release 0 seals genesis in three snapshots, policy, behavior and
 binding, with the binding seal `local_unsigned.0:binding` `9b684d5d…`. Its answers fill three seeds.
