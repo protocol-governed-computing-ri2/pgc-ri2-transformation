@@ -33,6 +33,7 @@ inductive Commit (Stage Rec Val : Type) where
   | create (r : Rec) (v : Val)
   | move (r : Rec) (from_ to : Stage)
   | change (r : Rec) (as_ : Stage) (v : Val)   -- the record takes another value
+  | delete (r : Rec) (as_ : Stage)             -- the record goes, and frees any value it held
 
 def put {A B : Type} [DecidableEq A] (f : A → B) (a : A) (b : B) : A → B := fun x => if x = a then b else f x
 
@@ -51,6 +52,11 @@ def commit (d : Design Stage) (s : State Stage Rec Val) : Commit Stage Rec Val �
     if s.at_ r = some f ∧ s.claim v = none then
       { at_ := s.at_, value := put s.value r v,
         claim := if d.holds f = true then put (put s.claim (s.value r) none) v (some r) else s.claim }
+    else s
+  | .delete r f =>
+    if s.at_ r = some f then
+      { at_ := put s.at_ r none, value := s.value,
+        claim := if d.holds f = true then put s.claim (s.value r) none else s.claim }
     else s
 
 /-- The index says exactly which record holds each value. -/
@@ -158,6 +164,41 @@ theorem commit_keeps_agreement (d : Design Stage) (h : Checked d) (s : State Sta
             simp only at hg; rw [hc.1] at hg; cases hg; exact absurd hh hf
         · simp only [put, ite_eq_right hx]; exact hs w x
     · simp only [commit, ite_eq_right hc]; exact hs
+  | delete r f =>
+    by_cases hc : s.at_ r = some f
+    · simp only [commit, ite_eq_left hc]
+      intro w x
+      by_cases hf : d.holds f = true
+      · rw [ite_eq_left hf]
+        have own : s.claim (s.value r) = some r := (hs _ r).2 ⟨⟨f, hc, hf⟩, rfl⟩
+        by_cases hw : w = s.value r
+        · subst hw
+          simp only [put, ite_true]
+          constructor
+          · intro e; cases e
+          · rintro ⟨⟨g, hg, hh⟩, hv⟩
+            by_cases hx : x = r
+            · rw [ite_eq_left hx] at hg; cases hg
+            · rw [ite_eq_right hx] at hg
+              have := (hs _ x).2 ⟨⟨g, hg, hh⟩, hv⟩
+              rw [own] at this; exact absurd (Option.some.inj this).symm hx
+        · by_cases hx : x = r
+          · subst hx
+            simp only [put, ite_eq_right hw, ite_true]
+            constructor
+            · intro e; exact absurd ((hs w x).1 e).2.symm hw
+            · rintro ⟨⟨g, hg, _⟩, _⟩; cases hg
+          · simp only [put, ite_eq_right hw, ite_eq_right hx]; exact hs w x
+      · rw [ite_eq_right hf]
+        by_cases hx : x = r
+        · subst hx
+          simp only [put, ite_true]
+          constructor
+          · intro e; obtain ⟨⟨g, hg, hh⟩, _⟩ := (hs w x).1 e
+            rw [hc] at hg; cases hg; exact absurd hh hf
+          · rintro ⟨⟨g, hg, _⟩, _⟩; cases hg
+        · simp only [put, ite_eq_right hx]; exact hs w x
+    · simp only [commit, ite_eq_right hc]; exact hs
 
 theorem agreement_gives_the_rule (d : Design Stage) (h : Checked d) (s : State Stage Rec Val)
     (hs : Agrees d s) : OneLive d s := by
@@ -221,6 +262,12 @@ example : both ship_frees (After ship_frees [.create 1 7, .move 1 .ordered .paid
 def returns : Design S := { shop with moves := (.cancelled, .ordered) :: shop.moves }
 example : ¬ Checked returns := fun h => absurd (h.no_return (.cancelled, .ordered) (by decide) (by decide)) (by decide)
 example : both returns (After returns [.create 1 7, .move 1 .ordered .cancelled, .create 2 7, .move 1 .cancelled .ordered]) = true := by decide
+
+/-- A delete frees the unit, so another order can take it. -/
+example : (After shop [.create 1 7, .delete 1 .ordered, .create 2 7]).at_ 2 = some .ordered := by decide
+
+/-- A delete that read an older state changes nothing. -/
+example : (After shop [.create 1 7, .move 1 .ordered .paid, .delete 1 .ordered]).at_ 1 = some .paid := by decide
 
 #print axioms one_live_always
 #print axioms free_again

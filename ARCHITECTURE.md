@@ -453,11 +453,13 @@ tools/
                            check_census.py         the standard's requirements, each in one place
                            check_model_rules.py    the model's rules, and what proves each one
                            check_proofs.py         each test a constitution cites, against the tests that exist
+                           check_premises.py       each premise of a proof, against the laws and the tests
                            draw_meta_model.py      the kind vocabulary → a drawing of the kinds
                            draw_reading_views.py   a proposal → reading views
     proposal/              registry_to_proposal.py a registry → a proposal construction reads
     evidence/              registry_to_derivation.py  regenerate, compare, write the derivation record
                            check_records.py        each evidence record against the shape the platform defines
+                           rejudge_records.py      each recorded decision, worked out again from the sealed snapshot
                            check_chain.py          a domain's chain of execution records
                            check_parity.py         the reference checker and construction, report for report
                            run_federation_cases.py, run_federation_link.py  the federation's cases, in one process and over HTTP

@@ -9,7 +9,7 @@
 | `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `528ce325699f40c6` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `3cf7426b0309150a` |
 | `design/4c_design_condition_language.md` | `b8ceb6b44d343f7b` |
-| `design/DESIGN.md` | `848b9203c240cd14` |
+| `design/DESIGN.md` | `6fee66165434d830` |
 | `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `3f0e52b1f9718268` |
 | `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `ca9a15acd7f43ac1` |
 | `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `63972d45c1739c7c` |

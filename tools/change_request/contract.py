@@ -20,7 +20,8 @@ qualifies the field with its record. A child's names are qualified by its workfl
 
 The reader refuses a second or a missing `## Authoritative` line, unexpected content, an unnamed
 clause, a name of the wrong form or of an unknown kind, a name used twice in its scope, an
-unfilled prompt, and a table row of the wrong width. The canonical form of a contract holds only
+unfilled prompt, a table row of the wrong width, and a clause that names an identity only a machine
+builds, such as a kind code or a digest (TR-6). The canonical form of a contract holds only
 what binds: its identity, its headings, its named clauses and their cells, in order. A note above
 `## Authoritative` leaves it unchanged. Any change below it changes it.
 
@@ -41,6 +42,8 @@ PARENT_KINDS = {"purpose", "scope", "term", "actor", "workflow", "event", "trans
                 "policy", "setting", "testing"}
 CHILD_KINDS = {"input", "step", "rule", "branch", "end", "case", "testing"}
 PROMPT = re.compile(r"\[[A-Z][^\]]*\](?!\()")
+# an identity only a machine builds: a namespaced name, a kind code with its name, or a digest
+MACHINE_NAME = re.compile(r"\b[a-z][a-z0-9_]*::\w+|\b[PDF][PBE][A-Z]{2}_[A-Z][A-Z0-9_]*|\b[0-9a-f]{64}\b")
 PARENT_FILE = re.compile(r"CR_(\d+)_PARENT_([A-Z0-9_]+)\.md")
 
 
@@ -71,6 +74,9 @@ def read_one(path: Path, scope: str | None, kinds: set[str]) -> list[dict]:
         short = name
         if PROMPT.search(text):
             raise ContractError(f"{path.name}:{where}: an unfilled prompt: {PROMPT.search(text).group(0)}")
+        if MACHINE_NAME.search(text):
+            raise ContractError(f"{path.name}:{where}: `{MACHINE_NAME.search(text).group(0)}` is an identity a machine builds, "
+                                f"and a contract says it in business words")
         full = f"{scope}/{short}" if scope else short
         if full in seen:
             raise ContractError(f"{path.name}:{where}: the name `{short}` appears twice")

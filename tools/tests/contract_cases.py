@@ -16,6 +16,7 @@ new refusal goes in ahead of it.
 | untranslated | Insert a refusal with no element | Refused: a clause feeds no element |
 | twice | Use one name on two rows | Refused: the name appears twice |
 | unnamed | Write a numbered paragraph with no name | Refused: a paragraph starts with its name |
+| identity | Name an atomic workflow by its machine identity in a refusal | Refused: a contract speaks in business words (TR-6) |
 
 It prints one line per case and `contract cases: <n> run, <f> failed`, and exits 1 when any fails.
 """
@@ -173,6 +174,13 @@ def main(argv: list[str]) -> int:
 
     case("unnamed: a paragraph without a name is refused", unnamed,
          lambda b, e: None if isinstance(e, Exception) and "starts with its name" in str(e) else "it was not refused")
+
+    def identity(parent, child, tr):
+        row = next(l for l in child.read_text().splitlines() if l.startswith(f"| `{before}` |"))
+        edit(child, row, row.replace("“", f"“DBWF_{wf.upper()} says: ", 1))
+
+    case("identity: a contract that names an identity a machine builds is refused", identity,
+         lambda b, e: None if isinstance(e, Exception) and "identity a machine builds" in str(e) else "it was not refused")
 
     failed = sum(1 for _, why in results if why is not None)
     print(f"contract cases: {len(results)} run, {failed} failed")

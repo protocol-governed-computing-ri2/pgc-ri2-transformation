@@ -687,11 +687,14 @@ runs. A machine checked it. It rests on seven premises.
 | A commit takes only a declared transition | `declared_transition` |
 | A commit finds the record in the state the run read | `one_transaction` |
 | A commit finds no other record that holds the value | Tests of the platform's state operations |
-| A record that leaves its holding states, or takes another value, frees the old one | Tests of the platform's state operations |
+| A record that leaves its holding states, takes another value or is deleted frees the old one | Tests of the platform's state operations |
 
 A planted defect removed each of five premises in turn: the second, the third and the last three. Each
-time, a search found a broken history. **Left open:** a delete, which RI-2's store has, and a
-condition that joins several records.
+time, a search found a broken history. **Left open:** a condition that
+joins several records.
+
+`proofs/PREMISES.md` names the law or the test behind each premise, and the version of Lean that checked the
+proof. The regression refuses the list when one of them is gone, or when the proof has changed since.
 
 **A search stands in for the proof about outside changes.** It covers one request with two outside
 changes, three attempts, refused commits and lost answers. It found no change that was made twice or

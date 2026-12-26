@@ -173,6 +173,16 @@ every row here holds.
 Each change adds its own planted defect or run, so this step gathers proof that already exists. The
 measures list each of the model's 122 rules with what proves it, as they list the coherence laws today.
 
+**Step 6 is done** (D191 to D195).
+
+| What shows it | Result |
+|---|---|
+| The runtime's own choices | The federation's story leaves the same records in four ways: plain, turned round, repeated and late. The late way found a lost delivery, and the owner approved its repair |
+| The records | A tool judges every decision again from its record and the sealed snapshot. It found records that left out a constitution, and the repair names it |
+| The proof | It covers deletes, and Lean 4.37.1 checked it. One list names the law or the test behind each premise |
+| The boundaries | The contract reader refuses a machine's identity, and a page decides nothing the runtime does not |
+| The model's rules | 109 hold, 7 hold in part and 6 wait. Each open row waits for the standard's text, or for something RI-2 leaves until it is public |
+
 ## 7. Step 7 — publish
 
 1. The owner cuts the instance (runbook §11).

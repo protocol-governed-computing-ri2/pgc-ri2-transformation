@@ -140,6 +140,8 @@ both.
   workflow's subdomain keeps the cursor into the announcing subdomain's trail.
 - Within one partition, the listener delivers in commit order. Across partitions, it delivers in
   parallel.
+- An atomic workflow with several start paths still has one cursor. The listener reads the trail in order,
+  and takes each event for whichever path it reaches. So no path moves the cursor past another path's event.
 - Two atomic workflows that listen to the same event keep separate cursors, so a slow one delays
   only itself.
 

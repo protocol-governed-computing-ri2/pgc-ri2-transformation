@@ -67,8 +67,13 @@ def tests_in(file: Path) -> list[str]:
     return [n.value for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
 
 
+def known_tests(workspace: Path) -> dict[str, list[str]]:
+    """The names each suite gives its tests."""
+    return {suite: [plain(t) for g in globs for f in sorted(workspace.glob(g)) for t in tests_in(f)] for suite, globs in SUITES.items()}
+
+
 def main(workspace: Path, constitutions: Path) -> int:
-    known = {suite: [plain(t) for g in globs for f in sorted(workspace.glob(g)) for t in tests_in(f)] for suite, globs in SUITES.items()}
+    known = known_tests(workspace)
     missing, cited = [], 0
     for file in sorted(constitutions.glob("*.md")):
         for row in lanes.read_block(lanes.blocks_in(file)[0])["declaration"].get("enforcement") or []:

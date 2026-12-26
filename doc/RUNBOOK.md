@@ -483,9 +483,9 @@ what it does: `<from>_to_<to>.py` transforms, `check_<what>.py` checks, and `dra
 | --- | --- | --- |
 | `change_request/` | `contract`, `package_to_ledger`, `draw_diagrams`, `check_cr`, `template_to_schema` | 9a |
 | `ledger/` | `check_ledger`, `diff_to_ledger`, `ledger_to_seeds`, `check_capabilities` | 9b, 9e |
-| `lanes/` | `seeds_to_platform_lanes`, `check_lane_map`; `ledger_to_models`, `ledger_to_policy`, `ledger_to_behavior`, `ledger_to_components`, `ledger_to_run_cases`; `check_lanes`, `check_models`, `check_rows`, `check_census`, `check_model_rules`, `check_proofs`, `draw_reading_views` | 5, 9b, 9e |
+| `lanes/` | `seeds_to_platform_lanes`, `check_lane_map`; `ledger_to_models`, `ledger_to_policy`, `ledger_to_behavior`, `ledger_to_components`, `ledger_to_run_cases`; `check_lanes`, `check_models`, `check_rows`, `check_census`, `check_model_rules`, `check_proofs`, `check_premises`, `draw_reading_views` | 5, 9b, 9e |
 | `proposal/` | `registry_to_proposal`, then `construct` seals it | 9c, 9d, 9f |
-| `evidence/` | `registry_to_derivation`, `check_records`, `check_chain`, `check_parity` | 9e |
+| `evidence/` | `registry_to_derivation`, `check_records`, `rejudge_records`, `check_chain`, `check_parity` | 9e |
 | `release/` | `snapshot_to_package`, `package_to_public_copy`, `package_to_tag` | 8 |
 
 `build.py` (section 3) runs every stage after the CR, in order. Run the tools by hand to see one
@@ -777,6 +777,8 @@ organization. RI-2 cites it by revision and never copies it.
 | `check_records.py` | Every evidence record holds only the fields the evidence content rule lists, in the shape `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` defines |
 | `check_model_rules.py` | Every row and every law belongs to one rule of the model, and each rule names what proves it or what it waits for |
 | `check_proofs.py` | Each test a constitution cites exists |
+| `check_premises.py` | Each premise of a proof stands on a law or a test, and Lean checked the proof as it is |
+| `rejudge_records.py` | Each recorded decision follows again from its record and the sealed snapshot |
 | `check-component` | A component exports the core-module interface, imports only what it declares, replies within its fuel with the same bytes each time, and gives every run case that reaches it the outcome the case expects. Its measuring runs give the binding's costs |
 | `run-cases` | Every run case ends, end to end through the runtime, in the outcome, result class, refusal, output and kept entry its case expects, and the runtime catches each planted component |
 | `run-scenario` | A domain's story, told in requests, reaches each outcome it expects, starts the runs it names, and exercises every operation |

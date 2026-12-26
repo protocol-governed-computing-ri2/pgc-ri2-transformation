@@ -1,4 +1,4 @@
-# RI-2 handoff · The rebaseline's five groups are done
+# RI-2 handoff · The proof as built is done
 
 ## Where RI-2 stands
 
@@ -8,18 +8,18 @@ instance 9's snapshots, components and results.
 **The design.** The owner closed the model design. Design 1c explains the model in five layers:
 Language, Rules, Specification, Execution and Binding (D190).
 `catalogs/MODEL_RULES.md` lists its 122 rules, and designs 1a to 4d state the rest. The model asked 37 changes
-of RI-2, R1 to R37. RI-2 implements all but R8, R19 and R35 to R37, and R4 beyond its marks.
+of RI-2, R1 to R37. RI-2 implements all but R8 and R35 to R37, and R4 beyond its marks.
 `ROADMAP.md` names what each of these waits for.
 
 **The plan.** `doc/REBASELINE_PLAN.md` says how RI-2 takes the model and proves it on the running system.
-It is the only working plan, and RI-2 changes only through it. Steps 1 to 4 and groups 5.1 to 5.5 are done.
+It is the only working plan, and RI-2 changes only through it. Steps 1 to 6 are done.
 
-**The standard** follows RI-2. The proposal names Changes 20 to 23, and their text waits until RI-2
-proves the model as built. Change 23 brings the model, its terms and its 26 invariants into the
+**The standard** follows RI-2. The proposal names Changes 20 to 23, and step 7 writes
+their text. Change 23 brings the model, its terms and its 26 invariants into the
 standard as normative text. The owner decided that the model wins each conflict with `v1`, this once.
 
 **The platform.** `local_unsigned` release 0 seals genesis in three snapshots, policy, behavior and
-binding, with the binding seal `local_unsigned.0:binding` `800cbb31…`. Its answers fill three seeds.
+binding, with the binding seal `local_unsigned.0:binding` `9b684d5d…`. Its answers fill three seeds.
 `signed_federated` keeps its ledger, and seals no release yet.
 
 **The kinds** (D163). The vocabulary holds 57 kinds. It gives each one a level, a road, a concept and a
@@ -29,7 +29,7 @@ each aggregate (D164). The platform offers components *doors*, and names each ou
 reaches (D169). Each binding says why its component is believed fit (D170).
 
 **The rules** (D165). Each rule has one name, one condition and one home. The 24 constitutions hold 385
-rows, and `PPCN_MODEL_RULES` holds the rules that restate no requirement of the standard. 23 rows wait,
+rows, and `PPCN_MODEL_RULES` holds the rules that restate no requirement of the standard. 16 rows wait,
 and each says for what.
 
 **Change requests.** The owner states each domain in contract CRs: a parent,
@@ -78,7 +78,7 @@ refuses a change that a stored record does not meet. A domain's change never edi
 platform.
 
 **What proves each rule** (D188). `tools/lanes/check_model_rules.py` joins the model's 122 rules with the
-constitutions and the laws. 106 hold, 9 hold in part and 7 wait, each for a named reason.
+constitutions and the laws. 109 hold, 7 hold in part and 6 wait, each for a named reason.
 
 **The store** (D157). Each subdomain keeps its records in a SQLite database of its own,
 `data/<domain>/<subdomain>.db`, with its own trail, revision check, lock and chain of execution
@@ -117,29 +117,27 @@ drives the head manifest in the browser, on the stand-in mail server or a real G
 
 | Area | Change |
 |---|---|
-| Safe changes | Construction judges a new release against the one before it (S14). The platform's answer to C11-2 now says so, and the owner confirmed it |
-| The platform's declarations | Construction refuses a domain's change that also edits the platform (P6). It used to seal one |
-| Records | The regression checks every evidence record it writes (D187). The check found two faults in the runtime, and both are fixed |
-| The model's rules | One catalog lists all 122, and one tool says what proves each |
-| The documents | Designs 1a to 4d, the architecture files, the READMEs, the runbook and `CLAUDE.md` state the model and use its names (D189). Design 4b describes the contracts, and design 3e is new: evidence, privacy and trust |
-| The working lists | `doc/model/` is gone. The designs, the catalog and the kind definitions hold its content, `ROADMAP.md` holds what waits, and the uniqueness proof sits in `proofs/` |
-| The layers' names | Layer 1 is now Language and layer 4 Execution, in designs 1a to 1c (D190). Business intent and requirements are the model's inputs. No artifact changed |
-| The ledger template | It calls an answer to O-6 or O-7 the owner's grant. No contract changed, and every approval holds |
+| Lost deliveries | The listener now reads a trail once for each workflow, in order. It used to read once for each start path, and could skip an event for good (D191). Two rules the catalog counted as held failed until this repair, `delivery_settles` and `order_per_record` |
+| Records | A run or a role change now names the constitution whose separation decided it (D192). `rejudge_records.py` judges every decision again from its record and the sealed snapshot |
+| The runtime's choices | `run-federation-scenario --vary` replays the federation's story turned round, repeated and late, and each ends with the same records (D193) |
+| The uniqueness proof | It covers deletes, and Lean 4.37.1 checked it. `proofs/PREMISES.md` ties each premise to a law or a test (D194) |
+| Boundaries | The contract reader refuses a machine's identity, and a test shows that a page decides nothing the runtime does not (D195) |
+| The layers' names | Layer 1 is Language and layer 4 Execution (D190). Design 1a shows the seven lanes in one table |
 
 ## Build and tests
 
-`conform.sh --clean` ran in the workspace from clean commits, and all 111 of its checks passed, over
-697 behavior cases. Law coverage is 77 of 77, and RI-2 refuses all 126 planted defects of the domains
-and the federation. Construction and the Python checker agree on all 109 parity cases, and each of
-the 88 conditions refuses a planted defect. Every regenerated file
-equals its committed bytes. The layers' new names came after that run, and change documents alone.
+`conform.sh --clean` ran in the workspace on these changes, and all 114 of its checks passed, over 697 behavior
+cases. Law coverage is 77 of 77, and RI-2 refuses all 126 planted defects of the domains and the federation.
+Construction and the Python checker agree on every parity case, and each condition refuses a planted defect.
+The run started on uncommitted changes, so a clean run from the commits has to prove that each regenerated
+file equals its committed bytes.
 
 ## Gaps
 
 1. **web_contacts' `CR_0` still says "state workflow" three times.** The text binds, so a new wording needs the
    owner's approval. Design 1b maps the name to *state operation*.
-2. **The uniqueness proof leaves out deletes** (R19). Changing it needs a Lean checker, which this
-   machine lacks. Runtime tests cover the store: a record that ends, changes its value or goes frees it.
+2. **The regression runs no Lean.** It refuses a changed proof until someone checks it and writes its new
+   digest into `proofs/PREMISES.md`.
 3. **No live member uses an `on_record` grant.** G3's planted run therefore meets the workflow's guard.
 4. **No governed exit.** `web_fun` stays standalone, and no member yet leaves the federation.
 5. **One worker per process.** Two processes commit in different subdomains side by side. No pool of
@@ -174,5 +172,4 @@ outside systems (the mail server and the local place), and the environment's clo
 
 ## Next
 
-1. Step 6: the proof as built. It takes the 9 rules that hold in part, and the 7 that wait.
-2. Step 7: publication. The standard's `v2` draft then continues, with Change 23.
+1. Step 7: publication. The standard's `v2` draft then continues, with Change 23.
