@@ -88,6 +88,7 @@ rebaseline carries those answers into designs 2b, 3b and 3d.
 | Consent: a consent domain, consent projections and the stale-consent policy | An event that must carry a person's name or address |
 | Namespaces `<owner>.<domain>`, with an owner registry | Two members that share a domain name |
 | Runtime scaling: workers and partitions, leases, queued runs, measures and a proof under load | A use of RI-2 that needs throughput; the research needs none |
+| A changed email waits until the new address confirms it, so the answer never says whether that address is registered | Many people use web_contacts, or its owner asks for it |
 | Several nodes, and members on different platforms | Runtime scaling |
 | Signed releases: the package carries the operator's signatures, and the verifier checks them | A federation member on a signed platform |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |

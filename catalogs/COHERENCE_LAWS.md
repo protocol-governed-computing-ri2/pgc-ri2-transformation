@@ -22,6 +22,11 @@ laws:
   - {law: S11, rule: "A record holds its unique value from its first state through every live state, and no transition takes a value back once a state frees it", stops_at: construction}
   - {law: S12, rule: "A step routes every outcome its operation gives, and no other", stops_at: construction}
   - {law: S13, rule: "A check that compares the caller with a field reads a field its record type says names a person", stops_at: construction}
+  - {law: S10, rule: "A guard on a create tests only the caller, or a value the step stores, and it answers before the search for a value in use", stops_at: construction}
+  - {law: P2, rule: "A field that names a person, or that a workflow erases, is protected by a class", stops_at: ledger}
+  - {law: P3, rule: "A workflow shows a protected field to an actor only when a disclosure lets that actor learn its classes", stops_at: construction}
+  - {law: P4, rule: "A workflow tells an actor that a protected value is in use only when a disclosure names that outcome", stops_at: construction}
+  - {law: P5, rule: "Each disclosure opens something a workflow shows to the actor it names", stops_at: construction}
   - {law: K1, rule: "An operation takes only fields of what it changes, or the records it names", stops_at: ledger}
   - {law: K2, rule: "Each state change is a declared transition", stops_at: ledger}
   - {law: K3, rule: "Every outcome has a result class", stops_at: ledger}

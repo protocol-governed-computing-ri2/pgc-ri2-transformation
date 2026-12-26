@@ -6,20 +6,20 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `356e3d6991478ef9` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `a1541a798bfb8136` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `3cf7426b0309150a` |
 | `design/4c_design_condition_language.md` | `0b88cb7f35bb0473` |
-| `design/DESIGN.md` | `a57bf9337f9d7e40` |
-| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `9d52f117eb13a0ee` |
-| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `430bbdddfa151784` |
-| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `8880998e92cbc3d0` |
-| `tools/lib/ledger.py` | `c34718cd8d6e01fb` |
-| `tools/lib/model_view.py` | `1f0e270b19ebc42d` |
-| `tools/lanes/ledger_to_run_cases.py` | `777062b7eed7587a` |
+| `design/DESIGN.md` | `50fd87c0cd3e00f4` |
+| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `8f0f12091154a168` |
+| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `0ddabee03d1e278c` |
+| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `68ecd98ae759fd0a` |
+| `tools/lib/ledger.py` | `c876fd54a0af89c0` |
+| `tools/lib/model_view.py` | `1d0c88b6d4216352` |
+| `tools/lanes/ledger_to_run_cases.py` | `74778cf3f76a6257` |
 | `tools/lanes/ledger_to_behavior.py` | `a0adeb830418879c` |
-| `KIND_DEFINITION/PPKD_RECORD_TYPE.md` | `9396bbc5e5ce6f6d` |
+| `KIND_DEFINITION/PPKD_RECORD_TYPE.md` | `25a6c15d2afdf806` |
 | `KIND_DEFINITION/PPKD_LINK_TYPE.md` | `6cd2808d2bffb4b2` |
-| `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` | `af815749c79e070a` |
+| `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` | `f36e7ba063b0247b` |
 | `KIND_DEFINITION/PPKD_COMPONENT_CONTRACT.md` | `e42a62871634dcf2` |
 | `KIND_DEFINITION/PPKD_TRANSFORM.md` | `e14531c18c80ce6a` |
 | `KIND_DEFINITION/PPKD_SIDE_EFFECT.md` | `b2d3a35b7a461a7d` |
@@ -72,15 +72,20 @@ listed answers.
 - **B-9 · separation** · `many`: Which acts does the domain keep apart, so nobody decides too much alone?
   - fields: `roles`, two or more roles that one principal never holds together; or `operations`, each operation that a role may command and that changes a record about a person, with `own_record`, either `refused` or `allowed`, whether the role's holder may act there on a record about themselves; `refuses_with`, for `refused`, what the holder reads; `reason`, why the domain keeps the acts apart, or lets one person do both. Construction refuses the domain while such an operation has no answer
 
+### DS
+
+- **B-10 · disclosure** · `many`: Who may learn each protected value, and why?
+  - fields: `classes`, one or more classes that protect a C-1 field, or `operation` with `outcome`, an outcome that reveals that a protected value is already in use; `to`, the B-4 actor who may learn it; `about`, either `themselves` or `anyone`, whose values the actor may learn; `reason`, why the actor needs it. Construction refuses the domain while an operation shows a protected value to an actor without one, and while a disclosure opens a value that no operation shows
+
 ### RC
 
 - **C-1 · state** · `many`: What does the domain remember?
-  - fields: `state`; `identity`, a field, several fields, or an identifier the service assigns, from a counter or as a keyed address; `subdomain`, the B-7 subdomain that owns it; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within`, `held_in`, the lifecycle states in which a record holds its unique value, when a state such as cancelled frees it, `refuses_with`, `numbered_within`, the other fields within whose values the store numbers it, `normalize`, `lower case trimmed` for a value the platform stores and compares in that form, and `names_principal`, `true` for a field that holds the name or the reference the domain knows a person by; `same_when`, how two identities compare, either exactly or ignoring case and repeated spaces; `key`, the field unique within the service that keys the view people read; `reserves`, the fields that share one reservation, so a value held in any of them is unavailable to every other record in any of them; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
+  - fields: `state`; `identity`, a field, several fields, or an identifier the service assigns, from a counter or as a keyed address; `subdomain`, the B-7 subdomain that owns it; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within`, `held_in`, the lifecycle states in which a record holds its unique value, when a state such as cancelled frees it, `refuses_with`, `numbered_within`, the other fields within whose values the store numbers it, `normalize`, `lower case trimmed` for a value the platform stores and compares in that form, `names_principal`, `true` for a field that holds the name or the reference the domain knows a person by, and `protected`, the classes that protect the field, in the domain's own words, for a value that reaches a person or a member only by a disclosure B-10 states; `same_when`, how two identities compare, either exactly or ignoring case and repeated spaces; `key`, the field unique within the service that keys the view people read; `reserves`, the fields that share one reservation, so a value held in any of them is unavailable to every other record in any of them; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
 
 ### LC
 
 - **C-1 · state** · `many`: What does the domain remember?
-  - fields: `state`; `identity`, a field, several fields, or an identifier the service assigns, from a counter or as a keyed address; `subdomain`, the B-7 subdomain that owns it; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within`, `held_in`, the lifecycle states in which a record holds its unique value, when a state such as cancelled frees it, `refuses_with`, `numbered_within`, the other fields within whose values the store numbers it, `normalize`, `lower case trimmed` for a value the platform stores and compares in that form, and `names_principal`, `true` for a field that holds the name or the reference the domain knows a person by; `same_when`, how two identities compare, either exactly or ignoring case and repeated spaces; `key`, the field unique within the service that keys the view people read; `reserves`, the fields that share one reservation, so a value held in any of them is unavailable to every other record in any of them; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
+  - fields: `state`; `identity`, a field, several fields, or an identifier the service assigns, from a counter or as a keyed address; `subdomain`, the B-7 subdomain that owns it; `fields`, each with its `type`, `role` (identity, attribute or lifecycle), `required`, `unique_within`, `held_in`, the lifecycle states in which a record holds its unique value, when a state such as cancelled frees it, `refuses_with`, `numbered_within`, the other fields within whose values the store numbers it, `normalize`, `lower case trimmed` for a value the platform stores and compares in that form, `names_principal`, `true` for a field that holds the name or the reference the domain knows a person by, and `protected`, the classes that protect the field, in the domain's own words, for a value that reaches a person or a member only by a disclosure B-10 states; `same_when`, how two identities compare, either exactly or ignoring case and repeated spaces; `key`, the field unique within the service that keys the view people read; `reserves`, the fields that share one reservation, so a value held in any of them is unavailable to every other record in any of them; `object_owner`, the field that names the owning account; `lifecycle`, with its `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`; `written_by`
 
 ### LK
 
@@ -151,7 +156,7 @@ listed answers.
 ### RN
 
 - **O-5 · case** · `many`: Given a state, which outcome does a request give, and why?
-  - fields: `when`, `caller`, `holding`, when `caller` names a role: `held`, the default, `none` or `revoked`; `known_as`, when `caller` names a role and the domain's people sign in through another member, the reference that member gives for the caller; `given` for a state, `request`, `then`, `gives`, `shows`, `keeps`, `finds_nothing`, `yes` when the request names a record the domain does not hold and still ends in the operation's success outcome, so the run changes nothing, `delivers`, the outcomes of the runs the case's own events start, in order, `because`. Asked right after the problem.
+  - fields: `when`, `caller`, `holding`, when `caller` names a role: `held`, the default, `none` or `revoked`; `known_as`, when `caller` names a role and the domain's people sign in through another member, the reference that member gives for the caller; `signed_in_as`, the address this person signed in with, when it is not the actor's `sample_name`; `given` for a state, `request`, `then`, `gives`, `shows`, `keeps`, `finds_nothing`, `yes` when the request names a record the domain does not hold and still ends in the operation's success outcome, so the run changes nothing, `delivers`, the outcomes of the runs the case's own events start, in order, `because`. Asked right after the problem.
 
 ### BD
 
@@ -183,7 +188,7 @@ Each list is drawn from the kind definition named. Use one of its values, spelle
 | An O-1 `affects` entry for a link: `link` | `adds`, `ends` | `PPKD_ATOMIC_WORKFLOW` | as listed, beside its `change` |
 | A B-6 `result_classes` value | `accepted`, `refused`, `invalid`, `unavailable` | `PPKD_EGRESS` | as listed |
 
-- **A C-1 field** holds only `type`, `of`, `role`, `required`, `unique_within`, `refuses_with`, `numbered_within`, `normalize`, `held_in`, `names_principal`.
+- **A C-1 field** holds only `type`, `of`, `role`, `required`, `unique_within`, `refuses_with`, `numbered_within`, `normalize`, `held_in`, `names_principal`, `protected`.
 - **A lifecycle** holds `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`, the operation
   that takes it. That operation's `affects` names the same `from` and `to`.
 
@@ -306,6 +311,20 @@ A worked example of each shape, drawn from a domain ledger RI-2 builds. Write th
     - confirm non-delivery
   ```
 
+- **B-10 `classes`**, the protected classes one actor may see. From `web_contacts`:
+
+  ```yaml
+  classes:
+    - names
+    - contact details
+  ```
+
+- **B-10 `outcome`**, an outcome that reveals a protected value in use. From `web_contacts`:
+
+  ```yaml
+  outcome: refused, email already registered
+  ```
+
 - **B-6 `result_classes`**, each outcome's result class. From `web_contacts`:
 
   ```yaml
@@ -414,6 +433,8 @@ Facts no closed list states. Each names the RI-2 file it comes from.
 | Time | No run reads a clock: each log entry carries its position in the log. A time enters only through a side effect that declares it `captures` the clock. | `design/DESIGN.md` D23, `KIND_DEFINITION/PPKD_SIDE_EFFECT.md` |
 | Who may call | Every authorization gives its `actors` and `refuses_with`, the message a caller it refuses sees. A person or a role commands the operation, and `needs` lists the facts about the caller that the platform must have proved. A member never commands one: an O-6 answer names the request or the reply by which it starts the operation, and the authorization then gives no `needs`. | `tools/lanes/ledger_to_behavior.py`, `tools/lanes/ledger_to_run_cases.py` |
 | A caller's own record | A record is about a person when a field with `names_principal` holds their name or reference, or when its `object_owner`'s record does. Construction refuses an operation that a role may command and that changes such a record, until one B-9 answer says whether the role's holder may act on their own. | `KIND_DEFINITION/PPKD_GRANT_SET.md` |
+| A protected value | A C-1 field with `protected` reaches an actor only by a B-10 answer. Construction requires the mark on each field that names a person or that an operation erases. It then refuses each operation that shows a marked field to an actor, or tells an actor that a marked value is in use, until a B-10 answer says so. `themselves` covers only what a guard, or the caller's own account, limits to the caller. | `PLATFORM_CONSTITUTION/PPCN_MODEL_RULES.md` |
+| A guard on a create | A create's `guard` may compare the caller with a field the new record takes, as in `contact.current_email == actor.name`. It runs before the search for a value in use, so its refusal says nothing about anybody else's value. | `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` |
 | Every check is shown | RI-2's coverage law: over the run cases that feed O-5, each rule and each authorization refuses some case and passes another, and removing it changes some case. `check_cr.py` applies it. | `tools/lanes/ledger_to_run_cases.py` |
 | Run cases that start from records | RI-2 runs each case from an empty store. A case that starts from records names, in `after`, the run cases whose requests make them, in order, and each ends in its operation's one success outcome. The actor block names, in `sample_name`, the person who calls in run cases. Both keys stay in the package: `package_to_ledger.py` restates the cases as the requests RI-2 runs. | `tools/lanes/ledger_to_run_cases.py` |
 | Matching forms | `same_when` cannot say "spaces at either end and letter case" alone. The nearest is `ignoring case and repeated spaces`; a package that uses it for that reason labels the block `platform constraint`. | `tools/lib/ledger.py` |
@@ -520,7 +541,7 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - S7: … gives … state … an input that is no field of … , or that resolves to nothing
 - S9: … calls … , and only a read names the fields it shows and how many
 - S9: … shows a field that is no field of
-- S10: … guards … with a record test, and only the caller may be tested where there is no record
+- S10: … guards … with a test on a record or a value it does not have, and with no record it may test only the caller, or a value the step stores
 - M1: … names the subdomain … , which is not of its own domain
 - M2: … changes … , which belongs to another subdomain
 - M5: … reads … , which is not of its own domain; across domains a subdomain reads only its own projections

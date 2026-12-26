@@ -21,7 +21,7 @@ from pathlib import Path
 
 FEEDS = {  # package kind -> the RI-2 questions its blocks feed (design 4b §3, §5)
     "DN": ["P-1", "P-2", "P-4", "P-5", "B-1", "B-2", "B-3", "B-8"],
-    "AC": ["B-4"], "TM": ["T-1"], "SD": ["B-7"], "SP": ["B-9"], "RC": ["C-1"], "LC": ["C-1"], "LK": ["C-4"], "EV": ["O-4"], "LS": ["O-6"], "DL": ["O-7"],
+    "AC": ["B-4"], "TM": ["T-1"], "SD": ["B-7"], "SP": ["B-9"], "DS": ["B-10"], "RC": ["C-1"], "LC": ["C-1"], "LK": ["C-4"], "EV": ["O-4"], "LS": ["O-6"], "DL": ["O-7"],
     "WF": ["O-1", "B-5", "B-6", "P-3"], "CP": ["C-2"], "EF": ["C-3"], "OS": ["C-6"], "SV": ["C-7"], "RQ": ["C-5"],
     "RU": ["O-2"], "VL": ["O-3"], "RN": ["O-5"], "BD": ["M-1"],
 }
@@ -83,6 +83,15 @@ FACTS = [
      "A record is about a person when a field with `names_principal` holds their name or reference, or "
      "when its `object_owner`'s record does. Construction refuses an operation that a role may command and "
      "that changes such a record, until one B-9 answer says whether the role's holder may act on their own."),
+    ("A protected value", "`PLATFORM_CONSTITUTION/PPCN_MODEL_RULES.md`",
+     "A C-1 field with `protected` reaches an actor only by a B-10 answer. Construction requires the mark on "
+     "each field that names a person or that an operation erases. It then refuses each operation that shows "
+     "a marked field to an actor, or tells an actor that a marked value is in use, until a B-10 answer says "
+     "so. `themselves` covers only what a guard, or the caller's own account, limits to the caller."),
+    ("A guard on a create", "`KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md`",
+     "A create's `guard` may compare the caller with a field the new record takes, as in "
+     "`contact.current_email == actor.name`. It runs before the search for a value in use, so its refusal "
+     "says nothing about anybody else's value."),
     ("Every check is shown", "`tools/lanes/ledger_to_run_cases.py`",
      "RI-2's coverage law: over the run cases that feed O-5, each rule and each authorization refuses "
      "some case and passes another, and removing it changes some case. `check_cr.py` applies it."),
@@ -143,6 +152,8 @@ SHAPES = [
     ("B-5", "needs", "the facts an operation needs about its caller", lambda v: isinstance(v, list) and bool(v)),
     ("B-9", "roles", "roles nobody holds together", None),
     ("B-9", "operations", "the operations one answer about a holder's own record covers", None),
+    ("B-10", "classes", "the protected classes one actor may see", None),
+    ("B-10", "outcome", "an outcome that reveals a protected value in use", None),
     ("B-6", "result_classes", "each outcome's result class", None),
     ("B-6", "says", "the sentence an outcome shows", None),
     ("B-2", None, "whether the domain is an authority, or a concern of one", None),

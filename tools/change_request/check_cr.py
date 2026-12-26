@@ -37,7 +37,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-PREFIXES = ("DN", "AC", "TM", "SD", "SP", "RC", "LK", "LC", "EV", "LS", "DL", "WF", "CP", "EF", "OS", "SV", "RQ", "RU", "VL", "RN", "BD")
+PREFIXES = ("DN", "AC", "TM", "SD", "SP", "DS", "RC", "LK", "LC", "EV", "LS", "DL", "WF", "CP", "EF", "OS", "SV", "RQ", "RU", "VL", "RN", "BD")
 
 
 def load(name: str, path: Path):
@@ -329,7 +329,8 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
 
     def caller_of(v) -> str:
         c = "" if v.get("caller") is None else str(v.get("caller"))
-        return samples.get(c, c)
+        # a person may have signed in with another address than the actor's sample
+        return str(v["signed_in_as"]) if v.get("signed_in_as") is not None else samples.get(c, c)
 
     def record_of(v, ref: str) -> dict:
         """The record a case reference names: what that case's request made, changed by each later case in `after`."""
@@ -420,9 +421,19 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
                 return ru["id"], r.get("refuses_with")
         # the state step's guard, after the rules, as the runtime runs it
         if a and a.get("guard") and drop != "the authorization":
-            if not cl.truth(value(a["guard"], {"admitted": {}, "actor": actor, **records_of(v)})):
+            if not cl.truth(value(a["guard"], {"admitted": {}, "actor": actor, **about_to_hold(v, entries), **records_of(v)})):
                 return "the authorization", a.get("refuses_with")
         return "passes", None
+
+    def about_to_hold(v, entries: dict) -> dict:
+        """The record a create is about to make, so its guard can compare the caller with it before the
+        search for a value in use (S10). A field the platform normalizes holds that form."""
+        op = ops[v["when"]]
+        if op.get("does") != "create":
+            return {}
+        fields = next((st.get("fields") or {} for st in answers.get("C-1") or [] if st.get("state") == op.get("thing")), {})
+        forms = {word(f) for f, d in fields.items() if isinstance(d, dict) and d.get("normalize")}
+        return {word(op["thing"]): {k: str(x).strip().lower() if k in forms else x for k, x in entries.items()}}
 
     def records_of(v) -> dict:
         """Each record a case's request names: by the case that made it, or by a field that finds it."""

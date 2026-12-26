@@ -137,6 +137,9 @@ new: construction refuses a condition that no row names.
 
 **Group 5.3 is done** (D177 to D181). It also took two rows this plan did not name, `circles_pause` and EX-17.
 
+**Group 5.4 is done** (D182 to D184). One stated disclosure remains wider than R17 asks: a registered person who changes their
+email learns whether the new address is taken.
+
 | What shows it | Result |
 |---|---|
 | Late arrivals | Construction refused web_contacts and web_shop until each waiting path answered for every state it can meet. web_wallet waits for no state, and needed no change |

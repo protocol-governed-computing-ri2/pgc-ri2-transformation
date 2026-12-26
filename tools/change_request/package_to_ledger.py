@@ -83,9 +83,10 @@ PREFIX = {  # an element's kind, the part of its name before the dot, and design
     "lifecycle": "LC", "event": "EV", "listener": "LS", "deadline": "DL", "workflow": "WF",
     "computation": "CP", "effect": "EF", "outside_service": "OS", "service": "SV", "request": "RQ",
     "rule": "RU", "table": "VL", "case": "RN", "binding": "BD", "separation": "SP",
+    "disclosure": "DS",
 }
 ELEMENT_KEYS = ("kind", "title", "from", "feeds", "label", "since", "value")
-C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_with", "numbered_within", "normalize", "held_in", "names_principal")
+C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_with", "numbered_within", "normalize", "held_in", "names_principal", "protected")
 
 
 class FormatError(Exception):
@@ -453,7 +454,8 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
 
     def caller(v) -> str:
         c = v.get("caller")
-        return callers.get(c, "" if c is None else str(c))
+        # a person may have signed in with another address than the actor's sample
+        return str(v["signed_in_as"]) if v.get("signed_in_as") is not None else callers.get(c, "" if c is None else str(c))
 
     def acting(v) -> str:
         """`, acting_as: <role>` when the case's caller is a role, or nothing."""
@@ -557,14 +559,15 @@ def case_requests_text(domain: str, blocks: list[dict], answers: dict) -> str:
              "empty store. The requests under `given` are the requests of the cases the run case names in",
              "`after`, and each must end as its operation says it ends. Then the case's own request runs.",
              "",
-             "- **A caller is a person,** named by the `sample_name` of the actor the run case names.",
+             "- **A caller is a person,** named by the address they signed in with: the `signed_in_as` of the run",
+             "  case, or the `sample_name` of the actor it names.",
              "- **`changes` lists every record the case's request changes,** from the workflow card's",
              "  `affects`, when the case ends in the operation's success outcome. A created record holds at",
              "  least the fields shown. An empty list means the store stays as it was.",
              ]
     restated = restated_cases(blocks, answers)
     if any(r["acting_as"] for r in restated):
-        lines[8:8] = ["  When that actor is a role, the person acts in it (`acting_as`) and holds it when the case",
+        lines[9:9] = ["  When that actor is a role, the person acts in it (`acting_as`) and holds it when the case",
                         "  starts. A case lists under `unheld` a role its caller never held, and under `revoked` a",
                         "  role the owner revoked before its request runs. `known_as` is the reference the sign-in",
                         "  member gives for that person, when it knows them."]

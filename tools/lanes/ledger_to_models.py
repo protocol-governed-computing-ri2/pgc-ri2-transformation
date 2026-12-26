@@ -118,6 +118,11 @@ def record_type(st: dict, ns: str, prov: dict, sub: str) -> dict:
         # the field holds the name or the reference the domain knows a person by (S13)
         if f.get("names_principal") is not None:
             field["names_principal"] = bool(f["names_principal"])
+        # the classes that protect the field: only a disclosure of B-10 opens it (P2)
+        if f.get("protected") is not None:
+            if not isinstance(f["protected"], list) or not f["protected"]:
+                refuse(f"C-1 {st['state']!r}: field {name!r} is protected by no list of classes")
+            field["protected"] = words(f["protected"])
         fields.append(field)
     dec["fields"] = fields
     if st.get("object_owner") is not None:

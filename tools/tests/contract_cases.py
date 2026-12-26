@@ -121,7 +121,7 @@ def main(argv: list[str]) -> int:
 
     case(f"message: {before} keeps its name when its message changes", message, kept_with_new_message)
 
-    new = "rule.own_address"
+    new = "rule.sample_entries"
 
     def insert(parent, child, tr):
         row = next(l for l in child.read_text().splitlines() if l.startswith(f"| `{before}` |"))

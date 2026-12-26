@@ -247,6 +247,9 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
             "says": {c["outcome"]: c["says"] for c in dbte["result_classes"] if c.get("says")},
             "adds": {c["outcome"]: c["adds"] for c in dbte["result_classes"] if c.get("adds")}, "guard": guard,
+            # a create's guard may compare the caller with the record it is about to make (S10)
+            "creates": op["does"] == "create",
+            "forms": {word(f) for st in a["C-1"] if st["state"] == op.get("thing") for f, d in st["fields"].items() if isinstance(d, dict) and d.get("normalize")},
             "done": word(acts[0]) if len(acts) == 1 else None}
 
     def own_record(name: str, request: dict, records: dict, me: set) -> bool:
@@ -296,10 +299,12 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                     ref = next(("@" + n for n, r in reversed(list((records or {}).items())) if str(r.get(word(d["by"]))) == x), None)
                     if ref:
                         break
-            # with no record named, as on a create or a selection, only the caller is tested; construction
-            # refuses a record test there (S10)
-            alts = b["guard"] if ref else [{k: v for k, v in a.items() if k == "caller_is"} for a in b["guard"]]
-            if not guard_holds(alts, caller, (records or {}).get(ref[1:], {}) if ref else {}, actor.get("role")):
+            # a create compares the caller with the record it is about to make. A selection names no record,
+            # so only the caller is tested, and construction refuses a record test there (S10)
+            alts = b["guard"] if ref or b["creates"] else [{k: v for k, v in a.items() if k == "caller_is"} for a in b["guard"]]
+            held_now = {k: v.strip().lower() if k in b["forms"] else v for k, v in filled(request, b["inputs"], b["empty"]).items()} if b["creates"] else \
+                (records or {}).get(ref[1:], {}) if ref else {}
+            if not guard_holds(alts, caller, held_now, actor.get("role")):
                 return f"{b['workflow']}#{GUARD}", says
         return "passes", None
 

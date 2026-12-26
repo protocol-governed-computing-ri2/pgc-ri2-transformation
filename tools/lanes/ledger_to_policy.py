@@ -16,7 +16,7 @@ Then it writes, under <registry>/domain-policy/:
   `collatz_conjecture::DPCN_COLLATZ_CONJECTURE#CC-1`. Its `capabilities` list each operation B-5 names as
   required, and construction judges the domain's workflows against that list. Its `facts_needed` sets the
   facts about a caller that each command needs (B-5), and its `separations` keep acts apart, one row for
-  each answer of B-9.
+  each answer of B-9. Its `disclosures` say who may learn each protected value, one row for each answer of B-10.
 
 <baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
 (`tools/lib/baseline.py`). The profile the baseline claims judges the domain profile. Each rule's
@@ -218,6 +218,16 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         rows.append({"requirement": plain(requirement), "title": text(title), "checked": "execution", "evidence": "observational",
                      "reason": text(sep["reason"])})
         separations.append({"requirement": plain(requirement), **what})
+    # each disclosure of B-10: a row that states it, and what it opens to whom (P3, P4 and P5)
+    disclosures = []
+    for one, requirement in ledger.disclosure_rules(a):
+        if one.get("classes") is not None:
+            opens, what = " and ".join(one["classes"]), {"classes": [plain(word(c)) for c in one["classes"]]}
+        else:
+            opens, what = f"`{one['outcome']}` of {one['operation']}", {"operation": plain(word(one["operation"])), "outcome": plain(word(one["outcome"]))}
+        rows.append({"requirement": plain(requirement), "title": text(f"{one['to']} may learn {opens} about {one['about']}"),
+                     "checked": "construction.composition", "evidence": "observational", "reason": text(one["reason"])})
+        disclosures.append({"requirement": plain(requirement), **what, "to": plain(word(one["to"])), "about": one["about"]})
     if not rows:
         print("refused: the ledger states no rule, so there is no constitution to generate")
         return 1
@@ -230,8 +240,10 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     dec = {"restates": {"ledger": led_id, "digest": ledger.digest(answered["O-2"])}, "applies_to": ["domain_behavior"],
            "enforcement": rows, "conditions": conds, "capabilities": {"required": [plain(c) for c in capabilities], "permitted": []},
            **({"facts_needed": needed} if needed else {}), **({"separations": separations} if separations else {}),
+           **({"disclosures": disclosures} if disclosures else {}),
            "provenance": {"ledger": led_id, "answers": [{"question": "B-5", "digest": ledger.digest(r)} for r in a["B-5"]]
                           + [{"question": "B-9", "digest": ledger.digest(r)} for r in a.get("B-9") or []]
+                          + [{"question": "B-10", "digest": ledger.digest(r)} for r in a.get("B-10") or []]
                           + [{"question": "O-2", "digest": ledger.digest(r)} for r in a["O-2"]]
                           + [{"question": "O-6", "digest": ledger.digest(r)} for r in listens]
                           + [{"question": "O-7", "digest": ledger.digest(r)} for r in waits]

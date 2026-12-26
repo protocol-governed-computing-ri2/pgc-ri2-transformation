@@ -401,6 +401,13 @@ def separation_rules(answers: dict) -> list[tuple[dict, str]]:
     return [(sep, f"{prefix}-{n}") for n, sep in enumerate(answers.get("B-9") or [], 401)]
 
 
+def disclosure_rules(answers: dict) -> list[tuple[dict, str]]:
+    """Each disclosure of B-10, with the requirement of the constitution row that states it, numbered
+    from 501, past the separations."""
+    prefix = requirement_prefix(answers["P-1"]["name"])
+    return [(one, f"{prefix}-{n}") for n, one in enumerate(answers.get("B-10") or [], 501)]
+
+
 def kinds_of(answers: dict) -> dict:
     """Each actor of B-4, by name, with its kind: `person`, `role` or `member`."""
     return {i.get("actor"): i.get("kind") for i in answers.get("B-4") or [] if isinstance(i, dict)}
@@ -720,6 +727,28 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             found.append(("shape", "B-9", f"item {n} keeps one role apart from nothing"))
         for o in ops_ or []:
             operation("B-9", "operation", o)
+    # who may learn a protected value (B-10): a class some C-1 field carries, or one outcome of one
+    # operation. Construction compares each one with what the operations show (P3, P4 and P5)
+    marked = {c for st in answer("C-1") if isinstance(st, dict) for f in (st.get("fields") or {}).values() if isinstance(f, dict)
+              for c in (f.get("protected") if isinstance(f.get("protected"), list) else [])}
+    for n, i in enumerate(answer("B-10"), 1):
+        if not isinstance(i, dict):
+            continue
+        classes = i.get("classes")
+        if (classes is None) == (i.get("outcome") is None) or (i.get("outcome") is None) != (i.get("operation") is None) \
+                or (classes is not None and (not isinstance(classes, list) or not classes)) \
+                or i.get("about") not in ("themselves", "anyone") or not i.get("reason"):
+            found.append(("shape", "B-10", f"item {n} names the `classes` it opens, or one `outcome` of one `operation`, says `about` themselves or anyone, and gives its `reason`"))
+            continue
+        if i.get("to") not in actors:
+            found.append(("references", "B-10", f"item {n} opens a value to {i.get('to')!r}, which is no actor B-4 declares"))
+        for c in classes or []:
+            if c not in marked:
+                found.append(("references", "B-10", f"item {n} opens the class {c!r}, which protects no C-1 field"))
+        if classes is None:
+            operation("B-10", "operation", i["operation"])
+            if i["operation"] in operations and i["outcome"] not in (operations[i["operation"]].get("outcomes") or []):
+                found.append(("references", "B-10", f"item {n} names {i['outcome']!r}, which is no outcome of {i['operation']!r}"))
     for i in answer("B-6"):
         operation("B-6", "operation", i.get("operation"))
         for o in (i.get("result_classes") or {}):
@@ -735,6 +764,8 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         admits = {x for b5 in answer("B-5") if isinstance(b5, dict) and b5.get("operation") == i.get("when") for x in b5.get("actors") or []}
         if i.get("caller") is not None and i.get("then") != "refused" and i.get("caller") not in actors and not (through & admits):
             found.append(("references", "O-5", f"caller {i.get('caller')!r} is not an actor B-4 declares"))
+        if i.get("signed_in_as") is not None and kinds.get(i.get("caller")) not in ("person", "role"):
+            found.append(("shape", "O-5", f"case {i.get('when')!r}: `signed_in_as` gives the address of a person, and {i.get('caller')!r} is no person or role B-4 declares"))
         # `delivers`: the outcomes of the runs the case's own events start, each an outcome of an
         # operation an O-6 listener starts on an event the case's operation announces
         if i.get("delivers") is not None:
