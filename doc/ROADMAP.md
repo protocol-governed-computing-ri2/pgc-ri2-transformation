@@ -67,11 +67,57 @@ database and chain, and instance 9 is published.
 The rebaseline is closed. RI-2 implements the model of design 1c, each domain holds one release and
 web_contacts two, and the regression proves the result on the running system.
 
+### The final baseline
+
+The owner decided on 2026-12-27 that `signed_federated` is the platform of RI-2's final baseline. One snapshot runs on one
+node or on many, and only the deployment file changes.
+
+**The shape.**
+
+- **Each domain runs in one worker, on one node.** A node may run several domains. One writer per domain keeps the
+  records correct, as it does today.
+- **A domain moves whole.** The operator stops it, moves its data, and changes its line in the deployment file.
+- **`local_unsigned` stays as an example.** Nothing in the regression, the release or the test drive uses it. Its page says so.
+- **Runtime scaling stays out.** Several workers for one domain need a use that asks for throughput.
+
+**The platform promises things about roles, and one node or many can keep them.**
+
+| Promise today | Reworded |
+|---|---|
+| No executing node holds the signing key | The worker role never reads the signing key. The signer role alone holds it, and it works only when construction seals |
+| No executing node holds the evidence store | The worker role may add evidence. It may never change or remove it |
+| Only the boundary node is reachable from outside | Only the boundary role accepts connections from outside |
+| The coordinator, before each run | The promise goes. One worker per domain needs no coordinator |
+| Network segmentation | Roles on different nodes talk only over the encrypted link |
+
+A role is an account or a container, so one machine can keep roles apart. Each promise that stays gets a check when the
+platform starts, and a planted breach that the check refuses. A promise that nothing can check goes.
+
+**Part 1, in the change where RI-2 follows `v2`.** That change reseals each genesis anyway.
+
+1. `signed_federated` allows outside effects: eight ledger answers (B-6 and C6-1 to C6-7), the two doors, and their
+   bindings and components. In a scratch trial, all five domains then built from unchanged dossiers and passed every run
+   case, two of them on the changed platform.
+2. The platform ledger takes the reworded promises.
+3. The regression, the platform's planted defects, the federation `web`, the release tools and the test drive move to
+   `signed_federated`.
+4. The tools create the operator's key once and find it, so nobody types it.
+
+**Part 2, a slice of its own.**
+
+1. A deployment file names each node, its address, and the members and roles it runs. It stays outside the snapshot. The
+   default file puts everything on one machine.
+2. The link between members takes network addresses and encryption.
+3. One command starts a node from the deployment file.
+
+**Done when** the four members of `web` run from one set of snapshots, first on one node and then on two, with only the
+deployment file changed, and the federation's story ends with the same records.
+
 ### Publication
 
 1. The designs and the standard settle: general rules move into the standard's `v2` draft, and RI-2 keeps
    its own choices. [STANDARD_MAP.md](STANDARD_MAP.md) gives each section its place. RI-2 changes where the text asks for it.
-2. The owner cuts instance 10 (runbook §11), then `v2`.
+2. The final baseline is built, and the owner cuts instance 10 from it (runbook §11), then `v2`.
 3. The repositories go public.
 
 RI-2 changes only for this work. A rule that fails stops it until the owner decides. Any other idea waits
@@ -95,8 +141,6 @@ Each question is answered when a slice reaches it.
 | Namespaces `<owner>.<domain>`, with an owner registry | Two members that share a domain name |
 | Runtime scaling: workers and partitions, leases, queued runs, measures and a proof under load | A use of RI-2 that needs throughput; the research needs none |
 | A changed email waits until the new address confirms it, so the answer never says whether that address is registered | Many people use web_contacts, or its owner asks for it |
-| `signed_federated` allows outside effects: eight ledger answers (B-6 and C6-1 to C6-7), the doors `PBCS_OBSERVE_EXTERNAL` and `PBCS_MUTATE_EXTERNAL`, and their bindings and components. In a scratch trial, web_mail_client and web_fun then built on it unchanged and passed every run case. The other three domains already pass on it. The federation `web` then needs a version on this platform | The change in which RI-2 follows `v2`, which reseals each genesis anyway |
-| One snapshot on one node or many, with each domain on one node. The link between members takes network addresses and encryption. A deployment file says which node runs each member and each role, and stays outside the snapshot. `signed_federated` also promises things about its nodes that nothing checks, such as an evidence store that no executing node holds. Each promise gets a check at start, or a form that one node can meet too | A slice of its own, after `signed_federated` allows outside effects |
 | Several workers for one domain, and members on different platforms | Runtime scaling |
 | Signed releases: the package carries the operator's signatures, and the verifier checks them | A federation member on a signed platform |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |
