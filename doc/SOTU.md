@@ -1,4 +1,4 @@
-# RI-2 handoff · RI-2 follows the standard's `v2` draft
+# RI-2 handoff · The final baseline runs on one node or many
 
 ## Where RI-2 stands
 
@@ -19,13 +19,14 @@ the draft (D200). The owner reviews it before the final cut, and a changed requi
 gone. The adoption advice is `MIGRATION_AND_ADOPTION.md`, here in `doc/`.
 
 **The platform.** Every domain and the federation run on `signed_federated` (D197). Its release 0 seals genesis in three
-snapshots, policy, behavior and binding, with the binding seal `signed_federated.0:binding` `6d0f83c1…`. The operator
+snapshots, policy, behavior and binding, with the binding seal `signed_federated.0:binding` `c9e17114…`. The operator
 signs every snapshot, and each node verifies the signature. The build makes the operator's key once, in
 `signer/`, and the tools find it (D199). The platform promises things about roles, and each start checks them (D198).
 `local_unsigned` stays as an example, and nothing runs on it.
 
-**The final baseline.** Part 1 is done. Part 2 adds the deployment file, network addresses and encryption on the link,
-and one start command. `ROADMAP.md` holds both.
+**The final baseline.** Both parts are done. A deployment file names each node, its address, and the roles and members
+it runs, and `serve --deployment <file> --node <name>` starts one (D202). Members on different nodes talk over TLS 1.3, and each
+proves itself with its own key pair. The federation's story leaves the same records on one node and on two.
 
 **The kinds** (D163). The vocabulary holds 57 kinds. It gives each one a level, a road, a concept and a
 category, and a track to each of the 50 that people or generators write. Each concept has one
@@ -34,7 +35,7 @@ each aggregate (D164). The platform offers components *doors*, and names each ou
 reaches (D169). Each binding says why its component is believed fit (D170).
 
 **The rules** (D165). Each rule has one name, one condition and one home. The 27 constitutions hold 430
-rows at revision `v2`. `PPCN_MODEL_RULES` holds two rules of RI-2's own. 22 rows wait,
+rows at revision `v2`. `PPCN_MODEL_RULES` holds two rules of RI-2's own. 21 rows wait,
 and each says for what.
 
 **Change requests.** The owner states each domain in contract CRs: a parent,
@@ -106,12 +107,12 @@ runs.
 the mail path. Version 1 adds web_wallet, web_shop and the duty to forget. Its constitution,
 `FPCN_WEB`, states that duty: web_wallet and web_shop answer within a day, and the contacts
 administrator answers for a missing reply (D160, D161). Members reach each other only
-through the requests the manifest permits. One `serve` runs all four members, and two platforms join
-over an HTTP link. The federation scenario tells a story over ten cast people, and its stores seed
+through the requests the manifest permits. One node runs all four members, or several nodes share them
+over the encrypted link (D202). The federation scenario tells a story over ten cast people, and its stores seed
 each test drive (D155).
 
 **Conformance.** `pgc-ri2-conformance/conform.sh --clean` runs one regression at a time, in about
-three and a half minutes. Each law has a planted defect that the build refuses at its declared stage, under the
+four and a half minutes. Each law has a planted defect that the build refuses at its declared stage, under the
 rule the case names. The ledger laws start from a planted breach in a copy of a contract CR
 (`CR_DEFECTS.json`). The construction laws start from a planted generator edit
 (`BUILD_DEFECTS.json`), and O1 from a planted kind definition. The regression also runs the platform's own
@@ -127,12 +128,15 @@ drives the head manifest in the browser, on the stand-in mail server or a real G
 | Inspector, other pages | **Atoms** is now **Workflows**, with each workflow's start paths and changes. The explorer shows what the store holds, and keeps the chosen page when the reader changes release |
 | `v2` | Every requirement of the draft has a row. Three constitutions join, two take new names, and *link type* is now *relation type*, `DPRL` (D200) |
 | Documents | `design/` is gone. Each section went to the standard, an `ARCHITECTURE.md`, `SPECIFICATION.md` or `doc/`, and every citation follows (D201) |
+| Deployment | The deployment file, the encrypted link, and one start command (D202). `web/deployment/` holds the two files the regression plays |
+| Pages | A person who may act in several ways picks one, so an administrator who is also a contact can forget someone else (D203) |
+| Records | A closure failure names what was missing, and why (EN-8, D204). Each execution record names the node that ran it |
 | Field Guide | A draft guide to working on RI-2, parked in `doc/FIELD_GUIDE.md`. The owner decides who uses it, when, and where it belongs |
 
 ## Build and tests
 
-`conform.sh --clean` ran on the uncommitted change that retires `design/` (D201), and all 113 of its checks passed, over 697
-behavior cases. Law coverage is 77 of 77, and RI-2 refuses all 126 planted defects of the domains and the federation.
+`conform.sh --clean` ran on the uncommitted change that closes the final baseline (D202 to D204), and all 114 of its checks
+passed, over 697 behavior cases. Law coverage is 77 of 77, and RI-2 refuses all 126 planted defects of the domains and the federation.
 Construction and the Python checker agree on every parity case, and each condition refuses a planted defect.
 The next run, from clean commits, proves that every regenerated file equals its committed bytes.
 
@@ -166,12 +170,15 @@ The next run, from clean commits, proves that every regenerated file equals its 
     contract states it as a disclosure. `ROADMAP.md` holds the stronger design: the new address confirms
     the change.
 
-17. **RI-2 declares six more requirements open.** AI-21 and EV-24 wait for evidence obligations and reviews. CA-14 and
-    CA-18 wait for declared acceptance and a signed change of owner. EN-8 waits for the record of a closure failure, and
-    EN-16 for what each check assumes. CO-10 and CO-13 hold in part. `ROADMAP.md` lists each.
+17. **RI-2 declares five more requirements open.** AI-21 and EV-24 wait for evidence obligations and reviews. CA-14 and
+    CA-18 wait for declared acceptance and a signed change of owner. EN-16 waits for what each check assumes. CO-10 and CO-13 hold in part. `ROADMAP.md` lists each.
 18. **Some proposers accept their own work.** The envelopes name the platform architect as proposer and only acceptor of
     125 platform artifacts, and the federation steward as both for every federation artifact. No declared read shows this.
 19. **The runbook still says *Atoms*** for the **Workflows** page. The next instance's release brings it current.
+20. **Pages stay on their node.** They carry no encryption, so a node shows them on its own machine alone, and a person signs in on
+    each node.
+21. **No run used two machines.** The regression starts both nodes on one machine, with separate folders and addresses. Nobody has
+    moved a member that holds records from one node to another.
 
 ## Open questions for the owner
 
@@ -184,7 +191,6 @@ outside systems (the mail server and the local place), and the environment's clo
 ## Next
 
 1. The owner reviews Part 0 and Parts I to VII of the standard. Apply the comments there as declared changes.
-2. Build part 2 of the final baseline, with the record of a closure failure (EN-8).
-3. Cut instance 10, then `v2`, and make the repositories public.
+2. Cut instance 10, then `v2`, and make the repositories public.
 
-**First action next session:** start part 2 of the final baseline, as `ROADMAP.md` states it.
+**First action next session:** apply the owner's comments on the standard, and change RI-2 where a requirement changed.

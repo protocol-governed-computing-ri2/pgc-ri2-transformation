@@ -197,7 +197,7 @@ def main(argv: list[str]) -> int:
         results.append(("acceptance passes the snapshot right after sealing", bool(acc) and acc.returncode == 0,
                          (acc.stdout + acc.stderr)[-200:] if acc else "nothing sealed"))
 
-        nobase = rewrite(proposal, t / "nobase.yaml", spoil="baseline: none=>baseline: " + "0" * 64)
+        nobase = rewrite(proposal, t / "nobase.yaml", spoil="baseline: none=>baseline: " + "a" * 64)
         (t / "empty").mkdir()
         rc = run([construct, nobase, "--evidence", t / "ev_closure", "--snapshots", t / "empty"])
         bad = rewrite(proposal, t / "bad.yaml", spoil="sha256: =>sha256: 0")
@@ -205,6 +205,10 @@ def main(argv: list[str]) -> int:
         c1, c2 = consequence(t / "ev_closure", rc.stdout), consequence(t / "ev_rule", rr.stdout)
         ok = c1 == "refused_closure_failure" and c2 == "refused_by_rule"
         results.append(("a closure failure and a rule refusal leave different consequences", ok, f"{c1} and {c2}"))
+        lacked = [json.loads(f.read_bytes())["determinative"].get("missing") for d in ("ev_closure", "ev_rule") for f in (t / d).glob("*.json")]
+        ok = len(lacked) == 2 and lacked[0] is not None and lacked[0]["prerequisite"] == "a" * 64 and "names no snapshot" in lacked[0]["basis"] \
+            and str(t) not in lacked[0]["basis"] and lacked[1] is None
+        results.append(("a closure failure names what was missing and why", ok, str(lacked)))
 
         workspace = construct.parents[3]
         inspect = workspace / "pgc-ri2-snapshot" / "target" / "release" / "inspect"

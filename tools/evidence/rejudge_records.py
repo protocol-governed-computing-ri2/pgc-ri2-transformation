@@ -13,6 +13,7 @@ what the record must say:
 | Which workflow ran? | The snapshot seals it, and the record names its transports and its grant set |
 | Could it start? | The record applies a rule of the workflow's own grant set. A replay needs none, and the ingress refuses an expired repeat before it reads a grant |
 | Did it follow its route? | The record names each contract it called, unless another member provides it. It starts at the first step, each outcome is one the step declares, and each next step is the one the plan names |
+| What was missing? | A run that stopped names what it lacked and why (EN-8). When a step stopped, the two agree. When every step passed, the run blames none of them |
 | Which rules decided? | Each rule comes from an element the record names, and each has one result |
 | What was decided? | A violated rule refuses the run. A run that stopped is a closure failure, and broke no rule. Any other run is admitted |
 | How did it end? | The route's last end, in the class the workflow gives it. A run no grant let in ends as refused |
@@ -77,7 +78,15 @@ def consequence(d: dict) -> list[str]:
         wrong += [f"{r} comes from no element the record names" for r in rules if r.partition("#")[0] not in elements]
     stopped = d["resulting_state"].split(":", 1)[0] == "stopped_at"
     violated = any(r["result"] == "violated" for r in d["results"])
-    due = "refused_closure_failure" if stopped else "refused_by_rule" if violated else "admitted"
+    lacked = d.get("missing")
+    if stopped and lacked is None:
+        wrong.append("the run stopped, and the record names nothing it lacked")
+    at = (d.get("path") or [{}])[-1]
+    if lacked is not None and "stopped" in at and (lacked["prerequisite"], lacked["basis"]) != (at["contract"], at["stopped"]):
+        wrong.append("the record gives another basis for the failure than the step that stopped")
+    if lacked is not None and at and "stopped" not in at and lacked["prerequisite"] == at["contract"]:
+        wrong.append("the record blames a step that passed")
+    due = "refused_closure_failure" if lacked is not None else "refused_by_rule" if violated else "admitted"
     if d["consequence"] != due:
         wrong.append(f"the results give {due}, and the record says {d['consequence']}")
     if stopped and violated:
@@ -156,6 +165,10 @@ def plants(d: dict):
     yield altered("another consequence", lambda c: c.update(consequence="admitted" if c["consequence"] != "admitted" else "refused_by_rule"))
     yield altered("a rule left out", lambda c: c.update(rules_supplied=c["rules_supplied"][1:] if c["rules_supplied"] else ["x#y"]))
     yield altered("no workflow", lambda c: c.update(closure=[e for e in c["closure"] if "::DBWF_" not in e["element"]]))
+    if "missing" in d:
+        yield altered("no missing prerequisite", lambda c: c.pop("missing"))
+        if "stopped" in (d.get("path") or [{}])[-1]:
+            yield altered("another basis", lambda c: c["missing"].update(basis="somebody said so"))
     if d["results"]:
         yield altered("a result turned round", lambda c: c["results"][0].update(result="violated" if all(r["result"] == "holds" for r in c["results"]) else "holds") or
                       [r.update(result="holds") for r in c["results"][1:]])

@@ -102,15 +102,16 @@ platform starts, and a planted breach that the check refuses. A promise that not
    `signed_federated`.
 4. The tools create the operator's key once and find it, so nobody types it.
 
-**Part 2, a slice of its own.** It also records what a closure failure was missing (EN-8).
+**Part 2 is done** (D202 to D204).
 
 1. A deployment file names each node, its address, and the members and roles it runs. It stays outside the snapshot. The
-   default file puts everything on one machine.
-2. The link between members takes network addresses and encryption.
+   default file, `web/deployment/ONE_NODE.json`, puts everything on one machine.
+2. The link between members takes network addresses and is encrypted. Each member proves itself with its own key.
 3. One command starts a node from the deployment file.
+4. A closure failure's record names what was missing, and why (EN-8).
 
-**Done when** the four members of `web` run from one set of snapshots, first on one node and then on two, with only the
-deployment file changed, and the federation's story ends with the same records.
+The four members of `web` run from one set of snapshots, on one node and on two, with only the deployment file changed. The
+federation's story ends with the same records. The regression runs both nodes on one machine.
 
 ### Publication
 
@@ -151,7 +152,7 @@ Each question is answered when a slice reaches it.
 | A domain that narrows `signed_federated`, sealed on it (R36) | RI-2 is public |
 | A member that uses a relation type (R37) | A domain that needs one |
 | The authority gaps that the inspector's **Authorization** page lists. The role that accepts for each authority (CA-14) and a signed act that replaces a domain's owner (CA-18) are declared open in the constitutions. No declaration says who may assign a role. No declared read returns who holds a role, who proposed and accepted an artifact, what a person may do, or who may change an artifact | The owner's decision to build them |
-| What a closure failure leaves in its record: the missing prerequisite, and why construction found it missing (EN-8) | Part 2 of the final baseline |
+| Pages that people reach from another machine. They carry no encryption yet, so each node shows them on its own machine alone, and a person signs in on each node | The first use that needs it |
 | What each check assumes (EN-16), and a review as a basis, by a role other than the author (EV-24) | The first binding that rests on a review |
 | A member release judged against the duties it accepted, and a person's recorded decision where no check can tell (CO-13) | The first member whose own rule meets a duty |
 | A condition that refuses a workflow which keeps an erasable value from a reply (CO-10) | The first reply that carries one |

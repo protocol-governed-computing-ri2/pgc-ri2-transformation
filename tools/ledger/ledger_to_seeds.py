@@ -4,7 +4,7 @@
 
 The tool checks the ledger first (`tools/ledger/check_ledger.py`), then writes one seed per platform lane: the
 policy seed holds every question that seeds a `PP` kind, the behavior seed every question that
-seeds a `PB` kind, and the binding seed every question that seeds a `PE` kind. A `configuration` question seeds no kind, and goes to the deployment file, which
+seeds a `PB` kind, and the binding seed every question that seeds a `PE` kind. A `configuration` question seeds no kind, and goes to the deployment seed, which
 stays out of the snapshot. A question that seeds nothing, such as the platform's purpose, goes to no
 seed. Every output is generated, never edited.
 

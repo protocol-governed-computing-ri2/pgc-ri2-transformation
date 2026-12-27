@@ -1,5 +1,5 @@
-"""Run a federation's link cases: each member in a `serve` process of its own, with a store of its
-own, and the members joined over HTTP (D135, SF-13).
+"""Run a federation's link cases: each member on a node of its own, with a store of its own, and the
+nodes joined by the encrypted link (D202, SF-13).
 
     python3 -I tools/evidence/run_federation_link.py <manifest snapshot> <cases> --store <snapshots>
         --work <dir> --evidence <dir> --fuel <units> --workspace <dir> --token <file> --secrets <dir>
@@ -8,12 +8,12 @@ own, and the members joined over HTTP (D135, SF-13).
 - **It runs each case whose `transports` lists `link`.** The same case file feeds
   `run_federation_cases.py`, which runs each case whose `transports` lists `one`, or names none. So a
   case that lists both states one expectation for the two transports.
-- **Each member has its own data folder and credentials.** The runner gives each case a folder per
-  member, copies only that member's secret into it, writes one fresh link key into both members'
-  `platform/links/`, activates each release, and starts a stand-in mail server in web_mail_client's
-  folder.
+- **Each member runs on its own node.** The runner writes a deployment file that puts each member on a
+  node named after it, with its own data folder. It copies only that member's secret there, and activates
+  the release. It starts each node once, which makes the member's key pair, and copies each public key to the
+  other nodes. A stand-in mail server runs in web_mail_client's folder.
 - **The members run only while traffic flows.** A step that needs the link starts every member's
-  `serve`, on ports from `--port` up, and stops them when the stores stay unchanged for two seconds.
+  node, on ports from `--port` up, and stops them when the stores stay unchanged for two seconds.
   Between steps every process is down, so a check reads a store at rest.
 - **The steps are those of `run_federation_cases.py`, read for two processes:**
   - `run`: one request through the `run` binary, on the member's own folder, with `stop` as there.
@@ -23,9 +23,8 @@ own, and the members joined over HTTP (D135, SF-13).
     that process to stop as a crash would.
   - `again`: delivers the latest relayed entry of the member's trail a second time.
   - `check`: as there, over every member's folder.
-  - `post`: starts the members, posts `item` to `post`'s `/federation/inbox` in the name of `from`,
-    signed with the link key, or with a wrong one when `key` is `wrong`, and expects the answer to
-    hold `expect`.
+  - `post`: starts the members and posts `item` to the member `post` over the link, with the key of the member `from`,
+    and expects the answer to hold `expect`. The key is one no node holds when `key` is `wrong`, or when `from` is no member.
 
 The summary separates executed cases from blocked ones. A failure sets exit code 1. Uses only
 the Python standard library.
@@ -33,12 +32,8 @@ the Python standard library.
 
 from __future__ import annotations
 
-import hashlib
-import hmac
-import http.client
 import json
 import os
-import secrets
 import shutil
 import subprocess
 import sys
@@ -77,6 +72,29 @@ class Pair:
         self.members, self.root, self.bin, self.manifest, self.evidence, self.fuel = members, root, bin_, manifest, evidence, fuel
         self.ports = {m: port + i for i, m in enumerate(sorted(members))}
         self.procs: dict = {}
+        self.deployment = root / "deployment.json"
+
+    def place(self, store: Path, name: str) -> None:
+        """Write the deployment, make each member's keys, and give each node the others' public keys."""
+        nodes = {m: {"roles": ["worker", "evidence_store"], "members": [m], "link": f"127.0.0.1:{self.ports[m]}", "store": str(store.resolve()),
+                     "data": m, "evidence": str(self.evidence.resolve()), "fuel": int(self.fuel)} for m in self.members}
+        # one node, that runs no member, takes the roles this test leaves idle
+        nodes["idle"] = {"roles": ["boundary", "signer"], "members": [], "store": str(store.resolve()), "data": "idle", "evidence": "idle", "fuel": 1}
+        self.deployment.write_text(json.dumps({"deployment": "link_cases", "manifest": name, "nodes": nodes}, indent=1))
+        for m in self.members:
+            done = call(self.serve(m))
+            if done.returncode == 0 or "lacks the public key" not in done.stdout + done.stderr:
+                raise Missed(f"{m}'s node should refuse to run without the other nodes' keys, and gave: {(done.stdout + done.stderr).strip()}")
+        for m in self.members:
+            for p in self.members:
+                if p != m:
+                    shutil.copy(self.links(p) / f"{p}.pub", self.links(m))
+
+    def serve(self, m: str) -> list:
+        return [self.bin / "serve", "--deployment", self.deployment, "--node", m]
+
+    def links(self, m: str) -> Path:
+        return self.data(m) / "platform" / "links"
 
     def data(self, m: str) -> Path:
         return self.root / m
@@ -85,16 +103,13 @@ class Pair:
         logs = {m: self.root / f"serve.{m}.log" for m in self.members}
         began = {m: logs[m].stat().st_size if logs[m].is_file() else 0 for m in self.members}
         for m in sorted(self.members):
-            peers = ",".join(f"{p}={self.ports[p]}" for p in sorted(self.members) if p != m)
             env = {**os.environ, **({"PGC_STOP_AT": stops[m]} if stops and m in stops else {})}
             log = open(self.root / f"serve.{m}.log", "a")
-            self.procs[m] = subprocess.Popen([str(self.bin / "serve"), str(self.members[m]), "--data", str(self.data(m)), "--evidence", str(self.evidence),
-                                              "--fuel", self.fuel, "--port", str(self.ports[m]), "--federation", str(self.manifest), "--peers", peers],
-                                             stdout=log, stderr=subprocess.STDOUT, env=env)
+            self.procs[m] = subprocess.Popen([str(a) for a in self.serve(m)], stdout=log, stderr=subprocess.STDOUT, env=env)
             # each start appends to the member's log, so a server listens once its own start says so.
             # The next server starts only then, so an ask it makes at start finds every earlier peer listening
             for _ in range(100):
-                if self.procs[m].poll() is not None or "at http://" in logs[m].read_text()[began[m]:]:
+                if self.procs[m].poll() is not None or "linked at " in logs[m].read_text()[began[m]:]:
                     break
                 time.sleep(0.1)
 
@@ -161,16 +176,11 @@ def main(argv: list[str]) -> int:
     for n, case in enumerate(cases, 1):
         root = work / str(n)
         shutil.rmtree(root, ignore_errors=True)
-        key = secrets.token_hex(32)
         for m in members:
             (root / m / "platform" / "secrets").mkdir(parents=True)
-            (root / m / "platform" / "links").mkdir(parents=True)
             secret = Path(flags["--secrets"]) / f"{m}.secret"
             if secret.is_file():
                 shutil.copy(secret, root / m / "platform" / "secrets")
-            for p in members:
-                if p != m:
-                    (root / m / "platform" / "links" / f"{p}.key").write_text(key + "\n")
         pair = Pair(members, root, bin_, manifest, evidence, fuel, int(flags.get("--port", "7970")))
         mailbox = root / "mailbox.json"
         mailbox.write_text(json.dumps(case.get("mailbox", {"inbox": []})))
@@ -189,10 +199,11 @@ def main(argv: list[str]) -> int:
                 raise Missed("the stand-in mail server did not start during setup")
             for m in sorted(members):
                 must([bin_ / "activate", members[m], "--data", pair.data(m)])
+            pair.place(snaps, json.loads((manifest / "root.json").read_text())["name"])
             started = True
             for k, step in enumerate(case["steps"], 1):
                 try:
-                    play(step, pair, key, kept)
+                    play(step, pair, kept)
                 except Missed as e:
                     raise Missed(f"step {k}: {e}")
                 finally:
@@ -216,7 +227,7 @@ def main(argv: list[str]) -> int:
     return 1 if failed or setup_errors else 0
 
 
-def play(step: dict, pair: Pair, key: str, kept: dict) -> None:
+def play(step: dict, pair: Pair, kept: dict) -> None:
     value = lambda v: kept[v[1:]] if isinstance(v, str) and v.startswith("@") else v if isinstance(v, str) else json.dumps(v)
     if "run" in step:
         domain = step["domain"]
@@ -276,15 +287,10 @@ def play(step: dict, pair: Pair, key: str, kept: dict) -> None:
     elif "post" in step:
         pair.start()
         to, sender = step["post"], step["from"]
-        body = json.dumps(step["item"], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
-        k = bytes.fromhex(key if step.get("key") != "wrong" else secrets.token_hex(32))
-        try:
-            conn = http.client.HTTPConnection("127.0.0.1", pair.ports[to], timeout=10)
-            conn.request("POST", "/federation/inbox", body, {"Content-Type": "application/json", "X-PGC-From": sender,
-                                                             "X-PGC-Link": hmac.new(k, body, hashlib.sha256).hexdigest()})
-            answer = conn.getresponse().read().decode()
-        except OSError as e:
-            raise Missed(f"posting to {to} at port {pair.ports[to]}: {e}")
+        known = sender in pair.members and step.get("key") != "wrong"
+        own = pair.links(sender) / f"{sender}.key" if known else pair.root / "stranger" / f"{sender}.key"
+        done = call([pair.bin / "send-link", f"127.0.0.1:{pair.ports[to]}", to, "--trust-key", pair.links(to) / f"{to}.pub", "--as", own, json.dumps(step["item"], ensure_ascii=False)])
+        answer = (done.stdout + done.stderr).strip()
         if step["expect"] not in answer:
             raise Missed(f"posting to {to} as {sender} gave {answer!r}, and the case expects {step['expect']!r}")
     elif "check" in step:

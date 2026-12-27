@@ -6,7 +6,7 @@ This template holds every question a platform ledger asks. The process that answ
 `doc/DOSSIER_PROCESS.md`. The machine starts each new ledger as a copy of it, as
 `CR_0_FULL_PLATFORM_LEDGER_<PLATFORM>.md`, and fills in only the platform's name and identity. So
 every platform answers the same questions, with the same options, whoever answers them. The
-machine reads the answers and writes one seed for each platform lane, and a deployment file.
+machine reads the answers and writes one seed for each platform lane, and a deployment seed.
 Nobody edits what the machine writes.
 
 ## How to read a question
@@ -33,7 +33,7 @@ options: none: the platform vouches for its own evidence · one operator key · 
 | Fact | Meaning |
 |---|---|
 | seeds | The artifact kind the answer feeds. A `PP` code goes to the policy seed, a `PB` code to the behavior seed |
-| configuration | A deployment setting. It changes where the platform runs, never its results. The machine writes it to the deployment file, outside the snapshot, and it feeds no kind |
+| configuration | A deployment setting. It changes where the platform runs, never its results. The machine writes it to the deployment seed, outside the snapshot, and it feeds no kind |
 | requires | The questions this one depends on. The machine refuses an answer whose required question is unanswered |
 | traces | Where the question comes from: a part of the standard, a requirement, or `industry` for production practice an expert must confirm |
 

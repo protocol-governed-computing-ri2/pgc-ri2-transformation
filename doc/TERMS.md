@@ -117,6 +117,9 @@ ACID property keeps its own name, **atomicity**.
 | **Realization binding** | Which component realizes a transform, a side effect or a door, what it costs, and the basis on which someone believes it fit: a check it passed, or a named person's decision to trust it (`DERB`, `PERB`) |
 | **Evidence obligation** | A claim, and the observations that settle it (`DEEO`, `PEEO`) |
 | **Placement** | Where work runs and where evidence lives (`PBPL`) |
+| **Deployment file** | The operator's file, outside every snapshot, that names each node of a federation, its address, and the roles and members it runs (D202) |
+| **Node** | One running copy of the server, with a data folder and an evidence folder of its own |
+| **Member key** | The key pair with which a member proves itself over the link to another node |
 | **Readiness** | The condition in which a deployment has verified its required record types, bindings, permissions and recovery facilities. It can be ready with zero business records |
 | **Evidence content rule** | Which fields each kind of evidence record may hold, and the class of each (`PPEC`) |
 | **Evidence store** | Where evidence lives, what protects it, and the envelope of every event (`PBED`) |

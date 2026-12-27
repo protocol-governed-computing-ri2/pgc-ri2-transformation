@@ -153,7 +153,7 @@ costs:
 | Part A | The normative profile (`6a`): `PPNP`, `PPKV`, `PPEC`, `PPAD`, `PPCN` | Makes a new profile, so a new genesis. Two parties accept it |
 | Part B | The environment profile (`6b`): `PPEP` | Makes a new genesis, because construction seals the environment profile with the platform |
 | Part C, except C1-5 and C1-6 | Platform behavior and binding: the `PB` and `PE` kinds, and the outside systems | Makes a new genesis, judged by the same profile |
-| C1-5 and C1-6 | The deployment file: the substrate, and how many nodes run each role | Changes where the platform runs and never its results. The snapshot stays the same |
+| C1-5 and C1-6 | The deployment seed: the substrate, and how many nodes run each role | Changes where the platform runs and never its results. The snapshot stays the same |
 | P-1 and X-1 to X-3 | Nothing | Changes nothing the machine generates |
 
 So one snapshot runs unchanged on one node or on many. Every other platform change seals a new
@@ -562,7 +562,8 @@ tools/
                            rejudge_records.py      each recorded decision, worked out again from the sealed snapshot
                            check_chain.py          a domain's chain of execution records
                            check_parity.py         the reference checker and construction, report for report
-                           run_federation_cases.py, run_federation_link.py  the federation's cases, in one process and over HTTP
+                           run_federation_cases.py, run_federation_link.py  the federation's cases, in one process and over the link
+                           run_deployment.py  the federation's story through the pages, on each deployment file
                            show_store.py           a domain's store → one JSON text
                            ri2_sloc.py             how much of RI-2 is declared behavior, and how much is code
     release/               snapshot_to_package.py  a chain of seals → a release package

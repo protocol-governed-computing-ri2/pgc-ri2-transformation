@@ -11,11 +11,11 @@ every promise kept, then once for each breach:
 |---|---|
 | a signing key beside the public key the worker trusts | the worker role never reads the signing key |
 | an evidence record changed, and one removed | the worker role adds evidence, and never changes or removes it |
-| a member on a link that listens beyond this machine | only the boundary role accepts connections from outside |
-| a peer on another node, over the link that carries no encryption | roles on different nodes talk only over an encrypted link |
+| a deployment whose node shows pages without the boundary role | only the boundary role accepts connections from outside |
+| a node that lacks the key of a member on another node | roles on different nodes talk only over an encrypted link |
 
-Two more cases hold beside them: a node refuses a snapshot another operator signed, and the server
-listens on this machine alone. `--data` names the data folder beside the store, whose member secret
+Three more cases hold beside them: a node refuses a snapshot another operator signed, it shows pages on
+its own machine alone, and it refuses a role the platform does not declare. `--data` names the data folder beside the store, whose member secret
 and trusted key the scratch store copies. It prints one line per case and `<n> cases, <m> failed`.
 Uses only the Python standard library.
 """
@@ -56,8 +56,14 @@ def main(argv: list[str]) -> int:
         def request() -> tuple[int, str]:
             return call("run", snap, "contacts.list", "--caller", "nobody", "--data", data, "--evidence", evidence, "--fuel", 1000000)
 
-        def server(*more) -> tuple[int, str]:
-            return call("serve", snap, "--data", data, "--evidence", evidence, "--fuel", 1000000, "--port", 0, *more)
+        def node(roles: list, **more) -> tuple[int, str]:
+            """Start the member's node of a deployment that runs the manifest's other member elsewhere."""
+            at = {"store": str(manifest.parents[4]), "evidence": str(evidence), "fuel": 1000000}
+            here = {**at, "roles": roles, "members": [domain], "data": str(data), "link": "127.0.0.1:7961", **more}
+            there = {**at, "roles": ["boundary", "worker", "evidence_store", "signer"], "members": ["web_mail_client"], "data": str(t / "there"), "link": "192.0.2.1:7962"}
+            name = json.loads((manifest / "root.json").read_bytes())["name"]
+            (t / "deployment.json").write_text(json.dumps({"deployment": "promises", "manifest": name, "nodes": {"here": here, "there": there}}))
+            return call("serve", "--deployment", t / "deployment.json", "--node", "here")
 
         def refused(name: str, says: str, got: tuple[int, str]) -> None:
             code, said = got
@@ -85,15 +91,13 @@ def main(argv: list[str]) -> int:
         refused("a removed evidence record stops the start", promise, got if "is missing" in got[1] else (0, got[1]))
         old.write_bytes(whole)
 
-        links = data / "platform" / "links"
-        links.mkdir()
-        (links / "web_mail_client.key").write_text("1" * 64)
-        link = ("--federation", manifest, "--peers")
-        refused("a member on a link that listens beyond this machine stops the start", "only_boundary_role_accepts_connections_from_outside",
-                server(*link, "web_mail_client=9", "--listen", "0.0.0.0"))
-        refused("a peer on another node, over a link with no encryption, stops the start", "roles_on_different_nodes_talk_only_over_encrypted_link",
-                server(*link, "web_mail_client=192.0.2.1:9"))
-        refused("a server that would listen beyond this machine stops the start", "its pages carry no encryption", server("--listen", "0.0.0.0"))
+        works = ["worker", "evidence_store"]
+        refused("a node that shows pages without the boundary role stops the start", "only_boundary_role_accepts_connections_from_outside",
+                node(works, pages={"address": "127.0.0.1:7963"}))
+        refused("a node that lacks the key of a member on another node stops the start", "roles_on_different_nodes_talk_only_over_encrypted_link", node(works))
+        refused("a node that would show pages beyond its own machine stops the start", "its pages carry no encryption",
+                node(["boundary", *works], pages={"address": "0.0.0.0:7963"}))
+        refused("a node that takes a role the platform does not declare stops the start", "which the platform does not declare", node([*works, "janitor"]))
 
         results.append(("the same store starts again once each breach is gone", request()[0] == 0, request()[1][-300:]))
         trusted.write_text("58" + "66" * 31 + "\n")
