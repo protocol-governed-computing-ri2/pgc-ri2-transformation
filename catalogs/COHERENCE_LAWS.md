@@ -46,7 +46,7 @@ laws:
   - {law: G8, rule: "A role's holder never changes their own record through an operation the constitution keeps from it", stops_at: runtime}
   - {law: G9, rule: "No person holds two roles the constitution keeps apart", stops_at: runtime}
   - {law: S8, rule: "A reference field names the record type it refers to, and only a reference field names one", stops_at: ledger}
-  - {law: M1, rule: "Each record type, link type and workflow names one subdomain of its own domain", stops_at: ledger}
+  - {law: M1, rule: "Each record type, relation type and workflow names one subdomain of its own domain", stops_at: ledger}
   - {law: M2, rule: "A workflow changes only its own subdomain's record types", stops_at: ledger}
   - {law: M3, rule: "A link joins record types of its own subdomain", stops_at: ledger}
   - {law: M5, rule: "A workflow declares every record type it reads, each of its own domain, and the runtime refuses any other read", stops_at: construction}

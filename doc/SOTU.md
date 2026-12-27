@@ -1,4 +1,4 @@
-# RI-2 handoff · RI-2 waits for the owner's review of the standard
+# RI-2 handoff · RI-2 follows the standard's `v2` draft
 
 ## Where RI-2 stands
 
@@ -15,12 +15,12 @@ of RI-2, R1 to R37. RI-2 implements all but R8 and R35 to R37, and R4 beyond its
 for that work.
 
 **The standard.** Parts I to VII of `v2` are drafted and pushed on the standards repository's `v2-draft` branch,
-with every ruling the owner made so far. The owner reviews them later. RI-2 then follows `v2` in one
-change. Part 0 is done too: one document makes the case, *A Gentle Introduction* takes in design 1c, and the annex is
+with every ruling the owner made so far. RI-2 follows
+the draft (D200). The owner reviews it before the final cut, and a changed requirement then needs a small change here. Part 0 is done too: one document makes the case, *A Gentle Introduction* takes in design 1c, and the annex is
 gone. The adoption advice is `MIGRATION_AND_ADOPTION.md`, here in `doc/`.
 
 **The platform.** Every domain and the federation run on `signed_federated` (D197). Its release 0 seals genesis in three
-snapshots, policy, behavior and binding, with the binding seal `signed_federated.0:binding` `f17216c6…`. The operator
+snapshots, policy, behavior and binding, with the binding seal `signed_federated.0:binding` `6d0f83c1…`. The operator
 signs every snapshot, and each node verifies the signature. The build makes the operator's key once, in
 `signer/`, and the tools find it (D199). The platform promises things about roles, and each start checks them (D198).
 `local_unsigned` stays as an example, and nothing runs on it.
@@ -34,8 +34,8 @@ definition, `PPKD`. Construction counts relations and the members of
 each aggregate (D164). The platform offers components *doors*, and names each outside system it
 reaches (D169). Each binding says why its component is believed fit (D170).
 
-**The rules** (D165). Each rule has one name, one condition and one home. The 24 constitutions hold 385
-rows, and `PPCN_MODEL_RULES` holds the rules that restate no requirement of the standard. 16 rows wait,
+**The rules** (D165). Each rule has one name, one condition and one home. The 27 constitutions hold 430
+rows at revision `v2`. `PPCN_MODEL_RULES` holds two rules of RI-2's own. 22 rows wait,
 and each says for what.
 
 **Change requests.** The owner states each domain in contract CRs: a parent,
@@ -84,7 +84,7 @@ refuses a change that a stored record does not meet. A domain's change never edi
 platform.
 
 **What proves each rule** (D188). `tools/lanes/check_model_rules.py` joins the model's 122 rules with the
-constitutions and the laws. 109 hold, 7 hold in part and 6 wait, each for a named reason.
+constitutions and the laws. 105 hold, 11 hold in part and 6 wait, each for a named reason.
 
 **The store** (D157). Each subdomain keeps its records in a SQLite database of its own,
 `data/<domain>/<subdomain>.db`, with its own trail, revision check, lock and chain of execution
@@ -126,19 +126,15 @@ drives the head manifest in the browser, on the stand-in mail server or a real G
 | Standard | Parts II to VII drafted, and the owner's rulings applied. The standards repository's local `SOTU.md` holds the ordered action items |
 | Inspector, **Authorization** page | Two views, both about people. One shows what each person, role and member may run, and the records they may create, read, update and delete. The other shows who proposes, who decides and who may look. Each view lists the gaps in the declarations |
 | Inspector, other pages | **Atoms** is now **Workflows**, with each workflow's start paths and changes. The explorer shows what the store holds, and keeps the chosen page when the reader changes release |
-| Relation type | The owner agreed that *link type* becomes *relation type*, `DPLT` to `DPRL`. It waits for the change in which RI-2 follows `v2` |
+| `v2` | Every requirement of the draft has a row. Three constitutions join, two take new names, and *link type* is now *relation type*, `DPRL` (D200) |
 | Field Guide | A draft guide to working on RI-2, parked in `doc/FIELD_GUIDE.md`. The owner decides who uses it, when, and where it belongs |
 
 ## Build and tests
 
-`conform.sh --clean` ran in the workspace from clean commits of step 6, and all 114 of its checks passed, over 697 behavior
-cases. Law coverage is 77 of 77, and RI-2 refuses all 126 planted defects of the domains and the federation.
+`conform.sh --clean` ran on the uncommitted change that makes RI-2 follow `v2`, and all 113 of its checks passed, over 697
+behavior cases. Law coverage is 77 of 77, and RI-2 refuses all 126 planted defects of the domains and the federation.
 Construction and the Python checker agree on every parity case, and each condition refuses a planted defect.
-Every regenerated file equals its committed bytes. The cleanup came after that run. A run in a scratch folder
-passed all 114 checks on it, and every sealed identity stayed the same.
-
-This session changed the inspector and documents only. The snapshot workspace's tests pass, and so does the store
-test, which opens the explorer's pages for every seal on a copy of the store. Nobody has run `conform.sh` since these changes.
+The next run, from clean commits, proves that every regenerated file equals its committed bytes.
 
 ## Gaps
 
@@ -170,16 +166,16 @@ test, which opens the explorer's pages for every seal on a copy of the store. No
     contract states it as a disclosure. `ROADMAP.md` holds the stronger design: the new address confirms
     the change.
 
-17. **The declarations leave some authority unstated.** None says who may assign a role, which role accepts for each
-    platform authority (CA-14), or who signs for a new domain owner (CA-18). No declared read returns who holds a role,
-    or who proposed and accepted an artifact.
+17. **RI-2 declares six more requirements open.** AI-21 and EV-24 wait for evidence obligations and reviews. CA-14 and
+    CA-18 wait for declared acceptance and a signed change of owner. EN-8 waits for the record of a closure failure, and
+    EN-16 for what each check assumes. CO-10 and CO-13 hold in part. `ROADMAP.md` lists each.
 18. **Some proposers accept their own work.** The envelopes name the platform architect as proposer and only acceptor of
     125 platform artifacts, and the federation steward as both for every federation artifact. No declared read shows this.
 19. **The runbook still says *Atoms*** for the **Workflows** page. The next instance's release brings it current.
 
 ## Open questions for the owner
 
-The Field Guide's audience, use and place. It is parked until RI-2 follows `v2`.
+The Field Guide's audience, use and place. It is parked.
 
 The owner confirmed the wording of the platform's eight trust decisions: four bindings (the
 condition evaluator, the keyed hash, and the two doors that observe and change an outside system), two
@@ -188,9 +184,8 @@ outside systems (the mail server and the local place), and the environment's clo
 ## Next
 
 1. The owner reviews Part 0 and Parts I to VII of the standard. Apply the comments there as declared changes.
-2. RI-2 follows `v2` in one change, as `doc/STANDARD_MAP.md` §9 says. It takes the new requirements or declares
-   them open, renames *link type*, and fills the authorization gaps. Move the 18 design sections that RI-2 keeps
-   into `doc/` before `design/` goes. `STANDARD_MAP.md` lists them.
-3. Cut instance 10, then `v2`, and make the repositories public.
+2. Move the design sections that RI-2 keeps to their homes, as `STANDARD_MAP.md` lists them. Then `design/` goes.
+3. Build part 2 of the final baseline.
+4. Cut instance 10, then `v2`, and make the repositories public.
 
-**First action next session:** ask the owner whether the review of the standard is done.
+**First action next session:** move the design sections to their homes, as `STANDARD_MAP.md` says.

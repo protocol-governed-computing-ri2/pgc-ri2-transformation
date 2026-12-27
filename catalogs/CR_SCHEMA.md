@@ -6,21 +6,21 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `528ce325699f40c6` |
-| `catalogs/DOMAIN_LEDGER_LAWS.md` | `3cf7426b0309150a` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `7bf4154b533691c1` |
+| `catalogs/DOMAIN_LEDGER_LAWS.md` | `ede87ab4380dbdf4` |
 | `design/4c_design_condition_language.md` | `b8ceb6b44d343f7b` |
-| `design/DESIGN.md` | `34ae2e54d74755e2` |
-| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `3f0e52b1f9718268` |
-| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `ca9a15acd7f43ac1` |
-| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `63972d45c1739c7c` |
-| `tools/lib/ledger.py` | `e651393886809058` |
-| `tools/lib/model_view.py` | `1d0c88b6d4216352` |
+| `design/DESIGN.md` | `632925f2f85e7f0d` |
+| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `aaf6aa92919eb644` |
+| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `476ba774b5473db0` |
+| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `cae4dce4f85d755c` |
+| `tools/lib/ledger.py` | `6b24a3d2006ae500` |
+| `tools/lib/model_view.py` | `42b26af66fbe6b0a` |
 | `tools/lanes/ledger_to_run_cases.py` | `74778cf3f76a6257` |
-| `tools/lanes/ledger_to_behavior.py` | `9875b4ae3ebd74bd` |
-| `KIND_DEFINITION/PPKD_RECORD_TYPE.md` | `25a6c15d2afdf806` |
-| `KIND_DEFINITION/PPKD_LINK_TYPE.md` | `6cd2808d2bffb4b2` |
-| `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` | `f36e7ba063b0247b` |
-| `KIND_DEFINITION/PPKD_COMPONENT_CONTRACT.md` | `e42a62871634dcf2` |
+| `tools/lanes/ledger_to_behavior.py` | `bec7aea3a09757a6` |
+| `KIND_DEFINITION/PPKD_RECORD_TYPE.md` | `580b89bef767a825` |
+| `KIND_DEFINITION/PPKD_RELATION_TYPE.md` | `e65d62432ee02035` |
+| `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` | `3691833e66936d7a` |
+| `KIND_DEFINITION/PPKD_COMPONENT_CONTRACT.md` | `39d21dfe75ca1958` |
 | `KIND_DEFINITION/PPKD_TRANSFORM.md` | `e14531c18c80ce6a` |
 | `KIND_DEFINITION/PPKD_SIDE_EFFECT.md` | `b2d3a35b7a461a7d` |
 | `KIND_DEFINITION/PPKD_EVENT.md` | `3ea8b8c26231181c` |
@@ -183,8 +183,8 @@ Each list is drawn from the kind definition named. Use one of its values, spelle
 | A C-1 field's `type` | `text`, `identifier`, `whole_number`, `yes_no`, `reference` | `PPKD_RECORD_TYPE` | as listed, with the underscore: `whole_number` |
 | A C-1 field's `role` | `identity`, `attribute`, `lifecycle` | `PPKD_RECORD_TYPE` | as listed |
 | A C-1 field's `unique_within` | `service`, `owner` | `PPKD_RECORD_TYPE` | `the service` for `service`; for `owner`, the name of the record's `object_owner` field |
-| A C-4 link's `cardinality` | `one_to_one`, `one_to_many`, `many_to_many` | `PPKD_LINK_TYPE` | with spaces: `one to many` |
-| A C-4 link's `when_from_goes` and `when_to_goes` | `ends_the_link`, `removes_the_other`, `refuses` | `PPKD_LINK_TYPE` | with spaces: `ends the link` |
+| A C-4 link's `cardinality` | `one_to_one`, `one_to_many`, `many_to_many` | `PPKD_RELATION_TYPE` | with spaces: `one to many` |
+| A C-4 link's `when_from_goes` and `when_to_goes` | `ends_the_link`, `removes_the_other`, `refuses` | `PPKD_RELATION_TYPE` | with spaces: `ends the link` |
 | An O-1 `affects` entry for a link: `link` | `adds`, `ends` | `PPKD_ATOMIC_WORKFLOW` | as listed, beside its `change` |
 | A B-6 `result_classes` value | `accepted`, `refused`, `invalid`, `unavailable` | `PPKD_EGRESS` | as listed |
 
@@ -518,7 +518,7 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - G1: object_owner … is not one of its fields
 - S4: … lists one move twice
 
-**PPKD_LINK_TYPE**
+**PPKD_RELATION_TYPE**
 
 - M1: … names the subdomain … , which is not of its own domain
 - M3: … joins … , which sits in another subdomain; a relation across subdomains is a reference field

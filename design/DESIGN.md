@@ -431,6 +431,7 @@ compile and run it.**
 | D197 | **`signed_federated` is the platform of the final baseline.** The five domains and the federation `web` run on it. It allows outside effects, on the terms `local_unsigned` stated. `local_unsigned` stays as an example that no regression, release or test drive uses. Each domain runs in one worker, and the deployment places that worker on a node, so no coordinator and no second worker for a domain exist | The final baseline, part 1 |
 | D198 | **A platform promises things about roles, and each start checks them** (B-4, B-7). The worker role never reads the signing key. It adds evidence, and never changes or removes it. Only the boundary role accepts connections from outside. Roles on different nodes talk only over an encrypted link. The runtime refuses a start that finds one broken, and `promise_cases.py` plants each breach. The evidence check walks each chain of execution records (D52), so it covers no role change record. Until the link carries encryption, `serve` refuses a peer on another node and an address beyond this machine | The final baseline, part 1 |
 | D199 | **Each operator key has one place, so nobody types it.** This replaces the places D39 gave. The build makes the private key once, in `signer/`, and writes its public key to `data/keys/`. Construction and every runtime binary look there, and refuse when the key is missing. A clean run keeps `signer/`. Acceptance checks the signature last, so a snapshot whose content breaks a rule names the rule. A release package carries its signatures | The final baseline, part 1 |
+| D200 | **RI-2 follows the standard's `v2` draft.** Every constitution names the revision `v2`, and each requirement of the draft has one row: a condition, a proof or a stated gap. Three constitutions join, for composition and federation, records and transactions, and interaction. `PPCN_CAPABILITY` becomes `PPCN_COMPONENT`, and `PPCN_SEMANTIC_MODEL` becomes `PPCN_PGC_MODEL`, after their documents. The rules of the model take the standard's numbers, so `PPCN_MODEL_RULES` keeps two rows of RI-2's own, `name_mirrors_its_reference` and `proof_premises_hold`. It also keeps the conditions that join a whole release. *Link type* becomes *relation type*, `DPRL`. The ledger keeps its answer fields `link` and `ends_the_link`, so no contract and no approval moves. RI-2 declares open what it does not do yet, and builds none of it here | `v2` |
 
 ### 2a. Decisions from PGSpec-RI1
 
@@ -746,7 +747,7 @@ artifact's name, as in `web_shop::DBWF_PLACE_ORDER`.
 | Platform policy | `PP` | `PPNP` platform profile · `PPEP` environment profile · `PPKV` kind vocabulary · `PPKD` kind definition · `PPEC` evidence content rule · `PPAD` admissibility table · `PPDV` disclosure view · `PPAU` authority · `PPCN` constitution · `PPOS` outside system |
 | Platform behavior | `PB` | `PBSW` state operation · `PBPL` placement · `PBSH` scheduling · `PBST` storage · `PBRC` recovery · `PBCS` door · `PBEF` external effects · `PBDY` delivery · `PBED` evidence store · `PBDL` debug log · `PBRO` read operation · `PBAC` reader · `PBBG` budget · `PBCV` change and versioning |
 | Platform binding | `PE` | `PEIB` boundary · `PEID` identification · `PERB` realization binding · `PEEO` evidence obligation |
-| Domain policy | `DP` | `DPNP` domain profile · `DPAU` authority · `DPCN` constitution · `DPSD` subdomain · `DPRT` record type · `DPLT` link type |
+| Domain policy | `DP` | `DPNP` domain profile · `DPAU` authority · `DPCN` constitution · `DPSD` subdomain · `DPRT` record type · `DPRL` relation type |
 | Domain behavior | `DB` | The nine of §13 |
 | Domain binding | `DE` | `DEID` identification · `DEGS` grant set · `DERB` realization binding · `DEEO` evidence obligation |
 | Federation policy | `FP` | `FPNP` federation profile · `FPMF` manifest · `FPCN` constitution |
@@ -847,8 +848,8 @@ author writes only what the block cannot say, and the view adds the parts its ki
    (`7a` §7.5). A row takes one of two forms. A **refusal** names a condition construction
    refuses, and observation proves it. A **property** says how construction itself behaves, such as
    "it never runs a component", and structure, comparison or re-derivation proves it.
-6. **Every platform shares 24 constitutions.** 23 each restate one document of the standard. The last,
-   `PPCN_MODEL_RULES`, holds the rules that only the model states. Each of the 23 takes its document's name in capitals after `PPCN_`: `4c_identity_and_addressing` gives
+6. **Every platform shares 27 constitutions.** 26 each restate one document of the standard. The last,
+   `PPCN_MODEL_RULES`, holds the two rules RI-2 adds and the conditions that join a whole release. Each of the 26 takes its document's name in capitals after `PPCN_`: `4c_identity_and_addressing` gives
    `PPCN_IDENTITY_AND_ADDRESSING`. The census refuses a constitution whose name differs.
 
 ### 19a. The constitution row
@@ -1028,7 +1029,7 @@ who decides, how a worker asks and records, and how the decision log confirms ea
 | **P. Problem** | The domain, its problem in the designer's words, how the end user interacts, and what support staff need | The domain profile and the reading views |
 | **B. Boundary** | The owner, the authority claim, the domains it reads, the actors and how the platform knows them, who may start each operation, the public operations, the subdomains, the federations, the separations and the disclosures | `DBAC`, `DEID`, `DEGS`, `DBTI`, `DBTE`, `DPSD`, and `DPAU` for an authority |
 | **O. Operations** | Each operation, its rules, its tables, the events it announces, what events and time start, and its cases | `DBWF`, `DBEV`, `DPCN`, and the run cases |
-| **C. Capabilities** | What the domain remembers and links, works out, writes out, records about each request, reaches outside and serves for other members | `DPRT`, `DPLT`, `DBCC`, `DBCT`, `DBCS`, `DBSC` |
+| **C. Capabilities** | What the domain remembers and links, works out, writes out, records about each request, reaches outside and serves for other members | `DPRT`, `DPRL`, `DBCC`, `DBCT`, `DBCS`, `DBSC` |
 | **M. Asked by the machine** | Where a capability runs or keeps its state, when the baseline offers a choice | `DERB` |
 | **T. Terms** and **X. Open** | Each term's meaning; what waits on someone; what belongs to a later question | Nothing. An open question blocks what depends on it |
 
@@ -1087,7 +1088,7 @@ domain ledger
    ▼
 problem and boundary ──► the domain profile, DBAC, DBTI, DBTE
 rules ─────────────────► the domain constitution: one row per rule, its CEL the condition
-state and links ───────► record types and link types
+state and links ───────► record types and relation types
 operations ────────────► DBWF, DBEV, and DBCC built from blocks
 capabilities ──────────► DBCT and DBCS, and DERB from passing checks
 cases ─────────────────► run cases

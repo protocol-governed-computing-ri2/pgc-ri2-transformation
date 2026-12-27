@@ -269,12 +269,14 @@ Each keeps its rule and gains a number of the standard. The ones that restate an
 
 ## 8. What it does to the constitutions
 
+RI-2 has made this change (D200).
+
 | What | Effect |
 |---|---|
 | Every constitution | Names the revision `v2` in place of `06749db`. Each row is read again against the new text |
 | New documents | `PPCN_COMPOSITION_AND_FEDERATION`, `PPCN_RECORDS_AND_TRANSACTIONS` and `PPCN_INTERACTION` join the 24 |
 | Rows ahead of the standard | Lose their mark. A row that names a rule takes the requirement's number |
-| `PPCN_MODEL_RULES` | Keeps one row, RI-2's own convention `name_mirrors_its_reference` |
+| `PPCN_MODEL_RULES` | Keeps two rows of RI-2's own, `name_mirrors_its_reference` and `proof_premises_hold`, and the conditions that join a whole release |
 | `check_census.py` | Reads the new ranges, and refuses until each requirement has its row |
 | `MODEL_RULES.md`, the laws and the refusal reports | Name the new requirements |
 | Genesis | Moves once, at the end. Every release is rebased, and the regression runs. No contract names a design or a requirement, so I expect each approval to hold |

@@ -170,7 +170,7 @@ flowchart TB
     LTB[["ledger_to_behavior.py"]]:::tool
     LTMOD[["ledger_to_components.py"]]:::tool
     LTRC[["ledger_to_run_cases.py"]]:::tool
-    RPOL["registry/domain-policy/<br/>profile, constitution, subdomains,<br/>record types and link types"]:::made
+    RPOL["registry/domain-policy/<br/>profile, constitution, subdomains,<br/>record types and relation types"]:::made
     RBEH["registry/domain-behavior/<br/>actors, workflows, contracts,<br/>events, ingress, egress"]:::made
     CRATE["implementation/CAPABILITY/<br/>mail side effects"]:::made
     DEVC["implementation/CAPABILITY/<br/>transforms, other side effects,<br/>every INPUT_SETS.json"]:::person
@@ -278,7 +278,7 @@ tool. The snapshot holds each block as canonical JSON.
 ## 5. The model view and the coherence laws
 
 **One neutral view of a domain's model serves both ends.** `lib/model_view.py` builds the record
-types, link types and the intent of each workflow from the ledger's answers. `lanes/check_models.py` builds the same
+types, relation types and the intent of each workflow from the ledger's answers. `lanes/check_models.py` builds the same
 view from the generated artifacts. Both must be equal, byte for byte.
 
 **The laws judge that view.** Each law sits in exactly one home. Where the standard has a
@@ -388,7 +388,7 @@ T=../../pgc-ri2-transformation
 K=../../pgc-ri2-platforms/registry/platform-policy/KIND_DEFINITION
 python3 -I $T/tools/ledger/check_ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE.md \
   dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md dossier/DOMAIN_DECISIONS_WEB_CONTACTS.md \
-  --laws $K/PPKD_RECORD_TYPE.md $K/PPKD_LINK_TYPE.md $K/PPKD_ATOMIC_WORKFLOW.md $T/catalogs/DOMAIN_LEDGER_LAWS.md
+  --laws $K/PPKD_RECORD_TYPE.md $K/PPKD_RELATION_TYPE.md $K/PPKD_ATOMIC_WORKFLOW.md $T/catalogs/DOMAIN_LEDGER_LAWS.md
 ```
 
 ```text
@@ -441,7 +441,7 @@ tools/
                            check_capabilities.py   a proposal compared with the capability map
     lanes/                 seeds_to_platform_lanes.py  a platform's seeds → its own lane artifacts
                            check_lane_map.py       the lane map against the kind definitions
-                           ledger_to_models.py     a domain ledger → its record types and link types
+                           ledger_to_models.py     a domain ledger → its record types and relation types
                            ledger_to_policy.py     a domain ledger → the domain policy lane
                            ledger_to_behavior.py   a domain ledger → the domain behavior lane and bindings
                            ledger_to_components.py    a domain ledger → its generated components

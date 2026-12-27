@@ -511,7 +511,7 @@ def law_findings(answers: dict, rules: list[dict]) -> list[tuple[str, str, str]]
 def model_findings(answers: dict, ledger_id: str, laws: list[Path]) -> list[tuple[str, str, str]]:
     """Apply each kind definition's fields and conditions to the model view the answers give, and then
     the rules of the model that judge a whole composition (`PPCN_MODEL_RULES`, its conditions over the
-    candidates). Each finding names the question to fix: C-1 for a record type, C-4 for a link type,
+    candidates). Each finding names the question to fix: C-1 for a record type, C-4 for a relation type,
     O-1 for a workflow's intent, and both C-1 and O-1 when a move and an intent disagree."""
     import check_lanes as cl
     import model_view
@@ -526,7 +526,7 @@ def model_findings(answers: dict, ledger_id: str, laws: list[Path]) -> list[tupl
     run = cl.Run(view, set(view), set(contracts))
     # the view holds the domain's policy and its workflows, so it is judged as a behavior is
     env = {"admitted": view, "proposed": list(view.values()), "proposer": None, "judged": 1}
-    where = {"subdomain": "P-2", "record_type": "C-1", "link_type": "C-4", "atomic_workflow": "O-1"}
+    where = {"subdomain": "P-2", "record_type": "C-1", "relation_type": "C-4", "atomic_workflow": "O-1"}
     out = []
     for ident, b in view.items():
         kind = b["envelope"]["kind"]

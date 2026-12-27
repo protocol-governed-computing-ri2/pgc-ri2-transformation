@@ -318,7 +318,7 @@ The next table shows what each lane holds.
 | Road | Policy | Behavior | Binding: security | Binding: runtime | Binding: evidence |
 |---|---|---|---|---|---|
 | Platform | Profiles, authority, constitutions, evidence content, outside systems, the language | State operations, doors, placement, scheduling, storage, recovery, delivery, evidence store, inspection | The boundary, and how the platform identifies a reader | Which component realizes each door | The claims about the platform, and what settles each |
-| Domain | Profile, authority, constitution, subdomains, record types, link types | Atomic workflows, component contracts, transforms, side effects, events, service contracts, transports, actors | How the platform identifies each actor, and who may start each workflow, along which path | Which component realizes each transform and side effect | The claims about the domain, and what settles each |
+| Domain | Profile, authority, constitution, subdomains, record types, relation types | Atomic workflows, component contracts, transforms, side effects, events, service contracts, transports, actors | How the platform identifies each actor, and who may start each workflow, along which path | Which component realizes each transform and side effect | The claims about the domain, and what settles each |
 | Federation | Profile, manifest, constitution | None | None | None | None |
 
 **Binding stays a track on each road, and is not a road of its own.** A road is an owner, and the
@@ -1479,7 +1479,7 @@ by layer.
 7. **Atomic workflows:** each workflow's identity and the one business capability it carries.
 8. **State operations:** references to the platform's eight operations, their typed contracts and the
    operations each caller may request.
-9. **Records and ownership:** record types and link types, identity rules, fields, constraints,
+9. **Records and ownership:** record types and relation types, identity rules, fields, constraints,
    lifecycles, owning subdomains and the atomic workflow that owns each transition.
 10. **Contracts:** inputs, outputs, events and interactions.
 11. **Interactions:** the links between independently owned capabilities, and the federations each
@@ -1595,4 +1595,4 @@ says what proves each one in RI-2, and how many hold. A rule that waits names wh
 | Each requirement has one source and a complete set of checks (I-18) | Each has one row, and the catalog lists every check of a rule with its stage |
 | A child leaves its parent's declarations unchanged (I-17) | Construction refuses a domain's change that proposes a declaration of the platform |
 | An evidence obligation names its claim, observations, verifier and missing proof (Section 10) | The kind has a definition. Recording what each obligation asks for waits |
-| A kind with no artifacts marks a gap in the examples (Section 11) | The link type and the evidence obligation wait for a member that needs one |
+| A kind with no artifacts marks a gap in the examples (Section 11) | The relation type and the evidence obligation wait for a member that needs one |

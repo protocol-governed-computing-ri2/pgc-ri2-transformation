@@ -94,7 +94,7 @@ artifacts:
         constitutions: {value: derived_from_facilities}
       standard_coverage:
         value:
-          revision: "06749db"
+          revision: "v2"
           not_restated:
             - {part: 1a, reason: specification_subject}
             - {part: 7a, reason: conformance_subject}

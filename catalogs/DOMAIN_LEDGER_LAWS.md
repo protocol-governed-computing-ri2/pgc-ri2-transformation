@@ -1,7 +1,7 @@
 # DOMAIN_LEDGER_LAWS
 
 The laws a domain ledger's answers must meet across questions, where no kind definition can judge
-them. A kind definition judges the model view: record types, link types and the intent of each workflow. These laws judge
+them. A kind definition judges the model view: record types, relation types and the intent of each workflow. These laws judge
 answers that never become a model: result classes, bindings, messages, and who C-1 says takes each
 transition.
 

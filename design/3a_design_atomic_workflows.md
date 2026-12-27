@@ -56,7 +56,7 @@ what the capability takes, reads and changes.
 | `inputs` | Yes | Each input the caller supplies, in the field language. An optional input states `when_empty`, the value a run takes when the entry is empty |
 | `key` | For a change to an existing record | The input that identifies the record to change |
 | `reads` | For further reads | Record types the workflow reads beyond those in `affects` |
-| `affects` | For a change | Each record type or link type the workflow changes. A record type names its new state with `to`. A link type says whether the workflow `adds` or `ends` it. Each named field the change erases is listed in `erases` |
+| `affects` | For a change | Each record type or relation type the workflow changes. A record type names its new state with `to`. A relation type says whether the workflow `adds` or `ends` it. Each named field the change erases is listed in `erases` |
 | `works_out` | For a computation | The computation the workflow runs before it changes anything: `from`, the inputs it reads, and `gives`, the values it works out |
 
 The rest of the artifact states the behavior.

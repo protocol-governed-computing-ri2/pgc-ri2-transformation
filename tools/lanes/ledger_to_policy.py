@@ -144,7 +144,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
                                              "transform", "side_effect", "event",
                                              "domain_realization_binding", "domain_identification", "domain_evidence_obligation",
                                              "grant_set", "ingress", "egress", "service_contract",
-                                             "subdomain", "record_type", "link_type"],
+                                             "subdomain", "record_type", "relation_type"],
                                 "decisions": ["accept_domain_policy_change", "accept_domain_behavior_change", "accept_federation"]},
                "provenance": trace("B-2")}
         # the principal who owns the domain holds `domain owner` with no holding record (B-2)

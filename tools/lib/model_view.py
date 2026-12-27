@@ -1,4 +1,4 @@
-"""The neutral model view of a domain: its subdomain, record types, link types, the intent of each workflow
+"""The neutral model view of a domain: its subdomain, record types, relation types, the intent of each workflow
 and the capabilities its constitution lists, as a mapping from identity to
 `{envelope: {identity, kind, governance: {governed_by}}, declaration}`.
 A workflow and a constitution enter the view with the part of them the model holds (`MODEL_PART`).
@@ -79,7 +79,7 @@ def reads(op: dict, states: dict, links: dict, ns: str) -> list[str]:
     out = []
     for n in names:
         if n in links:
-            out.append(f"{ns}::DPLT_{word(n).upper()}")
+            out.append(f"{ns}::DPRL_{word(n).upper()}")
         elif n in states:
             out.append(f"{ns}::DPRT_{word(n).upper()}")
     return sorted(out)
@@ -237,7 +237,7 @@ def _intent(op: dict, ns: str, links: set, comps: dict, states: dict | None = No
         affects = []
         for name, change in op["affects"].items():
             change = change if isinstance(change, dict) else {}
-            code = "DPLT" if name in links else "DPRT"
+            code = "DPRL" if name in links else "DPRT"
             a = {"target": f"{ns}::{code}_{word(name).upper()}", "change": change.get("change")}
             # a change that leaves several states lists them in `from` (D132)
             a.update({end: [word(s) for s in change[end]] if isinstance(change[end], list) else word(change[end])
@@ -282,7 +282,7 @@ def from_ledger(answers: dict, ns: str) -> dict:
             put("DPRT", st.get("state"), "record_type", _object(st, ns, subdomain_for(answers, ns, st)))
     for lk in answers.get("C-4") or []:
         if isinstance(lk, dict):
-            put("DPLT", lk.get("link"), "link_type", _link(lk, ns, subdomain_for(answers, ns, lk)))
+            put("DPRL", lk.get("link"), "relation_type", _link(lk, ns, subdomain_for(answers, ns, lk)))
     for op in answers.get("O-1") or []:
         if isinstance(op, dict):
             put("DBWF", op.get("operation"), "atomic_workflow", {"subdomain": subdomain_for(answers, ns, op), "intent": _intent(op, ns, links, comps, states, link_map)})

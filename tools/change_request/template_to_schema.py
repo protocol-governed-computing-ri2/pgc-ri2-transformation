@@ -25,7 +25,7 @@ FEEDS = {  # package kind -> the RI-2 questions its blocks feed (design 4b §3, 
     "WF": ["O-1", "B-5", "B-6", "P-3"], "CP": ["C-2"], "EF": ["C-3"], "OS": ["C-6"], "SV": ["C-7"], "RQ": ["C-5"],
     "RU": ["O-2"], "VL": ["O-3"], "RN": ["O-5"], "BD": ["M-1"],
 }
-CONTRACTS = ("PPKD_RECORD_TYPE", "PPKD_LINK_TYPE", "PPKD_ATOMIC_WORKFLOW", "PPKD_COMPONENT_CONTRACT",
+CONTRACTS = ("PPKD_RECORD_TYPE", "PPKD_RELATION_TYPE", "PPKD_ATOMIC_WORKFLOW", "PPKD_COMPONENT_CONTRACT",
              "PPKD_TRANSFORM", "PPKD_SIDE_EFFECT", "PPKD_EVENT",
              "PPKD_EGRESS", "PPKD_SERVICE_CONTRACT")
 # Each closed list a package answer must use: (where in the package, contract, key, how the package
@@ -34,8 +34,8 @@ CLOSED = [
     ("A C-1 field's `type`", "PPKD_RECORD_TYPE", "type", "as listed, with the underscore: `whole_number`"),
     ("A C-1 field's `role`", "PPKD_RECORD_TYPE", "role", "as listed"),
     ("A C-1 field's `unique_within`", "PPKD_RECORD_TYPE", "unique_within", "UNIQUE"),  # drawn from model_view.unique_scope
-    ("A C-4 link's `cardinality`", "PPKD_LINK_TYPE", "cardinality", "with spaces: `one to many`"),
-    ("A C-4 link's `when_from_goes` and `when_to_goes`", "PPKD_LINK_TYPE", "when_from_goes",
+    ("A C-4 link's `cardinality`", "PPKD_RELATION_TYPE", "cardinality", "with spaces: `one to many`"),
+    ("A C-4 link's `when_from_goes` and `when_to_goes`", "PPKD_RELATION_TYPE", "when_from_goes",
      "with spaces: `ends the link`"),
     ("An O-1 `affects` entry for a link: `link`", "PPKD_ATOMIC_WORKFLOW", "link", "as listed, beside its `change`"),
     ("A B-6 `result_classes` value", "PPKD_EGRESS", "result_class", "as listed"),

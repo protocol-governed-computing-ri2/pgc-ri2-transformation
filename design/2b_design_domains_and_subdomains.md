@@ -62,7 +62,7 @@ types and workflows refer to it, so it is definitional.
 Each member names its one subdomain in a `subdomain` field:
 
 - each record type;
-- each link type;
+- each relation type;
 - each atomic workflow.
 
 A member names its parent, and the subdomain declares only itself. The inspector lists each
@@ -77,9 +77,9 @@ after the domain. WebWallet names two: identity and wallet.
 
 | Law | Rule | Checked by |
 |---|---|---|
-| M1 | Each record type, link type and atomic workflow names exactly one subdomain of its own domain | The kind definitions |
+| M1 | Each record type, relation type and atomic workflow names exactly one subdomain of its own domain | The kind definitions |
 | M2 | An atomic workflow's `affects` names only record types of its own subdomain | The workflow definition, then the state operations at run time |
-| M3 | A link type's two ends are record types of the link's own subdomain | The link type definition |
+| M3 | A relation type's two ends are record types of the link's own subdomain | The relation type definition |
 | K11 | Each move a record type lists belongs to a workflow that claims it, in the record type's subdomain | Construction, then the state operations at run time |
 | M5 | An atomic workflow declares every record type it reads, in `affects` or `reads` | The workflow definition, then `READ_RECORD` at run time |
 | M6 | A term has one meaning in its subdomain | Construction |
@@ -185,7 +185,7 @@ What the example proves:
    it whole.
 2. Each domain belongs to exactly one subsystem, and names it in its own profile.
 3. A domain joins only the federations its own profile names.
-4. Each record type, link type and atomic workflow belongs to exactly one subdomain.
+4. Each record type, relation type and atomic workflow belongs to exactly one subdomain.
 5. A run changes only its own subdomain's record types.
 6. A link's two ends sit in its own subdomain.
 7. One atomic workflow owns each transition, and it belongs to the record type's subdomain.

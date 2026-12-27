@@ -1,4 +1,4 @@
-"""Generate a domain's semantic model from its ledger: its subdomain, one record type per state, one link type per link.
+"""Generate a domain's semantic model from its ledger: its subdomain, one record type per state, one relation type per link.
 
     python3 -I tools/lanes/ledger_to_models.py <template> <ledger> <decisions> <registry> <inspect> <baseline snapshot>
 
@@ -8,9 +8,9 @@ The ledger must answer template V1 or later, which asks C-4. Then it writes, und
 
 - SUBDOMAIN/DPSD_<NAME>.yaml, one per subdomain B-7 names, under `PPKD_SUBDOMAIN`. With B-7 empty,
   the domain is one subdomain, named after the domain (design 2b §2.3). Every record type,
-  link type and workflow names its subdomain;
+  relation type and workflow names its subdomain;
 - RECORD_TYPE/DPRT_<STATE>.yaml, one per state of C-1, under `PPKD_RECORD_TYPE`;
-- LINK_TYPE/DPLT_<LINK>.yaml, one per link of C-4, under `PPKD_LINK_TYPE`.
+- RELATION_TYPE/DPRL_<LINK>.yaml, one per link of C-4, under `PPKD_RELATION_TYPE`.
 
 A record type whose identity compares ignoring case and repeated spaces says so in `same_when`, and
 the runtime checks it before every commit, as it checks a link's cardinality.
@@ -134,7 +134,7 @@ def record_type(st: dict, ns: str, prov: dict, sub: str) -> dict:
     return dec
 
 
-def link_type(lk: dict, ns: str, prov: dict, sub: str) -> dict:
+def relation_type(lk: dict, ns: str, prov: dict, sub: str) -> dict:
     for side in ("when_from_goes", "when_to_goes"):
         if lk.get(side) not in GOES:
             refuse(f"C-4 {lk.get('link')!r}: {side} {lk.get(side)!r} is not one of {', '.join(GOES)}")
@@ -174,10 +174,10 @@ def main(template: Path, ledger_path: Path, decisions: Path, registry: Path, bas
         written.append((registry / "domain-policy" / "RECORD_TYPE" / f"{ident.split('::')[1]}.yaml",
                         envelope(ident, "record_type", authority, profile, owner), dec))
     for lk in ans["C-4"] or []:
-        ident = f"{ns}::DPLT_{word(lk['link']).upper()}"
-        dec = link_type(lk, ns, provenance(ledger_id, ("C-4", lk)), subdomain_for(ans, ns, lk))
-        written.append((registry / "domain-policy" / "LINK_TYPE" / f"{ident.split('::')[1]}.yaml",
-                        envelope(ident, "link_type", authority, profile, owner), dec))
+        ident = f"{ns}::DPRL_{word(lk['link']).upper()}"
+        dec = relation_type(lk, ns, provenance(ledger_id, ("C-4", lk)), subdomain_for(ans, ns, lk))
+        written.append((registry / "domain-policy" / "RELATION_TYPE" / f"{ident.split('::')[1]}.yaml",
+                        envelope(ident, "relation_type", authority, profile, owner), dec))
     kinds = Kinds.from_baseline(baseline)
     for path, env, dec in written:
         path.parent.mkdir(parents=True, exist_ok=True)

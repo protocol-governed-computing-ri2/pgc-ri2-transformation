@@ -121,7 +121,7 @@ def intent_section(op: dict, a: dict, ns: str) -> tuple[dict, list[tuple[str, ob
         links = {lk["link"] for lk in (a.get("C-4") or [])}
         affects = []
         for name, change in op["affects"].items():
-            code = "DPLT" if name in links else "DPRT"
+            code = "DPRL" if name in links else "DPRT"
             one = {"target": plain(f"{ns}::{code}_{word(name).upper()}"), "change": text(change["change"])}
             # a change that leaves several states lists them in `from` (D132)
             one |= {end: [plain(word(s)) for s in change[end]] if isinstance(change[end], list) else plain(word(change[end]))

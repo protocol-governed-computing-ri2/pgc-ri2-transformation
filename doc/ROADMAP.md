@@ -93,7 +93,7 @@ node or on many, and only the deployment file changes.
 A role is an account or a container, so one machine can keep roles apart. Each promise that stays gets a check when the
 platform starts, and a planted breach that the check refuses. A promise that nothing can check goes.
 
-**Part 1 is done** (D197 to D199). RI-2 reseals the genesis once more when it follows `v2`.
+**Part 1 is done** (D197 to D199), and RI-2 follows the `v2` draft (D200).
 
 1. `signed_federated` allows outside effects: eight ledger answers (B-6 and C6-1 to C6-7), the two doors, and their
    bindings and components. All five domains build on it with their dossiers unchanged.
@@ -146,9 +146,12 @@ Each question is answered when a slice reaches it.
 | Following a protected value into logs, queues and kept answers (R4, design 3e §5.2) | RI-2 is public |
 | The records each evidence obligation asks for (R35, design 3e §4) | RI-2 is public |
 | A domain that narrows `signed_federated`, sealed on it (R36) | RI-2 is public |
-| A member that uses a link type (R37) | A domain that needs one |
-| *Link type* becomes *relation type*: kind `relation_type`, code `DPRL`, in the vocabulary, the kind definitions, both platforms, ledger question C-4, the tools, the runtime and the design | The change in which RI-2 follows `v2`. It reseals the genesis anyway |
-| The gaps that the inspector's **Authorization** page lists. No declaration says who may assign a role, which role accepts for each platform authority (CA-14), or who signs for a new domain owner (CA-18). No declared read returns who holds a role, who proposed and accepted an artifact, what a person may do, or who may change an artifact | The change in which RI-2 follows `v2` |
+| A member that uses a relation type (R37) | A domain that needs one |
+| The authority gaps that the inspector's **Authorization** page lists. The role that accepts for each authority (CA-14) and a signed act that replaces a domain's owner (CA-18) are declared open in the constitutions. No declaration says who may assign a role. No declared read returns who holds a role, who proposed and accepted an artifact, what a person may do, or who may change an artifact | The owner's decision to build them |
+| What a closure failure leaves in its record: the missing prerequisite, and why construction found it missing (EN-8) | The next change to the evidence record |
+| What each check assumes (EN-16), and a review as a basis, by a role other than the author (EV-24) | The first binding that rests on a review |
+| A member release judged against the duties it accepted, and a person's recorded decision where no check can tell (CO-13) | The first member whose own rule meets a duty |
+| A condition that refuses a workflow which keeps an erasable value from a reply (CO-10) | The first reply that carries one |
 | The RI-2 [Field Guide](FIELD_GUIDE.md), a parked draft: who uses it, when, and where it belongs. Its terms, recipes and refusals are then checked against RI-2 again | The owner's decision, after RI-2 follows `v2` |
 | Four questions the platform ledger may need, kept in [profile_authoring](profile_authoring/README.md): the kinds a snapshot must use, the workflows it must hold, the values the environment supplies, and whether each required domain is an authority | The next review of the platform ledger's questions |
 | A shorter life for one request, named by the caller (D178) | A caller that needs one |

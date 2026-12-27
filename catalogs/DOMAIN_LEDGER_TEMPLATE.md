@@ -236,7 +236,7 @@ fields: `effect`, `by`, `after`, `writes`, each field with its `type` and what i
 ```
 
 ### C-4 · link · How does one thing the domain remembers link to another?
-`many` · seeds `DPLT` · traces `6c` §5 (its stores), `3a` §6.2
+`many` · seeds `DPRL` · traces `6c` §5 (its stores), `3a` §6.2
 fields: `link`; `from` and `to`, each a state C-1 declares; `cardinality`, one of one to one, one to many or many to many; `when_from_goes` and `when_to_goes`, each one of ends the link, removes the other or refuses; `subdomain`, the B-7 subdomain that owns it
 ```yaml
 ~

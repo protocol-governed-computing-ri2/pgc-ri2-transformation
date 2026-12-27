@@ -27,7 +27,7 @@ the registration's outcome and event. A later acceptance runs as a separate tran
 
 A **record type** declares one kind of record: its fields and their types, its identity rule, its
 uniqueness rules, and its lifecycle of states, initial states, final states and moves (`DPRT`). A
-**link type** declares how records of two record types connect (`DPLT`). One subdomain owns each.
+**relation type** declares how records of two record types connect (`DPRL`). One subdomain owns each.
 
 **A record type marks its protected fields.** Each one carries a class in the domain's own words, such
 as `names` or `contact_details`. A field that names a person, or that a workflow erases, always carries

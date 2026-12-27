@@ -83,7 +83,7 @@ inputs.
 | Term | Meaning |
 |---|---|
 | **Record type** | The declaration of one kind of record: its fields, identity, uniqueness rules, lifecycle and owner (`DPRT`) |
-| **Link type** | The declaration of how records of two record types connect, and what happens to the link when one goes (`DPLT`). A subdomain owns each link type and each record type |
+| **Relation type** | The declaration of how records of two record types connect, and what happens to the link when one goes (`DPRL`). A subdomain owns each relation type and each record type |
 | **Record** | One stored instance of a record type, such as the user `U17`. "Record" alone always means a business record |
 | **Field** | One named value of a record |
 | **Protected field** | A field that its record type marks with one or more classes, such as `contact_details`. Nobody learns it, or anything worked out from it, except through a disclosure |
