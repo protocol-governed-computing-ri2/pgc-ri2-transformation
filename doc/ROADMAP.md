@@ -95,7 +95,9 @@ Each question is answered when a slice reaches it.
 | Namespaces `<owner>.<domain>`, with an owner registry | Two members that share a domain name |
 | Runtime scaling: workers and partitions, leases, queued runs, measures and a proof under load | A use of RI-2 that needs throughput; the research needs none |
 | A changed email waits until the new address confirms it, so the answer never says whether that address is registered | Many people use web_contacts, or its owner asks for it |
-| Several nodes, and members on different platforms | Runtime scaling |
+| `signed_federated` allows outside effects: eight ledger answers (B-6 and C6-1 to C6-7), the doors `PBCS_OBSERVE_EXTERNAL` and `PBCS_MUTATE_EXTERNAL`, and their bindings and components. In a scratch trial, web_mail_client and web_fun then built on it unchanged and passed every run case. The other three domains already pass on it. The federation `web` then needs a version on this platform | The change in which RI-2 follows `v2`, which reseals each genesis anyway |
+| One snapshot on one node or many, with each domain on one node. The link between members takes network addresses and encryption. A deployment file says which node runs each member and each role, and stays outside the snapshot. `signed_federated` also promises things about its nodes that nothing checks, such as an evidence store that no executing node holds. Each promise gets a check at start, or a form that one node can meet too | A slice of its own, after `signed_federated` allows outside effects |
+| Several workers for one domain, and members on different platforms | Runtime scaling |
 | Signed releases: the package carries the operator's signatures, and the verifier checks them | A federation member on a signed platform |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |
 | The operator's stop of one workflow, with its record (R8, design 3e §2) | RI-2 is public |
