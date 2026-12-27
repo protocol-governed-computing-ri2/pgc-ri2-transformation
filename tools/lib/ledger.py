@@ -1,5 +1,5 @@
 """The ledger library: it reads a platform or domain ledger, its template and its decision log
-(`design/4a_design_dossier_process.md`), checks them, and applies and rebases a change request. Two commands use
+(`doc/DOSSIER_PROCESS.md`), checks them, and applies and rebases a change request. Two commands use
 it: `ledger/check_ledger.py` (check, next, digest, view, rebase) and `ledger/diff_to_ledger.py`.
 
 `check` reads the three files and reports every finding, then the ledger's state:
@@ -669,7 +669,7 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for n in re.findall(r"(?<![.\w])([A-Za-z_]\w*)\.matches\(", str(i.get("holds", ""))):
             if n in types and types[n] != "text":
                 found.append(("types", "O-2", f"the rule calls matches() on {n!r}, whose type is {types[n]!r}, not text"))
-        # each pattern lies in the subset both readers evaluate (`design/4c_design_condition_language.md`)
+        # each pattern lies in the subset both readers evaluate (`pgc-ri2-snapshot/SPECIFICATION.md` §6)
         import condition_language
         for p in re.findall(r"\.matches\('((?:[^'\\]|\\.)*)'\)", str(i.get("holds", ""))):
             try:
@@ -916,11 +916,11 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                 if (c, f) in erased:
                     found.append(("references", "O-4", f"{i.get('event')!r} carries {c!r}'s {f!r}, which an operation erases, and no event may carry it (V4)"))
     # listeners (O-6): an event another operation announces starts an operation, which takes each
-    # input from what the event carries. The answer is the owner's grant (design 3d §2.6)
+    # input from what the event carries. The answer is the owner's grant (`3g` §4)
     events_by = {e.get("event"): e for e in answer("O-4") if isinstance(e, dict)}
     seen_listeners = set()
     own_name = ((l.get("P-1") or {}).get("answer") or {}).get("name") if isinstance((l.get("P-1") or {}).get("answer"), dict) else None
-    # services (C-7): the requests the domain serves for other members (design 2a §7.4)
+    # services (C-7): the requests the domain serves for other members (`2g` §7.3)
     services = {}
     for i in answer("C-7"):
         if not isinstance(i, dict):
@@ -1358,7 +1358,7 @@ def apply(ledger: Path, change: Path, out: Path) -> int:
     return 0
 
 
-# The roles a domain's generated artifacts name (design 2c). The forward-deployed business architect
+# The roles a domain's generated artifacts name (`doc/PROJECT_ROLES.md`). The forward-deployed business architect
 # proposes each artifact, and the domain owner accepts it. The owner's role word is always
 # `<domain>_domain_owner`, whatever words B-1 uses to name the owner.
 DOMAIN_PROPOSER = "forward_deployed_business_architect"

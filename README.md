@@ -33,8 +33,25 @@ transforms, `check_<what>.py` checks, and `draw_<what>.py` draws a view (D56).
 | `tools/release/` | The release package, the public copy that withholds decision logs, and the signed tag command |
 | `tools/tests/` | The planted-defect tests for every tool |
 | `catalogs/` | The CR guidelines and templates, the three ledger templates, the capability and lane maps, the laws, and the rules of the model |
-| `design/` | The design documents. `design/README.md` lists them, with the reading order |
-| `doc/` | The runbook, the roadmap, the session handoff and the changes RI-2 asks of the standard |
+| `doc/` | The documents about RI-2, listed below |
+
+## Documents
+
+Read the standard first: its `0b` tells the whole story through one small shop, and it states every general rule. The
+documents in `doc/` hold only what is RI-2's own.
+
+| Document | Read it for |
+|---|---|
+| `TERMS.md` | RI-2's own names, every kind code and each retired name |
+| `DECISIONS.md` | Every decision and its reason |
+| `DOSSIER_PROCESS.md` | How a designer and a worker answer a ledger |
+| `CHANGE_REQUESTS.md` | What a change request holds, and how it becomes a ledger |
+| `RUNBOOK.md`, `RELEASES.md` | Every command, and how releases are numbered |
+| `WORKED_CASES.md`, `HEALTH_CARE_EXAMPLE.md` | Small cases, and one large example |
+| `PROJECT_ROLES.md` | Who plans, designs, delivers and runs a system |
+| `OPEN_RESEARCH.md` | What nobody has settled about the size of the vocabulary |
+| `ROADMAP.md`, `SOTU.md` | The open work, and where RI-2 stands |
+| `STANDARD_MAP.md` | Where each section of the retired designs went |
 
 ## Use
 

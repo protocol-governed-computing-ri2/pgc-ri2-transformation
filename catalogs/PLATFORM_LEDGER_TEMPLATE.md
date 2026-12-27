@@ -3,7 +3,7 @@
 identity: `platform::PLATFORM_LEDGER_TEMPLATE`
 
 This template holds every question a platform ledger asks. The process that answers it is
-`design/4a_design_dossier_process.md`. The machine starts each new ledger as a copy of it, as
+`doc/DOSSIER_PROCESS.md`. The machine starts each new ledger as a copy of it, as
 `CR_0_FULL_PLATFORM_LEDGER_<PLATFORM>.md`, and fills in only the platform's name and identity. So
 every platform answers the same questions, with the same options, whoever answers them. The
 machine reads the answers and writes one seed for each platform lane, and a deployment file.

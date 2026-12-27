@@ -8,7 +8,7 @@ system, it writes <implementation>/<operation>/: `Cargo.toml`, `rust-toolchain.t
 Each crate builds one core WebAssembly module for the operation's side effect, `<ns>::DBCS_<OPERATION>`.
 
 **Every other operation needs no component.** It reaches its records only through the platform's
-eight state operations (design 3b, D104), and a computation's own component is the developer's to
+eight state operations (D104), and a computation's own component is the developer's to
 write, under the ledger's declaration (C-2).
 
 **The component reaches the outside system only through the platform's door.** The door is the one
@@ -152,7 +152,7 @@ def main(template: Path, led: Path, dec: Path, implementation: Path, inspect: Pa
     written = 0
     for op in a["O-1"]:
         # every other operation reaches its records only through the platform's eight state
-        # workflows, so it needs no component (design 3b, D104)
+        # workflows, so it needs no component (D104)
         if op["operation"] not in outside:
             continue
         opw = word(op["operation"])

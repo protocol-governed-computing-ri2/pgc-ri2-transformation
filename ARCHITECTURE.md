@@ -45,7 +45,7 @@ baseline that already exists.**
 ## 3. The designer decides, the machine checks
 
 Every platform and every domain answers one ledger, through one process
-(`design/4a_design_dossier_process.md`):
+(`doc/DOSSIER_PROCESS.md`):
 
 | Role | Does |
 |---|---|
@@ -80,6 +80,87 @@ standard the question comes from. A decision log beside the ledger records each 
 
 **One grammar serves every template.** A platform ledger and a domain ledger ask different
 questions, and one tool reads both.
+
+### The domain ledger
+
+**A domain owner answers one ledger, and it is the domain's complete source.** Every ledger starts
+as a copy of `catalogs/DOMAIN_LEDGER_TEMPLATE.md`, so every domain gets the same questions in the
+same order. The machine works out every domain lane from the answers, and nobody edits what it
+writes. A change of mind is a change to the ledger. `doc/DOSSIER_PROCESS.md` gives the process:
+who decides, how a worker asks and records, and how the decision log confirms each answer.
+
+| Part | The designer answers | The machine generates |
+|---|---|---|
+| **P. Problem** | The domain, its problem in the designer's words, how the end user interacts, and what support staff need | The domain profile and the reading views |
+| **B. Boundary** | The owner, the authority claim, the domains it reads, the actors and how the platform knows them, who may start each operation, the public operations, the subdomains, the federations, the separations and the disclosures | `DBAC`, `DEID`, `DEGS`, `DBTI`, `DBTE`, `DPSD`, and `DPAU` for an authority |
+| **O. Operations** | Each operation, its rules, its tables, the events it announces, what events and time start, and its cases | `DBWF`, `DBEV`, `DPCN`, and the run cases |
+| **C. Capabilities** | What the domain remembers and links, works out, writes out, records about each request, reaches outside and serves for other members | `DPRT`, `DPRL`, `DBCC`, `DBCT`, `DBCS`, `DBSC` |
+| **M. Asked by the machine** | Where a capability runs or keeps its state, when the baseline offers a choice | `DERB` |
+| **T. Terms** and **X. Open** | Each term's meaning; what waits on someone; what belongs to a later question | Nothing. An open question blocks what depends on it |
+
+**The ledger keeps four things apart.** The owner decides the ledger, and owning a domain grants no
+right to call it. The authority claim says whether the domain is an authority or a concern of one
+(DP-4). Only a domain that claims authority gets a `DPAU`. An actor is whoever calls a public
+operation. An authorization names an operation, the actors it admits, and the facts about them that the
+platform must have proved. The grant settles it before the workflow starts, so a workflow never branches
+on who is asking.
+
+**An open question refuses everything that depends on it.** The machine generates nothing that needs
+the answer, lists each blocked element in the derivation record, and counts the question as open.
+
+### Rules, routes and two limits
+
+**Every rule is one question, answered in CEL.** A rule names the operation it applies to, its
+condition, and the refusal the operation gives when the condition fails. A rule only refuses. An
+operation chooses between paths through its routes, each guarded by its own CEL condition.
+`SPECIFICATION.md` §6 in `pgc-ri2-snapshot` fixes the subset. A domain rule reads only the names the ledger
+declares, and each evaluation runs within a fixed budget. Construction and the runtime run the same
+evaluator, and the Python checker stays the reference that parity keeps equal.
+
+Two limits keep behavior analyzable:
+
+1. **CEL decides, and capabilities compute.** A rule refuses and a route chooses. A `DBCT` works out
+   each result, and a `DBCS` makes every other effect.
+2. **Workflows never loop.** A workflow is a finite path of contracts, so a checker finds every
+   reachable outcome and refuses one that goes unanswered (CP-13, GC-15). Repetition lives inside a
+   capability, bounded by its budget.
+
+### Capabilities, by what they can observe
+
+The machine classifies a capability by its observable effect, never by its name.
+
+- **A `DBCT` reads only its inputs and returns only its outputs.** The same inputs always give the
+  same outputs, and its component reaches nothing outside.
+- **A `DBCS` acts outside the run:** it reaches an outside system, or uses the domain's secret. Its
+  component imports only the doors its declaration names.
+- **The state operations alone read and change records,** so no component does.
+
+**A budget belongs to the computation, and a request may only lower it.** The ledger states the
+maximum. When a request may lower it, the machine adds the input and a rule that refuses any value
+above the maximum.
+
+**People write one kind of content outside the ledger: the code behind a transform or a side effect.**
+The generators write the mail side effects. A developer writes each other component to the contract the
+machine generated, and it passes its checks before a realization binding names it.
+
+### What a changed platform answer costs
+
+Each platform ledger question says what its answer feeds, and that decides what a change of answer
+costs:
+
+| Questions | Feed | A changed answer |
+|---|---|---|
+| Part A | The normative profile (`6a`): `PPNP`, `PPKV`, `PPEC`, `PPAD`, `PPCN` | Makes a new profile, so a new genesis. Two parties accept it |
+| Part B | The environment profile (`6b`): `PPEP` | Makes a new genesis, because construction seals the environment profile with the platform |
+| Part C, except C1-5 and C1-6 | Platform behavior and binding: the `PB` and `PE` kinds, and the outside systems | Makes a new genesis, judged by the same profile |
+| C1-5 and C1-6 | The deployment file: the substrate, and how many nodes run each role | Changes where the platform runs and never its results. The snapshot stays the same |
+| P-1 and X-1 to X-3 | Nothing | Changes nothing the machine generates |
+
+So one snapshot runs unchanged on one node or on many. Every other platform change seals a new
+genesis, and each domain reseals on it (D40). The five domains moved from
+`local_unsigned` to `signed_federated` with their dossiers unchanged (D197).
+
+---
 
 ## 4. The pipeline
 
@@ -343,11 +424,30 @@ No tool holds a rule about a particular platform or domain.
   says how each field of each platform artifact comes from the seeds. `lanes/check_lane_map.py`
   proves that every artifact it can write fits its kind definition (D58).
 - **The constitutions and kind definitions hold the rules.** A rule that spans artifacts is a
-  condition in the condition language (`design/4c_design_condition_language.md`). The checker evaluates it, and
+  condition in the condition language (`pgc-ri2-snapshot/SPECIFICATION.md` §6). The checker evaluates it, and
   its code holds no rule.
 
 **Every generated artifact records where it came from:** the generator, the ledger identity and the
 answers it read, each by question and digest.
+
+**Three rules keep generated content honest:**
+
+1. **Every generated field records where it came from** (EV-12): the generator and the registers it
+   read.
+2. **Construction regenerates every generated field and compares.** If a field has drifted from its
+   generator, construction refuses the build.
+3. **A human edit turns a generated field into an authored field.** The front end marks the field as
+   authored. Generated content never quietly becomes authored content.
+
+Each generation writes a `derivation` record.
+
+**No prose names what its block lacks.** New artifacts start with no prose. The reason for a rule
+sits in a data field, such as `means`, `reason` or `because`. `tools/lanes/draw_reading_views.py`
+writes a reading view of each artifact from its machine block, and with `--compare` it reports
+prose that its block does not back. The view of a shared policy artifact is the whole artifact: its
+author writes only what the block cannot say, and the view adds the parts its kind shares (D59).
+
+---
 
 ## 7. What it owns, and what it never does
 
@@ -364,7 +464,7 @@ answers it read, each by question and digest.
 - **the release tools:** the package, the public copy and the signed tag;
 - **the reference checker:** the small Python reader of genesis proposals that construction must
   match, report for report;
-- **the shared catalogs and the design documents.**
+- **the shared catalogs, and the documents about RI-2 in `doc/`.**
 
 **It never:**
 
@@ -476,10 +576,9 @@ tools/
 
 catalogs/                  the CR template, the ledger templates, the capability map, the platform lane
                            map, the ledger laws, the coherence laws, the rules of the model and the CR schema
-design/                    the design documents (design/README.md lists them, with the reading order)
 proofs/                    the uniqueness proof, checked by Lean, and the two models a search covers
-doc/                       the workspace: the session handoff, the runbook, the roadmap and the proposed
-                           standard revision
+doc/                       the terms, the decisions, the dossier process, the change request format, the examples,
+                           the runbook, the roadmap and the session handoff
 ```
 
 ## 11. Rules this repo enforces
@@ -512,6 +611,4 @@ what it should fails the run.
 
 ## 13. Where to read more
 
-`design/README.md` lists every design document and says when to read it. `doc/` holds the
-work in progress: `SOTU.md`, `ROADMAP.md`, `RELEASES.md`, `PROPOSED_STANDARD_REVISION.md` and the plan of
-the work under way.
+The standard states every general rule, and the README lists what `doc/` holds.

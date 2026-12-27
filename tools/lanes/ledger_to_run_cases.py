@@ -16,7 +16,7 @@ when any fails:
 1. **Each case agrees with the rules.** A case that expects a refusal is refused, with the message
    the case shows. A case that expects any other outcome passes every rule.
 2. **Each rule holds in one case and refuses in another,** so a mistranslated rule shows up as a
-   failing case (`design/DESIGN.md` §26).
+   failing case.
 3. **The cases kill each rule's mutant.** With the rule removed, at least one case disagrees.
 4. **The cases kill the grant's mutant** in the same way: with the grant's check removed, a case disagrees.
 5. **Each case with a `given` names an outcome a capability gives.** A domain that remembers
@@ -193,7 +193,7 @@ ACCOUNT, ON_RECORD, GUARD, OWN = "account", "on_record", "guard", "own_record"
 # the coherence law each runtime check of a stateful domain enforces (catalogs/COHERENCE_LAWS.md)
 LAW_OF = {ACCOUNT: {"makes": "the run skips the check that the caller has an account (G1)"},
           ON_RECORD: {"makes": "the run skips the check that the caller owns each record it names (G3)"},
-          GUARD: {"makes": "the state operation skips its guard on the record the request names (design 3b, S5)"},
+          GUARD: {"makes": "the state operation skips its guard on the record the request names (law S5)"},
           OWN: {"makes": "a role acts on its holder's own record where the constitution refuses it (G8)"}}
 
 
@@ -288,7 +288,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         for r in b["rules"]:
             if r["rule"] != drop and not cl.truth(value(r["check"], {"admitted": {}, **filled(request, b["inputs"], b["empty"])})):
                 return r["rule"], value(r["says"], {"admitted": {}})
-        # the state step's guard, on the record the request names, after the rules (design 3b, S5)
+        # the state step's guard, on the record the request names, after the rules (law S5)
         if b["guard"] and drop not in (AUTHORIZATION, GUARD):
             ref = next((str(v) for v in request.values() if str(v).startswith("@")), None)
             # an input that finds its record by a field (O-1 `by`) names the earlier record whose

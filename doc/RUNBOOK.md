@@ -564,7 +564,7 @@ python3 -I $C/template_to_schema.py $W $W/pgc-ri2-transformation/catalogs/CR_SCH
 
 A platform designer answers one platform ledger per platform, copied from the platform template,
 and a worker records each confirmed answer in the decision log beside it
-(`pgc-ri2-transformation/design/4a_design_dossier_process.md`). Every platform ledger asks the same questions
+(`pgc-ri2-transformation/doc/DOSSIER_PROCESS.md`). Every platform ledger asks the same questions
 with the same options. A tool generates one seed per lane from the ledger. Nobody edits a seed.
 
 ```sh
@@ -733,7 +733,7 @@ git, and nobody runs `git` at the workspace root.
 | Folder | Holds |
 |---|---|
 | `.github/` | The architecture and the instance history |
-| `pgc-ri2-transformation/` | The Python tools, the shared catalogs, the design documents in `design/`, and the workspace in `doc/` (the SOTU, the roadmap and the proposed standard revision). The tools hold no content |
+| `pgc-ri2-transformation/` | The Python tools, the shared catalogs, and the documents about RI-2 in `doc/`, which the README lists. The tools hold no content |
 | `pgc-ri2-platforms/` | One folder per platform, such as `platforms/signed_federated/`, in the five folders below, and the registry every platform shares |
 | `pgc-ri2-conformance/` | Five web domains, the `web/` federation, shared cast, scenarios, defects, release checks and `conform.sh` |
 | `pgc-ri2-construction/` | The Rust construction: admits, refuses, seals and accepts |

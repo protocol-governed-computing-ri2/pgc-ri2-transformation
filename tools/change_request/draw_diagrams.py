@@ -1,4 +1,4 @@
-"""Draw a change's diagrams from its package (design 4b).
+"""Draw a change's diagrams from its package (`doc/CHANGE_REQUESTS.md`).
 
     python3 -I draw_diagrams.py <parent contract> <RI-2 transformation>
 

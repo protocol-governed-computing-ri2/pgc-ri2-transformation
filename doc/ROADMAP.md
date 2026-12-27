@@ -1,12 +1,12 @@
 # RI-2 roadmap
 
-This document holds the work RI-2 has not done yet. The design documents in `../design/` state the
-target. `../design/DESIGN.md` records every decision already made, `SOTU.md` the current state, and
+This document holds the work RI-2 has not done yet. The standard states the general
+rules. `DECISIONS.md` records every decision already made, `SOTU.md` the current state, and
 `.github/INSTANCES.md` what each instance holds.
 
 ## 1. Direction
 
-1. **The design leads.** `../design/` states the target design, and each slice builds toward it.
+1. **The standard leads.** Its `v2` states every general rule, and each slice builds toward it.
    RI-2 keeps no compatibility with earlier instances.
 2. **The conformance suite is the regression.** `pgc-ri2-conformance` holds the members and the cases
    that prove them, and each slice adds the cases for what it builds. A case states its expected
@@ -15,8 +15,8 @@ target. `../design/DESIGN.md` records every decision already made, `SOTU.md` the
    records (D104). Domains declare, and add components only for computations and outside effects.
 4. **Federation means independent authorities.** A true federation's members answer to two or more
    authorities, and each accepts it.
-5. **The design documents change in batches.** A slice notes its design changes in its working plan,
-   and folds them into `../design/` when it closes.
+5. **The documents change in batches.** A slice notes its changes in its working plan, and folds them into
+   the standard's draft or RI-2's own documents when it closes.
 
 ## 2. The slices
 
@@ -51,8 +51,8 @@ Slice 3 is done, and instance 9 publishes it.
 **Part A, principals and roles.** Every run names the person or system who acted, and the role
 they acted in. A person signs in once, through a link sent to their email address, and acts in
 every role they hold. A grant names roles, never people. Each domain keeps its role holdings as
-governed records, and one page assigns and revokes them. [Design 2c §9](../design/2c_design_system_actors_framework.md)
-states the design.
+governed records, and one page assigns and revokes them. `2e` §3.8
+states the rules.
 
 **Part B, stores per subdomain.** Each subdomain keeps its own SQLite database: its records, its
 trail, its revision check and its chain of execution records. A run writes only its subdomain's
@@ -64,7 +64,7 @@ database and chain, and instance 9 is published.
 
 ### The rebaseline
 
-The rebaseline is closed. RI-2 implements the model of design 1c, each domain holds one release and
+The rebaseline is closed. RI-2 implements the model of `1b`, each domain holds one release and
 web_contacts two, and the regression proves the result on the running system.
 
 ### The final baseline
@@ -102,7 +102,7 @@ platform starts, and a planted breach that the check refuses. A promise that not
    `signed_federated`.
 4. The tools create the operator's key once and find it, so nobody types it.
 
-**Part 2, a slice of its own.**
+**Part 2, a slice of its own.** It also records what a closure failure was missing (EN-8).
 
 1. A deployment file names each node, its address, and the members and roles it runs. It stays outside the snapshot. The
    default file puts everything on one machine.
@@ -114,7 +114,7 @@ deployment file changed, and the federation's story ends with the same records.
 
 ### Publication
 
-1. The designs and the standard settle: general rules move into the standard's `v2` draft, and RI-2 keeps
+1. The standard settles. Every general rule already sits in its `v2` draft, and RI-2 keeps
    its own choices. [STANDARD_MAP.md](STANDARD_MAP.md) gives each section its place. RI-2 changes where the text asks for it.
 2. The final baseline is built, and the owner cuts instance 10 from it (runbook §11), then `v2`.
 3. The repositories go public.
@@ -128,9 +128,12 @@ Each question is answered when a slice reaches it.
 
 | Question | Where it is stated | Reached by |
 |---|---|---|
-| Whether `registry` becomes a store class | Design 3b §15 | A member that needs one |
-| Where a system declares its subsystems and the capabilities expected of each | Design 2b §8 | The NHC-OS case |
-| Synchronous queries, consent bounds, the owner registry, nested federations, contract mappings and members on different platforms | Design 2a §13 | The NHC-OS case |
+| Whether `registry` becomes a store class, for records that keep every revision apart from logs | Here | A member that needs one |
+| What a caller receives for a run the platform queued and has not finished | Here | Queued runs |
+| Whether an intent needs a plain statement of the capability's purpose, with a ledger question that answers it | Here | The next review of the domain ledger's questions |
+| Whether a subdomain's terms replace the domain's terms or add to them | Here | A domain whose subdomains share a word |
+| Where a system declares its subsystems and the capabilities expected of each | Here | The NHC-OS case |
+| Synchronous queries, consent bounds, the owner registry, nested federations, contract mappings and members on different platforms | Here | The NHC-OS case |
 
 ## 4. What waits
 
@@ -138,17 +141,17 @@ Each question is answered when a slice reaches it.
 |---|---|
 | Consent: a consent domain, consent projections and the stale-consent policy | An event that must carry a person's name or address |
 | Namespaces `<owner>.<domain>`, with an owner registry | Two members that share a domain name |
-| Runtime scaling: workers and partitions, leases, queued runs, measures and a proof under load | A use of RI-2 that needs throughput; the research needs none |
+| Runtime scaling: workers, runs routed to a partition by their key, leases as hints, queued runs, measures and a proof under load. The check at commit alone decides correctness | A use of RI-2 that needs throughput; the research needs none |
 | A changed email waits until the new address confirms it, so the answer never says whether that address is registered | Many people use web_contacts, or its owner asks for it |
 | Several workers for one domain, and members on different platforms | Runtime scaling |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |
-| The operator's stop of one workflow, with its record (R8, design 3e §2) | RI-2 is public |
-| Following a protected value into logs, queues and kept answers (R4, design 3e §5.2) | RI-2 is public |
-| The records each evidence obligation asks for (R35, design 3e §4) | RI-2 is public |
+| The operator's stop of one workflow, with its record (R8, `3c` §7.2) | RI-2 is public |
+| Following a protected value into logs, queues and kept answers (R4, `3e` §13) | RI-2 is public |
+| The records each evidence obligation asks for (R35, `3e` §12) | RI-2 is public |
 | A domain that narrows `signed_federated`, sealed on it (R36) | RI-2 is public |
 | A member that uses a relation type (R37) | A domain that needs one |
 | The authority gaps that the inspector's **Authorization** page lists. The role that accepts for each authority (CA-14) and a signed act that replaces a domain's owner (CA-18) are declared open in the constitutions. No declaration says who may assign a role. No declared read returns who holds a role, who proposed and accepted an artifact, what a person may do, or who may change an artifact | The owner's decision to build them |
-| What a closure failure leaves in its record: the missing prerequisite, and why construction found it missing (EN-8) | The next change to the evidence record |
+| What a closure failure leaves in its record: the missing prerequisite, and why construction found it missing (EN-8) | Part 2 of the final baseline |
 | What each check assumes (EN-16), and a review as a basis, by a role other than the author (EV-24) | The first binding that rests on a review |
 | A member release judged against the duties it accepted, and a person's recorded decision where no check can tell (CO-13) | The first member whose own rule meets a duty |
 | A condition that refuses a workflow which keeps an erasable value from a reply (CO-10) | The first reply that carries one |

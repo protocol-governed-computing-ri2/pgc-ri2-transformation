@@ -1,25 +1,25 @@
 # CR Schema
 
 > Drawn by `template_to_schema.py` from RI-2. Do not edit: run it again when RI-2 changes. An analyst writes a
-> package from the CR, design 4b and this schema, and never reads RI-2
+> package from the CR, `doc/CHANGE_REQUESTS.md` and this schema, and never reads RI-2
 > (D-33).
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `7bf4154b533691c1` |
-| `catalogs/DOMAIN_LEDGER_LAWS.md` | `ede87ab4380dbdf4` |
-| `design/4c_design_condition_language.md` | `b8ceb6b44d343f7b` |
-| `design/DESIGN.md` | `632925f2f85e7f0d` |
-| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `aaf6aa92919eb644` |
-| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `476ba774b5473db0` |
-| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `cae4dce4f85d755c` |
-| `tools/lib/ledger.py` | `6b24a3d2006ae500` |
-| `tools/lib/model_view.py` | `42b26af66fbe6b0a` |
-| `tools/lanes/ledger_to_run_cases.py` | `74778cf3f76a6257` |
-| `tools/lanes/ledger_to_behavior.py` | `bec7aea3a09757a6` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `d6a2608253d0fbd3` |
+| `catalogs/DOMAIN_LEDGER_LAWS.md` | `8044e3a3b736888c` |
+| `pgc-ri2-snapshot/SPECIFICATION.md` | `c62c12db26ccfaa7` |
+| `doc/DECISIONS.md` | `5d9d269e3de19b0e` |
+| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `88a8c8edaeaeea53` |
+| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `8f6227b200c7cfb5` |
+| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `efe47457464a4501` |
+| `tools/lib/ledger.py` | `5916eed758504f45` |
+| `tools/lib/model_view.py` | `191a4ab30f93460d` |
+| `tools/lanes/ledger_to_run_cases.py` | `eaecf5e5c6977b32` |
+| `tools/lanes/ledger_to_behavior.py` | `056cd4467397aa2b` |
 | `KIND_DEFINITION/PPKD_RECORD_TYPE.md` | `580b89bef767a825` |
 | `KIND_DEFINITION/PPKD_RELATION_TYPE.md` | `e65d62432ee02035` |
-| `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` | `3691833e66936d7a` |
+| `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` | `5e0de40fce4f3955` |
 | `KIND_DEFINITION/PPKD_COMPONENT_CONTRACT.md` | `39d21dfe75ca1958` |
 | `KIND_DEFINITION/PPKD_TRANSFORM.md` | `e14531c18c80ce6a` |
 | `KIND_DEFINITION/PPKD_SIDE_EFFECT.md` | `b2d3a35b7a461a7d` |
@@ -112,7 +112,7 @@ listed answers.
 - **O-1 · operation** · `many`: What does the domain do when asked?
   - fields: `operation`, `does`, one of create, change, read, query or compute; `thing` it acts on, which in a domain that remembers state is one C-1 state, one C-4 link or the C-5 record; `subdomain`, the B-7 subdomain it belongs to; `creates`; `may_change`; `keeps`; `inputs` as name and type, and for an optional input `when_empty`, the value it takes when left empty, and for an input named after a C-1 state `by`, a field of that state unique within the service, whose value the input gives in place of the record's identifier; `outcomes`; `refuses`, each outcome that reports a value already used, and what it names: a C-1 field of `thing`; a C-1 state the operation affects, whose identity the value already holds; or a one to one C-4 link the operation adds, which the found record already has; `finds`, each input that names a record by its identifier, with `missing`, the outcome when no record has it, and `out_of_state`, the outcome when the record is in none of the `from` states of `affects`, or, for a record the operation does not change, in none of the states `in` lists; `works_out`, the C-2 computation the operation runs before it changes anything; `filters`, for a query: `match`, each input and the field it matches; `same_when`; `states`, the lifecycle states it lists; and `when_none_given`, either lists nothing or lists every record; `shows`, for a read, each C-4 link whose records it shows beside the record; `visible`, for a read or a query, the C-1 fields of `thing` it shows, and no other; `at_most`, for a query, the most records it shows, in the order they were created; `answers`, for a query, the name under which it answers only whether a record matches, and nothing else; `ends`, each capability outcome and the operation outcome it ends with, or `goes on` for an outcome of `works_out` after which the operation continues; `routes`, each with `when` in CEL and `to`; `affects`, each state or link the operation changes, with its `change`, and for a state the `from` and `to` lifecycle states, where `from` lists every state a change leaves when it leaves several, `sets`, the fixed values a created record takes, `copies`, each field a created record takes from one of the operation's inputs, and `erases`, the fields of the changed record it erases, each an optional attribute that no O-4 event carries, and `every`, for a change to all the records of one owner, the C-1 reference field that holds the owner, whose record the operation takes as an input; and for a link `link`: adds or ends, and the whole set commits as one atomic change; `requests`, each queued service request the operation makes when it ends in `on`, one of its outcomes: `from`, the member that serves it; `service`, the C-7 service there; `about`, the C-1 state the operation affects that the request is about; and `takes`, each field the service takes and where it comes from: one of the operation's inputs, where an input that names a record crosses as the member's own reference for it, or `reference`, the member's own reference for the record; `asks`, the interactive request the operation makes before it acts: `from`, the member that serves it; `service`, the C-7 service there; `takes`, each field the service takes and the operation input it comes from; `gives`, each reply field the operation uses, with its `type`, and `as`, the input of the action it fills; and `ends`, each reply outcome and `no reply`, with `goes on` or the operation outcome it ends with. A queued request commits with the run. An interactive request waits for its reply inside the run, and the run keeps none of the reply's fields
 - **B-5 · authorization** · `many`: Who may start each operation, and what must the platform know about them?
-  - fields: `operation`; `actors`, each person and role that may command the operation, and each member whose request or reply starts it (O-6); `needs`, for an operation a person or a role may command, the facts about the caller that the platform must have proved, in the words of B-4's `proves`; `account`, true when the platform finds the caller's account by their name before the operation runs, so the operation reaches only the records that account owns; `on_record`, the inputs that name a record the caller's account must own; `guard` in CEL, over the caller's name or role and the record the operation names, which the state operation checks (design 3b); `refuses_with`, `keeps`, `checked`, `reason`
+  - fields: `operation`; `actors`, each person and role that may command the operation, and each member whose request or reply starts it (O-6); `needs`, for an operation a person or a role may command, the facts about the caller that the platform must have proved, in the words of B-4's `proves`; `account`, true when the platform finds the caller's account by their name before the operation runs, so the operation reaches only the records that account owns; `on_record`, the inputs that name a record the caller's account must own; `guard` in CEL, over the caller's name or role and the record the operation names, which the state operation checks (`3f` §4); `refuses_with`, `keeps`, `checked`, `reason`
 - **B-6 · public_operation** · `many`: Which operations are offered from outside?
   - fields: `operation`, `public_name`, `result_classes`, each outcome with its result class; `says`, for an outcome a rule or the authorization does not refuse, the sentence a person sees (P-3); `adds`, for such an outcome, the words its sentence gains when a condition in CEL over the inputs holds, each with `when` and `words`
 - **P-3 · interface** · `many`: How does the end user interact with the domain?
@@ -430,7 +430,7 @@ Facts no closed list states. Each names the RI-2 file it comes from.
 | What a refusal is called | A request that the authorization or a rule stops ends in the outcome `refused`, and shows the rule's `refuses_with`. So every operation with a rule declares `refused`, and a run case a rule stops says `then: refused`. An outcome whose name starts with `refused` is a failure; every other outcome is a success. An outcome that `refuses` a value already in use starts `refused, `. | `tools/lanes/ledger_to_run_cases.py`, `tools/lanes/ledger_to_behavior.py` |
 | Computations | A C-2 `value` is a list of the values it gives, and `types` gives each one's type. `by` names the computation. An operation's `works_out` names a C-2 `by`; its `ends` names each C-2 outcome once, with at least one `goes on`; and every C-2 `from` entry is one of the operation's inputs. | `tools/lib/ledger.py`, `tools/lib/model_view.py` |
 | Changes an operation makes | An O-1 `affects` entry for a record gives `change`, and `to`, with `from` once the record exists. A change that leaves several states lists them all in `from`, and C-1 declares a transition from each. A change to every record of one owner names in `every` the field that holds the owner. An entry for a link gives `change` and `link`. | `tools/lib/ledger.py` |
-| Time | No run reads a clock: each log entry carries its position in the log. A time enters only through a side effect that declares it `captures` the clock. | `design/DESIGN.md` D23, `KIND_DEFINITION/PPKD_SIDE_EFFECT.md` |
+| Time | No run reads a clock: each log entry carries its position in the log. A time enters only through a side effect that declares it `captures` the clock. | `doc/DECISIONS.md` D23, `KIND_DEFINITION/PPKD_SIDE_EFFECT.md` |
 | Who may call | Every authorization gives its `actors` and `refuses_with`, the message a caller it refuses sees. A person or a role commands the operation, and `needs` lists the facts about the caller that the platform must have proved. A member never commands one: an O-6 answer names the request or the reply by which it starts the operation, and the authorization then gives no `needs`. | `tools/lanes/ledger_to_behavior.py`, `tools/lanes/ledger_to_run_cases.py` |
 | A caller's own record | A record is about a person when a field with `names_principal` holds their name or reference, or when its `object_owner`'s record does. Construction refuses an operation that a role may command and that changes such a record, until one B-9 answer says whether the role's holder may act on their own. | `KIND_DEFINITION/PPKD_GRANT_SET.md` |
 | A protected value | A C-1 field with `protected` reaches an actor only by a B-10 answer. Construction requires the mark on each field that names a person or that an operation erases. It then refuses each operation that shows a marked field to an actor, or tells an actor that a marked value is in use, until a B-10 answer says so. `themselves` covers only what a guard, or the caller's own account, limits to the caller. | `PLATFORM_CONSTITUTION/PPCN_MODEL_RULES.md` |

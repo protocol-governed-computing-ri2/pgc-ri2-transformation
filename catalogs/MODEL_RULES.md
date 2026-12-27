@@ -1,6 +1,6 @@
 # MODEL_RULES
 
-The rules of the model, as data: 122 rules that every system built on the model keeps. Design `1c` explains the
+The rules of the model, as data: 122 rules that every system built on the model keeps. The standard's `1b` explains the
 model, and each rule here has one permanent name.
 
 **A rule binds a specification or a machine.** A specification is what people write and construction

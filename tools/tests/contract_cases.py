@@ -1,4 +1,4 @@
-"""Test that permanent names survive edits to a change's contracts (design 4b).
+"""Test that permanent names survive edits to a change's contracts (`doc/CHANGE_REQUESTS.md`).
 
     python3 -I tools/tests/contract_cases.py <domain folder> <workflow> <rule before>
 

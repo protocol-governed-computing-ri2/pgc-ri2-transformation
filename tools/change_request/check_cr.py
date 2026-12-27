@@ -1,4 +1,4 @@
-"""Check a change's contracts and translation, and write the check report (design 4b).
+"""Check a change's contracts and translation, and write the check report (`doc/CHANGE_REQUESTS.md`).
 
     python3 -I check_cr.py <parent contract> <RI-2 root> <out>
 
@@ -288,7 +288,7 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     D-47, fix d: then RI-2's coverage law, over the cases RI-2 runs (`feeds O-5`). Each rule, and each
     authorization, refuses some case and passes another, and removing it changes some case.
 
-    An authorization's `guard` (design 3b) runs after the rules, over the caller and each record the
+    An authorization's `guard` (`3f` §4) runs after the rules, over the caller and each record the
     request names as `@<workflow>/case.<name>`: the record that case's request made, with the inputs of each later case
     in `after` that names it again. A caller named as an actor calls under that actor's sample name.
 
@@ -722,7 +722,7 @@ def run(cr_file: Path, ri2: Path, out: Path) -> int:
     r += [f"| `{l}` | {len(ids)}: {', '.join(ids)} |" for l, ids in sorted(labels.items())]
     r += ["", "Every `accepted default` and `popular choice` is the analyst's proposal that the owner "
           "confirmed. The owner reviews them here.", "",
-          "## Package-only elements", "", "RI-2 has no question for these yet (design 4b).", ""]
+          "## Package-only elements", "", "RI-2 has no question for these yet (`doc/CHANGE_REQUESTS.md`).", ""]
     r += [f"- {b['id']}, {b['title']}" for b in only] or ["None."]
     r += ["", "## The extension test", ""] + extension
     r += ["", "## The projection", ""] + projection

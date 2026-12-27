@@ -3,7 +3,7 @@ its kind definitions (D-33, fix i).
 
     python3 -I template_to_schema.py <RI-2 root> <out file>
 
-An analyst writes a package from the CR, design 4b and this schema,
+An analyst writes a package from the CR, `doc/CHANGE_REQUESTS.md` and this schema,
 and never reads RI-2. RI-2 stays the source of the rules: this tool reads them, and writes for each
 block kind the RI-2 questions it feeds, each question's mark and allowed fields, the closed value
 lists, the rule language and its pattern subset, and the laws that judge a ledger.
@@ -19,7 +19,7 @@ import re
 import sys
 from pathlib import Path
 
-FEEDS = {  # package kind -> the RI-2 questions its blocks feed (design 4b §3, §5)
+FEEDS = {  # package kind -> the RI-2 questions its blocks feed (`doc/CHANGE_REQUESTS.md` §3, §5)
     "DN": ["P-1", "P-2", "P-4", "P-5", "B-1", "B-2", "B-3", "B-8"],
     "AC": ["B-4"], "TM": ["T-1"], "SD": ["B-7"], "SP": ["B-9"], "DS": ["B-10"], "RC": ["C-1"], "LC": ["C-1"], "LK": ["C-4"], "EV": ["O-4"], "LS": ["O-6"], "DL": ["O-7"],
     "WF": ["O-1", "B-5", "B-6", "P-3"], "CP": ["C-2"], "EF": ["C-3"], "OS": ["C-6"], "SV": ["C-7"], "RQ": ["C-5"],
@@ -71,7 +71,7 @@ FACTS = [
      "A change that leaves several states lists them all in `from`, and C-1 declares a transition from each. "
      "A change to every record of one owner names in `every` the field that holds the owner. "
      "An entry for a link gives `change` and `link`."),
-    ("Time", "`design/DESIGN.md` D23, `KIND_DEFINITION/PPKD_SIDE_EFFECT.md`",
+    ("Time", "`doc/DECISIONS.md` D23, `KIND_DEFINITION/PPKD_SIDE_EFFECT.md`",
      "No run reads a clock: each log entry carries its position in the log. A time enters only through a "
      "side effect that declares it `captures` the clock."),
     ("Who may call", "`tools/lanes/ledger_to_behavior.py`, `tools/lanes/ledger_to_run_cases.py`",
@@ -119,7 +119,7 @@ def digest(path: Path) -> str:
 
 
 def section(text: str, heading: str) -> str:
-    m = re.search(rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    m = re.search(rf"^### [\d.]+ {re.escape(heading)}\n(.*?)(?=^##|\Z)", text, re.M | re.S)
     return m.group(1).strip() if m else ""
 
 
@@ -213,7 +213,7 @@ def run(ri2: Path, out: Path) -> int:
     ledger = load("ri2_ledger", tr / "tools" / "lib" / "ledger.py")
     template_path = tr / "catalogs" / "DOMAIN_LEDGER_TEMPLATE.md"
     laws_path = tr / "catalogs" / "DOMAIN_LEDGER_LAWS.md"
-    cond_path = tr / "design" / "4c_design_condition_language.md"
+    cond_path = ri2 / "pgc-ri2-snapshot" / "SPECIFICATION.md"
     kc = ri2 / "pgc-ri2-platforms" / "registry" / "platform-policy" / "KIND_DEFINITION"
     template = ledger.questions(template_path)
     model_view = load("ri2_model_view", tr / "tools" / "lib" / "model_view.py")
@@ -226,13 +226,13 @@ def run(ri2: Path, out: Path) -> int:
 
     r = ["# CR Schema", "",
          "> Drawn by `template_to_schema.py` from RI-2. Do not edit: run it again when RI-2 changes. An analyst writes a",
-         "> package from the CR, design 4b and this schema, and never reads RI-2",
+         "> package from the CR, `doc/CHANGE_REQUESTS.md` and this schema, and never reads RI-2",
          "> (D-33).", "",
          "| RI-2 source | Digest |", "| --- | --- |",
          f"| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `{digest(template_path)}` |",
          f"| `catalogs/DOMAIN_LEDGER_LAWS.md` | `{digest(laws_path)}` |",
-         f"| `design/4c_design_condition_language.md` | `{digest(cond_path)}` |",
-         f"| `design/DESIGN.md` | `{digest(tr / 'design' / 'DESIGN.md')}` |"]
+         f"| `pgc-ri2-snapshot/SPECIFICATION.md` | `{digest(cond_path)}` |",
+         f"| `doc/DECISIONS.md` | `{digest(tr / 'doc' / 'DECISIONS.md')}` |"]
     r += [f"| `pgc-ri2-conformance/{p.relative_to(ri2 / 'pgc-ri2-conformance')}` | `{digest(p)}` |" for p in used]
     r += [f"| `tools/{p}` | `{digest(tr / 'tools' / p)}` |" for p in
           ("lib/ledger.py", "lib/model_view.py", "lanes/ledger_to_run_cases.py", "lanes/ledger_to_behavior.py")]

@@ -106,7 +106,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
 
     # the domain profile
     dpnp = f"{ns}::DPNP_{name}"
-    # a domain asks another only through a service contract, so it depends on none (design 2a §7)
+    # a domain asks another only through a service contract, so it depends on none (`2g` §7)
     if a["B-3"]:
         print(f"refused: B-3 names {', '.join(str(d.get('domain')) for d in a['B-3'])}, and a domain depends on no other. "
               "It asks another member through a service contract (C-7, O-6)")

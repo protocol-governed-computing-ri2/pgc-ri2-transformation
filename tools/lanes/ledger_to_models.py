@@ -7,7 +7,7 @@ The ledger must answer template V1 or later, which asks C-4. Then it writes, und
 <registry>/domain-policy/:
 
 - SUBDOMAIN/DPSD_<NAME>.yaml, one per subdomain B-7 names, under `PPKD_SUBDOMAIN`. With B-7 empty,
-  the domain is one subdomain, named after the domain (design 2b §2.3). Every record type,
+  the domain is one subdomain, named after the domain (`doc/DOSSIER_PROCESS.md` §8). Every record type,
   relation type and workflow names its subdomain;
 - RECORD_TYPE/DPRT_<STATE>.yaml, one per state of C-1, under `PPKD_RECORD_TYPE`;
 - RELATION_TYPE/DPRL_<LINK>.yaml, one per link of C-4, under `PPKD_RELATION_TYPE`.

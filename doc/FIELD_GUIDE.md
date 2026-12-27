@@ -148,7 +148,7 @@ A platform change gives every snapshot a new identity. Combine several platform 
 | Who may start a workflow? | The inspector's **Authorization** page |
 | Why did a run end this way? | Its execution record in `evidence/`: the grant, each rule with its result, and the path |
 | Why did construction refuse? | The refusal's row, `<constitution>#<requirement>`, then that row in the constitution |
-| Why does the design say this? | `../design/DESIGN.md`, which gives each decision and its reason |
+| Why does the design say this? | `DECISIONS.md`, which gives each decision and its reason |
 
 ## 5. When something refuses
 
@@ -226,10 +226,10 @@ Report each measure separately, and report an open case as open.
 
 | Question | Document |
 |---|---|
-| What is the model? | `../design/1c_design_model_layers.md`, told through one small shop |
-| What does a word mean? | `../design/1b_design_terms.md` |
+| What is the model? | The standard's `0b`, told through one small shop |
+| What does a word mean? | `TERMS.md`, and the standard's list of terms from A to Z |
 | How do the repositories fit together? | `.github/ARCHITECTURE.md` |
 | Which command do I run? | `RUNBOOK.md` |
 | Which rules does the model hold? | `../catalogs/MODEL_RULES.md` |
-| Why was it decided this way? | `../design/DESIGN.md` |
+| Why was it decided this way? | `DECISIONS.md` |
 | What must any realization do? | The Open PGC Standard |

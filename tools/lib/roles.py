@@ -1,4 +1,4 @@
-"""Admission by role, as the runtime admits a caller's command (design 2c §9.3).
+"""Admission by role, as the runtime admits a caller's command (`3g` §5).
 
 A command grant names the people and roles it admits. The caller acts in one of them: the role they
 chose, or, with none chosen, the person kind. A role needs a holding. Another member never calls by

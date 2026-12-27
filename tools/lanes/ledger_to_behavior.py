@@ -168,7 +168,7 @@ OUTSIDE_TYPES = {"text": {"required": True, "holds": "text"}, "yes or no": {"req
 
 
 def event(ev: dict, ident, prov: dict) -> dict:
-    """One event of O-4 (design 3c §3). Each carried record is a reference to its record type,
+    """One event of O-4 (`3g` §6). Each carried record is a reference to its record type,
     with the fields O-4 says it brings along. One carried record is the event's subject; with several,
     O-4 names it. The event carries no version: a change to it arrives in a new snapshot (D36)."""
     carried = ev.get("carries") or []
@@ -254,7 +254,7 @@ def adds_of(pub: dict, outcome: str) -> dict:
     return {"adds": {"when": text(extra["when"]), "words": text(extra["words"])}} if extra else {}
 
 
-# the state operation each O-1 `does` calls, and what its outcome gives the egress (design 3b §3.2)
+# the state operation each O-1 `does` calls, and what its outcome gives the egress (`pgc-ri2-execution/ARCHITECTURE.md` §4)
 STATE_CALL = {"create": "CREATE_RECORD", "read": "READ_RECORD", "query": "READ_RECORD", "change": "UPDATE_RECORD"}
 STATE_GIVES = {"create": {"id": field("text")}, "read": {"record": field("mapping")},
                "query": {"records": field("list", of="mapping")}, "change": {}}
@@ -632,7 +632,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             stopped = {to for to in (op.get("ends") or {}).values() if to != "goes on"}
             act_inputs = inputs | computed
 
-        # the interactive request the operation makes before it acts (O-1 `asks`, design 2a §7.4):
+        # the interactive request the operation makes before it acts (O-1 `asks`, `2g` §7.3):
         # its reply fields fill the action's inputs they name `as`, in place of the inputs it takes
         ask = op.get("asks")
         action_inputs, asked_as = inputs, {}
@@ -675,7 +675,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
                 "determinism": {"captures": ["outside"]}, "idempotent": bool(request["repeats_safely"]),
                 "uses": [plain(door_id)], "provenance": trace(("O-1", op), ("C-6", o6))}))
         else:
-            # the action: one state operation call (design 3b, D104). The operation reaches its records
+            # the action: one state operation call (D104). The operation reaches its records
             # only through the platform's eight state operations, so it holds no component of its own
             state_steps, outputs = state_action(op, auth, states, acts, ns)
             if isinstance(state_steps, str):
@@ -753,7 +753,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         steps = named_steps(steps)
         workflow = {**intent, "ingress": plain(ident("DBTI", name)), "egress": plain(ident("DBTE", name)),
                     "outcomes": [plain(word(o)) for o in op["outcomes"]], "steps": steps}
-        # the service requests the operation makes, each under another member's contract (design 2a §7.4)
+        # the service requests the operation makes, each under another member's contract (`2g` §7.3)
         if op.get("requests"):
             workflow["requests"] = [{"contract": plain(f"{r['from']}::DBSC_{word(r['service']).upper()}"), "on": plain(word(r["on"])),
                                      "about": plain(word(r["about"])),

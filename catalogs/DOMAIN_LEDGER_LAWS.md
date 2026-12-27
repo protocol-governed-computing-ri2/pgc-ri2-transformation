@@ -7,7 +7,7 @@ transition.
 
 The ledger checker applies each law to the ledger's answers (`check_ledger.py check --laws`), and reports
 a breach under `laws`, naming the questions to fix. Each law is a condition in the condition
-language (`design/4c_design_condition_language.md`). Its subject `x` holds `answers`, a mapping from each
+language (`pgc-ri2-snapshot/SPECIFICATION.md` §6). Its subject `x` holds `answers`, a mapping from each
 question to its answer, so `get(x, "answers.O-1")` reads O-1.
 
 | Law | A ledger meets it when |

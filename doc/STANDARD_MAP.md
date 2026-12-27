@@ -1,8 +1,8 @@
 # From the designs to the standard
 
-This map says where each section of `design/` goes when the standard's `v2` takes in RI-2's model. When
-the move ends, `design/` is gone, and each rule has one home. The standard holds every general rule. RI-2
-holds its own choices and cites the standard.
+This map says where each section of the retired `design/` went. The standard's `v2` draft took every general rule, and RI-2
+keeps its own choices in the documents named here. The move is done (D201). An older record that cites a design, such as "design 3b
+§7.1", finds its new home below. Git keeps the text.
 
 ## 1. How a section finds its place
 
@@ -68,7 +68,7 @@ Three new documents join the standard. Each covers one subject that no document 
 | 1a §4 Two views of one system | `2g` | N | |
 | 1a §4.1 Levels of responsibility | `2g` | N | |
 | 1a §4.2 Composition and federation | `2g` | N | Change 14 |
-| 1a §4.3 Example: registering a user | RI-2's `doc/` | E | |
+| 1a §4.3 Example: registering a user | `doc/WORKED_CASES.md` | E | |
 | 1a §4.4 Containment and refinement | `2g`; `1b` | N | |
 | 1a §5 Policy encloses behavior | `1b` | N | |
 | 1a §5.1 Platform policy and the state operations | `3f` | N | Without the eight names |
@@ -87,7 +87,7 @@ Three new documents join the standard. Each covers one subject that no document 
 | 1a §8.4 Delivery and recovery | `3g` | N | |
 | 1a §9 Recursive normative refinement | `1b`; `6a` §10 | N | |
 | 1a §10 Evidence and privacy | `3e` | N | |
-| 1a §11 Independent concerns and the size of the vocabulary | RI-2's `doc/` | E | Open research. No count enters the standard |
+| 1a §11 Independent concerns and the size of the vocabulary | `doc/OPEN_RESEARCH.md` | E | Open research. No count enters the standard |
 | 1a §12 Deterministic specification by progressive refinement | `4d` §4 | N | |
 | 1a §12.1 Closure without invention | `4d` §9.1 | N | Says *complete* |
 | 1a §12.2 Checking closure | `4d` §13 | N | |
@@ -102,7 +102,7 @@ Three new documents join the standard. Each covers one subject that no document 
 | 1b §3 State | `1a`, new section | N | Codes and views stay |
 | 1b §4 Interaction | `1a`, new section | N | |
 | 1b §5 Governance and construction | `1a` §5 to §7 | N | Dossier terms stay |
-| 1b §6 People | `1a` §5; RI-2's `doc/` | N, E | Owner and steward are normative |
+| 1b §6 People | `1a` §5; `doc/TERMS.md` | N, E | Owner and steward are normative |
 | 1b §7 The three sets | `.github/ARCHITECTURE.md` | R | Already there |
 | 1b §8 Citing documents | – | – | Retires with `design/` |
 | 1b §9 Retired names | `doc/TERMS.md` | R | |
@@ -131,9 +131,9 @@ Three new documents join the standard. Each covers one subject that no document 
 | 2a §7.6 Can the duties all hold? | `2g` | N | |
 | 2a §7.7 Join, leave and replace | `2g` | N | RI-2 has built no exit |
 | 2a §7.8 Versions | `2g`; `4e` | N | |
-| 2a §8 The longitudinal record | RI-2's `doc/` | E | Health care example |
-| 2a §9 NHC-OS domains | RI-2's `doc/` | E | Health care example |
-| 2a §10 Trace: newborn enrollment | RI-2's `doc/` | E | Health care example |
+| 2a §8 The longitudinal record | `doc/HEALTH_CARE_EXAMPLE.md` | E | Health care example |
+| 2a §9 NHC-OS domains | `doc/HEALTH_CARE_EXAMPLE.md` | E | Health care example |
+| 2a §10 Trace: newborn enrollment | `doc/HEALTH_CARE_EXAMPLE.md` | E | Health care example |
 | 2a §11 The store | `pgc-ri2-snapshot/SPECIFICATION.md` | R | |
 | 2a §12 Decisions | `doc/DECISIONS.md` | R | |
 | 2a §13 Open questions | `doc/ROADMAP.md` | R | |
@@ -147,17 +147,17 @@ Three new documents join the standard. Each covers one subject that no document 
 | 2b §4 References across subdomains | `3f` | N | |
 | 2b §5 Reads and projections | `3f`; `2g` | N | Says *local copy* across members |
 | 2b §6 Promotion to a domain | `6c` §10 | N, E | |
-| 2b §7 Example: web_wallet | RI-2's `doc/` | E | |
+| 2b §7 Example: web_wallet | `doc/WORKED_CASES.md` | E | |
 | 2b §8 Open questions | `doc/ROADMAP.md` | R | |
 | 2b §9 Invariants | `6c` | N | |
-| 2c §1 Three kinds of role | RI-2's `doc/` | E | |
-| 2c §2 Who owns the business plan? | RI-2's `doc/` | E | |
-| 2c §3 Who owns the technical plan? | RI-2's `doc/` | E | |
-| 2c §4 Who governs domains, platforms and federations? | `2e` §3; RI-2's `doc/` | N, E | An authority names who accepts for it |
-| 2c §5 Who delivers the work across domains? | RI-2's `doc/` | E | |
-| 2c §6 Who uses and operates the system? | RI-2's `doc/` | E | |
-| 2c §7 How a decision moves through NHC-OS | RI-2's `doc/` | E | |
-| 2c §8 Where project responsibility ends | RI-2's `doc/` | E | |
+| 2c §1 Three kinds of role | `doc/PROJECT_ROLES.md` | E | |
+| 2c §2 Who owns the business plan? | `doc/PROJECT_ROLES.md` | E | |
+| 2c §3 Who owns the technical plan? | `doc/PROJECT_ROLES.md` | E | |
+| 2c §4 Who governs domains, platforms and federations? | `2e` §3; `doc/PROJECT_ROLES.md` | N, E | An authority names who accepts for it |
+| 2c §5 Who delivers the work across domains? | `doc/PROJECT_ROLES.md` | E | |
+| 2c §6 Who uses and operates the system? | `doc/PROJECT_ROLES.md` | E | |
+| 2c §7 How a decision moves through NHC-OS | `doc/PROJECT_ROLES.md` | E | |
+| 2c §8 Where project responsibility ends | `doc/PROJECT_ROLES.md` | E | |
 | 2c §9 Principals and roles at run time | `2e` §3.6; `5a` §6 | N | |
 | 2c §9.1 Three terms | `1a` §5 | N | |
 | 2c §9.2 Sign-in by link | `pgc-ri2-execution/ARCHITECTURE.md` | R | One way to identify a person |
@@ -185,7 +185,7 @@ Three new documents join the standard. Each covers one subject that no document 
 | 3a §12 Lifecycle | `4e` | N | |
 | 3a §13 Open questions | `doc/ROADMAP.md` | R | |
 | 3a §14 Invariants | `3a`; `3f`; `3g` | N | |
-| 3b §1 The design in one example | RI-2's `doc/` | E | |
+| 3b §1 The design in one example | `doc/WORKED_CASES.md` | E | |
 | 3b §2 Records | `3f` | N | |
 | 3b §2.1 Identity | `3f`; `4c` | N | |
 | 3b §2.2 Revision and history | `3f` | N | |
@@ -195,8 +195,8 @@ Three new documents join the standard. Each covers one subject that no document 
 | 3b §5 Calling a state operation | `3f` | N, R | The form of the call stays |
 | 3b §6 One run, one transaction | `3f` | N | |
 | 3b §7 Concurrency | `3f` | N | Committed runs behave as if they took turns |
-| 3b §7.1, §7.2, §7.3 The three layers | `pgc-ri2-execution/ARCHITECTURE.md` | R | Revision check, partition and lease are one way to give it |
-| 3b §7.5, §7.6 Two worked cases | RI-2's `doc/` | E | |
+| 3b §7.1, §7.2, §7.3 The three layers | `pgc-ri2-execution/ARCHITECTURE.md`; `doc/ROADMAP.md` | R | The revision check is built. Partitions for runs, and leases, wait with runtime scaling |
+| 3b §7.5, §7.6 Two worked cases | `doc/WORKED_CASES.md` | E | |
 | 3b §8 Retries and outside effects | `3f` | N, R | The effect journal stays |
 | 3b §9 Asynchronous execution and recovery | `3f`; `3g` | N, R | |
 | 3b §10 Storage | `pgc-ri2-execution/ARCHITECTURE.md` | R | |
@@ -218,7 +218,7 @@ Three new documents join the standard. Each covers one subject that no document 
 | 3c §9 Invariants | `3g` | N | |
 | 3d §1 Roles | `3g`; `5a` | N | |
 | 3d §2 Ingress: activation paths | `3g`; `5a` §6 | N | |
-| 3d §2.3, §3.5 Examples | RI-2's `doc/` | E | |
+| 3d §2.3, §3.5 Examples | `doc/WORKED_CASES.md` and `doc/HEALTH_CARE_EXAMPLE.md` | E | |
 | 3d §3 Waiting for other events | `3g` | N | |
 | 3d §4 Egress: outcomes and outputs | `5a` §7, §9 | N | |
 | 3d §5 Values | `2c` §12 | N, R | The field language stays |
@@ -244,13 +244,13 @@ Three new documents join the standard. Each covers one subject that no document 
 | 4c The Condition Language | `pgc-ri2-snapshot/SPECIFICATION.md`, beside the crate that evaluates it. `2f` §3 gains one rule: a check always ends, and reads only declared input | R, N |
 | 4d The Release Package | `pgc-ri2-snapshot/SPECIFICATION.md`. `3b` §7 gains one rule: anyone can verify a release without its producer | R, N |
 | `DESIGN.md`, decisions | `doc/DECISIONS.md`, word for word | R |
-| `DESIGN.md`, the Spine and Parts III to VIII | The `ARCHITECTURE.md` of the repository each part describes. What the standard or those files already say goes | R |
+| `DESIGN.md`, the Spine and Parts III to X | The `ARCHITECTURE.md` of the repository each part describes. What the standard or those files already say goes | R |
 | `DESIGN.md`, Parts I and II | `doc/DECISIONS.md`, as history | R |
 | `design/README.md` | Goes. The README of `pgc-ri2-transformation` lists the documents | – |
 
-**RI-2's canonical set is then:** in each repository, a README and an `ARCHITECTURE.md`; the snapshot's
+**RI-2's canonical set:** in each repository, a README and an `ARCHITECTURE.md`; the snapshot's
 `SPECIFICATION.md`; and in `pgc-ri2-transformation/doc/`, `TERMS`, `DOSSIER_PROCESS`, `CHANGE_REQUESTS`,
-`DECISIONS`, `RUNBOOK`, `RELEASES`, `ROADMAP` and `SOTU`.
+`DECISIONS`, `RUNBOOK`, `RELEASES`, `ROADMAP` and `SOTU`, with the examples beside them.
 
 ## 7. The 26 invariants
 

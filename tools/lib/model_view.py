@@ -40,7 +40,7 @@ def capabilities(answers: dict) -> list[str]:
 
 def subdomain_of(ns: str, name: str | None = None) -> str:
     """The identity of a subdomain. A domain whose ledger names no subdomains (B-7) has one, named
-    after the domain (design 2b §2.3)."""
+    after the domain (`doc/DOSSIER_PROCESS.md` §8)."""
     return f"{ns}::DPSD_{word(name or ns).upper()}"
 
 

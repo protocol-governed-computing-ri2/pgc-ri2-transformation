@@ -1,4 +1,4 @@
-"""Read a change's contract: its parent, its children and its translation (design 4b).
+"""Read a change's contract: its parent, its children and its translation (`doc/CHANGE_REQUESTS.md`).
 
     python3 -I contract.py <parent contract>            print each clause, by name
     python3 -I contract.py <parent contract> --review   print the owner review of the change

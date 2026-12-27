@@ -38,4 +38,4 @@ release 0 alone, and a Git tag or a clean rebuild leaves it there. The first pub
 release needs both: the builder selects the release, and the store refuses to replace a released
 name.
 
-See decisions D42, D43, D57 and D150 in [DESIGN.md](../design/DESIGN.md).
+See decisions D42, D43, D57 and D150 in [DECISIONS.md](DECISIONS.md).

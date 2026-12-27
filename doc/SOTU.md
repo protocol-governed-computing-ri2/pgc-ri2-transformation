@@ -5,18 +5,17 @@
 Instance 9 is published, and every repository works on `dev/10`. `.github/INSTANCES.md` lists
 instance 9's snapshots, components and results.
 
-**The design.** The owner closed the model design. Design 1c explains the model in five layers:
-Language, Rules, Specification, Execution and Binding (D190).
-`catalogs/MODEL_RULES.md` lists its 122 rules, and designs 1a to 4d state the rest. The model asked 37 changes
-of RI-2, R1 to R37. RI-2 implements all but R8 and R35 to R37, and R4 beyond its marks.
-`ROADMAP.md` names what each of these waits for.
+**The documents.** RI-2 keeps no design documents (D201). The standard states every general rule. RI-2's own choices sit in each
+repository's `ARCHITECTURE.md`, the snapshot's `SPECIFICATION.md`, and the documents the README of
+`pgc-ri2-transformation` lists. `catalogs/MODEL_RULES.md` lists the model's 122 rules. The model asked 37 changes of RI-2, R1 to
+R37. RI-2 implements all but R8 and R35 to R37, and R4 beyond its marks. `ROADMAP.md` names what each of these waits for.
 
 **The plan.** The rebaseline is closed. `ROADMAP.md` lists what publication still needs, and RI-2 changes only
 for that work.
 
 **The standard.** Parts I to VII of `v2` are drafted and pushed on the standards repository's `v2-draft` branch,
 with every ruling the owner made so far. RI-2 follows
-the draft (D200). The owner reviews it before the final cut, and a changed requirement then needs a small change here. Part 0 is done too: one document makes the case, *A Gentle Introduction* takes in design 1c, and the annex is
+the draft (D200). The owner reviews it before the final cut, and a changed requirement then needs a small change here. Part 0 is done too: one document makes the case, *A Gentle Introduction* takes in the model's story, and the annex is
 gone. The adoption advice is `MIGRATION_AND_ADOPTION.md`, here in `doc/`.
 
 **The platform.** Every domain and the federation run on `signed_federated` (D197). Its release 0 seals genesis in three
@@ -60,7 +59,7 @@ by command (D175).
 platform knows them and which facts that proves. The runtime proves the facts a grant needs before it
 looks at the caller's role or their inputs. A caller who only states a name starts nothing.
 
-**Principals and roles** (design 2c §9). A person signs in by link: the server mails a one-time link
+**Principals and roles**. A person signs in by link: the server mails a one-time link
 to the address they give, and only opening it starts a session (D153). Every member declares its
 actors by kind: a person, a member or a role. The domain owner assigns and revokes each role, with
 `roles assign` and `roles revoke` or on the People and roles page (D154), and the platform checks
@@ -127,11 +126,12 @@ drives the head manifest in the browser, on the stand-in mail server or a real G
 | Inspector, **Authorization** page | Two views, both about people. One shows what each person, role and member may run, and the records they may create, read, update and delete. The other shows who proposes, who decides and who may look. Each view lists the gaps in the declarations |
 | Inspector, other pages | **Atoms** is now **Workflows**, with each workflow's start paths and changes. The explorer shows what the store holds, and keeps the chosen page when the reader changes release |
 | `v2` | Every requirement of the draft has a row. Three constitutions join, two take new names, and *link type* is now *relation type*, `DPRL` (D200) |
+| Documents | `design/` is gone. Each section went to the standard, an `ARCHITECTURE.md`, `SPECIFICATION.md` or `doc/`, and every citation follows (D201) |
 | Field Guide | A draft guide to working on RI-2, parked in `doc/FIELD_GUIDE.md`. The owner decides who uses it, when, and where it belongs |
 
 ## Build and tests
 
-`conform.sh --clean` ran on the uncommitted change that makes RI-2 follow `v2`, and all 113 of its checks passed, over 697
+`conform.sh --clean` ran on the uncommitted change that retires `design/` (D201), and all 113 of its checks passed, over 697
 behavior cases. Law coverage is 77 of 77, and RI-2 refuses all 126 planted defects of the domains and the federation.
 Construction and the Python checker agree on every parity case, and each condition refuses a planted defect.
 The next run, from clean commits, proves that every regenerated file equals its committed bytes.
@@ -155,7 +155,7 @@ The next run, from clean commits, proves that every regenerated file equals its 
     can then tell whose closed wallets they were, and no separation applies to them.
 10. **A test drive's sign-in proves nothing.** Its outbox page shows every mailed link, so only the owner
     runs one.
-11. **No run replaces a domain owner** (design 2c §9.4). The design says who co-signs.
+11. **No run replaces a domain owner** (CA-18). The standard says who signs.
 12. **One store engine.** The runtime stores records in SQLite only. A JSON store could return beside
     it behind the same `RecordStore`, chosen by an operator flag or a platform answer.
 13. **RI-2 is narrower than the model in two places.** A workflow that changes the outside world may not
@@ -184,8 +184,7 @@ outside systems (the mail server and the local place), and the environment's clo
 ## Next
 
 1. The owner reviews Part 0 and Parts I to VII of the standard. Apply the comments there as declared changes.
-2. Move the design sections that RI-2 keeps to their homes, as `STANDARD_MAP.md` lists them. Then `design/` goes.
-3. Build part 2 of the final baseline.
-4. Cut instance 10, then `v2`, and make the repositories public.
+2. Build part 2 of the final baseline, with the record of a closure failure (EN-8).
+3. Cut instance 10, then `v2`, and make the repositories public.
 
-**First action next session:** move the design sections to their homes, as `STANDARD_MAP.md` says.
+**First action next session:** start part 2 of the final baseline, as `ROADMAP.md` states it.

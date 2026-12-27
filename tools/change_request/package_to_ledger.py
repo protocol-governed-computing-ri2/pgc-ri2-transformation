@@ -1,4 +1,4 @@
-"""Project a change's contract and translation into RI-2's domain ledger and decision log (design 4b).
+"""Project a change's contract and translation into RI-2's domain ledger and decision log (`doc/CHANGE_REQUESTS.md`).
 
     python3 -I package_to_ledger.py <parent contract> <RI-2 transformation> [<out>] [--baseline <identity>]
     python3 -I package_to_ledger.py <parent contract> <RI-2 transformation> --digest
@@ -78,7 +78,7 @@ ORIGIN = {
     "platform constraint": "pgc_constraint",
 }
 NAME = re.compile(r"(?:([a-z][a-z0-9_]*)/)?([a-z_]+)\.[a-z][a-z0-9_]{0,39}")
-PREFIX = {  # an element's kind, the part of its name before the dot, and design 4b's kind
+PREFIX = {  # an element's kind, the part of its name before the dot, and `doc/CHANGE_REQUESTS.md`'s kind
     "profile": "DN", "actor": "AC", "term": "TM", "subdomain": "SD", "record": "RC", "link": "LK",
     "lifecycle": "LC", "event": "EV", "listener": "LS", "deadline": "DL", "workflow": "WF",
     "computation": "CP", "effect": "EF", "outside_service": "OS", "service": "SV", "request": "RQ",
@@ -90,7 +90,7 @@ C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_wit
 
 
 class FormatError(Exception):
-    """The package breaks a rule of design 4b."""
+    """The package breaks a rule of `doc/CHANGE_REQUESTS.md`."""
 
 
 def load_ledger_module(transformation: Path):
@@ -164,7 +164,7 @@ def read_blocks(parent: Path, ledger) -> list[dict]:
         m = NAME.fullmatch(str(name))
         if not m or m.group(2) not in PREFIX:
             raise FormatError(f"`{name}` is not an element name such as `record.contact` or "
-                              f"`register_contact/rule.valid_names`, of a kind design 4b knows")
+                              f"`register_contact/rule.valid_names`, of a kind `doc/CHANGE_REQUESTS.md` knows")
         if not isinstance(e, dict) or tuple(e) != ELEMENT_KEYS:
             raise FormatError(f"{name} gives {', '.join(e) if isinstance(e, dict) else e}, "
                               f"not {', '.join(ELEMENT_KEYS)}, in that order")

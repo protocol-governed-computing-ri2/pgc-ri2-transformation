@@ -1,4 +1,4 @@
-# Design 4a — The Dossier Process
+# The dossier process
 
 Every governed unit of RI-2, whether a platform, a domain or a federation, starts with a dossier.
 The dossier contains the owner's statements about what the unit must do. A designer answers one ledger, a worker helps,
@@ -19,7 +19,7 @@ unit's type, so the name alone tells which template a ledger answers.
 | `CR_<n>_FULL_<TYPE>_LEDGER_<UNIT>.md`, where the type is `PLATFORM`, `DOMAIN` or `FEDERATION` | The whole ledger as of change request `n`: every question its template asks, with the confirmed answers | The worker, after the designer confirms each answer. The machine, when it merges (§6) |
 | `CR_<n>_DIFF_<NAME>.md` | One change request: the answers it adds, changes or removes | The worker, after the designer confirms each answer |
 | `<TYPE>_DECISIONS_<UNIT>.md` | One entry for each confirmed answer, across every change request | The worker |
-| `change_requests/cr_<n>/` | A domain's contracts and their translation (design 4b). The machine then projects the ledger, the diff and the decision log from them | The owner, with a worker |
+| `change_requests/cr_<n>/` | A domain's contracts and their translation (`CHANGE_REQUESTS.md`). The machine then projects the ledger, the diff and the decision log from them | The owner, with a worker |
 | `seeds/` | A platform's seeds, one per lane, written from the ledger | The machine, which alone writes seeds |
 
 **The ledger keeps one identity for life.** Every file of the ledger declares the same identity, such
@@ -220,7 +220,7 @@ next diff applies to it. Git keeps it, as it keeps every generated file.
 
 ## 6a. Contract change requests
 
-Every domain of RI-2 states its changes as contracts (design 4b). The machine projects the ledger and
+Every domain of RI-2 states its changes as contracts (`CHANGE_REQUESTS.md`). The machine projects the ledger and
 the decision log from them, and only the machine writes those.
 
 - **The owner approves each change.** The approval names the digest of what binds, and the build refuses
@@ -254,3 +254,12 @@ the decision log from them, and only the machine writes those.
 - **verification:** every component passes its checks, and every case passes its run.
 
 A governed unit is complete when all three are full.
+
+## 8. Two conventions of the domain ledger
+
+**A small domain has one subdomain.** When the designer names none, the generator supplies one named after the
+domain.
+
+**Each question numbers its own constitution rows.** Rules start from 1, grants for events and requests from 101,
+grants for deadlines from 201, delivery terms from 301, separations from 401 and disclosures from 501. A change that
+adds a row leaves every other row's number as it was.
