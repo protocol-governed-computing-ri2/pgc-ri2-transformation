@@ -1,7 +1,7 @@
 """Show that a release package verifies and runs from an empty folder, and that verification refuses
 any altered member (P3).
 
-    python3 -I tools/tests/release_cases.py <inspect> <run-cases> <package> --fuel <units>
+    python3 -I tools/tests/release_cases.py <inspect> <run-cases> <package> --fuel <units> [--trust <public key file>]
 
 The tool copies the package into a new, empty folder, verifies it with `inspect --release`, and
 reruns every run case against its head, with nothing outside the copy. A planted component the run
@@ -18,9 +18,14 @@ alteration each, and expects the verifier to refuse each one under the check it 
 | a snapshot outside the chain | totality, before the chain check |
 | a snapshot of the chain removed, and the root rewritten without it | snapshots |
 | a root rewritten to leave an artifact out of `changed` | changed |
+| a signed platform's snapshot with no signature, or a signature altered | signatures |
 
 A rewritten root gets a new name, its own digest, so it passes the identity check, and the case
 reaches the check it plants for.
+
+**A signed platform's package carries the operator's signatures.** `--trust` names the operator's
+public key, since an empty folder holds none. The verifier and the runtime then check each signature
+against it, and refuse the package under another key. Without `--trust`, those cases do not run.
 
 **An evidence record's observational part may change (RP6).** One more copy changes a record's
 time, and the verifier must still accept it.
@@ -127,6 +132,18 @@ def break_chain(pkg: Path, root: dict) -> None:
     (store / "names.json").write_bytes(canonical(index))
 
 
+def unsigned(pkg: Path, root: dict) -> None:
+    first(pkg, "snapshots/signatures").unlink()
+
+
+def missigned(pkg: Path, root: dict) -> None:
+    """Change one character of a signature."""
+    f = first(pkg, "snapshots/signatures")
+    s = json.loads(f.read_bytes())
+    s["signature"] = ("1" if s["signature"][0] != "1" else "2") + s["signature"][1:]
+    f.write_bytes(canonical(s))
+
+
 def edit_record(pkg: Path, part: str) -> None:
     f = first(pkg, "evidence")
     record = json.loads(f.read_bytes())
@@ -143,19 +160,20 @@ FORGED = [
     ("a file the root does not list", "totality", lambda p: (p / "requirements" / "NOTE.md").write_text("an extra file\n")),
     ("the root's bytes changed", "identity", lambda p: (p / "release.json").write_bytes((p / "release.json").read_bytes().replace(b'"system":"', b'"system":"x'))),
     ("an evidence record's determinative part changed", "members", lambda p: edit_record(p, "determinative")),
-    ("a snapshot outside the chain", "totality", lambda p: shutil.copytree(sorted(d for d in (p / "snapshots").iterdir() if d.is_dir())[0], p / "snapshots" / "outside.0")),
+    ("a snapshot outside the chain", "totality", lambda p: shutil.copytree(sorted(d for d in (p / "snapshots").iterdir() if d.is_dir() and d.name != "signatures")[0], p / "snapshots" / "outside.0")),
 ]
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 6 or argv[4] != "--fuel":
+    trust = ["--trust", str(Path(argv[7]).resolve())] if len(argv) == 8 and argv[6] == "--trust" else []
+    if len(argv) != (8 if trust else 6) or argv[4] != "--fuel":
         print(__doc__)
         return 2
     inspect, run_cases, package, fuel = str(Path(argv[1]).resolve()), str(Path(argv[2]).resolve()), Path(argv[3]).resolve(), argv[5]
     failed, n = 0, 0
 
     def verify(pkg: Path) -> tuple[int, str]:
-        done = subprocess.run([inspect, "--release", str(pkg)], capture_output=True, text=True)
+        done = subprocess.run([inspect, "--release", str(pkg), *trust], capture_output=True, text=True)
         return done.returncode, done.stdout.strip()
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -165,7 +183,7 @@ def main(argv: list[str]) -> int:
         cases = sorted((pkg / "verification").glob("RUN_CASES_*.json"))
         planted = [x for c in sorted((pkg / "verification").glob("planted/*.json")) for x in ("--planted", str(c), str(c.with_suffix(".wasm")))]
         ran = subprocess.run([run_cases, str(where(pkg / "snapshots", root["head"])), str(cases[0]), "--evidence", str(Path(tmp) / "evidence"),
-                              "--fuel", fuel, *planted], capture_output=True, text=True, cwd=tmp) if code == 0 and len(cases) == 1 else None
+                              "--fuel", fuel, *planted, *trust], capture_output=True, text=True, cwd=tmp) if code == 0 and len(cases) == 1 else None
         ok = ran is not None and ran.returncode == 0
         n += 1
         failed += not ok
@@ -189,7 +207,8 @@ def main(argv: list[str]) -> int:
 
     for name, check, edit in [("a snapshot of the chain removed, and the root rewritten without it", "snapshots", break_chain),
                               ("a root rewritten to leave an artifact out of `changed`", "changed", lambda p, r: r["changed"].pop()),
-                              ("an attestation rewritten to claim a result its record does not hold", "attestations", false_attestation)]:
+                              ("an attestation rewritten to claim a result its record does not hold", "attestations", false_attestation),
+                              *([("a snapshot's signature left out", "signatures", unsigned), ("a snapshot's signature altered", "signatures", missigned)] if trust else [])]:
         with tempfile.TemporaryDirectory() as tmp:
             pkg = resign(copy(package, Path(tmp)), edit)
             code, out = verify(pkg)
@@ -204,6 +223,16 @@ def main(argv: list[str]) -> int:
         n += 1
         failed += not ok
         print(f"{'ok  ' if ok else 'FAIL'} the package attests the runtime that reran it, {Path(run_cases).name} {digest[:12]}…")
+
+    if trust:
+        with tempfile.TemporaryDirectory() as tmp:
+            other = Path(tmp) / "other.pub"
+            other.write_text("58" + "66" * 31 + "\n")
+            done = subprocess.run([inspect, "--release", str(package), "--trust", str(other)], capture_output=True, text=True)
+            ok = done.returncode == 1 and ": signatures: " in done.stdout and "the verifier trusts" in done.stdout
+            n += 1
+            failed += not ok
+            print(f"{'ok  ' if ok else 'FAIL'} a reader who trusts another operator refuses the package")
 
     public = Path(__file__).resolve().parent.parent / "release" / "package_to_public_copy.py"
     with tempfile.TemporaryDirectory() as tmp:

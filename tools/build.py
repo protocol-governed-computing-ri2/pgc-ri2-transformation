@@ -325,20 +325,20 @@ def machines(workspace: Path) -> None:
         stage(0, f"build {repo}", ["cargo", "build", "--release", "-q"], workspace / repo, "construction")
 
 
-def operator(folder: Path, into: Path, construct: Path) -> tuple[list, list]:
-    """The operator key of a platform whose profile asks for signed snapshots (A-7, A-15): give the
-    arguments that sign each seal and those that verify each snapshot a node opens. The key lives in
-    the store's `data/keys/`, outside every repository, snapshot and record. The build makes it the
-    first time, and a platform whose profile asks for no signature gets no key."""
+def operator(folder: Path, into: Path, construct: Path) -> None:
+    """The operator key of a platform whose profile asks for signed snapshots (A-7, A-15). The private
+    key lives in `signer/`, beside the store and apart from `data/`, the folder a worker reads. Its
+    public key lives in `data/keys/`. Both stay outside every repository, snapshot and record. The
+    build makes the key the first time and keeps it. Construction and the runtime find each at its
+    place, so nobody names one. A platform whose profile asks for no signature gets no key."""
     name = folder.name.upper()
     profile = folder / "registry" / "platform-policy" / "PLATFORM_PROFILE" / f"PPNP_{name}.yaml"
     if "signed_manifest_verified_by_every_node" not in profile.read_text():
-        return [], []
-    base = into / "data" / "keys" / folder.name
-    if not base.with_suffix(".key").exists():
-        out = stage(5, "the operator key", [construct, "--keygen", base], folder, "construction")
+        return
+    new = not (into / "signer" / f"{folder.name}.key").exists()
+    out = stage(5, "the operator key", [construct, "--operator-key", into, folder.name], folder, "construction")
+    if new:
         print(out.strip().splitlines()[-1])
-    return ["--sign", base.with_suffix(".key")], ["--trust", base.with_suffix(".pub")]
 
 
 def secret(folder: Path, into: Path, platform_modules: dict) -> None:
@@ -374,9 +374,9 @@ def reader(workspace: Path, into: Path) -> None:
     os.environ["RI2_READER_EVIDENCE"] = str(into / "evidence")
 
 
-def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict, list, list]:
-    """Build a platform. Give its name, its genesis identity, each platform component by capability,
-    and the arguments that sign and verify its snapshots. Builds may run at once, as conform.sh's
+def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict]:
+    """Build a platform. Give its name, its genesis identity and each platform component by capability.
+    Builds may run at once, as conform.sh's
     streams do, and each domain build builds its platform first. So each takes the store's platform
     lock, and the platform's seeds, lanes, proposal, components and genesis seal build one at a time.
     Each build writes the same bytes."""
@@ -387,7 +387,7 @@ def platform(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict,
         return platform_locked(folder, workspace, into)
 
 
-def platform_locked(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict, list, list]:
+def platform_locked(folder: Path, workspace: Path, into: Path) -> tuple[str, str, dict]:
     """The platform build, under the store's platform lock."""
     name = folder.name.upper()
     dossier = folder / "dossier"
@@ -442,15 +442,15 @@ def platform_locked(folder: Path, workspace: Path, into: Path) -> tuple[str, str
         if not bound or bound.group(1) != d:
             raise Refused(f"refused at stage 4: platform::PERB_{c} binds {bound.group(1) if bound else 'no component'}, and its crate builds {d}")
     done(4)
-    sign, trust = operator(folder, into, construct)
-    out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence", "--components", workspace / "component_cache", *sign],
+    operator(folder, into, construct)
+    out = stage(5, "genesis seal", [construct, proposal, "--seal", into / "snapshots", "--evidence", into / "evidence", "--components", workspace / "component_cache"],
                 folder, "construction")
     genesis = sealed(out, 5, "genesis seal")
     print(f"genesis {genesis}")
     for c, (_, d) in cache.items():
         print(f"component {d} platform::PBCS_{c}")
     done(5)
-    return name, genesis, cache, sign, trust
+    return name, genesis, cache
 
 
 def where(store_dir: Path, identity: str) -> Path:
@@ -490,7 +490,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     instead of `CR_0`'s; the from-scratch build of a change gives it (D57)."""
     global THROUGH
     through, THROUGH = THROUGH, None
-    pname, genesis, platform_modules, sign, trust = platform(platform_folder, workspace, into)
+    pname, genesis, platform_modules = platform(platform_folder, workspace, into)
     THROUGH = through
     secret(folder, into, platform_modules)
     name = folder.name.upper()
@@ -617,7 +617,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         stage(n, f"the {kind} proposal", [sys.executable, "-I", TOOLS / "proposal" / "registry_to_proposal.py"] + ["registry", f"{name}_{kind.upper()}", profile,
               ledger.DOMAIN_PROPOSER, proposal, "--name", release, "--baseline", baseline, *listed, *(["--removes", *removes] if removes else [])],
               folder, "generator")
-        out = stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--components", cache, *sign],
+        out = stage(n, f"the {kind} seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence, "--components", cache],
                     folder, "construction", proposal=folder / proposal)
         identity = sealed(out, n, f"the {kind} seal")
         recorded = re.findall(r"^recorded (\w+)", out, re.M)
@@ -701,7 +701,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
             files(crate / "INPUT_SETS.json")
             extra = ["--platform", uses[0], pwasm, "--inputs", crate / "INPUT_SETS.json"]
         out = stage(5, f"check {component}", [x / "check-component", where(snaps, s), workflow, component, wasm, run_cases,
-                                               "--fuel", fuel, "--evidence", evidence, *extra, *trust], folder, "construction")
+                                               "--fuel", fuel, "--evidence", evidence, *extra], folder, "construction")
         checks.append(evidence / f"{record(out)}.json")
         print(f"check {checks[-1].stem} {component}")
 
@@ -728,7 +728,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
             planted = ["--planted", pfile, crate / "target" / feature / "wasm32-unknown-unknown" / "release"
                        / f"{re.search(r'^name = \"([^\"]+)\"', (crate / 'Cargo.toml').read_text(), re.M).group(1).replace('-', '_')}.wasm"]
     out = stage(7, "the run cases", [x / "run-cases", where(snaps, b), run_cases, "--evidence", evidence,
-                                     "--fuel", fuel, *planted, *trust], folder, "construction")
+                                     "--fuel", fuel, *planted], folder, "construction")
     run = evidence / f"{record(out)}.json"
     passed = re.findall(r"^\d+ of \d+ cases pass their run.*$", out, re.M)
     print(passed[-1] if passed else "the run cases report no count")

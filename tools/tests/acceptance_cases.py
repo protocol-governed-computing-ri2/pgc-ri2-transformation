@@ -13,6 +13,10 @@ claimed profile can refuse such a snapshot. A case's `forge` is one step:
 | `insert` | `leaf`, `at`, `index`, `value` | Inserts `value` into the list at `at` |
 | `append` | `leaf`, `at`, `value` | Appends `value` to the list at `at` |
 | `remove` | `leaf`, `at`, `key` | Removes `key` from the mapping at `at` |
+| `leave_unsigned` | | Changes nothing. The copy's store holds no signature, as every forged one does |
+
+A forger holds no operator key. Acceptance checks the content first and the signature last, so each
+forged snapshot still shows the rule its content breaks.
 
 `at` is a path of keys. A mapping in the path picks the list item whose fields match it. Each case
 names the text acceptance must print. The tool exits 1 when any case fails.
@@ -29,7 +33,11 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+import operator_key  # noqa: E402
 import store as store_mod  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plant  # noqa: E402
 
 
 def canonical(value) -> bytes:
@@ -101,6 +109,8 @@ def walk(value, at: list):
 
 
 def forge(snap: Path, step: dict) -> None:
+    if step["do"] == "leave_unsigned":
+        return
     if step["do"] == "drop_projection":
         drop_projection(snap, step["name"])
         return
@@ -125,6 +135,7 @@ def main(binary: str, genesis: Path, cases_file: Path, cache: Path) -> int:
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
         store = Path(tmp)
+        operator_key.make(binary, store, plant.proposal_and_profile(genesis)[1])
         sealed = subprocess.run([binary, str(genesis.resolve()), "--seal", str(store / "sealed"), "--evidence", str(store / "evidence"), "--components", str(cache)],
                                 capture_output=True, text=True)
         identity = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)

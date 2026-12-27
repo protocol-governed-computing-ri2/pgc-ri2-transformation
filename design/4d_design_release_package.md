@@ -22,7 +22,7 @@ people read** (D63).
 - **`snapshots/`** holds the chain from the head back to the genesis. A domain seals three times,
   for policy, behavior and binding, on the platform's genesis, which also seals three times. The
   package holds all six, so the domain runs without files outside the folder. Each sits in the folder
-  its name gives (D42), such as `snapshots/local_unsigned.0/web_shop/releases/0/binding/`, and
+  its name gives (D42), such as `snapshots/signed_federated.0/web_shop/releases/0/binding/`, and
   `snapshots/names.json` binds each name to its identity. As in the store, each artifact and
   component sits once, in its governed unit's folder, under the release that first sealed it (D43, D61). The head, the binding seal, is the snapshot that
   runs. The others prove how the head was reached.
@@ -64,7 +64,7 @@ the snapshot format fixes:
 |---|---|
 | `format` | `pgc-ri2-release-v0` |
 | `domain` | the domain's namespace, such as `web_shop` |
-| `name` | the release name, the head's name without its part, such as `web_shop.0@local_unsigned.0` |
+| `name` | the release name, the head's name without its part, such as `web_shop.0@signed_federated.0` |
 | `predecessor` | the previous release's identity, or `none` for the first |
 | `predecessor_head` | the predecessor's head, only in a later release. The release's own chain passes through it |
 | `head` | the identity of the snapshot that runs |
@@ -109,13 +109,17 @@ in order:
 4. **Snapshots.** Each snapshot the package's `names.json` lists passes acceptance checks 1 to 5.
    The root's `name` is the head's name without its part. The chain from `head` reaches each
    snapshot the package holds, and only those.
-5. **Changed.** A first release lists every artifact of its head. A later release names its
+5. **Signatures.** On a platform whose profile asks for signed snapshots, each snapshot carries the
+   operator's signature, in `snapshots/signatures/`, and one key signed them all. `--trust <public key
+   file>` names the key the reader trusts. With none, the verifier prints the key that signed, for the
+   reader to compare.
+6. **Changed.** A first release lists every artifact of its head. A later release names its
    predecessor's head, which must lie on its own chain. It lists each artifact whose leaf differs
    between the two heads.
-6. **Attestations.** The package attests at least one runtime. Each attestation is named by its
+7. **Attestations.** The package attests at least one runtime. Each attestation is named by its
    runtime's digest, names the head, and names a record of the run cases that the package holds. That record ran
    against the head and found what the attestation says.
-7. **Predecessor.** A later release needs the releases before it beside it, each in a folder named
+8. **Predecessor.** A later release needs the releases before it beside it, each in a folder named
    by its identity. The verifier verifies the predecessor first, and so the whole chain back to the
    first release. The predecessor releases the same domain, and its head is the one this release
    names. So altering any past release breaks every release after it (P5).

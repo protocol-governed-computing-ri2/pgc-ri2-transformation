@@ -30,6 +30,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
+import operator_key  # noqa: E402
 import plant  # noqa: E402
 import store as snapshot_store  # noqa: E402
 
@@ -110,6 +111,7 @@ def judge(case: dict, binary: str, source: Path, genesis: Path, here: Path, cach
         reg = t / "registry"
         plant.genesis_only(reg, genesis, source)
         gen = f"construction_proposals/{name}.yaml"
+        operator_key.make(binary, t, profile)
         run([sys.executable, "-I", str(draft), "registry", name, profile, "platform_architect", gen, "--name", release_of(name)], t)
         sealed = run([binary, gen, "--seal", "snapshots", "--evidence", "evidence", "--components", str(cache)], t)
         base = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)

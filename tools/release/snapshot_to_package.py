@@ -153,6 +153,11 @@ def main(argv: list[str]) -> int:
             seal_name = root["name"]
             shutil.copytree(seal, pkg / "snapshots" / folder(seal_name), ignore=shutil.ignore_patterns(".*"))
             index.append({"identity": s, "name": seal_name})
+            # a signed platform's snapshot travels with the operator's signature over its identity
+            signature = snapshots / "signatures" / f"{s}.json"
+            if signature.is_file():
+                (pkg / "snapshots" / "signatures").mkdir(exist_ok=True)
+                shutil.copyfile(signature, pkg / "snapshots" / "signatures" / signature.name)
             # each artifact and component once, kept by the release that first sealed it (D43)
             for leaf in leaves_of(root):
                 if leaf["type"] == "projection":

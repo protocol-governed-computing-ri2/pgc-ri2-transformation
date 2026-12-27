@@ -280,7 +280,7 @@ options: refuse the run · re-dispatch work not yet begun
 
 ### B-4 · Which placement rules apply?
 `many` · seeds `PPEP` · traces `6b` §3 placement
-options: no executing node holds the signing key · only the boundary node is reachable from outside · no executing node holds the evidence store
+options: the worker role never reads the signing key · only the boundary role accepts connections from outside · the worker role adds evidence, and never changes or removes it
 ```yaml
 ~
 ```
@@ -301,7 +301,7 @@ fields: `deadlines`
 
 ### B-7 · Which kinds of isolation does the environment require?
 `many` · seeds `PPEP` · traces `6b` §3 isolation
-options: network segmentation · encryption at rest · isolation between tenants
+options: roles on different nodes talk only over an encrypted link · isolation between tenants
 ```yaml
 ~
 ```
@@ -405,7 +405,7 @@ fields: `boundary`, `coordinator`, `worker`
 
 #### C2-1 · How does the platform schedule executions?
 `one` · seeds `PBSH` · requires C1-1 · traces EX-4
-options: serial, one worker · parallel, several workers
+options: serial, one worker · serial in each domain, one worker for each domain · parallel, several workers
 ```yaml
 ~
 ```

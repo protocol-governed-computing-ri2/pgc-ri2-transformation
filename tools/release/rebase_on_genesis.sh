@@ -24,7 +24,7 @@ set -u
 W=$(cd "$(dirname "$0")/../../.." && pwd)
 S=${1:-$(mktemp -d "${TMPDIR:-/tmp}/rebase.XXXXXX")}
 T=$W/pgc-ri2-transformation/tools
-PL=$W/pgc-ri2-platforms/platforms/local_unsigned
+PL=$W/pgc-ri2-platforms/platforms/signed_federated
 C=$W/pgc-ri2-conformance
 MEMBERS=(web_contacts web_mail_client web_wallet web_shop web_fun)
 rm -rf "$S"
@@ -97,7 +97,7 @@ for _ in 1 2 3 4 5 6 7 8 9; do
   fi
   k=${d#CR_}
   k=${k%%_*}
-  v=$(python3 -I -c 'import json,sys; print(next(n["identity"] for n in json.load(open(sys.argv[1])) if n["name"] == f"web.{int(sys.argv[2]) - 1}@local_unsigned.0:manifest"))' "$S/into/snapshots/names.json" "$k")
+  v=$(python3 -I -c 'import json,sys; print(next(n["identity"] for n in json.load(open(sys.argv[1])) if n["name"] == f"web.{int(sys.argv[2]) - 1}@signed_federated.0:manifest"))' "$S/into/snapshots/names.json" "$k")
   python3 -I "$T/ledger/check_ledger.py" rebase "$F/$d" "$F/CR_$((k - 1))_FULL_FEDERATION_LEDGER_WEB.md" "$v" | tail -1
 done
 echo "rebased; now run: bash pgc-ri2-conformance/conform.sh --clean"

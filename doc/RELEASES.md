@@ -6,9 +6,9 @@ their own release sequence. Publishing an instance leaves those sequences alone.
 | Name | What it means |
 |---|---|
 | `instance-9` | A set of published source trees, one per repository. Development continues on `dev/10` |
-| `local_unsigned.0` | Platform release 0, which permits development rebuilds |
-| `web_contacts.1@local_unsigned.0:binding` | `web_contacts`' `CR_1` on that platform. The binding seal is the snapshot that runs, and it includes the policy and behavior parts below it |
-| `web.1@local_unsigned.0:manifest` | Version 1 of the federation `web`, judged on that platform |
+| `signed_federated.0` | Platform release 0, which permits development rebuilds |
+| `web_contacts.1@signed_federated.0:binding` | `web_contacts`' `CR_1` on that platform. The binding seal is the snapshot that runs, and it includes the policy and behavior parts below it |
+| `web.1@signed_federated.0:manifest` | Version 1 of the federation `web`, judged on that platform |
 
 The manifest pins each member by release name and seal digest. Version 1 of `web` selects
 `web_contacts` release 1, and release 0 of `web_mail_client`, `web_wallet` and `web_shop`. A change to

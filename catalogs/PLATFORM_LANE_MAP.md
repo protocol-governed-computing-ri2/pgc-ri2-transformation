@@ -113,11 +113,11 @@ artifacts:
       availability:
         reachable_before_execution: {chosen: B-2}
         on_worker_lost: {one: B-3, values: [["refuse the run", refuse_the_run], ["re-dispatch work not yet begun", redispatch_work_not_yet_begun]]}
-      placement: {chosen: B-4, values: [["no executing node holds the signing key", no_executing_node_holds_signing_key], ["only the boundary node is reachable from outside", only_boundary_node_reachable_from_outside], ["no executing node holds the evidence store", no_executing_node_holds_evidence_store]]}
+      placement: {chosen: B-4, values: [["the worker role never reads the signing key", worker_role_never_reads_signing_key], ["only the boundary role accepts connections from outside", only_boundary_role_accepts_connections_from_outside], ["the worker role adds evidence, and never changes or removes it", worker_role_adds_evidence_and_never_changes_or_removes_it]]}
       allows_roles: {chosen: B-13}
       resource: {key: B-5, at: bounds}
       timing: {key: B-6, at: deadlines}
-      isolation: {chosen: B-7}
+      isolation: {chosen: B-7, values: [["roles on different nodes talk only over an encrypted link", roles_on_different_nodes_talk_only_over_encrypted_link], ["isolation between tenants", isolation_between_tenants]]}
       failure_model: {one: B-8}
       distribution: {chosen: B-9}
       excludes: {chosen: B-11}
@@ -166,7 +166,7 @@ artifacts:
     seed: behavior
     items: [C2-1, C2-3]
     fields:
-      schedule: {one: C2-1}
+      schedule: {one: C2-1, values: [["serial, one worker", serial_one_worker], ["serial in each domain, one worker for each domain", serial_in_each_domain], ["parallel, several workers", parallel_several_workers]]}
       independent_steps: {one: C2-3}
   - name: PBST_{P}
     kind: storage

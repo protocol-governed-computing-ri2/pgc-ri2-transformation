@@ -19,9 +19,14 @@ with every ruling the owner made so far. The owner reviews them later. RI-2 then
 change. Part 0 is done too: one document makes the case, *A Gentle Introduction* takes in design 1c, and the annex is
 gone. The adoption advice is `MIGRATION_AND_ADOPTION.md`, here in `doc/`.
 
-**The platform.** `local_unsigned` release 0 seals genesis in three snapshots, policy, behavior and
-binding, with the binding seal `local_unsigned.0:binding` `9b684d5d…`. Its answers fill three seeds.
-`signed_federated` keeps its ledger, and seals no release yet.
+**The platform.** Every domain and the federation run on `signed_federated` (D197). Its release 0 seals genesis in three
+snapshots, policy, behavior and binding, with the binding seal `signed_federated.0:binding` `f17216c6…`. The operator
+signs every snapshot, and each node verifies the signature. The build makes the operator's key once, in
+`signer/`, and the tools find it (D199). The platform promises things about roles, and each start checks them (D198).
+`local_unsigned` stays as an example, and nothing runs on it.
+
+**The final baseline.** Part 1 is done. Part 2 adds the deployment file, network addresses and encryption on the link,
+and one start command. `ROADMAP.md` holds both.
 
 **The kinds** (D163). The vocabulary holds 57 kinds. It gives each one a level, a road, a concept and a
 category, and a track to each of the 50 that people or generators write. Each concept has one

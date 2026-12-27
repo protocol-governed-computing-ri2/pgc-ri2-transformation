@@ -93,11 +93,10 @@ node or on many, and only the deployment file changes.
 A role is an account or a container, so one machine can keep roles apart. Each promise that stays gets a check when the
 platform starts, and a planted breach that the check refuses. A promise that nothing can check goes.
 
-**Part 1, in the change where RI-2 follows `v2`.** That change reseals each genesis anyway.
+**Part 1 is done** (D197 to D199). RI-2 reseals the genesis once more when it follows `v2`.
 
 1. `signed_federated` allows outside effects: eight ledger answers (B-6 and C6-1 to C6-7), the two doors, and their
-   bindings and components. In a scratch trial, all five domains then built from unchanged dossiers and passed every run
-   case, two of them on the changed platform.
+   bindings and components. All five domains build on it with their dossiers unchanged.
 2. The platform ledger takes the reworded promises.
 3. The regression, the platform's planted defects, the federation `web`, the release tools and the test drive move to
    `signed_federated`.
@@ -142,7 +141,6 @@ Each question is answered when a slice reaches it.
 | Runtime scaling: workers and partitions, leases, queued runs, measures and a proof under load | A use of RI-2 that needs throughput; the research needs none |
 | A changed email waits until the new address confirms it, so the answer never says whether that address is registered | Many people use web_contacts, or its owner asks for it |
 | Several workers for one domain, and members on different platforms | Runtime scaling |
-| Signed releases: the package carries the operator's signatures, and the verifier checks them | A federation member on a signed platform |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |
 | The operator's stop of one workflow, with its record (R8, design 3e §2) | RI-2 is public |
 | Following a protected value into logs, queues and kept answers (R4, design 3e §5.2) | RI-2 is public |

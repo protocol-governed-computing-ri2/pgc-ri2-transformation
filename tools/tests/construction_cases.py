@@ -39,6 +39,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+import operator_key  # noqa: E402
 import store as snapshot_store  # noqa: E402
 
 ENTRY = re.compile(r"^(\s*- \{identity: \S+, file: )(\S+)(, sha256: \w+\})$", re.M)
@@ -156,6 +157,9 @@ def main(argv: list[str]) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
         plain = rewrite(proposal, t / "plain.yaml")
+        profile = plain_profile(proposal)
+        shape = f"PBSH_{profile.removeprefix('platform::PPNP_')}.yaml"
+        operator_key.make(construct, t, profile)
 
         def seal(p: Path, name: str, evidence: str | None = None) -> tuple[subprocess.CompletedProcess, Path]:
             snaps = t / f"snaps_{name}"
@@ -217,12 +221,12 @@ def main(argv: list[str]) -> int:
         # CA-1, GS-9: the authority field alone names the authority. A constituted authority in another
         # field grants nothing, and an unconstituted one in the authority field refuses, whatever the
         # artifact's namespace or kind says
-        moved_auth = rewrite(proposal, t / "moved_auth.yaml", edit=("PBSH_LOCAL_UNSIGNED.yaml", "    authority: platform::PPAU_PLATFORM\n", ""))
+        moved_auth = rewrite(proposal, t / "moved_auth.yaml", edit=(shape, "    authority: platform::PPAU_PLATFORM\n", ""))
         ma = run([construct, moved_auth, "--evidence", t / "ev_moved_auth"])
-        nobody = rewrite(proposal, t / "nobody.yaml", edit=("PBSH_LOCAL_UNSIGNED.yaml", "    authority: platform::PPAU_PLATFORM\n", "    authority: platform::PPNP_LOCAL_UNSIGNED\n"))
+        nobody = rewrite(proposal, t / "nobody.yaml", edit=(shape, "    authority: platform::PPAU_PLATFORM\n", f"    authority: {profile}\n"))
         nb = run([construct, nobody, "--evidence", t / "ev_nobody"])
-        ok = ma.returncode != 0 and "refused edited_PBSH_LOCAL_UNSIGNED.yaml" in ma.stdout and "#MB-7" in ma.stdout \
-            and nb.returncode != 0 and "refused edited_PBSH_LOCAL_UNSIGNED.yaml" in nb.stdout and "#MB-7" in nb.stdout
+        ok = ma.returncode != 0 and f"refused edited_{shape}" in ma.stdout and "#MB-7" in ma.stdout \
+            and nb.returncode != 0 and f"refused edited_{shape}" in nb.stdout and "#MB-7" in nb.stdout
         results.append(("authority comes only from the authority field, never from another field or a category", ok, (ma.stdout + nb.stdout)[-400:]))
 
         # DP-5: no private way in. Construction takes a proposal and its declared flags, and refuses anything else

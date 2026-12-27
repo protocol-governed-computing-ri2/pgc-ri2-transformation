@@ -62,9 +62,8 @@ section 9, in a fixed order, and decides nothing of its own. A domain builds its
 . "$HOME/.cargo/env"
 W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
-PL=$W/pgc-ri2-platforms/platforms/local_unsigned
+PL=$W/pgc-ri2-platforms/platforms/signed_federated
 python3 -I $T/build.py platform $PL --workspace $W
-python3 -I "$T/build.py" platform "$W/pgc-ri2-platforms/platforms/signed_federated" --workspace "$W" --into "$(mktemp -d)"
 ```
 
 For the domain release chains, use section 4. The runner builds each successive
@@ -132,7 +131,7 @@ release before and the store's revision, and commits once:
 ```sh
 W=~/protocol-governed-computing-ri2
 R=$W/pgc-ri2-execution/target/release
-S=$W/snapshots/local_unsigned.0/web_contacts/releases/0/binding
+S=$W/snapshots/signed_federated.0/web_contacts/releases/0/binding
 Q=$(mktemp -d)
 mkdir -p "$Q/data/platform/secrets"
 cp "$W/data/platform/secrets/web_contacts.secret" "$Q/data/platform/secrets/"
@@ -154,8 +153,8 @@ W=~/protocol-governed-computing-ri2
 B=$W/pgc-ri2-construction/target/release/construct
 SPEC=~/protocol-governed-computing-standards/standards/spec
 T=$W/pgc-ri2-transformation/tools
-cd $W/pgc-ri2-platforms/platforms/local_unsigned
-G=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
+cd $W/pgc-ri2-platforms/platforms/signed_federated
+G=construction_proposals/GENESIS_SIGNED_FEDERATED.yaml
 C=verification/defects              # the platform's planted defects
 python3 -I $T/lanes/check_lanes.py $G | tail -1                                                        # ... 0 refused
 python3 -I $T/evidence/check_parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1               # 0 failed
@@ -186,7 +185,7 @@ joins each row with the standard's text. Git ignores `views/`. Then redraft and 
 ```sh
 SPEC=~/protocol-governed-computing-standards/standards/spec
 T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
-cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/platforms/local_unsigned
+cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/platforms/signed_federated
 for c in ../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   python3 -I $T/lanes/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
@@ -201,15 +200,15 @@ the header rows and standard sections the block gives (D59). `--compare` also re
 parts an author wrote out, which only repeats the block.
 
 ```sh
-python3 -I $T/lanes/draw_reading_views.py views/blocks construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --compare
+python3 -I $T/lanes/draw_reading_views.py views/blocks construction_proposals/GENESIS_SIGNED_FEDERATED.yaml --compare
 cd ~/protocol-governed-computing-ri2/pgc-ri2-conformance/web_mail_client
 python3 -I "$T/lanes/draw_reading_views.py" "$(mktemp -d)/views" construction_proposals/WEB_MAIL_CLIENT_*.yaml
 ```
 
 ## 6. Look inside a snapshot
 
-**Only a reader with standing reads (SM-13, AI-18).** `local_unsigned` gives the operator alone
-standing, and identifies the operator by a token that only the operator's account can read. The build
+**Only a reader with standing reads (SM-13, AI-18).** `signed_federated` gives the operator,
+a client and a checker standing. It identifies the operator by a token that only the operator's account can read. The build
 writes it once, into `data/platform/operator.token`. Every read names it and the evidence folder,
 and leaves a read record there. A read without the token is refused, also on the same machine.
 
@@ -261,7 +260,7 @@ returns to the store. Choose **Compare seals** to see which artifacts
 changed between two seals. Restart the inspector after rebuilding the store.
 
 Each seal needs its own acceptance checks, token ownership and reader
-standing. The initial `local_unsigned.0:policy` seal lacks the operator
+standing. The initial `signed_federated.0:policy` seal lacks the operator
 declaration. Choose its **binding** seal to inspect the platform policy.
 
 A seal includes inherited parts. **Parts held by this seal** lists them.
@@ -271,7 +270,7 @@ workflows. To run the four domains together, use `pgc-ri2-conformance/testdrive.
 For Contacts alone, choose **web_contacts → R1 → binding → Rules**.
 Search for `WC-3` to see the email check and its message. To restrict
 the whole server to one seal, replace `"$W/snapshots"` in the command
-with `"$W/snapshots/local_unsigned.0/web_contacts/releases/1/binding"`.
+with `"$W/snapshots/signed_federated.0/web_contacts/releases/1/binding"`.
 
 For a comparison, choose **Clear all**, select **Domain requirements** and
 search for `current_email.matches`. Apply the search and choose **Compare
@@ -290,15 +289,15 @@ decided, and under each heading are the ledger questions that decide it (D66).
 ```sh
 W=~/protocol-governed-computing-ri2
 I=$W/pgc-ri2-snapshot/target/release/inspect
-S=$W/snapshots/local_unsigned.0/genesis/releases/0/binding
+S=$W/snapshots/signed_federated.0/genesis/releases/0/binding
 A="--evidence $W/evidence --token $W/data/platform/operator.token"   # who reads, and where each read is recorded
 $I $S ${=A} --reads                                                      # the questions this snapshot declares
 $I $S ${=A} platform::PBRO_ARTIFACTS_BY_KIND kind=authority              # identities of one kind
 $I $S ${=A} platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
-$I $S ${=A} platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_LOCAL_UNSIGNED
+$I $S ${=A} platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_SIGNED_FEDERATED
 $I $S ${=A} platform::PBRO_SNAPSHOT_SELF
-$I $W/snapshots/local_unsigned.0/web_wallet/releases/0/binding ${=A} platform::PBRO_OPERATIONS system=web_wallet   # each atom whole, by subdomain
-$I $S ${=A} platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_LOCAL_UNSIGNED
+$I $W/snapshots/signed_federated.0/web_wallet/releases/0/binding ${=A} platform::PBRO_OPERATIONS system=web_wallet   # each atom whole, by subdomain
+$I $S ${=A} platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_SIGNED_FEDERATED
 $I $S ${=A} --show platform::PPAU_OWNER                                  # one leaf, indented for people
 $I $S ${=A} --view platform::PPAU_OWNER                                  # its reading view (D63)
 ```
@@ -312,7 +311,7 @@ earned. The **Profile** page of `--serve` shows the same rows. To see one bindin
 leaf:
 
 ```sh
-B=$W/snapshots/local_unsigned.0/web_mail_client/releases/0/binding
+B=$W/snapshots/signed_federated.0/web_mail_client/releases/0/binding
 $I $B ${=A} platform::PBRO_PROFILE system=web_mail_client
 $I $B ${=A} --show web_mail_client::DERB_LIST_INBOX
 ```
@@ -340,7 +339,7 @@ W=~/protocol-governed-computing-ri2
 C=$W/pgc-ri2-conformance
 T=$W/pgc-ri2-transformation/tools
 X=$W/pgc-ri2-execution/target/release
-B=$W/snapshots/local_unsigned.0/web_contacts/releases/1/binding
+B=$W/snapshots/signed_federated.0/web_contacts/releases/1/binding
 Q=$(mktemp -d)
 "$X/run-cases" "$B" "$C/web_contacts/verification/RUN_CASES_WEB_CONTACTS.json" --evidence "$Q/evidence" --fuel 1000000 > "$Q/run.log"
 tail -2 "$Q/run.log"
@@ -365,7 +364,7 @@ The scenarios use the releases in `snapshots/` after `conform.sh --clean`.
 W=~/protocol-governed-computing-ri2
 C=$W/pgc-ri2-conformance
 X=$W/pgc-ri2-execution/target/release
-S=$W/snapshots/local_unsigned.0
+S=$W/snapshots/signed_federated.0
 Q=$(mktemp -d)
 "$X/run-scenario" "$S/web_contacts/releases/0/binding" "$C/web_contacts/verification/SCENARIO_WEB_CONTACTS.json" --data "$Q/data" --evidence "$Q/evidence" --fuel 1000000
 "$X/run-scenario" "$S/web_shop/releases/0/binding" "$C/web_shop/verification/SCENARIO_WEB_SHOP.json" --data "$Q/data" --evidence "$Q/evidence" --fuel 1000000
@@ -418,7 +417,7 @@ verification can follow the predecessor chain.
 ```sh
 W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
-PL=$W/pgc-ri2-platforms/platforms/local_unsigned
+PL=$W/pgc-ri2-platforms/platforms/signed_federated
 X=$W/pgc-ri2-execution/target/release
 I=$W/pgc-ri2-snapshot/target/release/inspect
 Q=$(mktemp -d)
@@ -433,8 +432,8 @@ R0=$Q/releases/$(awk '/^release /{print $2}' "$Q/0.log")
 "$I" --release "$R0"
 "$I" --release "$R0" --trace web_contacts::DBWF_REGISTER_CONTACT
 "$I" --release "$R0" --view web_contacts::DBWF_REGISTER_CONTACT
-"$X/run-cases" "$R0/snapshots/local_unsigned.0/web_contacts/releases/0/binding" "$R0/verification/RUN_CASES_WEB_CONTACTS.json" --evidence "$Q/evidence" --fuel 1000000
-python3 -I "$T/tests/release_cases.py" "$I" "$X/run-cases" "$R0" --fuel 1000000
+"$X/run-cases" "$R0/snapshots/signed_federated.0/web_contacts/releases/0/binding" "$R0/verification/RUN_CASES_WEB_CONTACTS.json" --evidence "$Q/evidence" --fuel 1000000 --trust "$Q/into/data/keys/signed_federated.pub"
+python3 -I "$T/tests/release_cases.py" "$I" "$X/run-cases" "$R0" --fuel 1000000 --trust "$Q/into/data/keys/signed_federated.pub"
 python3 -I "$T/build.py" domain "$D1" --platform "$PL" --workspace "$W" --into "$Q/into" --package "$Q/releases" --change "$D1/dossier/CR_1_DIFF_WEB_CONTACTS.md" --predecessor "$R0" > "$Q/1.log"
 R1=$Q/releases/$(awk '/^release /{print $2}' "$Q/1.log")
 "$I" --release "$R1"
@@ -570,21 +569,20 @@ with the same options. A tool generates one seed per lane from the ledger. Nobod
 
 ```sh
 T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
-cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/platforms/local_unsigned
-P="$T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md"
+cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/platforms/signed_federated
+P="$T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_SIGNED_FEDERATED.md dossier/PLATFORM_DECISIONS_SIGNED_FEDERATED.md"
 python3 -I $T/ledger/check_ledger.py check ${=P}
 python3 -I $T/ledger/check_ledger.py next ${=P}
 python3 -I $T/ledger/ledger_to_seeds.py ${=P} dossier/seeds
-python3 -I $T/lanes/check_lane_map.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md $T/../catalogs/PLATFORM_LANE_MAP.md dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED.yaml dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED.yaml ../../registry/platform-policy/*/*.md $(find registry -name '*.md' | sort)
-python3 -I $T/ledger/check_capabilities.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP.md construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
+python3 -I $T/lanes/check_lane_map.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md $T/../catalogs/PLATFORM_LANE_MAP.md dossier/seeds/SEED_POLICY_SIGNED_FEDERATED.yaml dossier/seeds/SEED_BEHAVIOR_SIGNED_FEDERATED.yaml ../../registry/platform-policy/*/*.md $(find registry -name '*.md' | sort)
+python3 -I $T/ledger/check_capabilities.py dossier/CR_0_FULL_PLATFORM_LEDGER_SIGNED_FEDERATED.md $T/../catalogs/CAPABILITY_MAP.md construction_proposals/GENESIS_SIGNED_FEDERATED.yaml
 ```
 
 The first line checks the ledger. The second tells a worker where the ledger stands. The third
 regenerates the seeds, and writes them for an incomplete ledger too, because a seed is a draft. The
 fourth proves that every artifact the lane map can write from these seeds, with one answer changed
 at a time, fits its kind definition (D58). The fifth compares the read operations and capabilities the ledger implies with those the proposal
-holds. For the other platform, work in `pgc-ri2-platforms/platforms/signed_federated` and use
-`SIGNED_FEDERATED`. In bash,
+holds. `local_unsigned`, the example platform, takes the same commands under its own name. In bash,
 write `$P` where zsh writes `${=P}`.
 
 ### 9c. Redraft and reseal the genesis
@@ -597,10 +595,10 @@ records the commands for proposal generation, component checks and sealing.
 W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
 B=$W/pgc-ri2-construction/target/release/construct
-PL=$W/pgc-ri2-platforms/platforms/local_unsigned
+PL=$W/pgc-ri2-platforms/platforms/signed_federated
 Q=$(mktemp -d)
 python3 -I "$T/build.py" platform "$PL" --workspace "$W" --into "$Q" --log "$Q/commands.jsonl"
-"$B" --accept "$Q/snapshots/local_unsigned.0/genesis/releases/0/binding"
+"$B" --accept "$Q/snapshots/signed_federated.0/genesis/releases/0/binding"
 ```
 
 After a platform change, rebase every later change request onto the new genesis. The script rebuilds each
@@ -622,10 +620,10 @@ the identities after the files to remove artifacts.
 W=~/protocol-governed-computing-ri2
 B=$W/pgc-ri2-construction/target/release/construct
 T=$W/pgc-ri2-transformation/tools
-cd $W/pgc-ri2-platforms/platforms/local_unsigned
-G=$(shasum -a 256 $W/snapshots/local_unsigned.0/genesis/releases/0/binding/root.json | cut -c1-64)
-python3 -I $T/proposal/registry_to_proposal.py registry <NAME> platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/<NAME>.yaml \
-  --name local_unsigned.0 --baseline $G registry/<lane>/<KIND>/<FILE>.md
+cd $W/pgc-ri2-platforms/platforms/signed_federated
+G=$(shasum -a 256 $W/snapshots/signed_federated.0/genesis/releases/0/binding/root.json | cut -c1-64)
+python3 -I $T/proposal/registry_to_proposal.py registry <NAME> platform::PPNP_SIGNED_FEDERATED platform_architect construction_proposals/<NAME>.yaml \
+  --name signed_federated.0 --baseline $G registry/<lane>/<KIND>/<FILE>.md
 $B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../../../snapshots --evidence ../../../evidence --components ../../../component_cache
 ```
 
@@ -638,7 +636,7 @@ and regenerate the policy, behavior and run cases on a copy through stage 4.
 ```sh
 W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
-PL=$W/pgc-ri2-platforms/platforms/local_unsigned
+PL=$W/pgc-ri2-platforms/platforms/signed_federated
 Q=$(mktemp -d)
 cp -R "$RUN/release0/web_contacts" "$Q/"
 D=$Q/web_contacts
@@ -663,12 +661,12 @@ fresh copy and keep the exact component commands in the build log.
 ```sh
 W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
-PL=$W/pgc-ri2-platforms/platforms/local_unsigned
+PL=$W/pgc-ri2-platforms/platforms/signed_federated
 Q=$(mktemp -d)
 cp -R "$RUN/mail_release0/web_mail_client" "$Q/"
 python3 -I "$T/build.py" domain "$Q/web_mail_client" --platform "$PL" --workspace "$W" --into "$Q/into" --through 6 --log "$Q/commands.jsonl"
 grep 'check-component' "$Q/commands.jsonl"
-"$W/pgc-ri2-construction/target/release/construct" --accept "$Q/into/snapshots/local_unsigned.0/web_mail_client/releases/0/binding"
+"$W/pgc-ri2-construction/target/release/construct" --accept "$Q/into/snapshots/signed_federated.0/web_mail_client/releases/0/binding"
 ```
 
 Stage 5 needs permission to start a stand-in mailbox on loopback.
@@ -736,14 +734,15 @@ git, and nobody runs `git` at the workspace root.
 |---|---|
 | `.github/` | The architecture and the instance history |
 | `pgc-ri2-transformation/` | The Python tools, the shared catalogs, the design documents in `design/`, and the workspace in `doc/` (the SOTU, the roadmap and the proposed standard revision). The tools hold no content |
-| `pgc-ri2-platforms/` | One folder per platform, such as `platforms/local_unsigned/`, in the five folders below, and the registry every platform shares |
+| `pgc-ri2-platforms/` | One folder per platform, such as `platforms/signed_federated/`, in the five folders below, and the registry every platform shares |
 | `pgc-ri2-conformance/` | Five web domains, the `web/` federation, shared cast, scenarios, defects, release checks and `conform.sh` |
 | `pgc-ri2-construction/` | The Rust construction: admits, refuses, seals and accepts |
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
 | `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it. Deleting it costs only a rebuild |
-| `data/` | What runs keep: the platform's effect journal and debug log, each domain's databases and views (`web_contacts/`, `web_shop/` and `web_fun/`, from their own scenarios), the chain heads in `platform/heads/`, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members (`web/` holds the four members' stores), and `keys/`, a signed platform's operator key |
-| `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/web_contacts/releases/0/binding/`, holding its root and projections, inside one folder per system that stores each version of each artifact and component once (D43, D61); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
+| `data/` | What runs keep: the platform's effect journal and debug log, each domain's databases and views (`web_contacts/`, `web_shop/` and `web_fun/`, from their own scenarios), the chain heads in `platform/heads/`, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members (`web/` holds the four members' stores), and `keys/`, the operator's public key, which each node trusts |
+| `signer/` | The operator's private key, readable by its owner alone. The build makes it once and finds it after that. `conform.sh --clean` keeps it. No worker reads it, and nobody commits it |
+| `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `signed_federated.0/web_contacts/releases/0/binding/`, holding its root and projections, inside one folder per system that stores each version of each artifact and component once (D43, D61); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |
 
