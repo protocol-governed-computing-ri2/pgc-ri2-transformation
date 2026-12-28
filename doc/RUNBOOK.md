@@ -24,7 +24,7 @@ The reference at the end describes the workspace, what each check proves, and th
 Set `N` to the current development branch, `dev/<N>`.
 
 ```sh
-N=12
+N=13
 mkdir -p ~/protocol-governed-computing-ri2 && cd ~/protocol-governed-computing-ri2
 for r in .github pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-conformance pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution; do
   git clone -b dev/$N https://github.com/protocol-governed-computing-ri2/$r.git

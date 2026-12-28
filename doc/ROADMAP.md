@@ -121,7 +121,8 @@ federation's story ends with the same records. The regression runs both nodes on
 3. A fresh clone built and passed, and the repositories are public.
 4. Instance 11 adds the front page and the citation, and changes documents only. Zenodo archives it, as one record for all
    seven repositories.
-5. A package goes to PyPI. It needs a design first.
+5. Instance 12 adds the PyPI packages (`doc/PYPI_PACKAGES.md`). They are built from its tag, and the owner uploads them.
+6. The site omnibachi.org then presents RI-2.
 
 **RI-2 follows `v2`** (D205). RI-2 made the changes its final text asks for, with one genesis seal and one clean regression.
 
