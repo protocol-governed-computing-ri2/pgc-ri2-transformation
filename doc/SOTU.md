@@ -14,12 +14,11 @@ R37. RI-2 implements all but R8 and R35 to R37, and R4 beyond its marks. `ROADMA
 for that work.
 
 **The standard.** Parts I to VII of `v2` are drafted and pushed on the standards repository's `v2-draft` branch,
-with every ruling the owner made so far. RI-2 follows
-the draft (D200). The owner reviews it before the final cut, and a changed requirement then needs a small change here. Part 0 is done too: one document makes the case, *A Gentle Introduction* takes in the model's story, and the annex is
+with every ruling the owner made. The owner locked the text at Change 36, and RI-2 follows it (D200, D205). Part 0 is done too: one document makes the case, *A Gentle Introduction* takes in the model's story, and the annex is
 gone. The adoption advice is `MIGRATION_AND_ADOPTION.md`, here in `doc/`.
 
 **The platform.** Every domain and the federation run on `signed_federated` (D197). Its release 0 seals genesis in three
-snapshots, policy, behavior and binding, with the binding seal `signed_federated.0:binding` `c9e17114…`. The operator
+snapshots, policy, behavior and binding, with the binding seal `signed_federated.0:binding` `b282e99a…`. The operator
 signs every snapshot, and each node verifies the signature. The build makes the operator's key once, in
 `signer/`, and the tools find it (D199). The platform promises things about roles, and each start checks them (D198).
 `local_unsigned` stays as an example, and nothing runs on it.
@@ -131,12 +130,13 @@ drives the head manifest in the browser, on the stand-in mail server or a real G
 | Deployment | The deployment file, the encrypted link, and one start command (D202). `web/deployment/` holds the two files the regression plays |
 | Pages | A person who may act in several ways picks one, so an administrator who is also a contact can forget someone else (D203) |
 | Records | A closure failure names what was missing, and why (EN-8, D204). Each execution record names the node that ran it |
+| Locked text | Construction refuses two paths of one workflow that take the same trigger, and the rows for IA-8 and IA-13 speak of attempts (D205) |
 | Field Guide | A draft guide to working on RI-2, parked in `doc/FIELD_GUIDE.md`. The owner decides who uses it, when, and where it belongs |
 
 ## Build and tests
 
-`conform.sh --clean` ran on the uncommitted change that closes the final baseline (D202 to D204), and all 114 of its checks
-passed, over 697 behavior cases. Law coverage is 77 of 77, and RI-2 refuses all 126 planted defects of the domains and the federation.
+`conform.sh --clean` ran on the uncommitted change that follows the locked `v2` text (D205), and all 114 of its checks
+passed, over 697 behavior cases. Law coverage is 77 of 77, and RI-2 refuses all 127 planted defects of the domains and the federation.
 Construction and the Python checker agree on every parity case, and each condition refuses a planted defect.
 The next run, from clean commits, proves that every regenerated file equals its committed bytes.
 
@@ -190,7 +190,8 @@ outside systems (the mail server and the local place), and the environment's clo
 
 ## Next
 
-1. The owner reviews Part 0 and Parts I to VII of the standard. Apply the comments there as declared changes.
-2. Cut instance 10, then `v2`, and make the repositories public.
+1. Bring the runbook current and write the record of instance 10. The owner merges and tags.
+2. Prepare the `v2` declaration in the standards repository. The owner merges `v2-draft`.
+3. Make the repositories public.
 
-**First action next session:** apply the owner's comments on the standard, and change RI-2 where a requirement changed.
+**First action next session:** bring the runbook current for instance 10.

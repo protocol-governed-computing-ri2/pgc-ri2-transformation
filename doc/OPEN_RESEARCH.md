@@ -80,9 +80,11 @@ claims hold under stated premises:
 
 Its `7a` §7.6 says what a checked proof must state. Neither says how to find the proofs.
 
-**RI-2 has the rules and lacks the proofs.** `catalogs/MODEL_RULES.md` lists 122 rules. Construction
-alone settles 46 of them. Two name a proof as part of what shows them, `delivery_settles` and
-`order_per_record`, and tests alone support both today.
+**RI-2 has the rules, and one checked proof.** `catalogs/MODEL_RULES.md` lists 122 rules. Construction
+alone settles 46 of them. `proofs/OneOrder.lean` proves for any number of runs that at most one live record
+holds a unique value, and it serves `invariants_hold`. `proofs/PREMISES.md` ties each of its premises to a law or
+a test, and the regression checks those ties. Two more rules name a proof as part of what shows them,
+`delivery_settles` and `order_per_record`. Tests alone support both today.
 
 **A proof for each rule and each domain would cost too much.** Many rules share a form, and every
 domain runs on one platform. So one proof about the platform might serve every domain that meets its
@@ -111,7 +113,8 @@ One rule may make several promises, and each needs its own support. `delivery_se
 The conditions show only what RI-2 can already express, so they would hide the hardest rules. For each
 promise, record what supports it now: a check, a test, a search, a proof or nothing.
 
-**3. Prove `order_per_record` first.** The rule says that events about one record take effect in the order
+**3. Prove `order_per_record` next.** The uniqueness proof sets the method: a searched model, a checked
+argument, and a list of premises. The rule says that events about one record take effect in the order
 they committed. For events `e1` and `e2` about one record that both take effect at start path `p`:
 
 ```text
@@ -128,27 +131,22 @@ system that delivers nothing, so it needs the progress promise of `delivery_sett
   "a delivery and its cursor commit together".
 - **Show that the proof can fail.** Remove a premise, and the search must find a broken order.
 
-**4. Prove `delivery_settles` second.** It adds progress, and it needs premises about the world: the
+**4. Then prove `delivery_settles`.** It adds progress, and it needs premises about the world: the
 platform keeps running, and somebody releases what is parked.
 
-**5. Look for what the two proofs share.** Reuse is shown when a second domain, or a second rule, uses a
+**5. Look for what the three proofs share.** Reuse is shown when a second domain, or a second rule, uses a
 proof by meeting its premises alone.
 
-### Two questions the pilot must settle first
+### One question the pilot must settle first
 
-**RI-2 and the standard name different things.** The standard promises order and delivery to each *start
-path* (`3g` §7). RI-2's catalog says *receiver*, and its listener keeps one cursor for all the paths of a
-workflow. Two differences follow:
-
-- **A parked delivery holds back more in RI-2.** The standard holds back later events about the record on
-  the same path. RI-2 holds them back on every path of that workflow.
-- **RI-2 gives an event to one path of a workflow.** If two paths of one workflow name the same event, the
-  listener takes the first and never tries the second. IA-8 asks that the event reach both. No RI-2 domain
-  declares such a pair today, and no condition refuses one.
+**RI-2 and the standard name different things.** The standard promises order to each *start path* (`3g` §7).
+RI-2's catalog says *receiver*, and its listener keeps one cursor for all the paths of a workflow. So a parked
+delivery holds back more in RI-2. The standard holds back later events about the record on the same path. RI-2
+holds them back on every path of that workflow.
 
 ### When it is done
 
-The work succeeds when it gives a table of the 122 rules with the support for each promise, and one checked
+The work succeeds when it gives a table of the 122 rules with the support for each promise, and a second checked
 proof whose premises RI-2 checks in every release. It fails usefully if the proof cannot be connected to
 the running platform, because that shows what the platform must declare.
 

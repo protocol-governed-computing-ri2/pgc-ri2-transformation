@@ -120,13 +120,8 @@ federation's story ends with the same records. The regression runs both nodes on
 2. The final baseline is built, and the owner cuts instance 10 from it (runbook §11), then `v2`.
 3. The repositories go public.
 
-**Before the cut, one change to RI-2.** The owner's review of the standard may add to this list. RI-2 then makes every
-change together, with one genesis seal and one clean regression.
-
-| Change | Why | Done when |
-|---|---|---|
-| Construction refuses two start paths of one workflow that can take the same event | IA-8 asks that an event reach every path that takes it. The listener gives it only to the first. No domain declares such a pair today | A planted defect is refused by name, and two replies of one contract with different outcomes still pass |
-| The constitution's rows for IA-8 and IA-13, and the rule `delivery_settles`, speak of attempts | The standard now gives each attempt one ending, and one event may take several attempts (Change 36) | The rows and the rule say what the standard says, and a case shows a failed attempt, its retry and one record for each |
+**RI-2 follows the locked text** (D205). The owner locked the standard's `v2` draft at its Change 36, and RI-2 made the changes
+that text asks for, with one genesis seal and one clean regression.
 
 RI-2 changes only for this work. A rule that fails stops it until the owner decides. Any other idea waits
 in section 4.

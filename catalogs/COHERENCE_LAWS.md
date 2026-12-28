@@ -64,7 +64,7 @@ laws:
   - {law: V2, rule: "An event carries only references to record types its workflow changes", stops_at: construction}
   - {law: V3, rule: "A carried field belongs to its record type", stops_at: construction}
   - {law: V4, rule: "An event carries no field that an operation erases, so no trail and no other member holds an erasable value", stops_at: ledger}
-  - {law: T1, rule: "Each ingress path has a name of its own and one trigger, at most one is a command, and each path fills its workflow's intent", stops_at: construction}
+  - {law: T1, rule: "Each ingress path has a name and one trigger, no two share either, at most one is a command, and each path fills its workflow's intent", stops_at: construction}
   - {law: T2, rule: "An event path takes only the records and fields its event carries", stops_at: construction}
   - {law: T3, rule: "Each path of a workflow's ingress has the grant of its name in the workflow's grant set, and both name one trigger", stops_at: construction}
   - {law: T4, rule: "An operation a caller names leads to one workflow", stops_at: construction}
