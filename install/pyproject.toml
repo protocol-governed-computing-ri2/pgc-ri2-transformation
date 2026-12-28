@@ -1,0 +1,40 @@
+# tools/release/build_packages.py in pgc-ri2-transformation builds this package.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pgc-ri2"
+version = "12.0.0"
+description = "RI-2, a reference realization of the Open Protocol-Governed Computing Standard: installs every part, verifies it and runs the demo"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Bhash Ganti", email = "bachipeachy@gmail.com" }]
+keywords = ["protocol-governed-computing", "pgc", "governance", "conformance", "reference-implementation"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+]
+dependencies = [
+  "pgc-ri2-transformation==12.0.0",
+  "pgc-ri2-platforms==12.0.0",
+  "pgc-ri2-conformance==12.0.0",
+  "pgc-ri2-construction==12.0.0",
+  "pgc-ri2-snapshot==12.0.0",
+  "pgc-ri2-execution==12.0.0",
+]
+
+[project.scripts]
+pgc-ri2 = "pgc_ri2:main"
+
+[project.urls]
+Homepage = "https://omnibachi.org/"
+Repository = "https://github.com/protocol-governed-computing-ri2/pgc-ri2-transformation"
+Standard = "https://doi.org/10.5281/zenodo.25702150"
+
+[tool.setuptools]
+packages = ["pgc_ri2"]
