@@ -1,7 +1,7 @@
 # RI-2 roadmap
 
 This document holds the work RI-2 has not done yet. The standard states the general
-rules. `DECISIONS.md` records every decision already made, `SOTU.md` the current state, and
+rules. `DECISIONS.md` records every decision already made, and
 `.github/INSTANCES.md` what each instance holds.
 
 ## 1. Direction
@@ -116,7 +116,7 @@ federation's story ends with the same records. The regression runs both nodes on
 ### Publication
 
 1. The standard settles. Every general rule already sits in its `v2` draft, and RI-2 keeps
-   its own choices. [STANDARD_MAP.md](STANDARD_MAP.md) gives each section its place. RI-2 changes where the text asks for it.
+   its own choices. RI-2 changes where the text asks for it.
 2. The final baseline is built, and the owner cuts instance 10 from it (runbook §11), then `v2`.
 3. The repositories go public.
 
@@ -159,8 +159,7 @@ Each question is answered when a slice reaches it.
 | What each check assumes (EN-16), and a review as a basis, by a role other than the author (EV-24) | The first binding that rests on a review |
 | A member release judged against the duties it accepted, and a person's recorded decision where no check can tell (CO-13) | The first member whose own rule meets a duty |
 | A condition that refuses a workflow which keeps an erasable value from a reply (CO-10) | The first reply that carries one |
-| The RI-2 [Field Guide](FIELD_GUIDE.md), a parked draft: who uses it, when, and where it belongs. Its terms, recipes and refusals are then checked against RI-2 again | The owner's decision, after RI-2 follows `v2` |
-| Four questions the platform ledger may need, kept in [profile_authoring](profile_authoring/README.md): the kinds a snapshot must use, the workflows it must hold, the values the environment supplies, and whether each required domain is an authority | The next review of the platform ledger's questions |
+| Four questions the platform ledger may need: the kinds a snapshot must use, the workflows it must hold, the values the environment supplies, and whether each required domain is an authority | The next review of the platform ledger's questions |
 | A shorter life for one request, named by the caller (D178) | A caller that needs one |
 | A governed exit: `web_fun` joins, upgrades and leaves the federation, and every call, delivery and replay after its exit is refused | Slice 3, or the first member that leaves |
 | Confidentiality per record type: the store keeps each record type apart, the profile grants inspector standing per domain and record type, and a trace keeps an identifier's keyed digest in place of its plain value | A member that holds regulated identifiers beside others, as `web_wallet` does |
@@ -170,8 +169,8 @@ Each question is answered when a slice reaches it.
 | Bounded pages: a query reads at most one page of a declared size | A member that needs a ceiling on one request's work |
 | Fuel as a time slice | Profile data showing that parallel load needs it |
 | More component languages, under the same rules | A member that needs one |
+| Research into the smallest vocabulary, and into the checks and proofs that show every rule in every case. The order of events for one record is the next rule to prove | RI-2 is public |
 | The independent conformance checker, built from the written formats alone (D10) | A stable design set. Its repository's name is open |
-| Standard revision `v2`, from `PROPOSED_STANDARD_REVISION.md` | The rebaseline's proof as built, then the owner's cut |
 
 ## 5. Rules that hold throughout
 

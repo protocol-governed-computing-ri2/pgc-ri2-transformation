@@ -6,7 +6,7 @@ these names, and a new thing gains its name here first.
 
 **A bare label names the standard.** `6c` §7 is section 7 of the standard's document `6c`. A `D` with a number names a
 decision in `DECISIONS.md`. That log and older records also cite designs 1a to 4d. RI-2 has retired those
-documents, and `STANDARD_MAP.md` says where each section went.
+documents. The tag `instance-9` keeps them, in `design/`, and the standard now states their general rules.
 
 ## The whole and its parts
 

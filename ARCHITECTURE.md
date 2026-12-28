@@ -577,9 +577,9 @@ tools/
 
 catalogs/                  the CR template, the ledger templates, the capability map, the platform lane
                            map, the ledger laws, the coherence laws, the rules of the model and the CR schema
-proofs/                    the uniqueness proof, checked by Lean, and the two models a search covers
+proofs/                    the uniqueness proof, checked by Lean, the two models a search covers, and how to check them
 doc/                       the terms, the decisions, the dossier process, the change request format, the examples,
-                           the runbook, the roadmap and the session handoff
+                           the runbook and the roadmap
 ```
 
 ## 11. Rules this repo enforces

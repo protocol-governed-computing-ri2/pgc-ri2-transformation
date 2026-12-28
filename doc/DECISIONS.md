@@ -2,8 +2,8 @@
 
 This log keeps every decision with its reason, in the words of its time. A decision never changes. A later one says
 what it replaces. `TERMS.md` maps each retired name to the name that replaces it. A citation of design 1a to 4d, or of a
-"Part" or a "§" of the design, names a document RI-2 has retired: `STANDARD_MAP.md` says where each section went, and
-git keeps the text.
+"Part" or a "§" of the design, names a document RI-2 has retired. The tag `instance-9` keeps those documents, in
+`design/`, and `PROPOSED_STANDARD_REVISION.md` too. The standard now states their general rules.
 
 ## 1. Key decisions
 

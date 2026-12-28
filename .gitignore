@@ -12,3 +12,6 @@ __pycache__/
 
 # Reading views join rows with the standard's text, which RI-2 never copies
 views/
+
+# Working papers kept on this machine: the session handoff and drafts for after publication
+doc/local/

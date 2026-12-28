@@ -33,6 +33,7 @@ transforms, `check_<what>.py` checks, and `draw_<what>.py` draws a view (D56).
 | `tools/release/` | The release package, the public copy that withholds decision logs, and the signed tag command |
 | `tools/tests/` | The planted-defect tests for every tool |
 | `catalogs/` | The CR guidelines and templates, the three ledger templates, the capability and lane maps, the laws, and the rules of the model |
+| `proofs/` | The uniqueness proof, its premises, and two searched models. Its [README](proofs/README.md) says how to check them again |
 | `doc/` | The documents about RI-2, listed below |
 
 ## Documents
@@ -49,9 +50,7 @@ documents in `doc/` hold only what is RI-2's own.
 | `RUNBOOK.md`, `RELEASES.md` | Every command, and how releases are numbered |
 | `WORKED_CASES.md`, `HEALTH_CARE_EXAMPLE.md` | Small cases, and one large example |
 | `PROJECT_ROLES.md` | Who plans, designs, delivers and runs a system |
-| `OPEN_RESEARCH.md` | What nobody has settled: the size of the vocabulary, and which checks and proofs show that every rule holds |
-| `ROADMAP.md`, `SOTU.md` | The open work, and where RI-2 stands |
-| `STANDARD_MAP.md` | Where each section of the retired designs went |
+| `ROADMAP.md` | What RI-2 has done, and the open work |
 
 ## Use
 
