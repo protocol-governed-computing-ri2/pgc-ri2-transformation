@@ -49,7 +49,7 @@ documents in `doc/` hold only what is RI-2's own.
 | `RUNBOOK.md`, `RELEASES.md` | Every command, and how releases are numbered |
 | `WORKED_CASES.md`, `HEALTH_CARE_EXAMPLE.md` | Small cases, and one large example |
 | `PROJECT_ROLES.md` | Who plans, designs, delivers and runs a system |
-| `OPEN_RESEARCH.md` | What nobody has settled about the size of the vocabulary |
+| `OPEN_RESEARCH.md` | What nobody has settled: the size of the vocabulary, and which checks and proofs show that every rule holds |
 | `ROADMAP.md`, `SOTU.md` | The open work, and where RI-2 stands |
 | `STANDARD_MAP.md` | Where each section of the retired designs went |
 

@@ -62,3 +62,95 @@ Five experiments apply the test.
 
 The number of independent concerns is open. No count of kinds, codes or artifacts gives it, and no such
 count enters the standard on its own.
+
+## Can a few checks and proofs show that every rule holds?
+
+### Our motivation
+
+**Tests show the cases that ran.** Evidence shows what happened in each run. Neither one speaks for an
+ordering, a crash or a retry that nobody has tried. We want to say that a system does what its
+specification says in every possible case, and to say what that statement rests on.
+
+**The standard defines the goal.** Its `1b` §2.10 calls a system a *correct implementation* when three
+claims hold under stated premises:
+
+- the specification allows only histories that satisfy the rules;
+- the real system produces only histories the specification allows;
+- every trigger reaches an ending.
+
+Its `7a` §7.6 says what a checked proof must state. Neither says how to find the proofs.
+
+**RI-2 has the rules and lacks the proofs.** `catalogs/MODEL_RULES.md` lists 122 rules. Construction
+alone settles 46 of them. Two name a proof as part of what shows them, `delivery_settles` and
+`order_per_record`, and tests alone support both today.
+
+**A proof for each rule and each domain would cost too much.** Many rules share a form, and every
+domain runs on one platform. So one proof about the platform might serve every domain that meets its
+premises. The question is how far that reuse goes.
+
+### Our approach
+
+**1. Classify the 122 rules.** Each rule keeps its name, and each requirement keeps its identifier. The
+catalog already gives a rule's subject and the stage or means that shows it. The classification adds two
+answers.
+
+| Question | Answers |
+|---|---|
+| What does the rule judge? | The specification, one step, a stretch of history, or several histories compared |
+| What does it promise? | **Safety**: something wrong never happens. **Progress**: something required does happen |
+
+One rule may make several promises, and each needs its own support. `delivery_settles` makes three:
+
+| Promise | Sort |
+|---|---|
+| Each delivery takes effect or is parked | Progress |
+| No event takes effect twice at one path | Safety |
+| Each parked delivery names a party who answers for it | Safety |
+
+**2. Find the gaps.** Start from the rules, never from the 174 conditions that RI-2's constitutions hold.
+The conditions show only what RI-2 can already express, so they would hide the hardest rules. For each
+promise, record what supports it now: a check, a test, a search, a proof or nothing.
+
+**3. Prove `order_per_record` first.** The rule says that events about one record take effect in the order
+they committed. For events `e1` and `e2` about one record that both take effect at start path `p`:
+
+```text
+commit(e1) < commit(e2)  ⇒  effect_p(e1) < effect_p(e2)
+```
+
+The formula speaks of effects, because the platform may try a delivery many times. It also holds in a
+system that delivers nothing, so it needs the progress promise of `delivery_settles` beside it.
+
+- **Model** the trail, the cursor, the retry, the crash, the parked delivery and its release.
+- **Search** every order of a few events, paths and crashes. A counterexample costs least here.
+- **Prove** the rule for any number of events.
+- **Connect the proof to RI-2.** Name each premise and the check or test that establishes it, such as
+  "a delivery and its cursor commit together".
+- **Show that the proof can fail.** Remove a premise, and the search must find a broken order.
+
+**4. Prove `delivery_settles` second.** It adds progress, and it needs premises about the world: the
+platform keeps running, and somebody releases what is parked.
+
+**5. Look for what the two proofs share.** Reuse is shown when a second domain, or a second rule, uses a
+proof by meeting its premises alone.
+
+### Two questions the pilot must settle first
+
+**RI-2 and the standard name different things.** The standard promises order and delivery to each *start
+path* (`3g` §7). RI-2's catalog says *receiver*, and its listener keeps one cursor for all the paths of a
+workflow. Two differences follow:
+
+- **A parked delivery holds back more in RI-2.** The standard holds back later events about the record on
+  the same path. RI-2 holds them back on every path of that workflow.
+- **RI-2 gives an event to one path of a workflow.** If two paths of one workflow name the same event, the
+  listener takes the first and never tries the second. IA-8 asks that the event reach both. No RI-2 domain
+  declares such a pair today, and no condition refuses one.
+
+### When it is done
+
+The work succeeds when it gives a table of the 122 rules with the support for each promise, and one checked
+proof whose premises RI-2 checks in every release. It fails usefully if the proof cannot be connected to
+the running platform, because that shows what the platform must declare.
+
+**What it leaves alone.** The work waits until RI-2 is public. It adds no kind, no requirement and no
+runtime machinery. The standard changes only where the work finds a gap in it.
