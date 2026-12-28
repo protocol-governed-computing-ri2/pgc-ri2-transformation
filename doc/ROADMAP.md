@@ -118,8 +118,10 @@ federation's story ends with the same records. The regression runs both nodes on
 1. The standard has settled. Every general rule sits in its `v2` text, and RI-2 keeps
    its own choices. RI-2 changes where the text asks for it.
 2. The owner has declared `v2`. Instance 10 is the final baseline (runbook §11), and `main` starts at it.
-3. A fresh clone builds and passes, and the repositories go public.
-4. Zenodo archives RI-2, and a package goes to PyPI. The package needs a design first.
+3. A fresh clone built and passed, and the repositories are public.
+4. Instance 11 adds the front page and the citation, and changes documents only. Zenodo archives it, as one record for all
+   seven repositories.
+5. A package goes to PyPI. It needs a design first.
 
 **RI-2 follows `v2`** (D205). RI-2 made the changes its final text asks for, with one genesis seal and one clean regression.
 
