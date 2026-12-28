@@ -1,0 +1,36 @@
+# tools/release/build_packages.py in pgc-ri2-transformation builds this package.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pgc-ri2-transformation"
+version = "12.0.0"
+description = "RI-2 tools and catalogs: check a dossier, generate its artifacts and draft its proposals"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Bhash Ganti", email = "bachipeachy@gmail.com" }]
+keywords = ["protocol-governed-computing", "pgc", "governance", "sdlc"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = "https://omnibachi.org/"
+Repository = "https://github.com/protocol-governed-computing-ri2/pgc-ri2-transformation"
+Standard = "https://doi.org/10.5281/zenodo.25702150"
+
+[tool.setuptools]
+packages = ["pgc_ri2_transformation"]
+package-dir = { "pgc_ri2_transformation" = "." }
+
+[tool.setuptools.package-data]
+pgc_ri2_transformation = [
+  "tools/**/*",
+  "catalogs/*",
+]

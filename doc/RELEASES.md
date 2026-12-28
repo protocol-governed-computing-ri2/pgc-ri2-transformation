@@ -5,7 +5,8 @@ their own release sequence. Publishing an instance leaves those sequences alone.
 
 | Name | What it means |
 |---|---|
-| `instance-11` | A set of published source trees, one per repository. Development continues on `dev/12` |
+| `instance-12` | A set of published source trees, one per repository. Development continues on `dev/13` |
+| `pgc-ri2` 12.0.0 | The PyPI packages built from `instance-12` |
 | `signed_federated.0` | Platform release 0, which permits development rebuilds |
 | `web_contacts.1@signed_federated.0:binding` | `web_contacts`' `CR_1` on that platform. The binding seal is the snapshot that runs, and it includes the policy and behavior parts below it |
 | `web.1@signed_federated.0:manifest` | Version 1 of the federation `web`, judged on that platform |
