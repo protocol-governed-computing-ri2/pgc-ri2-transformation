@@ -93,7 +93,7 @@ node or on many, and only the deployment file changes.
 A role is an account or a container, so one machine can keep roles apart. Each promise that stays gets a check when the
 platform starts, and a planted breach that the check refuses. A promise that nothing can check goes.
 
-**Part 1 is done** (D197 to D199), and RI-2 follows the `v2` draft (D200).
+**Part 1 is done** (D197 to D199), and RI-2 follows the standard's `v2` (D200).
 
 1. `signed_federated` allows outside effects: eight ledger answers (B-6 and C6-1 to C6-7), the two doors, and their
    bindings and components. All five domains build on it with their dossiers unchanged.
@@ -117,11 +117,11 @@ federation's story ends with the same records. The regression runs both nodes on
 
 1. The standard has settled. Every general rule sits in its `v2` text, and RI-2 keeps
    its own choices. RI-2 changes where the text asks for it.
-2. Instance 10 is the final baseline (runbook §11). The owner then declares `v2`.
-3. The repositories go public.
+2. The owner has declared `v2`. Instance 10 is the final baseline (runbook §11), and `main` starts at it.
+3. A fresh clone builds and passes, and the repositories go public.
+4. Zenodo archives RI-2, and a package goes to PyPI. The package needs a design first.
 
-**RI-2 follows the locked text** (D205). The owner locked the standard's `v2` draft at its Change 36, and RI-2 made the changes
-that text asks for, with one genesis seal and one clean regression.
+**RI-2 follows `v2`** (D205). RI-2 made the changes its final text asks for, with one genesis seal and one clean regression.
 
 RI-2 changes only for this work. A rule that fails stops it until the owner decides. Any other idea waits
 in section 4.
