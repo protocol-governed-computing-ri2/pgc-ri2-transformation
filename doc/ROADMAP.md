@@ -115,9 +115,9 @@ federation's story ends with the same records. The regression runs both nodes on
 
 ### Publication
 
-1. The standard settles. Every general rule already sits in its `v2` draft, and RI-2 keeps
+1. The standard has settled. Every general rule sits in its `v2` text, and RI-2 keeps
    its own choices. RI-2 changes where the text asks for it.
-2. The final baseline is built, and the owner cuts instance 10 from it (runbook §11), then `v2`.
+2. Instance 10 is the final baseline (runbook §11). The owner then declares `v2`.
 3. The repositories go public.
 
 **RI-2 follows the locked text** (D205). The owner locked the standard's `v2` draft at its Change 36, and RI-2 made the changes

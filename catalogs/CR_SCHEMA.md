@@ -9,10 +9,10 @@
 | `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `d6a2608253d0fbd3` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `8044e3a3b736888c` |
 | `pgc-ri2-snapshot/SPECIFICATION.md` | `c62c12db26ccfaa7` |
-| `doc/DECISIONS.md` | `5d9d269e3de19b0e` |
-| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `88a8c8edaeaeea53` |
-| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `8f6227b200c7cfb5` |
-| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `efe47457464a4501` |
+| `doc/DECISIONS.md` | `d88b8dd837e97bac` |
+| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `d37c2fe6f1576266` |
+| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `cf31a77c0dadff39` |
+| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `3ef96adf08c0128d` |
 | `tools/lib/ledger.py` | `5916eed758504f45` |
 | `tools/lib/model_view.py` | `191a4ab30f93460d` |
 | `tools/lanes/ledger_to_run_cases.py` | `eaecf5e5c6977b32` |
@@ -267,7 +267,7 @@ A worked example of each shape, drawn from a domain ledger RI-2 builds. Write th
   request:
     first name: Bachi
     last name: Peachy
-    current email: fakepeachy@gmail.com
+    current email: bachi.peachy@omnibachi.org
     web wallet: true
   ```
 
@@ -347,7 +347,7 @@ A worked example of each shape, drawn from a domain ledger RI-2 builds. Write th
   ```yaml
   authority:
     basis: web_contacts holds people's names and email addresses, so its owner decides every change to its rules.
-    owner: bachipeachy@gmail.com
+    owner: owner@omnibachi.org
   ```
 
 - **C-1 `identity`**, a record's identity, assigned by the service. From `web_contacts`:

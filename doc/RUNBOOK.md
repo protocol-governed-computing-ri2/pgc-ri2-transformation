@@ -24,7 +24,7 @@ The reference at the end describes the workspace, what each check proves, and th
 Set `N` to the current development branch, `dev/<N>`.
 
 ```sh
-N=10
+N=11
 mkdir -p ~/protocol-governed-computing-ri2 && cd ~/protocol-governed-computing-ri2
 for r in .github pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-conformance pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution; do
   git clone -b dev/$N https://github.com/protocol-governed-computing-ri2/$r.git
@@ -33,7 +33,7 @@ mkdir -p snapshots evidence component_cache data
 /opt/homebrew/opt/python@3.12/bin/python3.12 -m venv .venv
 curl https://sh.rustup.rs -sSf | sh
 mkdir -p ~/protocol-governed-computing-standards && cd ~/protocol-governed-computing-standards
-git clone git@github.com:protocol-governed-computing-standards/standards.git
+git clone https://github.com/protocol-governed-computing-standards/standards.git
 ```
 
 Return to the RI-2 workspace and activate `.venv` with `source .venv/bin/activate`.
@@ -88,10 +88,10 @@ The federation has its own release sequence. See
 
 ## 4. Rebuild and check everything
 
-The runner builds the machines and both platforms, then exercises `web_contacts`,
+The runner builds the machines and the platform `signed_federated`, then exercises `web_contacts`,
 `web_mail_client`, `web_wallet`, `web_shop`, `web_fun`, their federation and the web interface.
 It tests two release changes on a copy of Contacts and reports the measures. One run holds the
-workspace at a time: a second run refuses to start. A clean run takes about four minutes.
+workspace at a time: a second run refuses to start. A clean run takes about five minutes.
 
 ```sh
 cd ~/protocol-governed-computing-ri2
@@ -119,7 +119,7 @@ fail the check. Mutation detection still reports model predictions.
 See `checks.log` and `out/` in the scratch folder for details.
 
 **Use the system in a browser.** After a clean rebuild, run
-`pgc-ri2-conformance/testdrive.sh` from the workspace root. It starts the
+`pgc-ri2-conformance/testdrive.sh` from the workspace root. It starts one node with the
 four members on http://127.0.0.1:7879/ and prints a walk-through. It keeps
 the drive in `data/drive/`. Section 7 also shows standalone examples.
 
@@ -159,11 +159,12 @@ C=verification/defects              # the platform's planted defects
 python3 -I $T/lanes/check_lanes.py $G | tail -1                                                        # ... 0 refused
 python3 -I $T/evidence/check_parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1               # 0 failed
 python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json --components $W/component_cache | tail -1   # 16 cases, 0 failed
-python3 -I $T/tests/construction_cases.py $B $G --components $W/component_cache | tail -1                             # 12 cases, 0 failed
-python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES.json --components $W/component_cache | tail -1      # 6 cases, 0 failed
+python3 -I $T/tests/construction_cases.py $B $G --components $W/component_cache | tail -1                             # 13 cases, 0 failed
+python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES.json --components $W/component_cache | tail -1      # 7 cases, 0 failed
 python3 -I $T/lanes/check_census.py $SPEC $G | tail -1                                                        # every requirement belongs to exactly one place
 python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt | tail -1                    # conditions evaluated alike, 0 failed
 K=$W/pgc-ri2-transformation/catalogs
+mkdir -p views
 python3 -I $T/lanes/check_model_rules.py $K/MODEL_RULES.md $K/COHERENCE_LAWS.md ../../registry/platform-policy/PLATFORM_CONSTITUTION --view views/MODEL_RULES.md
 ```
 
@@ -186,8 +187,10 @@ joins each row with the standard's text. Git ignores `views/`. Then redraft and 
 SPEC=~/protocol-governed-computing-standards/standards/spec
 T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
 cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/platforms/signed_federated
+mkdir -p views
 for c in ../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
+  [ $p = model ] && continue      # PPCN_MODEL_RULES holds RI-2's own rules, so no part of the standard matches it
   python3 -I $T/lanes/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
 ```
@@ -279,8 +282,8 @@ expression applies to registration and a change of email. Open either card
 to see the operation, refusal message and source declaration.
 
 Add `--port 7879` after `--serve` when 7878 is taken. Add `?json` to any page's address to see the
-answers the page used. On a domain's snapshot, the **Atoms** page shows each atom on one row, grouped
-under the subdomain that owns it: its workflow, ingress, egress, steps, capabilities, bindings, event
+answers the page used. On a domain's snapshot, the **Workflows** page shows each atomic workflow on one row, grouped
+under the subdomain that owns it: its start paths, ingress, egress, steps, bindings, changes, event
 and the record types it reads, marking each read across a subdomain. A dash is an absence the ledger
 decided, and under each heading are the ledger questions that decide it (D66).
 
@@ -292,11 +295,11 @@ I=$W/pgc-ri2-snapshot/target/release/inspect
 S=$W/snapshots/signed_federated.0/genesis/releases/0/binding
 A="--evidence $W/evidence --token $W/data/platform/operator.token"   # who reads, and where each read is recorded
 $I $S ${=A} --reads                                                      # the questions this snapshot declares
-$I $S ${=A} platform::PBRO_ARTIFACTS_BY_KIND kind=authority              # identities of one kind
+$I $S ${=A} platform::PBRO_ARTIFACTS_BY_KIND kind=platform_authority     # identities of one kind
 $I $S ${=A} platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
 $I $S ${=A} platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_SIGNED_FEDERATED
 $I $S ${=A} platform::PBRO_SNAPSHOT_SELF
-$I $W/snapshots/signed_federated.0/web_wallet/releases/0/binding ${=A} platform::PBRO_OPERATIONS system=web_wallet   # each atom whole, by subdomain
+$I $W/snapshots/signed_federated.0/web_wallet/releases/0/binding ${=A} platform::PBRO_OPERATIONS system=web_wallet   # each workflow whole, by subdomain
 $I $S ${=A} platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_SIGNED_FEDERATED
 $I $S ${=A} --show platform::PPAU_OWNER                                  # one leaf, indented for people
 $I $S ${=A} --view platform::PPAU_OWNER                                  # its reading view (D63)
@@ -366,6 +369,8 @@ C=$W/pgc-ri2-conformance
 X=$W/pgc-ri2-execution/target/release
 S=$W/snapshots/signed_federated.0
 Q=$(mktemp -d)
+mkdir -p "$Q/data/platform/secrets"
+cp "$W/data/platform/secrets/"web_{contacts,shop}.secret "$Q/data/platform/secrets/"
 "$X/run-scenario" "$S/web_contacts/releases/0/binding" "$C/web_contacts/verification/SCENARIO_WEB_CONTACTS.json" --data "$Q/data" --evidence "$Q/evidence" --fuel 1000000
 "$X/run-scenario" "$S/web_shop/releases/0/binding" "$C/web_shop/verification/SCENARIO_WEB_SHOP.json" --data "$Q/data" --evidence "$Q/evidence" --fuel 1000000
 ```
@@ -382,6 +387,21 @@ pgc-ri2-conformance/testdrive.sh
 ```
 
 Use `--fresh` only to discard the previous drive. Stop with Ctrl-C.
+
+**A deployment file says which node runs what** (D202). It names each node, its address, its roles, its members and its folders,
+and it stays outside every snapshot. `web/deployment/ONE_NODE.json` is the default, and the launcher uses it.
+`web/deployment/TWO_NODES.json` places the same members on two nodes. One command starts a node, after each of its members is
+activated:
+
+```sh
+pgc-ri2-execution/target/release/serve --deployment pgc-ri2-conformance/web/deployment/ONE_NODE.json --node home
+```
+
+Members on different nodes talk over TLS 1.3, and each proves itself with a key pair of its own. The pages of a node carry no
+encryption, so a node shows them on its own machine alone. No run has used two machines yet: the regression starts both
+nodes on one.
+
+**Take the walk.**
 Register with Web wallet set to Yes, accept KYC as the contacts administrator,
 then sign back in as that person to open their wallets. A shopkeeper creates
 an item and a unit. The wallet holder can then join the shop and order it.
@@ -399,7 +419,7 @@ M=$W/snapshots/federations/web/releases/1/manifest
 **Rebuild and test the federation.** Section 4 builds every domain release
 before running the following command against the same store. Use a store
 with all predecessor seals. The suite also checks forged manifests,
-recovery, deadlines and deliveries over the HTTP link.
+recovery, deadlines and deliveries over the encrypted link, on one node and on two.
 
 ```sh
 W=~/protocol-governed-computing-ri2
@@ -409,9 +429,9 @@ python3 -I "$W/pgc-ri2-transformation/tools/build.py" federation "$W/pgc-ri2-con
 ## 8. Release a domain
 
 **Build and verify Contacts R0 and R1.** Set `RUN` to the scratch folder
-printed by a successful section 4 run. It holds copies of the Contacts
-dossier through each CR. Work on those copies so the current dossier
-keeps its latest registry. Give the two packages one parent folder so
+printed by a successful section 4 run. Its `contacts_release0/` holds a copy of the Contacts
+dossier with `CR_0` alone. The repository's own dossier holds `CR_1` too. Work on copies of both, so the
+repository keeps its files. Give the two packages one parent folder so
 verification can follow the predecessor chain.
 
 ```sh
@@ -422,8 +442,8 @@ X=$W/pgc-ri2-execution/target/release
 I=$W/pgc-ri2-snapshot/target/release/inspect
 Q=$(mktemp -d)
 mkdir "$Q/first" "$Q/second"
-cp -R "$RUN/release0/web_contacts" "$Q/first/"
-cp -R "$RUN/release1/web_contacts" "$Q/second/"
+cp -R "$RUN/contacts_release0/web_contacts" "$Q/first/"
+cp -R "$W/pgc-ri2-conformance/web_contacts" "$Q/second/"
 D0=$Q/first/web_contacts
 D1=$Q/second/web_contacts
 mkdir "$Q/releases"
@@ -553,7 +573,7 @@ refuses a change whose executable snapshot differs from that build beyond the ch
 every new requirement goes into a later change, so a store that ran the release upgrades along the
 chain that built it.
 
-After RI-2's template, kind definitions, ledger laws, condition language or design change, redraw the
+After RI-2's template, kind definitions, ledger laws, condition language or decision log change, redraw the
 schema:
 
 ```sh
@@ -574,7 +594,7 @@ P="$T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_
 python3 -I $T/ledger/check_ledger.py check ${=P}
 python3 -I $T/ledger/check_ledger.py next ${=P}
 python3 -I $T/ledger/ledger_to_seeds.py ${=P} dossier/seeds
-python3 -I $T/lanes/check_lane_map.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md $T/../catalogs/PLATFORM_LANE_MAP.md dossier/seeds/SEED_POLICY_SIGNED_FEDERATED.yaml dossier/seeds/SEED_BEHAVIOR_SIGNED_FEDERATED.yaml ../../registry/platform-policy/*/*.md $(find registry -name '*.md' | sort)
+python3 -I $T/lanes/check_lane_map.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md $T/../catalogs/PLATFORM_LANE_MAP.md dossier/seeds/SEED_POLICY_SIGNED_FEDERATED.yaml dossier/seeds/SEED_BEHAVIOR_SIGNED_FEDERATED.yaml dossier/seeds/SEED_BINDING_SIGNED_FEDERATED.yaml ../../registry/platform-policy/*/*.md $(find registry -name '*.md' | sort)
 python3 -I $T/ledger/check_capabilities.py dossier/CR_0_FULL_PLATFORM_LEDGER_SIGNED_FEDERATED.md $T/../catalogs/CAPABILITY_MAP.md construction_proposals/GENESIS_SIGNED_FEDERATED.yaml
 ```
 
@@ -629,7 +649,7 @@ $B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../.
 
 ### 9e. Domain ledgers and lanes
 
-Use `RUN` from section 8. Each release copy carries its own decision log.
+Use `RUN` from section 8. The copy of R0 carries its own decision log.
 The following commands check the full R0 ledger, read the operation digest,
 and regenerate the policy, behavior and run cases on a copy through stage 4.
 
@@ -638,7 +658,7 @@ W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
 PL=$W/pgc-ri2-platforms/platforms/signed_federated
 Q=$(mktemp -d)
-cp -R "$RUN/release0/web_contacts" "$Q/"
+cp -R "$RUN/contacts_release0/web_contacts" "$Q/"
 D=$Q/web_contacts
 L=$D/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md
 python3 -I "$T/ledger/check_ledger.py" check "$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md" "$L" "$D/dossier/DOMAIN_DECISIONS_WEB_CONTACTS.md"
@@ -663,14 +683,14 @@ W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
 PL=$W/pgc-ri2-platforms/platforms/signed_federated
 Q=$(mktemp -d)
-cp -R "$RUN/mail_release0/web_mail_client" "$Q/"
+cp -R "$W/pgc-ri2-conformance/web_mail_client" "$Q/"
 python3 -I "$T/build.py" domain "$Q/web_mail_client" --platform "$PL" --workspace "$W" --into "$Q/into" --through 6 --log "$Q/commands.jsonl"
 grep 'check-component' "$Q/commands.jsonl"
 "$W/pgc-ri2-construction/target/release/construct" --accept "$Q/into/snapshots/signed_federated.0/web_mail_client/releases/0/binding"
 ```
 
 Stage 5 needs permission to start a stand-in mailbox on loopback.
-The log captures the workflow and capability identities, module paths,
+The log captures the workflow and component contract identities, module paths,
 fuel limits, input sets and platform dependencies. Review the generated
 bindings under `web_mail_client/registry/domain-binding/` in this copy.
 
@@ -684,7 +704,8 @@ recovered any records you need. The component cache is reusable.
 
 An instance is one commit on `main` in each of the seven repositories, tagged `instance-<N>`. Its
 tree equals the tip of `dev/<N>`, and its only parent is the commit of `instance-<N-1>`. The next
-`dev/<N+1>` starts at the exact tip of `dev/<N>`, so the development history stays whole. Keep the
+`dev/<N+1>` starts at the exact tip of `dev/<N>`, so the development history stays whole. **`main` starts at
+instance 10**, whose commit has no parent. The earlier instances keep their tags. Keep the
 detailed notes in [INSTANCES.md](../../.github/INSTANCES.md).
 
 To cut instance `<N>`, commit every repository on `dev/<N>`. Run the clean rebuild in section 4,
@@ -707,6 +728,9 @@ Publication repeats the preflight, and prepares one release commit on `instance-
 repository. Each repository gets a single atomic push of `main`, the annotated `instance-<N>` tag and
 `dev/<N+1>`. The script checks every remote commit and tag against the local release, confirms that
 the trees match, and switches each repository to `dev/<N+1>`.
+
+**To start `main` again,** add `--new-root` after the message in every step, as instance 10 did. The release commit then has no
+parent, and the push replaces `main` on origin. It replaces only the `main` that the preflight saw.
 
 If a push fails, fix the reported issue and rerun `publish` before starting new work. The script
 recognizes matching commits, branches and tags. A push that succeeds in one repository stays
@@ -738,7 +762,7 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-conformance/` | Five web domains, the `web/` federation, shared cast, scenarios, defects, release checks and `conform.sh` |
 | `pgc-ri2-construction/` | The Rust construction: admits, refuses, seals and accepts |
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
-| `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
+| `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime, the web interface, the link between members and the mail client, as Rust crates |
 | `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it. Deleting it costs only a rebuild |
 | `data/` | What runs keep: the platform's effect journal and debug log, each domain's databases and views (`web_contacts/`, `web_shop/` and `web_fun/`, from their own scenarios), the chain heads in `platform/heads/`, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members (`web/` holds the four members' stores), and `keys/`, the operator's public key, which each node trusts |
 | `signer/` | The operator's private key, readable by its owner alone. The build makes it once and finds it after that. `conform.sh --clean` keeps it. No worker reads it, and nobody commits it |

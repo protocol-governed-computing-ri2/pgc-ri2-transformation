@@ -89,6 +89,14 @@ def main(binary: str, snapshot: Path) -> int:
         refused("an identity nobody declared is refused", "", by_identity, f"identity={system}::DPRT_NOBODY")
         refused("a read without the operator token is refused", "no standing", by_kind, "kind=record_type", token=False)
         results.append(("every read and every refusal writes a record", not records and all(ok for _, ok, _ in results[2:]), "; ".join(records)))
+        # a role change names its subject as `<snapshot>#<role>`, and the read still answers with an identity
+        about = "a" * 64
+        change = json.dumps({"determinative": {"record_type": "role_change", "consequence": "admitted", "governing_ref": types[0], "subject_ref": f"{about}#keeper"}},
+                            sort_keys=True, separators=(",", ":")).encode()
+        (evidence / f"{hashlib.sha256(change).hexdigest()}.json").write_bytes(change)
+        code, said, _ = ask(f"{READS}DETERMINATIONS_ABOUT", f"identity={types[0]}", at=snap)
+        found = [r["subject_ref"] for r in json.loads(said)["records"]] if code == 0 else []
+        results.append(("a read about an artifact that a role change names still answers", found == [about], said[:200]))
         results.append(("every declared read leaves the snapshot as it was", tree(clean) == untouched, "the store changed"))
 
         # nothing answers from what nobody sealed. The inspector stops before it knows the platform's

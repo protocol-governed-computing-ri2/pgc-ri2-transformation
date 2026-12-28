@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Cut instance N of RI-2: one release commit on main per repository, the tag instance-N, and the next
 # development branch dev/N+1. Requires Bash 3.2 or newer. Give the same message to every mode.
+# Add --new-root to every mode to start main again: the release commit then has no parent, and replaces main
+# on origin. The earlier instances keep their tags, and dev/N+1 keeps the development history.
 #   bash pgc-ri2-transformation/tools/release/cut_instance.sh <N> check "<message>"     preflight: every repository clean, on dev/N, in step with origin
 #   bash pgc-ri2-transformation/tools/release/cut_instance.sh <N> publish "<message>"   one release commit on instance-(N-1) per repository, the tag and dev/N+1
 #   bash pgc-ri2-transformation/tools/release/cut_instance.sh <N> retire "<message>"    after verification: delete dev/N, locally and on origin
 set -euo pipefail
-usage() { echo "Usage: bash pgc-ri2-transformation/tools/release/cut_instance.sh <N> [check|publish|retire] \"<message>\"" >&2; exit 2; }
-test $# = 3 || usage
+usage() { echo "Usage: bash pgc-ri2-transformation/tools/release/cut_instance.sh <N> [check|publish|retire] \"<message>\" [--new-root]" >&2; exit 2; }
+root=no
+if test $# = 4 && test "$4" = --new-root; then root=yes; else test $# = 3 || usage; fi
 N=$1 mode=$2 message=$3
 case "$N" in ''|*[!0-9]*) usage ;; esac
 case "$mode" in
@@ -21,6 +24,7 @@ fail() { echo "$repo: $*" >&2; exit 1; }
 repo_git() { git -C "$repo" "$@"; }
 oid() { repo_git rev-parse --verify "$1"; }
 has_ref() { repo_git show-ref --verify --quiet "$1"; }
+parent() { if test $root = no; then oid "instance-$P^{}"; fi; }
 remote_oid() { awk -v ref="$1" 'NF == 2 && $2 == ref {print $1}' <<< "$remote"; }
 read_remote() {
   remote=$(repo_git ls-remote --symref origin HEAD refs/heads/main refs/heads/dev/$N refs/heads/dev/$Q \
@@ -28,10 +32,10 @@ read_remote() {
 }
 verify_history() {
   local expected
-  expected=$(( $(repo_git rev-list --count "instance-$P^{}") + 1 ))
+  if test $root = yes; then expected=1; else expected=$(( $(repo_git rev-list --count "instance-$P^{}") + 1 )); fi
   test "$(repo_git rev-list --count main)" = "$expected" || fail "unexpected main history length"
   test "$(repo_git rev-list --count --merges main)" = 0 || fail "merge in main history"
-  test "$(repo_git show -s --format=%P main)" = "$(oid "instance-$P^{}")" || fail "main does not follow instance-$P"
+  test "$(repo_git show -s --format=%P main)" = "$(parent)" || fail "main has an unexpected parent"
   test -z "$(repo_git log --format=%b main)" || fail "main contains a multiline message"
   test "$(oid 'main^{tree}')" = "$(oid "dev/$Q^{tree}")" || fail "release trees differ"
   if has_ref refs/heads/dev/$N; then
@@ -78,7 +82,7 @@ for repo in "${repos[@]}"; do
   upstream=$(remote_oid refs/heads/main)
   previous=$(oid "instance-$P^{}")
   if test "$main" != "$previous"; then
-    test "$(repo_git show -s --format=%P main)" = "$previous" &&
+    test "$(repo_git show -s --format=%P main)" = "$(parent)" &&
       test "$(repo_git show -s --format=%s main)" = "$message" &&
       test "$(oid 'main^{tree}')" = "$tree" || fail "unexpected local main"
   fi
@@ -133,7 +137,11 @@ for repo in "${repos[@]}"; do
   echo "Preparing $repo"
   previous=$(oid "instance-$P^{}")
   if test "$(oid main)" = "$previous"; then
-    release=$(repo_git commit-tree "$(oid "dev/$N^{tree}")" -p "$previous" -m "$message")
+    if test $root = yes; then
+      release=$(repo_git commit-tree "$(oid "dev/$N^{tree}")" -m "$message")
+    else
+      release=$(repo_git commit-tree "$(oid "dev/$N^{tree}")" -p "$previous" -m "$message")
+    fi
     repo_git update-ref refs/heads/main "$release" "$previous"
   fi
   test "$(oid 'main^{tree}')" = "$(oid "dev/$N^{tree}")" || fail "main tree differs"
@@ -148,7 +156,14 @@ done
 
 for repo in "${repos[@]}"; do
   echo "Publishing $repo"
-  repo_git push --atomic origin refs/heads/main refs/tags/instance-$N refs/heads/dev/$Q
+  if test $root = yes; then
+    # the preflight showed that origin's main is the previous instance or this release. The lease refuses any other
+    read_remote
+    repo_git push --atomic --force-with-lease="refs/heads/main:$(remote_oid refs/heads/main)" origin \
+      +refs/heads/main refs/tags/instance-$N refs/heads/dev/$Q
+  else
+    repo_git push --atomic origin refs/heads/main refs/tags/instance-$N refs/heads/dev/$Q
+  fi
 done
 for repo in "${repos[@]}"; do
   verify_release
