@@ -76,7 +76,8 @@ def _database(db: Path) -> dict:
 
 
 def read(folder: Path) -> dict | None:
-    """The whole store a domain's folder holds, or None when it holds none."""
+    """The whole store a domain's folder holds, or None when it holds none. An error when the file of a
+    subdomain it lists is gone."""
     folder = Path(folder)
     domain = _place(folder, "domain")
     if domain is None:
@@ -88,7 +89,7 @@ def read(folder: Path) -> dict | None:
     for word in places:
         part = _place(folder, word)
         if part is None:
-            continue
+            raise ValueError(f"{folder} lists the subdomain {word} and holds no file of it, so something outside the runtime removed it")
         for k in JOINED:
             joined[k].update(part.pop(k, {}))
         if part:

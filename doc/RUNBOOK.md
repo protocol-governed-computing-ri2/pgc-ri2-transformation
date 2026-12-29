@@ -244,7 +244,8 @@ format (D207):
 | `json`, the default | `<subdomain>.store.json` and `domain.store.json` | Any editor. `holds` lists the records first and the trail last |
 | `sqlite` | `<subdomain>.db` and `domain.db` | `sqlite3`, read-only, or DB Browser for SQLite |
 
-Read a store, and never change one: the runtime refuses a file whose content it did not write. Print a
+Read a store, and never change one: the runtime refuses a file whose content it did not write, and a
+store that lacks the file of one of its subdomains. Print a
 whole store of either format as one JSON text:
 `python3 -I pgc-ri2-transformation/tools/evidence/show_store.py data/<domain>`. The views beside the
 store, such as `data/web_contacts/contacts.json`, hold the records alone.
