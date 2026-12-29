@@ -106,8 +106,8 @@ def judge(d: dict, snapshots: dict[str, dict]) -> list[str]:
     flow, wrong = flows[ran[0]], consequence(d)
     path, replay = d.get("path", []), "replay_of" in d
     rules = [r["rule"] for r in d["results"]]
-    granted = [r for r in rules if r.startswith(f"{flow['security']}#grant/")]
-    repeated = len(rules) == 1 and rules[0].startswith(f"{ran[0]}#start/") and rules[0].endswith("/request_identity") and not path
+    granted = [r for r in rules if r.startswith(f"{flow['security']}#GS/")]
+    repeated = len(rules) == 1 and rules[0].startswith(f"{ran[0]}#TI/") and rules[0].endswith("/request_identity") and not path
     if not granted and not replay and not repeated:
         wrong.append("no grant of the workflow decided its start")
 

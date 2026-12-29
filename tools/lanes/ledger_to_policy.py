@@ -140,8 +140,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if "authority" in claim:
         dpau = f"{ns}::DPAU_{name}"
         dau = {"who": plain(domain), "constituted_by": "platform::PPAU_DOMAINS",
-               "jurisdiction": {"subjects": ["domain_profile", "domain_constitution", "actor", "atomic_workflow", "component_contract",
-                                             "transform", "side_effect",
+               "jurisdiction": {"subjects": ["domain_profile", "domain_constitution", "actor", "atomic_workflow", "transform", "side_effect",
                                              "domain_realization_binding", "domain_identification", "domain_evidence_obligation",
                                              "service_contract", "subdomain", "record_type", "relation_type"],
                                 "decisions": ["accept_domain_policy_change", "accept_domain_behavior_change", "accept_federation"]},

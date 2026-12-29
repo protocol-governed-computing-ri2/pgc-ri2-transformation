@@ -3,8 +3,8 @@
     python3 -I tools/lanes/ledger_to_behavior.py <template> <ledger> <decisions> <registry> <inspect> <baseline> [--checks <record.json>... | --before-checks]
 
 A ledger that answers template V1 gets the lane for many operations (`lane`): one workflow per operation
-of O-1, before the component checks. The workflow holds the whole operation: its start paths, its outcomes
-and its event are fragments of it, with no artifact of their own.
+of O-1, before the component checks. The workflow holds the whole operation, laid out by the codes its kind
+definition reserves (`platform::PPKD_ATOMIC_WORKFLOW`).
 
 It checks the ledger first (tools/ledger/check_ledger.py) and writes nothing unless the ledger checks clean.
 Then it writes, under <registry>/domain-behavior/, one artifact per kind the ledger calls for:
@@ -13,10 +13,13 @@ Then it writes, under <registry>/domain-behavior/, one artifact per kind the led
 |---|---|
 | `DBAC` actor | B-4 |
 | `DEID` identification | B-4: how the platform knows the actor, and which facts that proves, in `<registry>/domain-binding/` |
-| `DBWF` workflow | O-1, its `ends`, and C-3's `when_it_fails` and `when_unknown`. Its `intent` holds the operation's inputs and, under template V1, its `affects`, which names C-1 states and C-4 links, and the C-2 computation it works out first. Its `starts` hold the command path from B-5, B-6 and P-3, each request, reply and event path from O-6 and each deadline path from O-7, each with its grant. Its `outcomes` and `returns` come from B-6 and P-3, and its one event from O-4. A check step runs its O-2 rules. Each step's inputs come from the step that routes into it, where that step's contract gives a value of the same name, and otherwise from the request (D24) |
-| `DBCC` component contracts | C-2, C-3, C-6 |
-| `DBCT` transform | C-2, unless its `reads_only` names the domain's secret: then a `DBCS` that uses the platform's `keyed_hash` door (D48) |
-| `DBCS` side effect | C-3 |
+| `DBWF` workflow | O-1, its `ends`, and C-3's `when_it_fails` and `when_unknown`. Its `intent` holds the operation's inputs and, under template V1, its `affects`, which names C-1 states and C-4 links, and the C-2 computation it works out first |
+| its `TI` and `GS` | The command path from B-5, B-6 and P-3, each request, reply and event path from O-6 and each deadline path from O-7, and for each path its grant |
+| its `ST` and `GD` | The steps, and the guard B-5 puts on the state step. A check step runs the operation's O-2 rules. Each step's inputs come from the step that routes into it, where that step's component gives a value of the same name, and otherwise from the request (D24) |
+| its `TE` and `returns` | B-6 and P-3 |
+| its `EV` and `RQ` | O-4, and the requests of O-1 |
+| `DBCT` transform | C-2, unless its `reads_only` names the domain's secret: then a `DBCS` that uses the platform's `keyed_hash` door (D48). `CC` holds the interface a step calls, and `BH` the behavior behind it |
+| `DBCS` side effect | C-3 and C-6, in the same two fragments |
 | `DERB` domain realization binding | M-1, and the passing component-check record for each capability (`--checks`), under `<registry>/domain-binding/` |
 
 <baseline> is the sealed snapshot the domain arrives on, and <inspect> the inspector that reads it
@@ -165,7 +168,7 @@ OUTSIDE_TYPES = {"text": {"required": True, "holds": "text"}, "yes or no": {"req
 
 
 def event(events: list[dict], name: str, ident) -> dict:
-    """The one event an operation announces, from O-4 (`3g` §6). Each carried record is a reference to its
+    """The one event an operation announces, `EV`, from O-4 (`3g` §6). Each carried record is a reference to its
     record type, with the fields O-4 says it brings along. One carried record is the event's subject; with
     several, O-4 names it. The event carries no version: a change to it arrives in a new snapshot (D36)."""
     if len(events) != 1:
@@ -187,6 +190,14 @@ def event(events: list[dict], name: str, ident) -> dict:
     if ev.get("published") == "yes":
         dec["published"] = True
     return dec
+
+
+def worked_by(budget: dict) -> dict:
+    """The behavior of a transform, `BH`, under the budget C-2 gives its computation."""
+    return {"determinism": "deterministic",
+            "budget": {"default_steps": plain(budget["default_steps"]), "request_may_set": bool(budget["request_may_set"]),
+                       "maximum_steps": plain(budget["maximum_steps"])},
+            "uses": "none", "blocks": ["form"]}
 
 
 def binding(cap: str, digest: str, record: str, costs: dict, item: dict, prov: dict) -> dict:
@@ -260,7 +271,7 @@ STATE_GIVES = {"create": {"id": field("text")}, "read": {"record": field("mappin
 
 
 def guard_of(cel: str | None):
-    """A B-5 `guard` in the structured form a workflow step holds (contract rule S5). Each
+    """A B-5 `guard` in the structured form `GD` holds for a step (contract rule S5). Each
     alternative tests the caller's name or the role they act in, or a field of the record against the
     caller. Any other condition is refused, so a guard never grows into general logic."""
     if not cel:
@@ -281,12 +292,12 @@ def guard_of(cel: str | None):
 
 
 def step_name(identity: str) -> str:
-    """The identity a step takes from the contract it names: the contract's name, in lower case (S6)."""
+    """The identity a step takes from the component it names: the component's name, in lower case (S6)."""
     return plain(identity.split("::")[-1].split("_", 1)[-1].lower())
 
 
 def outcomes_of(op: dict, pub: dict) -> list[dict]:
-    """Each outcome of the operation, in O-1's order, with the result class and the words B-6 gives it."""
+    """Each outcome of the operation, `TE`, in O-1's order, with the result class and the words B-6 gives it."""
     classes = pub["result_classes"]
     if {word(o) for o in op["outcomes"]} != {word(o) for o in classes}:
         raise SystemExit(f"refused: B-6 {op['operation']}: it classes {sorted(classes)}, and O-1 gives the outcomes {sorted(op['outcomes'])}")
@@ -325,9 +336,9 @@ def grouped(routes: list[dict]) -> list[dict]:
 
 def named_steps(steps: list[dict]) -> list[dict]:
     """Each step names its own identity, and each route and input names a step by it (S6). A state step
-    and a check step already name their identity; a contract step takes its contract's name, and every
-    reference to that contract becomes a reference to its step. The outcomes that lead to one place
-    share one route, and a step that takes no input names none."""
+    and a check step already name their identity; a step that calls a component takes the component's
+    name, and every reference to that component becomes a reference to its step. The outcomes that lead
+    to one place share one route, and a step that takes no input names none."""
     of = {s["contract"]: step_name(s["contract"]) for s in steps if "contract" in s}
     for s in steps:
         s.setdefault("step", of.get(s.get("contract")))
@@ -340,6 +351,24 @@ def named_steps(steps: list[dict]) -> list[dict]:
         if not s.get("inputs"):
             s.pop("inputs", None)
     return steps
+
+
+def steps_and_guards(steps: list[dict]) -> dict:
+    """The steps of a workflow, `ST`, and the guard of each step that has one, `GD`."""
+    guards = [{"step": s["step"], "any_of": s["guard"]} for s in steps if s.get("guard")]
+    return {"ST": [{k: v for k, v in s.items() if k != "guard"} for s in steps], **({"GD": guards} if guards else {})}
+
+
+def requests_of(op: dict) -> list[dict]:
+    """The service requests an operation makes, `RQ`, each under another member's contract (`2g` §7.3). A
+    request takes the service's word as its name, and the member's beside it where two members offer one
+    service."""
+    asked = op.get("requests") or []
+    words = [word(r["service"]) for r in asked]
+    return [{"request": plain(w if words.count(w) == 1 else f"{w}_of_{word(r['from'])}"),
+             "contract": plain(f"{r['from']}::DBSC_{w.upper()}"), "on": plain(word(r["on"])), "about": plain(word(r["about"])),
+             "takes": [{"field": plain(word(f)), "from": plain("reference" if src == "reference" else word(src))} for f, src in r["takes"].items()]}
+            for w, r in zip(words, asked)]
 
 
 def meeting(op: dict, auth: dict, states: dict, ns: str, ahead: bool) -> dict | None:
@@ -516,7 +545,7 @@ def otherwise(pol: dict) -> dict:
 
 def trigger(ns: str, pol: dict, announced_by: dict) -> dict:
     """The trigger one answer of O-6 or O-7 declares, and how it fills the operation's inputs. An event's
-    address is the workflow that announces it, `#event/` and its name. O-4 says which operation announces
+    address is the workflow that announces it, `#EV/` and its name. O-4 says which operation announces
     each of the domain's own events, `announced_by`, and the answer's `by` says it for another member's."""
     def taken(m: dict) -> dict:
         given = {"input": plain(word(m["input"]))}
@@ -527,51 +556,51 @@ def trigger(ns: str, pol: dict, announced_by: dict) -> dict:
         return given | ({"carried": plain(word(m["carried"]))} if "carried" in m else {}) | ({"field": plain(word(m["field"]))} if m.get("field") is not None else {})
     waits = pol.get("when")
     if "request" in pol:
-        return {"service": {"contract": plain(f"{ns}::DBSC_{word(pol['request']).upper()}"), "from": plain(f"{ns}::DBAC_{word(pol['from']).upper()}"),
-                            "inputs": [taken(m) for m in pol.get("inputs") or []]}}
+        return {"service": {"contract": plain(f"{ns}::DBSC_{word(pol['request']).upper()}"), "inputs": [taken(m) for m in pol.get("inputs") or []]}}
     if "reply" in pol:
         return {"reply": {"contract": plain(f"{pol['from']}::DBSC_{word(pol['reply']).upper()}"), "outcome": plain(word(pol["outcome"])),
                           "inputs": [taken(m) for m in pol["inputs"]],
                           **({"when": {"in": [plain(word(s)) for s in waits["in"]], **otherwise(pol)}} if waits is not None else {})}}
     if "event" in pol:
         by = announced_by[pol["event"]] if pol.get("from") is None else pol["by"]
-        return {"event": {"event": plain(f"{pol.get('from') or ns}::DBWF_{word(by).upper()}#event/{word(pol['event'])}"), "inputs": [taken(m) for m in pol["inputs"]],
+        return {"event": {"event": plain(f"{pol.get('from') or ns}::DBWF_{word(by).upper()}#EV/{word(pol['event'])}"), "inputs": [taken(m) for m in pol["inputs"]],
                           **({"when": {"carried": plain(word(waits["carried"])), "in": [plain(word(s)) for s in waits["in"]], **otherwise(pol)}} if waits is not None else {})}}
     return {"deadline": {"record": plain(f"{ns}::DPRT_{word(pol['record']).upper()}"), "state": plain(word(pol["state"])), "after": pol["after"],
                          "inputs": [{"input": plain(word(pol["record"])), "from": "record"}]}}
 
 
-def starts(ns: str, name: str, auth: dict, commands: list, checks: dict, entries: list, listens: list, announced_by: dict) -> list:
-    """Each way the operation starts, with its grant. The command path names the people and roles B-5
-    admits, `commands`, the facts it needs about them, how each entry becomes an input, and in `checks`
-    the caller's account and records. A workflow that only another member starts gets none (U2). Each
-    answer of O-6 and O-7 adds the path for its trigger, with its reason and, for an event, the
+def starts(ns: str, name: str, auth: dict, commands: list, checks: dict, entries: list, listens: list, announced_by: dict) -> dict:
+    """Each way the operation starts, `TI`, and beside each the grant that admits it, `GS`, under the same
+    path name. The command path says how each entry becomes an input. Its grant names the people and roles
+    B-5 admits, `commands`, the facts it needs about them, and in `checks` the caller's account and records.
+    A workflow that only another member starts gets no command path (U2). Each answer of O-6 and O-7 adds the
+    path for its trigger. Its grant holds the reason, the member a request comes from and, for an event, the
     constitution's condition over it."""
     if not auth.get("actors") or not auth.get("reason"):
         raise SystemExit(f"refused: B-5 {name}: the authorization names no actors or no reason, and a start path grants by both")
-    paths = [{"path": "command", "command": {"actors": [plain(f"{ns}::DBAC_{word(x).upper()}") for x in commands],
-                                              "needs": [ledger.FACTS[f] for f in auth["needs"]], "normalization": entries, **checks},
-              "reason": text(auth["reason"])}] if commands else []
+    paths = [{"path": "command", "command": {"normalization": entries}}] if commands else []
+    grants = [{"path": "command", "actors": [plain(f"{ns}::DBAC_{word(x).upper()}") for x in commands],
+               "needs": [ledger.FACTS[f] for f in auth["needs"]], **checks, "reason": text(auth["reason"])}] if commands else []
     for pol in listens:
-        p = {"path": plain(ledger.path_name(pol, listens)), **trigger(ns, pol, announced_by)}
-        if "holds" in pol:
-            p["refuses_when"] = {"constitution": plain(f"{ns}::DPCN_{ns.upper()}"),
-                                 "condition": plain(f"{word(pol['operation'])}_on_{word(pol['event'])}")}
-        p["reason"] = text(pol["reason"])
-        paths.append(p)
+        name_ = plain(ledger.path_name(pol, listens))
+        paths.append({"path": name_, **trigger(ns, pol, announced_by)})
+        grants.append({"path": name_, **({"from": plain(f"{ns}::DBAC_{word(pol['from']).upper()}")} if "request" in pol else {}),
+                       **({"refuses_when": {"constitution": plain(f"{ns}::DPCN_{ns.upper()}"),
+                                            "condition": plain(f"{word(pol['operation'])}_on_{word(pol['event'])}")}} if "holds" in pol else {}),
+                       "reason": text(pol["reason"])})
     names = [str(p["path"]) for p in paths]
     if len(set(names)) != len(names):
         raise SystemExit(f"refused: {name}: two ways to start it share one path name, so evidence cannot tell them apart")
     if not paths:
         raise SystemExit(f"refused: {name}: no person, role, request, reply, event or deadline starts it, so nothing grants it")
-    return paths
+    return {"TI": paths, "GS": grants}
 
 
 def lane(argv: list[str], baseline: Baseline | None = None) -> int:
     """The behavior lane of a domain whose ledger answers template V1 with states: one workflow for each
-    operation of O-1, with its start paths, its outcomes and its event. The workflow's steps reach the
-    domain's records only through the platform's state operations, and its intent carries the operation's
-    whole `affects`. The runtime finds the caller's account through the command path, so no step names
+    operation of O-1. The workflow's steps reach the domain's records only through the platform's state
+    operations, and its intent carries the operation's whole `affects`. The runtime finds the caller's
+    account through the command path's grant, so no step names
     the caller. The realization bindings wait for the component checks."""
     template, led, dec, registry = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4])
     baseline = baseline or Baseline(Path(argv[5]), Path(argv[6]))
@@ -617,7 +646,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
 
     for op in a["O-1"]:
         name = op["operation"]
-        dwf, dbcc, dbcs = ident("DBWF", name), ident("DBCC", name), ident("DBCS", name)
+        dwf = ident("DBWF", name)
         auth = next(x for x in a["B-5"] if x["operation"] == name)
         if auth.get("refuses_with") is None:
             return refuse(f"B-5 {name}: the authorization gives no refuses_with, the message a caller it refuses sees")
@@ -704,16 +733,15 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             if missing:
                 return refuse(f"C-6 {name}: no answer ends with {missing}")
             rows = [outcome(o, o not in succeeds, outputs if o == shown_when else {}) for o in acts]
-            files.append(("COMPONENT_CONTRACT", dbcc, "component_contract", {
-                "form": "side_effect", "inputs": defs(action_inputs), "blocks": [plain(request["blocks"])], "outcomes": rows,
+            action = ident("DBCS", name)
+            files.append(("SIDE_EFFECT", action, "side_effect", {
+                "CC": {"inputs": defs(action_inputs), "outcomes": rows},
+                "BH": {"effect": {"external": "observing" if door["serves"] == "observe_external" else "mutating",
+                                  "reaches": plain(ledger.REACHES[o6["reaches"]]), "asks": plain(o6["asks"]),
+                                  **({"unknown": plain(word(ends["unknown"]))} if ends.get("unknown") else {})},
+                       "determinism": {"captures": ["outside"]}, "idempotent": bool(request["repeats_safely"]),
+                       "uses": [plain(door_id)], "blocks": [plain(request["blocks"])]},
                 "provenance": trace(("O-1", op), ("C-6", o6))}))
-            files.append(("SIDE_EFFECT", dbcs, "side_effect", {
-                "realizes": plain(dbcc), "inputs": defs(action_inputs), "outcomes": rows,
-                "effect": {"external": "observing" if door["serves"] == "observe_external" else "mutating",
-                           "reaches": plain(ledger.REACHES[o6["reaches"]]), "asks": plain(o6["asks"]),
-                           **({"unknown": plain(word(ends["unknown"]))} if ends.get("unknown") else {})},
-                "determinism": {"captures": ["outside"]}, "idempotent": bool(request["repeats_safely"]),
-                "uses": [plain(door_id)], "provenance": trace(("O-1", op), ("C-6", o6))}))
         else:
             # the action: one state operation call (D104). The operation reaches its records
             # only through the platform's eight state operations, so it holds no component of its own
@@ -722,55 +750,50 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             if isinstance(state_steps, str):
                 return refuse(state_steps)
             # the step a check or a computation routes to: the first state step, by its identity
-            dbcc = state_steps[0]["step"]
+            action = state_steps[0]["step"]
 
         # the workflow: whose record it is, then the rules, when the operation has any, then the action
         steps = []
         if first is not None:
             for route in first["on"]:
-                route["next"] = route["next"] or plain(f"check_{word(name)}" if name in rules else dbcc)
+                route["next"] = route["next"] or plain(f"check_{word(name)}" if name in rules else action)
             steps.append(first)
         if name in rules:
             # the platform's condition evaluator runs the rules over the whole request, so the step names no input
             steps.append({"step": plain(f"check_{word(name)}"), "check": plain(baseline.checking()),
-                          "on": [{"outcome": "passed", "next": plain(dbcc)}, {"outcome": "refused", "next": {"end": "refused"}}]})
+                          "on": [{"outcome": "passed", "next": plain(action)}, {"outcome": "refused", "next": {"end": "refused"}}]})
         if ask is not None:
             ask_step = plain(f"ask_{word(ask['service'])}")
-            if steps and steps[-1]["on"][0]["next"] == plain(dbcc):
+            if steps and steps[-1]["on"][0]["next"] == plain(action):
                 steps[-1]["on"][0]["next"] = ask_step
             steps.append({"step": ask_step, "ask": plain(f"{ask['from']}::DBSC_{word(ask['service']).upper()}"),
                           "gives": {plain(word(f)): field(g["type"]) for f, g in ask["gives"].items()},
                           "inputs": [{"input": plain(word(f)), "from": "request", "field": plain(word(src))} for f, src in ask["takes"].items()],
-                          "on": [{"outcome": plain(NO_REPLY if o == "no reply" else word(o)), "next": plain(dbcc) if to == "goes on" else {"end": plain(word(to))}}
+                          "on": [{"outcome": plain(NO_REPLY if o == "no reply" else word(o)), "next": plain(action) if to == "goes on" else {"end": plain(word(to))}}
                                  for o, to in ask["ends"].items()]})
         if comp is not None:
-            dbct, work = ident("DBCT", comp["by"]), ident("DBCC", comp["by"])
+            # a computation that hashes with the domain's secret is a side effect through the platform's
+            # keyed-hash door, never a transform: a transform reads only its inputs (D48)
+            secret = ledger.uses_secret(comp)
+            work = ident("DBCS" if secret else "DBCT", comp["by"])
             rows = [outcome(o, to != "goes on", computed if to == "goes on" else {}) for o, to in op["ends"].items()]
             takes = {word(i): field(op["inputs"][i]["type"]) for i in comp["from"]}
-            budget = comp["budget"]
-            files.append(("COMPONENT_CONTRACT", work, "component_contract", {
-                "form": "side_effect" if ledger.uses_secret(comp) else "transform", "inputs": defs(takes), "blocks": ["form"], "outcomes": rows, "provenance": trace(("C-2", comp))}))
-            if ledger.uses_secret(comp):
-                # a computation that hashes with the domain's secret is a side effect through the
-                # platform's keyed-hash door, never a transform: a transform reads only its inputs (D48)
+            contract = {"inputs": defs(takes), "outcomes": rows}
+            if secret:
                 if not baseline.serves("keyed_hash"):
                     return refuse(f"C-2 {comp['by']!r} reads the domain's secret, and the baseline {baseline.identity} "
                                   "offers no door that serves keyed_hash")
-                files.append(("SIDE_EFFECT", ident("DBCS", comp["by"]), "side_effect", {
-                    "realizes": plain(work), "inputs": defs(takes), "outcomes": rows, "effect": {"reads": "domain_secret"},
-                    "determinism": "deterministic", "idempotent": True, "uses": [plain(baseline.serving("keyed_hash"))],
+                files.append(("SIDE_EFFECT", work, "side_effect", {
+                    "CC": contract, "BH": {"effect": {"reads": "domain_secret"}, "determinism": "deterministic", "idempotent": True,
+                                           "uses": [plain(baseline.serving("keyed_hash"))], "blocks": ["form"]},
                     "provenance": trace(("C-2", comp))}))
             else:
-                files.append(("TRANSFORM", dbct, "transform", {
-                    "realizes": plain(work), "inputs": defs(takes), "outputs": defs(computed), "outcomes": rows,
-                    "budget": {"default_steps": plain(budget["default_steps"]), "request_may_set": bool(budget["request_may_set"]),
-                               "maximum_steps": plain(budget["maximum_steps"])},
-                    "determinism": "deterministic", "uses": "none", "provenance": trace(("C-2", comp))}))
-            if steps and steps[-1]["on"][0]["next"] == plain(dbcc):
+                files.append(("TRANSFORM", work, "transform", {"CC": contract, "BH": worked_by(comp["budget"]), "provenance": trace(("C-2", comp))}))
+            if steps and steps[-1]["on"][0]["next"] == plain(action):
                 steps[-1]["on"][0]["next"] = plain(work)
             steps.append({"contract": plain(work),
                           "inputs": [{"input": plain(k), "from": "request", "field": plain(k)} for k in takes] or None,
-                          "on": [{"outcome": plain(word(o)), "next": plain(dbcc) if to == "goes on" else {"end": plain(word(to))}}
+                          "on": [{"outcome": plain(word(o)), "next": plain(action) if to == "goes on" else {"end": plain(word(to))}}
                                  for o, to in op["ends"].items()]})
             # the action takes the operation's inputs from the request, and the computed values from
             # the computation, the step that routes to it (EX-7)
@@ -780,7 +803,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             fed = [{"input": plain(k), "from": ask_step, "field": plain(asked_as[k])} if k in asked_as else {"input": plain(k), "from": "request", "field": plain(k)}
                    for k in action_inputs]
         if name in outside:
-            steps.append({"contract": plain(dbcc), "inputs": fed,
+            steps.append({"contract": plain(action), "inputs": fed,
                           "on": [{"outcome": plain(word(o)), "next": {"end": plain(word(o))}} for o in acts] or None})
         else:
             if comp is not None:
@@ -790,18 +813,14 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
             steps += [{k: v for k, v in state_step.items() if v is not None} for state_step in state_steps]
         steps = named_steps(steps)
         events = [e for e in a["O-4"] or [] if e["operation"] == name]
-        workflow = {**intent, "operation_identity": plain(pub["public_name"]), "starts": paths, "refuses_with": text(auth["refuses_with"]),
-                    "outcomes": outcomes_of(op, pub), "steps": steps, "announces": event(events, name, ident)}
+        workflow = {**intent, "operation_identity": plain(pub["public_name"]), "refuses_with": text(auth["refuses_with"]),
+                    **paths, **steps_and_guards(steps), "TE": outcomes_of(op, pub), "EV": event(events, name, ident)}
         # what the operation returns, under the words a person reads
         returned = returned_outputs(a, name, outputs)
         if returned:
             workflow["returns"] = [{"output": plain(k), "to": text("the " + k.replace("_", " "))} for k in returned]
-        # the service requests the operation makes, each under another member's contract (`2g` §7.3)
         if op.get("requests"):
-            workflow["requests"] = [{"contract": plain(f"{r['from']}::DBSC_{word(r['service']).upper()}"), "on": plain(word(r["on"])),
-                                     "about": plain(word(r["about"])),
-                                     "takes": [{"field": plain(word(f)), "from": plain("reference" if src == "reference" else word(src))} for f, src in r["takes"].items()]}
-                                    for r in op["requests"]]
+            workflow["RQ"] = requests_of(op)
         # every answer the workflow comes from: its operation, its grants, its outcomes, its rules and its event
         workflow["provenance"] = trace(*intent_from, ("B-5", auth), ("B-6", pub), *(("O-2", r) for r in a["O-2"] or [] if r["applies_to"] == name),
                                        *(("O-4", e) for e in events), *(("O-7" if "record" in pol else "O-6", pol) for pol in policies))
@@ -934,16 +953,10 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if ledger.uses_secret(comp):
         return refuse(f"C-2 {comp['by']!r} reads the domain's secret, which only a domain that remembers state can use yet")
     effect = a["C-3"][0]
-    dbct, dbcs = ident("DBCT", comp["by"]), ident("DBCS", effect["by"])
-    work, append = ident("DBCC", comp["by"]), ident("DBCC", effect["by"])
+    work, append = ident("DBCT", comp["by"]), ident("DBCS", effect["by"])
     gives = {word(v): holds_for(comp["types"][v]) for v in comp["value"]}
     worked = [outcome(o, False, defs(gives)) for o in comp["outcomes"]]
-    budget = comp["budget"]
-    add("TRANSFORM", dbct, "transform", {
-        "realizes": plain(work), "inputs": defs(inputs), "outputs": defs(gives), "outcomes": worked,
-        "budget": {"default_steps": plain(budget["default_steps"]), "request_may_set": bool(budget["request_may_set"]),
-                   "maximum_steps": plain(budget["maximum_steps"])},
-        "determinism": "deterministic", "uses": "none", "provenance": trace("C-2")})
+    add("TRANSFORM", work, "transform", {"CC": {"inputs": defs(inputs), "outcomes": worked}, "BH": worked_by(comp["budget"]), "provenance": trace("C-2")})
     writes = {word(k): holds_for(v["type"]) for k, v in effect["writes"].items()}
     if "append only" not in effect["mode"]:
         return refuse(f"C-3's mode {effect['mode']!r} is not one this generator knows")
@@ -956,18 +969,14 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         failed_outputs["save_note"] = field("text")
     # an append that stops halfway leaves nobody able to say what the place holds (X1)
     appended = [outcome("appended", False, returned), outcome("not_appended", True, failed_outputs), outcome("append_unknown", True, failed_outputs)]
-    add("SIDE_EFFECT", dbcs, "side_effect", {
-        "realizes": plain(append), "inputs": defs(writes), "outcomes": appended,
-        "effect": {"external": "mutating", "reaches": "platform::PPOS_LOCAL_PLACE", "mode": "append_only", "removed_by": text(effect["removed_by"]), "unknown": "append_unknown"},
-        "determinism": "deterministic", "idempotent": False, "uses": [plain(baseline.serving("mutate_external"))], "provenance": trace("C-3", "P-3")})
+    add("SIDE_EFFECT", append, "side_effect", {
+        "CC": {"inputs": defs(writes), "outcomes": appended},
+        "BH": {"effect": {"external": "mutating", "reaches": "platform::PPOS_LOCAL_PLACE", "mode": "append_only",
+                          "removed_by": text(effect["removed_by"]), "unknown": "append_unknown"},
+               "determinism": "deterministic", "idempotent": False, "uses": [plain(baseline.serving("mutate_external"))], "blocks": ["write"]},
+        "provenance": trace("C-3", "P-3")})
 
-    # component contracts: each transform and side effect names the contract it realizes
-    add("COMPONENT_CONTRACT", work, "component_contract", {
-        "form": "transform", "inputs": defs(inputs), "blocks": ["form"], "outcomes": worked, "provenance": trace("C-2")})
-    add("COMPONENT_CONTRACT", append, "component_contract", {
-        "form": "side_effect", "inputs": defs(writes), "blocks": ["write"], "outcomes": appended, "provenance": trace("C-3", "P-3")})
-
-    # step inputs (D24): from the step that routes here, where its contract gives the value
+    # step inputs (D24): from the step that routes here, where its component gives the value
     def step_inputs(names: list[str], source: str | None, given: set[str]) -> list | None:
         rows = []
         for k in names:
@@ -1004,17 +1013,17 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if word(effect["after"]) != after:
         return refuse("C-3's after does not match the outcome O-1 reaches through it")
     failed = word(effect["when_it_fails"]["outcome"])
-    workflow = {**intent, "operation_identity": plain(pub["public_name"]), "starts": starts(ns, op["operation"], auth, commands, {}, entries, [], {}),
-                "refuses_with": text(auth["refuses_with"]), "outcomes": outcomes_of(op, pub),
+    workflow = {**intent, "operation_identity": plain(pub["public_name"]), "refuses_with": text(auth["refuses_with"]),
                 **({"returns": [{"output": plain(word(k)), "to": text(v)} for k, v in sees.items()]} if sees else {}),
-                "steps": named_steps([{"step": plain(f"check_{word(op['operation'])}"), "check": plain(baseline.checking()),
+                **starts(ns, op["operation"], auth, commands, {}, entries, [], {}), "TE": outcomes_of(op, pub),
+                "ST": named_steps([{"step": plain(f"check_{word(op['operation'])}"), "check": plain(baseline.checking()),
                            "on": [{"outcome": "passed", "next": plain(work)}, {"outcome": "refused", "next": {"end": "refused"}}]},
                           {"contract": plain(work), "inputs": work_in or None, "on": ends or None},
                           {"contract": plain(append), "inputs": append_in or None,
                            "on": [{"outcome": "appended", "next": {"end": plain(after)}},
                                   {"outcome": "not_appended", "next": {"end": plain(failed)}},
                                   {"outcome": "append_unknown", "next": {"end": plain(word(effect["when_unknown"]["outcome"]))}}]}]),
-                "announces": event(events, op["operation"], ident)}
+                "EV": event(events, op["operation"], ident)}
     workflow["provenance"] = trace(*(["O-1"] + (["C-2"] if any(q == "C-2" for q, _ in intent_from) else []) + ["C-3"]
                                      + (["B-7"] if any(q == "B-7" for q, _ in intent_from) else []) + ["B-5", "B-6", "P-3", "O-2", "O-4"]))
     add("ATOMIC_WORKFLOW", dwf, "atomic_workflow", workflow)
@@ -1024,7 +1033,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         passing = passing_checks(checks, baseline) if checks else {}
     except CheckRecords as e:
         return refuse(str(e))
-    capability_of = {comp["by"]: dbct, effect["by"]: dbcs}
+    capability_of = {comp["by"]: work, effect["by"]: append}
     for item in [] if before_checks else a["M-1"] or []:
         cap = capability_of.get(item["capability"])
         if cap is None:

@@ -52,8 +52,8 @@ laws:
   - {law: M3, rule: "A link joins record types of its own subdomain", stops_at: ledger}
   - {law: M5, rule: "A workflow declares every record type it reads, each of its own domain, and the runtime refuses any other read", stops_at: construction}
   - {law: M6, rule: "A term has one meaning in its subdomain", stops_at: construction}
-  - {law: A1, rule: "Each component contract serves one workflow", stops_at: construction}
-  - {law: N1, rule: "A name mirrors the reference it rests on: a transform or a side effect carries its contract's name, and a realization binding its component's", stops_at: construction}
+  - {law: A1, rule: "Each transform and each side effect serves one workflow", stops_at: construction}
+  - {law: N1, rule: "A name mirrors the reference it rests on: a realization binding carries the name of what it binds", stops_at: construction}
   - {law: E1, rule: "Each workflow announces exactly one event, and an event that carries nothing takes the name of one of its outcomes", stops_at: ledger}
   - {law: K9, rule: "A check step runs at least one rule", stops_at: construction}
   - {law: K10, rule: "A workflow that changes an existing record names it in key, through a reference input of that record's type. One that changes every record of one owner names the owner, and no event carries those records", stops_at: construction}
@@ -68,6 +68,7 @@ laws:
   - {law: V4, rule: "An event carries no field that an operation erases, so no trail and no other member holds an erasable value", stops_at: ledger}
   - {law: T1, rule: "Each start path of a workflow has a name and one trigger, no two share either, at most one is a command, and each path fills its workflow's intent", stops_at: construction}
   - {law: T2, rule: "An event path takes only the records and fields its event carries", stops_at: construction}
+  - {law: T3, rule: "A grant fits its start path: a command's names the people and roles it admits and the facts it needs about them, a service request's names the one member that may ask, and any other names nobody", stops_at: construction}
   - {law: T4, rule: "An operation a caller names leads to one workflow", stops_at: construction}
   - {law: U2, rule: "A command grant names only people and roles its domain declares, and a member starts a workflow by a service request, a reply or an event", stops_at: construction}
   - {law: U3, rule: "A grant's condition is one its own domain's constitution states over the event, for the workflow's operation", stops_at: construction}
@@ -91,4 +92,5 @@ laws:
   - {law: F10, rule: "No two duties order one member to do opposite things to the same thing, unless one names the other as an exception", stops_at: construction}
   - {law: P1, rule: "A field an operation erases is an attribute that no record requires, of the record the operation changes", stops_at: ledger}
   - {law: O1, rule: "Each field of a kind definition has a position, numbered 1 to n among its siblings", stops_at: construction}
+  - {law: O2, rule: "What stands beside what in one artifact is counted, by name: a workflow holds one grant for each start path, and no guard without its step", stops_at: construction}
 ```

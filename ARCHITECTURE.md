@@ -92,9 +92,9 @@ who decides, how a worker asks and records, and how the decision log confirms ea
 | Part | The designer answers | The machine generates |
 |---|---|---|
 | **P. Problem** | The domain, its problem in the designer's words, how the end user interacts, and what support staff need | The domain profile and the reading views |
-| **B. Boundary** | The owner, the authority claim, the domains it reads, the actors and how the platform knows them, who may start each operation, the public operations, the subdomains, the federations, the separations and the disclosures | `DBAC`, `DEID`, `DPSD`, `DPAU` for an authority, and the start paths, outcomes and returns of each `DBWF` |
+| **B. Boundary** | The owner, the authority claim, the domains it reads, the actors and how the platform knows them, who may start each operation, the public operations, the subdomains, the federations, the separations and the disclosures | `DBAC`, `DEID`, `DPSD`, `DPAU` for an authority, and the start paths, grants, outcomes and returns of each `DBWF` |
 | **O. Operations** | Each operation, its rules, its tables, the events it announces, what events and time start, and its cases | `DBWF`, `DPCN`, and the run cases |
-| **C. Capabilities** | What the domain remembers and links, works out, writes out, records about each request, reaches outside and serves for other members | `DPRT`, `DPRL`, `DBCC`, `DBCT`, `DBCS`, `DBSC` |
+| **C. Capabilities** | What the domain remembers and links, works out, writes out, records about each request, reaches outside and serves for other members | `DPRT`, `DPRL`, `DBCT`, `DBCS`, `DBSC` |
 | **M. Asked by the machine** | Where a capability runs or keeps its state, when the baseline offers a choice | `DERB` |
 | **T. Terms** and **X. Open** | Each term's meaning; what waits on someone; what belongs to a later question | Nothing. An open question blocks what depends on it |
 
@@ -383,7 +383,7 @@ the law is about:
 | T, C, W, D | Start paths, waits and deadlines |
 | P | Protected fields, disclosures and the platform's own declarations |
 | X | Changes to outside systems |
-| A, N, B, O | Members, names, bindings and kind definitions |
+| A, N, B, O | Members, names, bindings, kind definitions and fragments |
 | F | Federations |
 
 **The laws are part of a larger list.** `catalogs/MODEL_RULES.md` holds the 122 rules of the model. Each

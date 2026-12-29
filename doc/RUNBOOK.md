@@ -268,7 +268,7 @@ Choose **web → R1 → Family rules** for the federation and its
 four pinned domain releases. **Manifest members** shows the exact seals
 and permitted calls. A missing pin blocks the combined view. **Explorer**
 returns to the store. Choose **Compare seals** to see which artifacts
-changed between two seals, and which fragments of each one, such as `grant/command`.
+changed between two seals, and which fragments of each one, such as `GS/command`.
 Restart the inspector after rebuilding the store.
 
 Each seal needs its own acceptance checks, token ownership and reader
@@ -712,7 +712,7 @@ grep 'check-component' "$Q/commands.jsonl"
 ```
 
 Stage 5 needs permission to start a stand-in mailbox on loopback.
-The log captures the workflow and component contract identities, module paths,
+The log captures the identities of the workflow and its side effect, module paths,
 fuel limits, input sets and platform dependencies. Review the generated
 bindings under `web_mail_client/registry/domain-binding/` in this copy.
 

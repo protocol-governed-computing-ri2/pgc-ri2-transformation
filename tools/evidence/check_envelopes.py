@@ -122,7 +122,7 @@ def main(argv: list[str]) -> int:
             for field, d in declared.items():
                 if not fits(ev[field], d):
                     problems.append(f"{name}: {field} {ev[field]!r} does not fit {d['holds']}")
-            if not str(ev["workflow"]).startswith(f"{ns}::DBWF_") or not str(ev["event"]).startswith(f"{ev['workflow']}#event/"):
+            if not str(ev["workflow"]).startswith(f"{ns}::DBWF_") or not str(ev["event"]).startswith(f"{ev['workflow']}#EV/"):
                 problems.append(f"{name}: names {ev['event']} and {ev['workflow']}, not a workflow of {ns} and its own event")
             if ev["snapshot"] != snapshot:
                 problems.append(f"{name}: announced under {ev['snapshot']}, not {snapshot}")

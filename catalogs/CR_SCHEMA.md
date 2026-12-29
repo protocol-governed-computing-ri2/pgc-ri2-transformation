@@ -6,24 +6,23 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `7f65b6bd9d458ec3` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `4b6e9ce1b02dface` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `8044e3a3b736888c` |
-| `pgc-ri2-snapshot/SPECIFICATION.md` | `3e4af1673fcd3fd5` |
-| `doc/DECISIONS.md` | `92a06ba84994304e` |
-| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `bd620539176a3e8f` |
-| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `a4d8cb7b783c7cbb` |
-| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `3188dd2ada158ec3` |
+| `pgc-ri2-snapshot/SPECIFICATION.md` | `3ef2a4da852ed893` |
+| `doc/DECISIONS.md` | `897f40410e9c2e1b` |
+| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `6ab1247d3c0ce221` |
+| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `495dea5112cd0250` |
+| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `a687d299c50012a7` |
 | `tools/lib/ledger.py` | `ec59f1f253b69369` |
 | `tools/lib/model_view.py` | `5522e59a4697f8a4` |
-| `tools/lanes/ledger_to_run_cases.py` | `010091f64f6e75cd` |
-| `tools/lanes/ledger_to_behavior.py` | `4f94eebf3b222040` |
+| `tools/lanes/ledger_to_run_cases.py` | `4bbd139a9d768f5d` |
+| `tools/lanes/ledger_to_behavior.py` | `6c4ba2326eb6fdda` |
 | `KIND_DEFINITION/PPKD_RECORD_TYPE.md` | `b515876793f16fd5` |
 | `KIND_DEFINITION/PPKD_RELATION_TYPE.md` | `e65d62432ee02035` |
-| `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` | `ae209fbcf0826a51` |
-| `KIND_DEFINITION/PPKD_COMPONENT_CONTRACT.md` | `ca2c8719efc80074` |
-| `KIND_DEFINITION/PPKD_TRANSFORM.md` | `e14531c18c80ce6a` |
-| `KIND_DEFINITION/PPKD_SIDE_EFFECT.md` | `b2d3a35b7a461a7d` |
-| `KIND_DEFINITION/PPKD_SERVICE_CONTRACT.md` | `bb5249321fcc429c` |
+| `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` | `3a7243fc4a2bfd90` |
+| `KIND_DEFINITION/PPKD_TRANSFORM.md` | `90fe364872e0b211` |
+| `KIND_DEFINITION/PPKD_SIDE_EFFECT.md` | `4ab5cd662fbbef54` |
+| `KIND_DEFINITION/PPKD_SERVICE_CONTRACT.md` | `6804585d3b729a4f` |
 
 ## 1. Each block kind, and the RI-2 answers it gives
 
@@ -533,7 +532,7 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 
 **PPKD_ATOMIC_WORKFLOW**
 
-- S1: a step of … names a component contract, a rule check, a state operation or a service it asks, and exactly one
+- S1: a step of … names a transform or side effect, a rule check, a state operation or a service it asks, and exactly one
 - S1: a step of … takes the form … , which the platform profile does not admit
 - S11: a step of … asks a service without naming the fields it uses or routing no_reply, or names gives without asking
 - S2: … calls … , and a state step calls a state operation a run calls, on a record type it names
@@ -541,9 +540,9 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - S3: … calls … on … record_type … , which its intent does not affect
 - S3: … reads … record_type … , which its intent neither affects nor reads
 - S4: … erases a field of … record_type … that its intent does not erase
-- S5: a guard of … tests something other than the caller, a field of … record_type … against the caller, or its state
-- S13: a guard of … compares the caller with … , and … says neither that it names a person nor that it awaits their proof
-- S6: … gives two steps one identity, or names a step request
+- S5: … #GD/ … guards a step that acts on no record … tests something other than the caller, a field of … against the caller, or its state
+- S13: … #GD/ … compares the caller with … , and … says neither that it names a person nor that it awaits their proof
+- S6: … names a step request, the word an input uses for the request itself
 - S6: … routes … to … next … , which is none of its steps
 - S12: the step … of … routes … , … , and its operation gives … ,
 - S8: … calls … , whose verb does not take the transition its intent declares on … record_type
@@ -555,7 +554,7 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - M2: … changes … , which belongs to another subdomain
 - M5: … reads … , which is not of its own domain; across domains a subdomain reads only its own projections
 - E1: … announces … , which carries nothing and takes the name of none of its outcomes, so it never announces
-- V1: the event of … carries … declaration.announces.carries … , … , and names no subject
+- V1: the event of … carries … declaration.EV.carries … , … , and names no subject
 - V2: the event of … carries … , which references no record type the workflow changes
 - V3: the event of … carries fields of … that its record type does not declare
 - V4: the event of … carries a field of … that a workflow erases, and no event may carry one
@@ -572,6 +571,7 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - K10: … changes every … by … , which is no required field of it that holds the record its key names
 - K10: … changes every … of one owner, so no event carries one of them and no request is about one
 - T1: … holds a start path that is not exactly one command, event, deadline, service or reply, or a command path of another name than command
+- T3: … #GS/ … grants a command, so it names people or roles and the facts it needs about them, and no member … grants a service request, so it names the one member that may ask, and nobody else … grants a start that brings no caller, so it names nobody
 - T1: … holds two start paths that take the same event, request, reply or deadline, and only one of them would hear it
 - T1: the start path … of … leaves a required input of its intent unfilled, or fills an input its intent lacks
 - T2: … fills an input of … path … from neither or both a carried record and a fixed value, or waits on the state of another member record
@@ -581,26 +581,21 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - C1: … starts on … and fills its key from no record the event carries of the type the key takes
 - W1: … joins on a record its event does not carry, a state its lifecycle lacks, or a record type it neither reads nor changes
 - D1: … waits in a state its record type lacks or cannot leave, for no time, or without its key taking the record
-- U3: … #grant/ … path … names a condition its own constitution does not state over the event for its operation
-- U2: … #grant/ … command … lets the member … start the workflow by command, and a member starts one by a request, a reply or an event … takes a service request from … , which is no member
+- U3: … #GS/ … path … names a condition its own constitution does not state over the event for its operation
+- U2: … #GS/ … command … lets the member … start the workflow by command, and a member starts one by a request, a reply or an event … takes a service request from … , which is no member
 - G7: a role may start … , which changes a record about a person, and … no separation … more than one separation … of the constitution says whether its holder may act on their own
-- S13: … #grant/ … path … finds the caller account by … , which its record type does not say names a person
+- S13: … #GS/ … path … finds the caller account by … , which its record type does not say names a person
 - K4: optional input … states no when_empty value
 - Q1: … requests … on … about … , and rests on an outcome, a record type or an input it does not have
-
-**PPKD_TRANSFORM**
-
-- N1: … realizes contract … , so its name ends in
 
 **PPKD_SIDE_EFFECT**
 
 - asks … , which no door the side effect uses answers
 - target_permits_it: … is … , and a domain may only … declaration.domains_may
-- a_door_reaches_it: … is … declaration.effect.reaches … , and uses no door that reaches it that way
+- a_door_reaches_it: … is … declaration.BH.effect.reaches … , and uses no door that reaches it that way
 - X1: … changes an outside system and is unsafe to repeat, and names no failing outcome for a change nobody can confirm
 - reads the domain secret, so it uses exactly the keyed_hash door and is deterministic
 - uses the keyed_hash door, so its effect reads domain_secret
-- N1: … realizes contract … , so its name ends in
 
 **PPKD_SERVICE_CONTRACT**
 

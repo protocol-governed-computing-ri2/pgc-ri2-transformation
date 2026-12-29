@@ -68,7 +68,7 @@ DEFINITIONS = _load("definitions")
 # The conditions this checker's own code reports: the field language's, and those of construction's
 # own steps. Every other condition is data in a constitution. Conditions read the list as `built_in`.
 # The value types fits() implements. The kind definition's `field_language` declares the same list.
-HOLDS = sorted(["word", "text", "number", "yes_no", "identity", "kind", "digest", "requirement_id", "reference", "fragment", "field_path",
+HOLDS = sorted(["word", "text", "number", "yes_no", "identity", "kind", "digest", "requirement_id", "reference", "fragment",
                 "one_of", "fixed", "list", "mapping", "either", "field_definitions", "kind_declaration", "trust_decision"])
 
 BUILT_IN = sorted([
@@ -218,7 +218,7 @@ class Run:
         self.root: dict = {}  # the declaration being checked, for `listed_in`
         self.own = ""  # the namespace of the artifact being checked, for `crosses`
         self.needs: dict = {}  # what each value type needs beside `holds`, from the definition language
-        self.named_by: dict = {}  # the field that names each type of fragment, by kind and type
+        self.named_by: dict = {}  # the path to the names inside each fragment, by kind and code
 
 
 def resolve(ident: str, d: dict, path: str, run: Run, found: list):
@@ -262,16 +262,14 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
         if ok:
             resolve(value, d, path, run, found)
     elif h == "fragment":
-        # the identity of the artifact that holds the fragment, `#`, the fragment's type, `/` and its name
+        # the identity of the artifact that holds the fragment, `#`, the fragment's code, `/` and a name inside it
         ident, _, rest = value.partition("#") if isinstance(value, str) else ("", "", "")
-        typed, _, name = rest.partition("/")
-        ok = bool(IDENT.match(ident) and typed == d["fragment"] and WORD.match(name)) and not {"#", "/"} & set(name)
+        code, _, name = rest.partition("/")
+        ok = bool(IDENT.match(ident) and code == d["fragment"] and WORD.match(name)) and not {"#", "/"} & set(name)
         if ok:
             target = resolve(ident, d, path, run, found)
-            if target is not None and name not in DEFINITIONS.follow(target.get("declaration"), run.named_by.get((target["envelope"]["kind"], typed), "")):
-                found.append(("unresolved", path, f"{ident} holds no {typed} {name}"))
-    elif h == "field_path":
-        ok = isinstance(value, str) and DEFINITIONS.holds_field(run.root.get("fields") or {}, value)
+            if target is not None and name not in DEFINITIONS.follow(target.get("declaration"), run.named_by.get((target["envelope"]["kind"], code), "")):
+                found.append(("unresolved", path, f"{ident} holds no {code}/{name}"))
     elif h == "one_of":
         ok = value in d["values"]
     elif h == "fixed":
@@ -412,7 +410,7 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
     machine_block = admitted[MACHINE_BLOCK]["declaration"]["defines"]["machine_block"]
     run = Run(admitted, candidates, kinds)
     run.needs = {e["holds"]: e["needs"] for e in language.get("field_language") or []}
-    run.named_by = {(k, e["fragment"]): e["named_by"] for k, i in registry.items() if i in admitted for e in admitted[i]["declaration"].get("fragments") or []}
+    run.named_by = {(k, e["fragment"]): f"{e['fragment']}.{e.get('named_by', '')}" for k, i in registry.items() if i in admitted for e in admitted[i]["declaration"].get("fragments") or []}
     block_rules = LANGUAGE.conditions_in(admitted, "block")
     env = rule_env(admitted)
     refusals: dict[Path, list] = {}
@@ -590,8 +588,8 @@ def find_anchors(profile: str, policy_files: list, blocks: dict, early: dict) ->
 
 
 def counted(index: dict, files: list, blocks: dict, result: dict) -> dict:
-    """Each artifact that the wrong number of others reach, and each aggregate with the wrong number of
-    members (`relation_count_wrong`). The counts judge the composition as proposed, so a candidate
+    """Each artifact that the wrong number of others reach, each whose fragments stand in the wrong number,
+    and each aggregate with the wrong number of members (`relation_count_wrong`). The counts judge the composition as proposed, so a candidate
     refused for a reason of its own still counts, and costs no other artifact a finding. A finding on a
     listed file joins that file's refusals. The rest concern artifacts the proposal builds on, and come
     back by identity."""

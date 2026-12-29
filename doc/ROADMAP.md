@@ -35,7 +35,7 @@ and one web interface now serves every domain release (D122).
 
 The slice is closed. Every member is specified by contract CRs: a parent, one child contract per
 workflow and a translation, with a permanent name on every binding clause. Each start path of a
-workflow holds one grant (D206). Four members, `web_contacts`, `web_mail_client`, `web_wallet` and
+workflow has one grant (D206). Four members, `web_contacts`, `web_mail_client`, `web_wallet` and
 `web_shop`, run under four authorities in the federation `web`. `web_fun` runs standalone. A published release's change requests
 never fold (D150). See [Releases](RELEASES.md) for the numbering rules.
 
@@ -143,6 +143,9 @@ measures and its own releases.
    - The platform: whose record it is comes before the entries, a blank entry counts as left out, a new store
      takes its first requests side by side, and construction refuses a condition the engine cannot evaluate
      (D210). Done.
+5. **Reserved codes lay out a workflow, and each component has one artifact** (D212). Done: a reader sees what
+   every workflow holds by its codes, and an operation that reaches an outside system adds three artifacts,
+   where it added four.
 
 RI-2 changes only for this work. A rule that fails stops it until the owner decides. Any other idea waits
 in section 4.

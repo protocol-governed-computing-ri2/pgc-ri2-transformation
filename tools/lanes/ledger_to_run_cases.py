@@ -82,25 +82,26 @@ NEEDS = "needs"
 
 def workflow_of(registry: Path, stem: str, actors: dict) -> dict:
     """What an operation's workflow says: its identity and public name, each outcome's class and words, its
-    state step's guard, the people and roles its command path admits, that path's checks, the first path
+    state step's guard, the people and roles its command grant admits, that grant's checks, the first path
     each member may use, the path coverage names its grant by, and what a caller it admits nowhere reads."""
     b = block(registry / f"domain-behavior/ATOMIC_WORKFLOW/DBWF_{stem}.yaml")
     dec = b["declaration"]
-    command = next((p["command"] for p in dec["starts"] if p.get("command") is not None), None)
-    guarded = next((st for st in dec["steps"] if st.get("state") and st.get("guard")), {})
+    grants = {g["path"]: g for g in dec["GS"]}
+    command = grants.get(COMMAND) or {}
+    guarded = next(iter(dec.get("GD") or []), {})
     members: dict[str, str] = {}
-    for p in dec["starts"]:
-        # a request names its member as an actor of the domain, and a reply comes from the member whose contract it answers
-        who = actors[p["service"]["from"]][1] if p.get("service") else p["reply"]["contract"].split("::")[0] if p.get("reply") else None
+    for p in dec["TI"]:
+        # a request's grant names its member as an actor of the domain, and a reply comes from the member whose contract it answers
+        who = actors[grants[p["path"]]["from"]][1] if p.get("service") else p["reply"]["contract"].split("::")[0] if p.get("reply") else None
         if who is not None:
             members.setdefault(who, p["path"])
     return {"workflow": b["envelope"]["identity"], "public": dec["operation_identity"],
-            "guard": guarded.get("guard"), "guarded": guarded.get("step"),
-            "classes": {o["outcome"]: o["result_class"] for o in dec["outcomes"]},
-            "says": {o["outcome"]: o["says"] for o in dec["outcomes"] if o.get("says")},
-            "adds": {o["outcome"]: o["adds"] for o in dec["outcomes"] if o.get("adds")},
-            "typed": [actors[w] for w in (command or {}).get("actors") or []],
-            "command": command or {}, "members": members, "grant": COMMAND if command is not None else dec["starts"][0]["path"],
+            "guard": guarded.get("any_of"), "guarded": guarded.get("step"),
+            "classes": {o["outcome"]: o["result_class"] for o in dec["TE"]},
+            "says": {o["outcome"]: o["says"] for o in dec["TE"] if o.get("says")},
+            "adds": {o["outcome"]: o["adds"] for o in dec["TE"] if o.get("adds")},
+            "typed": [actors[w] for w in command.get("actors") or []],
+            "command": command, "members": members, "grant": COMMAND if command else dec["GS"][0]["path"],
             "refuses_with": dec["refuses_with"]}
 
 
@@ -116,7 +117,7 @@ def actors_of(registry: Path) -> dict:
 def checked(b: dict, check: str) -> str:
     """The address of what refuses a request, as evidence names it: a check of the command's grant, or the
     guard of the state step."""
-    return f"{b['workflow']}#guard/{b['guarded']}" if check == GUARD else f"{b['workflow']}#grant/{COMMAND}/{check}"
+    return f"{b['workflow']}#GD/{b['guarded']}" if check == GUARD else f"{b['workflow']}#GS/{COMMAND}/{check}"
 
 
 def admitted_by(b: dict, declared: set, caller: str, acting: str | None, held: set) -> tuple[str, str | None, dict]:
@@ -431,7 +432,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                        "shows": case.get("shows"), "gives": r.get("gives"), "keeps": case.get("keeps"),
                        "changes": r.get("changes") or [], **({"gives_each": r["gives_each"]} if r.get("gives_each") else {}),
                        **({"delivers": [word(o) for o in case["delivers"]]} if case.get("delivers") is not None else {}),
-                       **({"announces": sorted(f"{b['workflow']}#event/{word(e['event'])}" for e in a["O-4"]
+                       **({"announces": sorted(f"{b['workflow']}#EV/{word(e['event'])}" for e in a["O-4"]
                                                if e["operation"] == name and at == "passes" and word(case["then"]) == b["done"] and not idle)}
                           if a.get("O-4") else {})},
         })
@@ -446,7 +447,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
     for name, b in behavior.items():
         mine = [n for n in results if results[n][0] == name]
         if not b["command"].get("account"):
-            labels.append((f"{b['workflow']}#grant/{b['grant']}", AUTHORIZATION, mine))
+            labels.append((f"{b['workflow']}#GS/{b['grant']}", AUTHORIZATION, mine))
         labels += [(rule["rule"], rule["rule"], mine) for rule in b["rules"]]
     if any(b["command"].get("account") for b in behavior.values()):
         labels.append((f"{ns}: the caller's account", ACCOUNT, list(results)))
@@ -457,7 +458,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
     for label, drop, mine in labels:
         stops = {n: again(n, None)[0] for n in mine}
         # a grant refuses a caller by what they prove or by their role, and its guard, at the state step, by the record
-        by_grant = next((tuple(checked(b, x) for x in (GUARD, ROLE, NEEDS)) for b in behavior.values() if f"{b['workflow']}#grant/{b['grant']}" == label), ())
+        by_grant = next((tuple(checked(b, x) for x in (GUARD, ROLE, NEEDS)) for b in behavior.values() if f"{b['workflow']}#GS/{b['grant']}" == label), ())
         refused = [n for n in mine if stops[n] in (label, *by_grant) or (drop in (ACCOUNT, ON_RECORD) and stops[n].endswith(f"/{drop}"))]
         reached = [n for n in mine if n not in refused]
         killed = [n for n in mine if disagrees(cases[n - 1], *again(n, drop), says_for(results[n][0], results[n][2]))]
@@ -621,7 +622,7 @@ def main(argv: list[str]) -> int:
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
                        "shows": case.get("shows"), "gives": case.get("gives"), "keeps": case.get("keeps"),
                        # an event that carries nothing announces only on its own outcome (D53)
-                       **({"announces": sorted(f"{b['workflow']}#event/{word(e['event'])}" for e in a["O-4"]
+                       **({"announces": sorted(f"{b['workflow']}#EV/{word(e['event'])}" for e in a["O-4"]
                                                if e["operation"] == case["when"] and e["event"] == case["then"] and at == "passes")} if a.get("O-4") else {})},
         })
 
@@ -636,7 +637,7 @@ def main(argv: list[str]) -> int:
         for rule, check in checks:
             results = {n: cl.truth(check(cases[n - 1])) for n in mine}
             killed = [n for n in mine if disagrees(cases[n - 1], *predict(cases[n - 1], rule))]
-            label = f"{b['workflow']}#grant/{b['grant']}" if rule == AUTHORIZATION else rule
+            label = f"{b['workflow']}#GS/{b['grant']}" if rule == AUTHORIZATION else rule
             if not any(results.values()):
                 findings.append(f"{label}: no case holds under it")
             if all(results.values()):

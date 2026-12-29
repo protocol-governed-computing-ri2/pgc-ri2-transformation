@@ -121,7 +121,7 @@ def main(argv: list[str]) -> int:
             release = next(m["release"] for m in members if m["domain"] == member)
             rows = Baseline(inspect, store_dir / store.folder(f"{release}:binding")).ask(OPERATIONS, system=member)["operations"]
             announced[member] = [e for r in rows for e in r["announces"]]
-        found = [e for e in announced[member] if e.partition("#")[2] == f"event/{word(event)}"]
+        found = [e for e in announced[member] if e.partition("#")[2] == f"EV/{word(event)}"]
         if len(found) != 1:
             raise SystemExit(f"refused: the release of {member} F-2 names announces no event {event!r}")
         return plain(found[0])

@@ -63,7 +63,7 @@ A person can start step 6 by command, and an event can start it too. The workflo
 ```yaml
 declaration:
   operation_identity: coverage.enroll_dependent
-  starts:
+  TI:
     - path: command
       command:
         normalization:
@@ -71,7 +71,7 @@ declaration:
           - {input: guardian, from: "the guardian's person id"}
     - path: event_guardianship_established
       event:
-        event: "nhc.identity::DBWF_ESTABLISH_GUARDIANSHIP#event/guardianship_established"
+        event: "nhc.identity::DBWF_ESTABLISH_GUARDIANSHIP#EV/guardianship_established"
         inputs:
           - {input: dependent, carried: child}
           - {input: guardian, carried: guardian}

@@ -675,10 +675,9 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
         files(artifact)
         decl = block(artifact)
         component = decl["envelope"]["identity"]
-        realizes = decl["declaration"]["realizes"]
-        workflows = [f for f in behavior if "/ATOMIC_WORKFLOW/" in f and re.search(rf"\bcontract: {re.escape(realizes)}\b", (folder / f).read_text())]
+        workflows = [f for f in behavior if "/ATOMIC_WORKFLOW/" in f and re.search(rf"\bcontract: {re.escape(component)}\b", (folder / f).read_text())]
         if len(workflows) != 1:
-            raise Refused(f"refused at stage 5: {len(workflows)} workflows run {realizes}, and the check needs one")
+            raise Refused(f"refused at stage 5: {len(workflows)} workflows call {component}, and the check needs one")
         workflow = block(folder / workflows[0])["envelope"]["identity"]
         wasm, _ = build_component(5, crate, cache)
         extra = []
@@ -693,7 +692,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
                 extra = ["--planted", pfile, pwasm]
         else:
             # the component check runs the side effect beside the component of the one door it uses
-            uses = decl["declaration"]["uses"]
+            uses = decl["declaration"]["BH"]["uses"]
             door = uses[0].split("::PBCS_")[-1] if len(uses) == 1 else ""
             if door not in platform_modules:
                 raise Refused(f"refused at stage 5: {component} uses {uses}, and the platform builds the doors {sorted(platform_modules)}")

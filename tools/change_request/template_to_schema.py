@@ -25,7 +25,7 @@ FEEDS = {  # package kind -> the RI-2 questions its blocks feed (`doc/CHANGE_REQ
     "WF": ["O-1", "B-5", "B-6", "P-3"], "CP": ["C-2"], "EF": ["C-3"], "OS": ["C-6"], "SV": ["C-7"], "RQ": ["C-5"],
     "RU": ["O-2"], "VL": ["O-3"], "RN": ["O-5"], "BD": ["M-1"],
 }
-CONTRACTS = ("PPKD_RECORD_TYPE", "PPKD_RELATION_TYPE", "PPKD_ATOMIC_WORKFLOW", "PPKD_COMPONENT_CONTRACT",
+CONTRACTS = ("PPKD_RECORD_TYPE", "PPKD_RELATION_TYPE", "PPKD_ATOMIC_WORKFLOW",
              "PPKD_TRANSFORM", "PPKD_SIDE_EFFECT", "PPKD_SERVICE_CONTRACT")
 # Each closed list a package answer must use: (where in the package, contract, key, how the package
 # spells it). The values are drawn from the kind definition, so a change in RI-2 shows here (D-36, fix a).
