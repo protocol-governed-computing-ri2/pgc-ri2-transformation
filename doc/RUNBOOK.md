@@ -524,7 +524,8 @@ none. The shared code they import is in `lib/`: `ledger`, `condition_language`, 
 
 A domain's change `CR_<n>` is a set of contracts in `dossier/change_requests/cr_<n>/`: the parent
 `CR_<n>_PARENT_<DOMAIN>.md`, one child contract per workflow, `CR_<n>_<WORKFLOW>.md`, and the
-translation `CR_<n>_TRANSLATION_<DOMAIN>.yaml`. Every binding clause carries a permanent name, such
+translation `CR_<n>_TRANSLATION_<DOMAIN>.yaml`, in the short form that
+`pgc-ri2-transformation/catalogs/TRANSLATION_FORM.md` defines (D208). Every binding clause carries a permanent name, such
 as `register_contact/rule.valid_names`. `pgc-ri2-transformation/catalogs/CR_AUTHORING_GUIDELINES.md`
 states the rules, beside the parent and child templates. The tools in `tools/change_request/` read
 the contracts, project them into the domain's ledger, draw the diagrams and check the result. Each
@@ -536,6 +537,7 @@ the projected ledger, so it runs none of them.
 | Tool | Makes |
 | --- | --- |
 | `contract.py` | Reads the parent and its children, and lists every clause by its permanent name |
+| `translation_to_package.py` | Reads a short translation as the full package. `full` prints it, and `reach` lists what a shared entry of a later change replaces |
 | `package_to_ledger.py` | The domain's full ledger and decision log in `dossier/`, its case requests in `verification/`, and for a later change its diff. With `--approve <owner>` it records the owner's approval of the package digest in the manifest |
 | `draw_diagrams.py` | `diagrams/` beside the parent, committed: records, lifecycles, the workflow map, the rules and the run cases |
 | `check_cr.py` | The check report in `carry/`: every clause feeds an element, the rules of form, the state-by-event check, every run case run, RI-2's ledger check on the projection, the committed projection and the diagrams. It ends with the digest the owner approves |

@@ -135,8 +135,8 @@ measures and its own releases.
 1. **A workflow holds everything that belongs to it alone** (D206). Done: a new operation adds one artifact,
    where it added five.
 2. **The platform declares the format of its stores,** JSON files by default (D207). Done.
-3. **People write less for each operation.** A rule that several workflows share gets one source, which
-   declares its inputs. Tools derive what people now write by hand. The sealed releases stay the same.
+3. **People write less for each operation** (D208). Done: a translation says each thing once, in about a third
+   of the lines. A rule or a group of people that several operations share has one source.
 4. **The defects of the domains and the platform get their fixes.** The owner decides each change to what a
    domain does.
 

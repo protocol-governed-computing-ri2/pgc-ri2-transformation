@@ -102,9 +102,10 @@ own `rule.permission` and `case.unnamed_caller`. Across domains the tools add th
 
 ## The translation
 
-The translation holds the package that `doc/CHANGE_REQUESTS.md` describes. Each element is keyed by its permanent name and
-gives `kind`, `title`, `from`, `feeds`, `label`, `since` and `value`, in that order. `from` lists the
-clauses the element rests on. The name's kind maps to the package kind:
+The translation holds the package that `doc/CHANGE_REQUESTS.md` describes. Write it in the short form of
+`TRANSLATION_FORM.md`: say once what the operations share, and give each operation only what is its own. Each
+element is keyed by its permanent name, and says in `rests_on` which clauses it rests on beside its own. The
+name's kind maps to the package kind:
 
 | Element kind | Package kind | Element kind | Package kind |
 | --- | --- | --- | --- |
@@ -136,6 +137,7 @@ a clause no contract holds, or a domain name that disagrees with `profile.domain
 | `contract.py <parent>` | Reads the contracts and lists every clause by name |
 | `contract.py <parent> --review` | Prints the owner review: each workflow's refusals in order, its ends and its cases |
 | `check_cr.py <parent> <RI-2 root> <out>` | Checks the package and writes the check report |
+| `translation_to_package.py full <parent> <transformation>` | Prints the translation in full, for a person who wants to read every line |
 | `draw_diagrams.py <parent> <transformation>` | Draws the diagrams |
 | `package_to_ledger.py <parent> <transformation>` | Projects the ledger, the decision log and the case requests |
 | `package_to_ledger.py <parent> <transformation> --approve <owner>` | Records the owner's approval |

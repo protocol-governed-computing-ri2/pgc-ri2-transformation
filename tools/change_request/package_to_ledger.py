@@ -121,6 +121,14 @@ def contract_module():
     return module
 
 
+def translation_module():
+    """The transformation's own `translation_to_package.py`, which reads a short translation as the full package."""
+    spec = importlib.util.spec_from_file_location("translation_to_package", Path(__file__).with_name("translation_to_package.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def read_change(parent: Path) -> dict:
     """The change's contracts, as `contract.py` reads them. A contract error is a format error."""
     c = contract_module()
@@ -145,10 +153,56 @@ def placed(parent: Path) -> tuple[Path, Path]:
     return dossier, dossier.parent / "verification"
 
 
+def earlier_short(parent: Path, ledger) -> tuple[list[dict], list[tuple]]:
+    """The package of the changes before `parent`'s, and their short translations, each with its
+    clauses and the values of the package it stood on."""
+    n, short, earlier = change_of(parent), translation_module(), []
+    for k, f in enumerate(parents(parent, n - 1)):
+        change = read_change(f)
+        doc = ledger.read_yaml(change["translation"].read_text())
+        if short.is_short(doc):
+            stood = {b["id"]: b["value"] for b in compose(parent, ledger, k - 1)} if k else {}
+            earlier.append((doc, change["clauses"], stood))
+    return (compose(parent, ledger, n - 1) if n else []), earlier
+
+
+def in_full(parent: Path, change: dict, doc: dict, ledger) -> dict:
+    """The elements of a short translation in full, as `translation_to_package.py` reads them."""
+    short = translation_module()
+    package, earlier = earlier_short(parent, ledger)
+    since = {b["id"]: b["since"] for b in package}
+    try:
+        elements = short.expand(doc, change["clauses"], {b["id"]: b["value"] for b in package}, earlier)
+    except short.ShortError as e:
+        raise FormatError(f"{change['translation'].name}: {e}") from None
+    return {name: {"kind": short.kind_of(name), "title": e["title"], "from": e["from"], "feeds": e["feeds"], "label": e["label"],
+                   "since": f"CR_{since.get(name, change['cr'])}", "value": e["value"]} for name, e in elements.items()}
+
+
+def full_text(parent: Path, ledger) -> str:
+    """The change's translation in full, as `translation_to_package.py full` prints it."""
+    change = read_change(parent)
+    doc = ledger.read_yaml(change["translation"].read_text())
+    if translation_module().is_short(doc):
+        doc = in_full(parent, change, doc, ledger)
+    return yaml_text(doc, ledger) + "\n"
+
+
+def reach_of(parent: Path, ledger) -> dict:
+    """Each earlier element that a shared entry of this change alters, with the entries that do."""
+    short = translation_module()
+    doc = ledger.read_yaml(read_change(parent)["translation"].read_text())
+    try:
+        return short.reached(doc, earlier_short(parent, ledger)[1]) if short.is_short(doc) else {}
+    except short.ShortError as e:
+        raise FormatError(str(e)) from None
+
+
 def read_blocks(parent: Path, ledger) -> list[dict]:
-    """The change's own elements, from its translation. Each is `<name>: {kind, title, from, feeds,
-    label, since, value}`, and `from` names the clauses it rests on. Every binding clause of the
-    change feeds at least one element."""
+    """The change's own elements, from its translation. In full, each is `<name>: {kind, title, from,
+    feeds, label, since, value}`, and `from` names the clauses it rests on. A translation in the short
+    form (`translation_to_package.py`) gives the same elements. Every binding clause of the change feeds at least
+    one element."""
     change = read_change(parent)
     path = change["translation"]
     if not path.is_file():
@@ -159,6 +213,8 @@ def read_blocks(parent: Path, ledger) -> list[dict]:
         raise FormatError(f"{path.name} does not parse: {e}") from e
     if not isinstance(elements, dict):
         raise FormatError(f"{path.name} is not a mapping of elements")
+    if translation_module().is_short(elements):
+        elements = in_full(parent, change, elements, ledger)
     blocks, used = [], set()
     for num, (name, e) in enumerate(elements.items()):
         m = NAME.fullmatch(str(name))

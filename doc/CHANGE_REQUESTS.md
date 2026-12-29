@@ -41,7 +41,11 @@ reads: `catalogs/DOMAIN_LEDGER_TEMPLATE.md`, `catalogs/DOMAIN_LEDGER_LAWS.md` an
 states the business idea, so a new title, new wording or a new position keeps it. A removed clause
 retires its name for good.
 
-**Every element of the translation rests on named clauses.** An element gives these keys, in this
+**People write a translation in the short form** (`catalogs/TRANSLATION_FORM.md`, D208): what the
+operations share once, and each operation with only what is its own. The tools read it as the package this
+document describes, in which every element stands in full.
+
+**Every element of the translation rests on named clauses.** In full, an element gives these keys, in this
 order:
 
 | Key | Holds |
@@ -167,6 +171,7 @@ change that gives nothing for it.
 | Step | Tool |
 | --- | --- |
 | Read the contracts, list every clause, and print the owner review | `contract.py` |
+| Read a short translation as the full package, and print it in full | `translation_to_package.py` |
 | Compose the changes, project the ledger, the decision log, the case requests and the diff, and record the approval | `package_to_ledger.py` |
 | Check the change, and write the report | `check_cr.py` |
 | Draw the diagrams | `draw_diagrams.py` |

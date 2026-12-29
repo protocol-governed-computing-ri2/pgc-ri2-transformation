@@ -223,13 +223,14 @@ flowchart TB
     REP["CHECK_REPORT"]:::leaf
     TTS[["template_to_schema.py"]]:::tool
     SCH["catalogs/CR_SCHEMA.md"]:::leaf
+    TTP[["translation_to_package.py"]]:::tool
     PTL[["package_to_ledger.py"]]:::tool
   end
   CRF --> CRD --> REV
   CRF --> DD --> DIA
   CRF --> CCR --> REP
   TTS --> SCH
-  CRF --> PTL
+  CRF --> TTP --> PTL
 
   subgraph LED["2 · Ledger · dossier/"]
     HAND["a ledger answered directly"]:::person
@@ -332,7 +333,7 @@ flowchart TB
 | Stage | What happens | Where it stops |
 |---|---|---|
 | 0 · Platform genesis | `ledger_to_seeds.py` turns the platform ledger into one seed per lane. `seeds_to_platform_lanes.py` applies `catalogs/PLATFORM_LANE_MAP.md` and writes the platform's own lane artifacts. The genesis proposal adds the shared registry's kind definitions and constitutions, and must match the capability map. Construction seals it | A ledger answer not decided yet; a proposal that differs from the capability map |
-| 1 · Change request | `contract.py` reads the contracts by permanent name. `package_to_ledger.py` composes `CR_0` to `CR_<n>` from the translations and projects the ledger. `draw_diagrams.py` and `check_cr.py` write views and a report for people | A contract that breaks the format; an untranslated clause; a committed projection that differs from a fresh one |
+| 1 · Change request | `contract.py` reads the contracts by permanent name. `translation_to_package.py` reads each short translation as the full package, and `package_to_ledger.py` composes `CR_0` to `CR_<n>` from the translations and projects the ledger. `draw_diagrams.py` and `check_cr.py` write views and a report for people | A contract that breaks the format; an untranslated clause; a committed projection that differs from a fresh one |
 | 2 · Ledger | From `CR_1` on, `diff_to_ledger.py` applies the diff to the ledger before it, and must give the projection byte for byte. `check_ledger.py check` applies the kind definitions and the ledger laws | Any finding |
 | 3 · Derive | Five generators read the ledger, and the platform through the inspector. They write the domain policy, the domain behavior, the generated Rust components and the run cases | A generator that refuses an answer |
 | 4 · Seal | `registry_to_proposal.py` drafts the policy proposal, then the behavior proposal. Construction seals each on the snapshot before it. A change lists only the artifacts that differ, and removes what the ledger no longer gives | Construction's refusal, naming its rule |
@@ -418,6 +419,8 @@ No tool holds a rule about a particular platform or domain.
   `catalogs/PLATFORM_LEDGER_TEMPLATE.md` and `catalogs/DOMAIN_LEDGER_TEMPLATE.md` list every
   question, its shape and the kinds it feeds. A question keeps its id for life. Each template is
   one file with no version, and every ledger answers the current one.
+- **The translation form holds the shorthand.** `catalogs/TRANSLATION_FORM.md` says what the operations of a
+  domain may share, what each may then leave out, and every default the form has.
 - **The capability map holds the implications.** `catalogs/CAPABILITY_MAP.md` works out each
   platform's read operations and capabilities from its answers. Nobody chooses them.
 - **The lane map holds the platform's transformation rules.** `catalogs/PLATFORM_LANE_MAP.md`
@@ -531,6 +534,7 @@ A tool's folder names its stage, and its file name names its kind (D56): a trans
 tools/
     build.py               one command: every stage in order, each refusal with its cause
     change_request/        contract.py             a change's contracts → every clause by name, and the owner review
+                           translation_to_package.py  a short translation → every element in full
                            package_to_ledger.py    CR_0 to CR_n → ledger, decision log, case requests, diff
                            check_cr.py             a change → its check report
                            draw_diagrams.py        CR_0 to CR_n → diagrams/
@@ -576,7 +580,8 @@ tools/
     tests/                 *_cases.py plant.py plant_component.py measures.py  the planted defects and the measures
 
 catalogs/                  the CR template, the ledger templates, the capability map, the platform lane
-                           map, the ledger laws, the coherence laws, the rules of the model and the CR schema
+                           map, the ledger laws, the coherence laws, the rules of the model, the short form of a
+                           translation and the CR schema
 proofs/                    the uniqueness proof, checked by Lean, the two models a search covers, and how to check them
 doc/                       the terms, the decisions, the dossier process, the change request format, the examples,
                            the runbook and the roadmap

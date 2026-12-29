@@ -2,8 +2,8 @@
 
     python3 -I tools/tests/contract_cases.py <domain folder> <workflow> <rule before>
 
-The test copies the domain into a temporary folder and edits `CR_0` there, case by case. It reads
-each copy with `contract.py` and `package_to_ledger.py`. `<workflow>` names a child, such as
+The test copies the domain into a temporary folder, writes the copy's translation in full, and edits
+`CR_0` there, case by case. It reads each copy with `contract.py` and `package_to_ledger.py`. `<workflow>` names a child, such as
 `register_contact`, and `<rule before>` names one of its refusals, such as `rule.valid_names`. A
 new refusal goes in ahead of it.
 
@@ -73,6 +73,7 @@ def main(argv: list[str]) -> int:
             cr = copy / "dossier" / "change_requests" / "cr_0"
             parent = cr / f"CR_0_PARENT_{name}.md"
             child = cr / f"CR_0_{wf.upper()}.md"
+            (cr / f"CR_0_TRANSLATION_{name}.yaml").write_text(project.full_text(parent, ledger))
             base = state(parent)
             try:
                 change(parent, child, cr / f"CR_0_TRANSLATION_{name}.yaml")

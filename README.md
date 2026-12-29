@@ -32,7 +32,7 @@ transforms, `check_<what>.py` checks, and `draw_<what>.py` draws a view (D56).
 | `tools/lib/` | The libraries that other tools import |
 | `tools/release/` | The release package, the public copy that withholds decision logs, the signed tag command, and the build of the PyPI packages |
 | `tools/tests/` | The planted-defect tests for every tool |
-| `catalogs/` | The CR guidelines and templates, the three ledger templates, the capability and lane maps, the laws, and the rules of the model |
+| `catalogs/` | The CR guidelines and templates, the short form of a translation, the three ledger templates, the capability and lane maps, the laws, and the rules of the model |
 | `proofs/` | The uniqueness proof, its premises, and two searched models. Its [README](proofs/README.md) says how to check them again |
 | `install/` | The package `pgc-ri2`, which installs every part of RI-2 and holds the command `pgc-ri2` |
 | `doc/` | The documents about RI-2, listed below |

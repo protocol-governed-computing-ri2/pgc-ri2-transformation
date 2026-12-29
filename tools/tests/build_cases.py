@@ -12,7 +12,8 @@ build must finish. A case construction refuses gives `rule`, the condition that 
 output must hold a refusal under that condition's rows, so each refusal is seen to name its rule. A
 case may also give `names`, a line the build's output must hold, such as the ledger questions behind a
 candidate construction refuses. A case that plants a mistake in a change request gives `project`, the
-domain's owner: after the steps, the copied tools project the domain's latest change request again and
+domain's owner: before the steps, the copied tools write the copy's translations in full, so a step edits
+an answer where it stands. After the steps they project the domain's latest change request again and
 record the owner's approval of it, so the build judges the planted answer itself. Snapshots and records go to the scratch folder, and components to the workspace's
 component store, under their digests. Four cases build at once. Uses only the Python standard library.
 """
@@ -33,6 +34,14 @@ import plant  # noqa: E402
 
 TRANSFORMATION = HERE.parent.parent
 WORKERS = 4
+
+
+def in_full(domain: Path, transformation: Path) -> None:
+    """Write each translation of the copy in full, the latest first, since it reads what the earlier ones share."""
+    parents = sorted(domain.glob("dossier/change_requests/cr_*/CR_*_PARENT_*.md"), key=lambda p: -int(p.parent.name.removeprefix("cr_")))
+    for parent in parents:
+        subprocess.run([sys.executable, "-I", transformation / "tools" / "change_request" / "translation_to_package.py", "full", parent, transformation, "--write"],
+                       capture_output=True, text=True, check=True)
 
 
 def project(domain: Path, transformation: Path, owner: str) -> None:
@@ -62,6 +71,8 @@ def run(case: dict, domain: Path, platform: Path, workspace: Path) -> tuple[bool
             shutil.copytree(repo, root / "platforms", ignore=shutil.ignore_patterns(".git", "target", "__pycache__"))
             places["platforms"] = root / "platforms"
             platform = root / "platforms" / platform.relative_to(repo)
+        if "project" in case:
+            in_full(copy, root / "transformation")
         for step in case["steps"]:
             head, _, rest = step["file"].partition("/")
             plant.apply(step, lambda f, h=head, r=rest: places[h] / r)
