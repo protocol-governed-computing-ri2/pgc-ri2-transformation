@@ -576,7 +576,7 @@ tools/
                            rebase_on_genesis.sh    after a platform policy change: rebase every chain onto the new genesis
                            cut_instance.sh         cut instance N: the release commits, the tag and dev/N+1
     lib/                   what the tools import: the ledger, the baseline, the condition language, the model view,
-                           the kind definitions, the dossier index and the store
+                           the kind definitions, the records run cases leave, the dossier index and the store
     tests/                 *_cases.py plant.py plant_component.py measures.py  the planted defects and the measures
 
 catalogs/                  the CR template, the ledger templates, the capability map, the platform lane

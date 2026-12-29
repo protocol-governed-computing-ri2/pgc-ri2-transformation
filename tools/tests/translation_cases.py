@@ -91,7 +91,8 @@ def main(argv: list[str]) -> int:
         d0["groups"]["staff"]["actors"].append("contacts clerk")
         d0.update({"actor.contacts_clerk": {**clerk, "rests_on": "policy.roles"}, **{k: d0.pop(k) for k in list(d0) if k.startswith(("workflow.", "listener.", "rule.")) or k == "cases"}})
 
-    checked = {n for n, v in was.items() if "/rule." in n and v["holds"].split(".matches(")[-1] == docs[0]["rules"]["valid_address"]["holds"].split(".matches(")[-1]}
+    pattern = lambda holds: [*holds.split("'"), ""][1]  # the first pattern a condition matches
+    checked = {n for n, v in was.items() if "/rule." in n and pattern(v["holds"]) == pattern(docs[0]["rules"]["valid_address"]["holds"])}
     one_edit("the form of an email address", lambda d: d["rules"]["valid_address"].update(holds="address.matches('^[^@ ]+@[^@ ]+$')"), checked)
     one_edit("one more role that may do what the administrator does", another_role, starts("contacts administrator"))
     d0 = copy.deepcopy(docs[0])

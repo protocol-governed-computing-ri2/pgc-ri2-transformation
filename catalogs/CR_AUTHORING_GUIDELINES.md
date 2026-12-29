@@ -17,7 +17,8 @@ A change `CR_<n>` of a domain sits in `<domain>/dossier/change_requests/cr_<n>/`
 
 A child's file takes its workflow's name, so `workflow.register_contact` has the child
 `CR_0_REGISTER_CONTACT.md`. The files sort by change, then by workflow. The parent's workflow
-table gives the delivery order.
+table gives the delivery order, and names each workflow that has a child in this change. The tools
+refuse a child the table leaves out, because it would bind nothing.
 
 The parent owns shared facts and permissions. The child owns the steps, messages and outcomes of
 one workflow. Define each fact once. If the parent defines `term.collatz_step`, the child says

@@ -147,6 +147,8 @@ def _object(st: dict, ns: str, sub: str | None = None) -> dict:
             out["names_principal"] = f["names_principal"]
         if f.get("protected") is not None:
             out["protected"] = [word(c) for c in f["protected"]] if isinstance(f["protected"], list) else f["protected"]
+        if f.get("awaits_proof") is not None:
+            out["awaits_proof"] = f["awaits_proof"]
         fields.append(out)
     life = st.get("lifecycle") if isinstance(st.get("lifecycle"), dict) else {}
     decl = {"object": word(st.get("state")), "subdomain": sub or subdomain_of(ns), "identified_by": identity}

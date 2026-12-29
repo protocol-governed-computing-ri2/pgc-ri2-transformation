@@ -120,24 +120,44 @@ def matches(text, p) -> bool:
     return any(_match_at(items, 0, text, s, anchored_end) for s in starts)
 
 
+# what Unicode's property `White_Space` holds, as the engine's reader knows it
+BLANKS = "\t\n\x0b\x0c\r \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
+
+
+def blank_inside(text) -> bool:
+    """Whether white space stands between two other characters of a text."""
+    if not isinstance(text, str):
+        raise Fault(f"blank_inside() needs text, found {text_of(text)[:40]}")
+    return any(c in BLANKS for c in text.strip(BLANKS))
+
+
 # ---------- reading an expression ----------
 
-TOKEN = re.compile(r"""\s*(?:(?P<num>\d+)|(?P<str>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(?P<name>[A-Za-z_]\w*)|(?P<op>&&|\|\||==|!=|<=|>=|[-+*/%<>!?:.,()\[\]{}]))""")
+TOKEN = re.compile(r"""\s*(?:(?P<num>\d+)|(?P<str>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(?P<name>[A-Za-z_]\w*)|(?P<op>&&|\|\||==|!=|<=|>=|[-+*/%<>!?:.,()\[\]{}]))""", re.ASCII | re.DOTALL)
+ESCAPE = {"n": "\n", "t": "\t", "r": "\r"}
+
+
+def unescaped(raw: str) -> str:
+    """The text between a string's quotes, as the engine reads it: `\\n`, `\\t` and `\\r` are a new line, a
+    tab and a return, and any other character after a backslash stands for itself."""
+    return re.sub(r"\\(.)", lambda m: ESCAPE.get(m.group(1), m.group(1)), raw, flags=re.DOTALL)
 
 
 def tokens(text: str) -> list:
     out, i = [], 0
     while i < len(text):
-        if text[i:].strip() == "":
+        if text[i:].strip(" \t\n\r\x0b\x0c") == "":
             break
         m = TOKEN.match(text, i)
         if not m:
             raise Fault(f"cannot read {text[i:i + 20]!r}")
         i = m.end()
         if m.group("num"):
+            if int(m.group("num")) > 2**63 - 1:
+                raise Fault(f"cannot read {m.group('num')}")
             out.append(("num", int(m.group("num"))))
         elif m.group("str"):
-            out.append(("str", bytes(m.group("str")[1:-1], "utf-8").decode("unicode_escape")))
+            out.append(("str", unescaped(m.group("str")[1:-1])))
         elif m.group("name"):
             out.append(("name", m.group("name")))
         else:
@@ -346,6 +366,7 @@ def helpers(env: dict) -> dict:
         "flatten": lambda items: [x for v in items for x in (v if isinstance(v, list) else [v])],
         "upper": lambda s: s.upper(),
         "starts_with": lambda s, p: isinstance(s, str) and s.startswith(p),
+        "blank_inside": blank_inside,
         "matches": matches,
         "identity_name": lambda i: i.split("::", 1)[1].split("_", 1)[1],
         "identity_namespace": lambda i: i[:i.index("::")],

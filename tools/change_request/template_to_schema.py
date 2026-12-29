@@ -69,6 +69,9 @@ FACTS = [
      "An O-1 `affects` entry for a record gives `change`, and `to`, with `from` once the record exists. "
      "A change that leaves several states lists them all in `from`, and C-1 declares a transition from each. "
      "A change to every record of one owner names in `every` the field that holds the owner. "
+     "`copies` names each field that takes its value from an input. In a change to one record, a field "
+     "also takes the value of another field of that record, when no input has its name: the run reads that "
+     "field first, under the operation's own `guard`. `erases` then empties it. "
      "An entry for a link gives `change` and `link`."),
     ("Time", "`doc/DECISIONS.md` D23, `KIND_DEFINITION/PPKD_SIDE_EFFECT.md`",
      "No run reads a clock: each log entry carries its position in the log. A time enters only through a "
@@ -81,10 +84,12 @@ FACTS = [
     ("A caller's own record", "`KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md`",
      "A record is about a person when a field with `names_principal` holds their name or reference, or "
      "when its `object_owner`'s record does. Construction refuses an operation that a role may command and "
-     "that changes such a record, until one B-9 answer says whether the role's holder may act on their own."),
+     "that changes such a record, until one B-9 answer says whether the role's holder may act on their own. "
+     "A field with `awaits_proof` holds a name a person asked for and has not proved yet, so it makes no "
+     "record their own. Only a `guard` may compare it with the caller."),
     ("A protected value", "`PLATFORM_CONSTITUTION/PPCN_MODEL_RULES.md`",
      "A C-1 field with `protected` reaches an actor only by a B-10 answer. Construction requires the mark on "
-     "each field that names a person or that an operation erases. It then refuses each operation that shows "
+     "each field that names a person, that awaits their proof or that an operation erases. It then refuses each operation that shows "
      "a marked field to an actor, or tells an actor that a marked value is in use, until a B-10 answer says "
      "so. `themselves` covers only what a guard, or the caller's own account, limits to the caller."),
     ("A guard on a create", "`KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md`",

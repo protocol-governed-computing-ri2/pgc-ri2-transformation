@@ -123,6 +123,9 @@ def record_type(st: dict, ns: str, prov: dict, sub: str) -> dict:
             if not isinstance(f["protected"], list) or not f["protected"]:
                 refuse(f"C-1 {st['state']!r}: field {name!r} is protected by no list of classes")
             field["protected"] = words(f["protected"])
+        # the field holds a name that a person asked for and has not proved yet (S13)
+        if f.get("awaits_proof") is not None:
+            field["awaits_proof"] = bool(f["awaits_proof"])
         fields.append(field)
     dec["fields"] = fields
     if st.get("object_owner") is not None:

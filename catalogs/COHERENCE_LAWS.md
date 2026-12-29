@@ -20,10 +20,10 @@ laws:
   - {law: S4, rule: "Each state is reachable from an initial state, and each non-final state has a way out", stops_at: ledger}
   - {law: S11, rule: "A record holds its unique value from its first state through every live state, and no transition takes a value back once a state frees it", stops_at: construction}
   - {law: S12, rule: "A step routes every outcome its operation gives, and no other", stops_at: construction}
-  - {law: S13, rule: "A check that compares the caller with a field reads a field its record type says names a person", stops_at: construction}
+  - {law: S13, rule: "A check that compares the caller with a field reads a field its record type says names a person. A guard may also read a name that awaits its proof, and that name decides nothing else", stops_at: construction}
   - {law: S10, rule: "A guard on a create tests only the caller, or a value the step stores, and it answers before the search for a value in use", stops_at: construction}
-  - {law: P2, rule: "A field that names a person, or that a workflow erases, is protected by a class", stops_at: ledger}
-  - {law: P3, rule: "A workflow shows a protected field to an actor only when a disclosure lets that actor learn its classes", stops_at: construction}
+  - {law: P2, rule: "A field that names a person, that awaits their proof or that a workflow erases is protected by a class", stops_at: ledger}
+  - {law: P3, rule: "A workflow shows a protected field to an actor only when a disclosure lets that actor learn its classes, and moves its value only into a field those classes protect too", stops_at: construction}
   - {law: P4, rule: "A workflow tells an actor that a protected value is in use only when a disclosure names that outcome", stops_at: construction}
   - {law: P6, rule: "A change of a domain or a federation leaves every declaration of the platform as it was", stops_at: construction}
   - {law: S14, rule: "A release changes a record type only in ways that every record stored under the release before it already meets", stops_at: construction}

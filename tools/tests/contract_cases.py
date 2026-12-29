@@ -17,6 +17,7 @@ new refusal goes in ahead of it.
 | twice | Use one name on two rows | Refused: the name appears twice |
 | unnamed | Write a numbered paragraph with no name | Refused: a paragraph starts with its name |
 | identity | Name an atomic workflow by its machine identity in a refusal | Refused: a contract speaks in business words (TR-6) |
+| alone | Put a child contract beside the parent for a workflow the parent does not name | Refused: nobody would see that it binds nothing |
 
 It prints one line per case and `contract cases: <n> run, <f> failed`, and exits 1 when any fails.
 """
@@ -182,6 +183,12 @@ def main(argv: list[str]) -> int:
 
     case("identity: a contract that names an identity a machine builds is refused", identity,
          lambda b, e: None if isinstance(e, Exception) and "identity a machine builds" in str(e) else "it was not refused")
+
+    def alone(parent, child, tr):
+        shutil.copy(child, child.with_name("CR_0_NOBODY_NAMES_IT.md"))
+
+    case("alone: a child contract the parent does not name is refused", alone,
+         lambda b, e: None if isinstance(e, Exception) and "names no workflow of CR_0_NOBODY_NAMES_IT.md" in str(e) else "it was not refused")
 
     failed = sum(1 for _, why in results if why is not None)
     print(f"contract cases: {len(results)} run, {failed} failed")

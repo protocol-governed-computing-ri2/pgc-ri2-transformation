@@ -172,7 +172,7 @@ def workflows_of(clauses: list[dict]) -> list[str]:
 def read(parent: Path) -> dict:
     """The whole change: every clause of the parent and its children, by name, in order, and each
     contract's canonical form. Each workflow the parent names in a later change needs no child, and
-    in CR_0 each one does."""
+    in CR_0 each one does. A child whose workflow the parent does not name is refused."""
     n, domain = parts_of(parent)
     own = read_one(parent, None, PARENT_KINDS)
     contracts = [canonical(parent, own)]
@@ -186,6 +186,11 @@ def read(parent: Path) -> dict:
         theirs = read_one(child, wf, CHILD_KINDS)
         contracts.append(canonical(child, theirs))
         clauses += theirs
+    # a contract the parent does not name would bind nothing, and nobody would see it
+    named = {parent.name, *(f"CR_{n}_{wf.upper()}.md" for wf in workflows_of(own))}
+    alone = sorted(f.name for f in parent.parent.glob(f"CR_{n}_*.md") if f.name not in named)
+    if alone:
+        raise ContractError(f"{parent.name} names no workflow of {', '.join(alone)}: add its row to the workflow table, or take the contract away")
     return {"cr": n, "domain": domain, "clauses": {c["name"]: c for c in clauses}, "contracts": contracts,
             "translation": parent.parent / f"CR_{n}_TRANSLATION_{domain}.yaml"}
 

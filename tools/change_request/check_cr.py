@@ -289,8 +289,9 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     authorization, refuses some case and passes another, and removing it changes some case.
 
     An authorization's `guard` (`3f` §4) runs after the rules, over the caller and each record the
-    request names as `@<workflow>/case.<name>`: the record that case's request made, with the inputs of each later case
-    in `after` that names it again. A caller named as an actor calls under that actor's sample name.
+    request names, as the cases in `after` leave it (`tools/lib/case_records.py`). A request that names a
+    record nobody made ends before the guard, in the outcome that `finds` gives a `missing` record. A
+    caller named as an actor calls under that actor's sample name.
 
     A member in a case starts the operation as it would in a federation, by a request or a reply. A
     caller in a role is held to the separations of B-9: where one refuses the holder's own record, the
@@ -298,6 +299,7 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     caller the facts their identification proves, so no case stops for want of one."""
     cl = load("ri2_condition_language", ri2 / "pgc-ri2-transformation" / "tools" / "lib" / "condition_language.py")
     roles = load("ri2_roles", ri2 / "pgc-ri2-transformation" / "tools" / "lib" / "roles.py")
+    model = load("ri2_case_records", ri2 / "pgc-ri2-transformation" / "tools" / "lib" / "case_records.py")
 
     def value(expr, env):
         cl._steps[0] = 0
@@ -332,16 +334,12 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         # a person may have signed in with another address than the actor's sample
         return str(v["signed_in_as"]) if v.get("signed_in_as") is not None else samples.get(c, c)
 
-    def record_of(v, ref: str) -> dict:
-        """The record a case reference names: what that case's request made, changed by each later case in `after`."""
-        rid = ref[1:]
-        rec = {word(k): str(x) for k, x in ((made.get(rid) or {}).get("request") or {}).items()}
-        order = v.get("after") or []
-        for e in order[order.index(rid) + 1:] if rid in order else []:
-            req = (made.get(e) or {}).get("request") or {}
-            if ref in [str(x) for x in req.values()]:
-                rec |= {word(k): str(x) for k, x in req.items() if str(x) != ref}
-        return rec
+    def found_by(v) -> tuple:
+        """The records the cases in `after` leave, and the one each input of this case's request finds."""
+        records = model.Records(answers)
+        for e in v.get("after") or []:
+            records.take(e, (made.get(e) or {}).get("when"), (made.get(e) or {}).get("request") or {})
+        return records, records.named(v["when"], v.get("request") or {})
     rules = [ru for ru in blocks if ru["prefix"] == "RU" and "O-2" in ru["feeds"]]  # in O-2 order, the RU ids
     apart = [sp for sp in blocks if sp["prefix"] == "SP" and "B-9" in sp["feeds"]]  # in B-9 order
 
@@ -419,9 +417,15 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
             r = ru["value"]
             if r.get("applies_to") == v["when"] and ru["id"] != drop and not cl.truth(value(r.get("holds"), {"admitted": {}, **entries})):
                 return ru["id"], r.get("refuses_with")
+        # a request that names a record nobody made ends in the outcome `finds` gives it (I2)
+        records, found = found_by(v)
+        lost = [((ops[v["when"]].get("finds") or {}).get(k) or {}).get("missing") for k, at in found.items() if at is None]
+        if [o for o in lost if o]:
+            return ("the missing record", says.get(v["when"], {}).get("refused")) if "refused" in lost else ("passes", None)
         # the state step's guard, after the rules, as the runtime runs it
         if a and a.get("guard") and drop != "the authorization":
-            if not cl.truth(value(a["guard"], {"admitted": {}, "actor": actor, **about_to_hold(v, entries), **records_of(v)})):
+            held = {word(k): records.record(at) for k, at in found.items() if at}
+            if not cl.truth(value(a["guard"], {"admitted": {}, "actor": actor, **about_to_hold(v, entries), **held})):
                 return "the authorization", a.get("refuses_with")
         return "passes", None
 
@@ -435,27 +439,13 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
         forms = {word(f) for f, d in fields.items() if isinstance(d, dict) and d.get("normalize")}
         return {word(op["thing"]): {k: str(x).strip().lower() if k in forms else x for k, x in entries.items()}}
 
-    def records_of(v) -> dict:
-        """Each record a case's request names: by the case that made it, or by a field that finds it."""
-        records = {word(k): record_of(v, str(x)) for k, x in (v.get("request") or {}).items() if str(x).startswith("@")}
-        # an input that finds its record by a field (O-1 `by`) names the earlier case whose
-        # request gave that field the value, the latest one first
-        for k, d in ((ops.get(v["when"]) or {}).get("inputs") or {}).items():
-            x = str((v.get("request") or {}).get(k, ""))
-            if isinstance(d, dict) and d.get("by") and x and not x.startswith("@"):
-                holder = next((e for e in reversed(v.get("after") or [])
-                               if str(((made.get(e) or {}).get("request") or {}).get(d["by"], "")) == x), None)
-                if holder is not None:
-                    records[word(k)] = record_of(v, "@" + holder)
-        return records
-
     def own_record(v) -> bool:
         """True when a record the request names is about the caller: a field that names a person holds
         their sign-in name, or the reference the sign-in member gives for them (C-1 `names_principal`)."""
         me = {caller_of(v), str(v.get("known_as") or "")} - {""}
-        states = {word(st.get("state")): st for st in answers.get("C-1") or [] if isinstance(st, dict)}
-        return any(str(rec.get(word(f))) in me for k, rec in records_of(v).items()
-                   for f, d in ((states.get(k) or {}).get("fields") or {}).items() if isinstance(d, dict) and d.get("names_principal"))
+        records, found = found_by(v)
+        return any(str(records.record(at).get(f)) in me for k, at in found.items() if at
+                   for f, d in records.fields(k).items() if d.get("names_principal"))
 
     def wrong_of(v, stopped, message):
         then = str(v.get("then"))

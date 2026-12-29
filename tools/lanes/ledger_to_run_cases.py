@@ -33,7 +33,8 @@ record its request changes. A restated case names the change request it arrived 
 when absent, and the ledger at change request `n` reads only the cases up to `n`. So one file serves
 every release. The tool then works out where each request stops, in the order the
 runtime checks: the caller's role, their account, the records the request names, the constitution's
-separations, then the rules. It also checks:
+separations, then the rules, and last the record itself: whether it exists, and what the guard says of it.
+`tools/lib/case_records.py` works out what each earlier request leaves. It also checks:
 
 6. **Each restated request matches its case.** It names the same entries, with the same values,
    except where the case names a record by its identifier.
@@ -64,6 +65,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
+import case_records  # noqa: E402
 import check_lanes  # noqa: E402
 import condition_language as cl  # noqa: E402
 import ledger  # noqa: E402
@@ -202,6 +204,8 @@ def disagrees(case: dict, at: str, message: str | None, says: dict | None = None
 
 
 ACCOUNT, ON_RECORD, GUARD, OWN = "account", "on_record", "guard", "own_record"
+# where a request ends that names a record nobody made: no rule refuses it, and `finds` gives its outcome
+MISSING = "the missing record"
 # the coherence law each runtime check of a stateful domain enforces (catalogs/COHERENCE_LAWS.md)
 LAW_OF = {ACCOUNT: {"makes": "the run skips the check that the caller has an account (G1)"},
           ON_RECORD: {"makes": "the run skips the check that the caller owns each record it names (G3)"},
@@ -240,8 +244,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
     row_of = {r["refuses_when"]: f"{dpcn_id}#{r['requirement']}" for r in dpcn["declaration"]["enforcement"] if "refuses_when" in r}
     actors = actors_of(registry)
     declared = {d for _, d in actors.values()}
-    # the fields of each state that name a person, and each separation that refuses a holder's own record
-    naming = {word(st["state"]): {word(f) for f, d in st["fields"].items() if isinstance(d, dict) and d.get("names_principal")} for st in a["C-1"]}
+    # each separation that refuses a holder's own record
     apart = {o: {"rule": f"{dpcn_id}#{sep['requirement']}", "says": sep["says"]}
              for sep in dpcn["declaration"].get("separations") or [] if sep.get("own_record") == "refused" for o in sep["operations"]}
     behavior = {}
@@ -257,21 +260,14 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             "forms": {word(f) for st in a["C-1"] if st["state"] == op.get("thing") for f, d in st["fields"].items() if isinstance(d, dict) and d.get("normalize")},
             "done": word(acts[0]) if len(acts) == 1 else None}
 
-    def own_record(name: str, request: dict, records: dict, me: set) -> bool:
+    def own_record(name: str, request: dict, records: case_records.Records, me: set) -> bool:
         """True when a record the request names is about the caller: a field that names a person holds one
         of the names the domain knows them by, `me`."""
-        for k, d in (ops[name].get("inputs") or {}).items():
-            x, fields = request.get(word(k)), naming.get(word(k), set())
-            if not isinstance(x, str) or not x:
-                continue
-            by = word(d["by"]) if isinstance(d, dict) and d.get("by") else None
-            found = [records.get(x[1:], {})] if x.startswith("@") else [r for r in records.values() if by and str(r.get(by)) == x]
-            if any(str(r.get(f)) in me for r in found for f in fields):
-                return True
-        return False
+        return any(str(records.record(at).get(f)) in me for k, at in records.named(name, request).items() if at
+                   for f, d in records.fields(k).items() if d.get("names_principal"))
 
-    def predict(name: str, caller: str, request: dict, signed: set, owner: dict, drop: str | None = None,
-                records: dict | None = None, acting: str | None = None, held: frozenset = frozenset(),
+    def predict(name: str, caller: str, request: dict, signed: set, owner: dict, records: case_records.Records,
+                drop: str | None = None, acting: str | None = None, held: frozenset = frozenset(),
                 known_as: str | None = None) -> tuple[str, str | None]:
         """Where a request stops, in the runtime's order, or ("passes", None)."""
         b = behavior[name]
@@ -288,27 +284,24 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                 if not (ref.startswith("@") and owner.get(ref[1:]) == caller and caller in signed):
                     return checked(b, ON_RECORD), says
         # the constitution's separations: a role never acts on its holder's own record where it refuses that
-        if acting and b["apart"] and drop != b["apart"]["rule"] and own_record(name, request, records or {}, {caller, known_as or caller}):
+        if acting and b["apart"] and drop != b["apart"]["rule"] and own_record(name, request, records, {caller, known_as or caller}):
             return b["apart"]["rule"], b["apart"]["says"]
         for r in b["rules"]:
             if r["rule"] != drop and not cl.truth(value(r["check"], {"admitted": {}, **filled(request, b["inputs"], b["empty"])})):
                 return r["rule"], value(r["says"], {"admitted": {}})
+        # a request that names a record nobody made ends in the outcome `finds` gives it (I2)
+        found = records.named(name, request)
+        lost = [((ops[name].get("finds") or {}).get(k) or {}).get("missing") for k, at in found.items() if at is None]
+        if [o for o in lost if o]:
+            return (MISSING, b["says"].get("refused")) if "refused" in lost else ("passes", None)
         # the state step's guard, on the record the request names, after the rules (law S5)
         if b["guard"] and drop not in (AUTHORIZATION, GUARD):
-            ref = next((str(v) for v in request.values() if str(v).startswith("@")), None)
-            # an input that finds its record by a field (O-1 `by`) names the earlier record whose
-            # field holds the value, the latest one first
-            for k, d in ((ops[name].get("inputs") or {}).items() if ref is None else ()):
-                x = request.get(word(k))
-                if isinstance(d, dict) and d.get("by") and isinstance(x, str) and x:
-                    ref = next(("@" + n for n, r in reversed(list((records or {}).items())) if str(r.get(word(d["by"]))) == x), None)
-                    if ref:
-                        break
+            at = found.get(ops[name].get("thing"))
             # a create compares the caller with the record it is about to make. A selection names no record,
             # so only the caller is tested, and construction refuses a record test there (S10)
-            alts = b["guard"] if ref or b["creates"] else [{k: v for k, v in a.items() if k == "caller_is"} for a in b["guard"]]
+            alts = b["guard"] if at or b["creates"] else [{k: v for k, v in a.items() if k == "caller_is"} for a in b["guard"]]
             held_now = {k: v.strip().lower() if k in b["forms"] else v for k, v in filled(request, b["inputs"], b["empty"]).items()} if b["creates"] else \
-                (records or {}).get(ref[1:], {}) if ref else {}
+                records.record(at)
             if not guard_holds(alts, caller, held_now, actor.get("role")):
                 return checked(b, GUARD), says
         return "passes", None
@@ -355,7 +348,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             v = re.sub(r"@([a-z][a-z0-9_]*/case\.[a-z][a-z0-9_]*)", lambda m: "@" + word(m.group(1)), v)
             if "identifier" not in v and request.get(k) != v:
                 findings.append(f"case {n}: the restated request gives {k} {request.get(k)!r}, and the case gives {v!r}")
-        signed, owner, given, records = set(), {}, [], {}
+        signed, owner, given, records = set(), {}, [], case_records.Records(a)
         # the roles the case's caller and each earlier caller hold when the case starts, and the
         # roles revoked before its request runs: the runner keeps the holdings in the store
         lost = {(str(r["caller"]), x) for x in [*(r.get("unheld") or []), *(r.get("revoked") or [])]}
@@ -366,13 +359,13 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
 
         def held_by(who: str, at: frozenset) -> frozenset:
             return frozenset(role for p, role in at if p == who)
-        for g in r["given"]:
+        for i, g in enumerate(r["given"], 1):
             gb = behavior.get(g["operation"])
             if gb is None or gb["done"] is None:
                 findings.append(f"case {n}: an earlier request runs {g['operation']!r}, which is no operation with one outcome that does it")
                 continue
             ginputs = words(g.get("inputs"))
-            at, _ = predict(g["operation"], g["caller"], ginputs, signed, owner, records=records,
+            at, _ = predict(g["operation"], g["caller"], ginputs, signed, owner, records,
                             acting=g.get("acting_as"), held=held_by(str(g["caller"]), before))
             if at != "passes":
                 findings.append(f"case {n}: the earlier request {g['operation']!r} by {g['caller']} stops at {at}")
@@ -394,10 +387,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                             signed.discard(ginputs.get(word(k)))
             if g.get("as"):
                 owner[g["as"]] = g["caller"]
-                records[g["as"]] = dict(ginputs)
-            for k, v in ginputs.items():
-                if isinstance(v, str) and v.startswith("@") and v[1:] in records:
-                    records[v[1:]] |= {k2: v2 for k2, v2 in ginputs.items() if not str(v2).startswith("@")}
+            records.take(g.get("as") or f"request {i}", g["operation"], ginputs)
             took(g["operation"], n)
             step = {"caller": g["caller"], **({"acting_as": g["acting_as"]} if g.get("acting_as") else {}),
                     **path_of(gb, str(g["caller"]), g.get("acting_as")), "public_name": gb["public"], "request": ginputs, "expect": gb["done"]}
@@ -405,7 +395,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                 step["as"] = g["as"]
             given.append(step)
         acting, held, known_as = r.get("acting_as"), held_by(str(r["caller"]), frozenset(holds)), r.get("known_as")
-        at, message = predict(name, str(r["caller"]), request, signed, owner, records=records, acting=acting, held=held, known_as=known_as)
+        at, message = predict(name, str(r["caller"]), request, signed, owner, records, acting=acting, held=held, known_as=known_as)
         results[n] = (name, str(r["caller"]), request, frozenset(signed), dict(owner), records, acting, held, known_as)
         why = disagrees(case, at, message, says_for(name, request))
         if why:
@@ -430,7 +420,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             **({"acting_as": acting} if acting else {}), **({"known_as": known_as} if known_as else {}), **path_of(b, str(r["caller"]), acting),
             **({"holds": [{"principal": p, "role": x} for p, x in holds]} if holds else {}),
             **({"revoked": [{"principal": p, "role": x} for p, x in revoked]} if revoked else {}), "given": given, "request": request, "runs_against": "the component",
-            "stops_at": at if at != "passes" else None,
+            "stops_at": at if at not in ("passes", MISSING) else None,
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
                        "shows": case.get("shows"), "gives": r.get("gives"), "keeps": case.get("keeps"),
                        "changes": r.get("changes") or [], **({"gives_each": r["gives_each"]} if r.get("gives_each") else {}),
@@ -443,7 +433,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
     # each rule, and each runtime check, holds in one case and refuses in another; removing it changes a case
     def again(n: int, drop: str | None) -> tuple[str, str | None]:
         name, caller, request, signed, owner, records, acting, held, known_as = results[n]
-        return predict(name, caller, request, set(signed), owner, drop, records, acting, held, known_as)
+        return predict(name, caller, request, set(signed), owner, records, drop, acting, held, known_as)
 
     coverage, planted = [], []
     labels = []

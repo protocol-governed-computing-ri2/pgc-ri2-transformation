@@ -62,6 +62,7 @@ defect of its own.
 from __future__ import annotations
 
 import contextlib
+import functools
 import hashlib
 import importlib.util
 import io
@@ -86,11 +87,21 @@ PREFIX = {  # an element's kind, the part of its name before the dot, and `doc/C
     "disclosure": "DS",
 }
 ELEMENT_KEYS = ("kind", "title", "from", "feeds", "label", "since", "value")
-C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_with", "numbered_within", "normalize", "held_in", "names_principal", "protected")
+C1_FIELD_KEYS = ("type", "of", "role", "required", "unique_within", "refuses_with", "numbered_within", "normalize", "held_in", "names_principal", "protected", "awaits_proof")
 
 
 class FormatError(Exception):
     """The package breaks a rule of `doc/CHANGE_REQUESTS.md`."""
+
+
+@functools.cache
+def case_records():
+    """The model of the records that run cases leave, beside this tool in `tools/lib/`."""
+    path = Path(__file__).resolve().parent.parent / "lib" / "case_records.py"
+    spec = importlib.util.spec_from_file_location("ri2_case_records", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def load_ledger_module(transformation: Path):
@@ -521,20 +532,20 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
         acts = [o for o in op.get("outcomes") or [] if not str(o).startswith(("refused", "no change"))]
         return acts[0] if len(acts) == 1 else None
 
+    def left_by(v: dict):
+        """The records the cases in `after` leave (`tools/lib/case_records.py`)."""
+        records = case_records().Records(answers)
+        for e in v.get("after") or []:
+            if e in by_id:
+                records.take(e, by_id[e]["value"].get("when"), by_id[e]["value"].get("request") or {})
+        return records
+
     def found_by(v: dict) -> dict[str, str]:
         """Each input of a case that finds a record by a field (I2), with the earlier run case whose
         request created the record that holds the value given (D144)."""
-        out = {}
-        for k, d in ((ops.get(v.get("when")) or {}).get("inputs") or {}).items():
-            if not isinstance(d, dict) or d.get("by") is None:
-                continue
-            for e in v.get("after") or []:
-                ev = by_id[e]["value"] if e in by_id else {}
-                made_there = ((ops.get(ev.get("when")) or {}).get("affects") or {}).get(k) or {}
-                same = str((ev.get("request") or {}).get(d["by"])) == str((v.get("request") or {}).get(k))
-                if made_there.get("from") is None and made_there.get("to") is not None and same:
-                    out[k] = e
-        return out
+        inputs = (ops.get(v.get("when")) or {}).get("inputs") or {}
+        return {k: at for k, at in left_by(v).named(v.get("when"), v.get("request") or {}).items()
+                if at in by_id and isinstance(inputs.get(k), dict) and inputs[k].get("by") is not None}
 
     def changes(b: dict, op: dict) -> list[str]:
         by_field = found_by(b["value"])
@@ -560,6 +571,13 @@ def restated_cases(blocks: list[dict], answers: dict) -> list[dict]:
                 # an input that finds another record leaves that record's identifier in the field
                 held += [f"{word(k)}: {quoted('@' + word(by_field[k]) if k in by_field else ref(val))}"
                          for k, val in (b["value"].get("request") or {}).items() if k in (st.get("fields") or {}) and k != thing]
+                # a field the change copies takes an input, or what another field of the record held
+                if a.get("copies"):
+                    records = left_by(b["value"])
+                    request = b["value"].get("request") or {}
+                    old = records.record(records.named(op["operation"], request).get(thing))
+                    held += [f"{word(into)}: {quoted(records.prepared(thing, word(into), request[source] if source in request else old.get(word(source), '')))}"
+                             for into, source in a["copies"].items()]
                 out.append(f"{{type: {word(thing)}, change: updated, record: {{{', '.join(held)}}}}}")
             elif "link" not in a and a.get("from") is None and a.get("to") is not None:
                 life = [f for f, d in (states.get(thing, {}).get("fields") or {}).items()

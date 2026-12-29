@@ -139,6 +139,8 @@ measures and its own releases.
    of the lines. A rule or a group of people that several operations share has one source.
 4. **The defects of the domains and the platform get their fixes.** The owner decides each change to what a
    domain does.
+   - web_contacts: a person proves a new address before it counts (D209). Done.
+   - The platform: what waits in section 4 under "The platform's own defects".
 
 RI-2 changes only for this work. A rule that fails stops it until the owner decides. Any other idea waits
 in section 4.
@@ -163,7 +165,8 @@ Each question is answered when a slice reaches it.
 | Consent: a consent domain, consent projections and the stale-consent policy | An event that must carry a person's name or address |
 | Namespaces `<owner>.<domain>`, with an owner registry | Two members that share a domain name |
 | Runtime scaling: workers, runs routed to a partition by their key, leases as hints, queued runs, measures and a proof under load. The check at commit alone decides correctness | A use of RI-2 that needs throughput; the research needs none |
-| A changed email waits until the new address confirms it, so the answer never says whether that address is registered | Many people use web_contacts, or its owner asks for it |
+| The platform's own defects. A run checks its entries before it checks who asks. An entry of spaces does not always count as left out. The first request on a new store can lose a race. Construction seals a domain's condition without reading it, so only the ledger's check stops one that the engine cannot read | The next change of step 4 |
+| A mail that tells the old address about a changed email, and a time limit for an address that waits | web_contacts' owner asks for it |
 | Several workers for one domain, and members on different platforms | Runtime scaling |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |
 | The operator's stop of one workflow, with its record (R8, `3c` §7.2) | RI-2 is public |

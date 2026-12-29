@@ -367,7 +367,7 @@ def chosen(q: dict) -> list:
 # ---------- the checks ----------
 
 CEL_WORDS = {"true", "false", "null", "in", "matches", "size", "has", "startsWith", "endsWith",
-             "contains", "int", "string", "all", "exists", "filter", "map"}
+             "contains", "int", "string", "all", "exists", "filter", "map", "blank_inside"}
 
 
 def requirement_prefix(domain: str) -> str:
@@ -666,14 +666,19 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             found.append(("references", "O-2", f"the rule reads {n!r}, which is not an input of {i.get('applies_to')!r}"))
         types = {n.replace(" ", "_"): (d or {}).get("type") if isinstance(d, dict) else None
                  for n, d in (operations.get(i.get("applies_to"), {}).get("inputs") or {}).items()}
-        for n in re.findall(r"(?<![.\w])([A-Za-z_]\w*)\.matches\(", str(i.get("holds", ""))):
+        for n, call in [(n, "matches()") for n in re.findall(r"(?<![.\w])([A-Za-z_]\w*)\.matches\(", str(i.get("holds", "")))] \
+                + [(n, "blank_inside()") for n in re.findall(r"(?<![.\w])blank_inside\(([A-Za-z_]\w*)\)", str(i.get("holds", "")))]:
             if n in types and types[n] != "text":
-                found.append(("types", "O-2", f"the rule calls matches() on {n!r}, whose type is {types[n]!r}, not text"))
+                found.append(("types", "O-2", f"the rule calls {call} on {n!r}, whose type is {types[n]!r}, not text"))
         # each pattern lies in the subset both readers evaluate (`pgc-ri2-snapshot/SPECIFICATION.md` §6)
         import condition_language
+        try:
+            condition_language.parse(str(i.get("holds", "")))
+        except condition_language.Fault as e:
+            found.append(("types", "O-2", f"the engine cannot read the rule: {e}"))
         for p in re.findall(r"\.matches\('((?:[^'\\]|\\.)*)'\)", str(i.get("holds", ""))):
             try:
-                condition_language.pattern(p)
+                condition_language.pattern(condition_language.unescaped(p))
             except condition_language.Fault as e:
                 found.append(("types", "O-2", f"the rule's pattern is outside the subset: {e}"))
     # who may call, and how the platform knows them (B-4): each actor has a kind, one method, the facts
@@ -806,6 +811,18 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                     for k in sets:
                         if k not in fields:
                             found.append(("references", "O-1", f"{name!r} sets {k!r} on {target!r}, which is no field of {target!r}"))
+            copies = (change or {}).get("copies") if isinstance(change, dict) else None
+            if copies is not None:
+                # each field takes an input or, in a change to one record that stays, another field of that record
+                fields, given = (states_of.get(target) or {}).get("fields") or {}, op.get("inputs") or {}
+                life = (states_of.get(target) or {}).get("lifecycle") or {}
+                stays = change.get("from") is not None and change.get("every") is None and not (change.get("change") == "deleted" and change.get("to") in (life.get("final") or []))
+                if target not in states_of or not isinstance(copies, dict):
+                    found.append(("references", "O-1", f"{name!r} copies into {target!r}, which is no C-1 state"))
+                else:
+                    for into, source in copies.items():
+                        if into not in fields or not (source in given or stays and source in fields and into != source):
+                            found.append(("references", "O-1", f"{name!r} copies {source!r} into {into!r} of {target!r}. A copy fills a field of {target!r} from one of the operation's inputs or, when it changes one record, from another field of that record"))
             if isinstance(change, dict) and change.get("every") is not None:
                 # a change to every record of one owner: the field that holds the owner (D158)
                 f = ((states_of.get(target) or {}).get("fields") or {}).get(change["every"])

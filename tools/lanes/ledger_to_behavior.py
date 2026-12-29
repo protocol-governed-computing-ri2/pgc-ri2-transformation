@@ -348,6 +348,8 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
     every create commits together or not at all. A change that says `deleted` and moves the record to a
     final state deletes it; any other change updates it, so a record may stay in a final state (D145).
     A change that says `every` updates each record of the one owner its key names, in one step (D158).
+    A change that copies one field of its record into another reads those fields first, under its own
+    guard, and takes them from that read (D209).
     Every outcome a state operation can give is routed: success to the next create or to the operation's
     one success outcome, a value in use to the outcome that `refuses` it, a missing or out-of-state
     record to what `finds` says, and the rest to `refused`."""
@@ -417,11 +419,18 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
                           "on": [{"outcome": "created", "next": after.get("next", after)},
                                  {"outcome": "duplicate", "next": end(in_use or refused)}, {"outcome": "refused", "next": end(refused)}]})
         return after_found(steps), STATE_GIVES["create"]
-    inputs = []
+    inputs, own = [], []
     if op["does"] == "change" and not deletes:
         # the key names a record, and a step never writes it: with `every`, the key is a field of each record it finds (D158)
         inputs = [{"input": plain(word(k)), "from": "request", "field": plain(word(k))} for k in op["inputs"] if word(k) in fields and word(k) != model_view.key(op, states)]
-        inputs += [{"input": plain(word(dst)), "from": "request", "field": plain(word(src))} for dst, src in (affect.get("copies") or {}).items()]
+        copies, given = affect.get("copies") or {}, {word(k) for k in op["inputs"]}
+        kept = [src for src in copies.values() if word(src) not in given]
+        if kept:
+            own = [{"step": plain(f"read_{word(thing)}"), "state": plain("platform::PBSW_READ_RECORD"), "record_type": plain(f"{ns}::DPRT_{word(thing).upper()}"),
+                    "guard": guard, "inputs": [], "visible": [plain(word(src)) for src in dict.fromkeys(kept)],
+                    "on": [{"outcome": "found", "next": plain(f"update_{word(thing)}")}, {"outcome": "listed", "next": end(refused)},
+                           {"outcome": "not_found", "next": end(finds.get("missing", refused))}, {"outcome": "refused", "next": end(refused)}]}]
+        inputs += [{"input": plain(word(dst)), "from": own[0]["step"] if src in kept else "request", "field": plain(word(src))} for dst, src in copies.items()]
     if op["does"] == "query":
         inputs = [{"input": plain(word(f)), "from": "request", "field": plain(word(i))} for f, i in ((op.get("filters") or {}).get("match") or {}).items()]
     # a create outside `does: create` is a defect construction refuses (S8); its routes are a create's
@@ -459,7 +468,7 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
             if op.get("answers") is not None:
                 step["answers"] = plain(word(op["answers"]))
                 return [step], {word(op["answers"]): field("yes_no")}
-    return after_found([step]), ({} if deletes else STATE_GIVES[op["does"]])
+    return after_found([*own, step]), ({} if deletes else STATE_GIVES[op["does"]])
 
 
 

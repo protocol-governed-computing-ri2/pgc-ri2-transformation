@@ -17,31 +17,29 @@ stays out. The few defaults of the form itself, such as `type: text`, stand in t
 workflow.change_contact_email:
   public_name: contacts.change_email
   who: themselves
-  reason: only the person changes their own current email
+  reason: only the person asks for their own new current email
   does: change
   thing: contact
-  may_change: the current email
+  may_change: the waiting email
   inputs:
     contact: {means: "the contact's current email address", by: current email, enters: false}
-    current email: the new current email address
+    waiting email: the new email address
   rules:
-    valid_email: {uses: valid_address, address: current email}
+    valid_email: {uses: valid_address, address: waiting email}
   outcomes:
-    contact email changed:
-    refused, email already registered: This email address is already registered.
-    refused:
-  refuses:
-    refused, email already registered: current email
-  finds: {contact: {missing: refused, out_of_state: refused}}
-  affects: {contact: {change: current email, from: registered, to: registered}}
-  updates: the current email
-  event: {event: contact email changed, carries: [contact]}
+    new email waiting: Sign in with your new address, and confirm it. Until then, nothing changes.
+    refused, wrong stage: You cannot change your email at this stage.
+    refused: Not authorized.
+  finds: {contact: {missing: refused, out_of_state: "refused, wrong stage"}}
+  affects: {contact: {change: waiting email, from: registered, to: registered}}
+  updates: the waiting email
+  event: {event: new email waiting, carries: [contact]}
   cases_rest_on: testing.cast, testing.defaults, testing.notation, testing.after_notice, policy.found_by_email
-  rests_on: step.replace, policy.email_taken, input.start, contact, current_email, rule.permission, end.changed
+  rests_on: step.wait, policy.waiting_email, input.start, contact, waiting_email, rule.permission, rule.stage, end.waiting
 ```
 
 It gives three elements: the workflow, its rule `change_contact_email/rule.valid_email` and its event
-`event.contact_email_changed`.
+`event.new_email_waiting`.
 
 ## 2. What operations share
 
@@ -89,7 +87,7 @@ have a limit, because either could then pass on the other's condition. Such an o
 rules:
   valid_address:
     takes: [address]
-    holds: address.matches('^ *[^@ ]+@[^@ ]+[.][^@ ]+ *$')
+    holds: address.matches('^ *[^@ ]+@[^@ ]+[.][^@ ]+ *$') && !blank_inside(address)
     refuses_with: Please check your current email.
 ```
 
@@ -124,7 +122,7 @@ cases:
   change_contact_email/case.invalid_email:
     caller: bachi.peachy@omnibachi.org
     start: registered
-    request: {contact: bachi.peachy@omnibachi.org, current email: bachi.peachy@omnibachi}
+    request: {contact: bachi.peachy@omnibachi.org, waiting email: bachi.peachy@omnibachi}
     refused_by: valid_email
     because: the domain holds no dot
 ```
