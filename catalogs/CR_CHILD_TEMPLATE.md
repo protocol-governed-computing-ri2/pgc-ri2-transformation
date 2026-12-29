@@ -15,7 +15,7 @@
 ### What the caller does
 
 1. `input.start` · [Where does the caller start, what do they submit and where do they see the answer?]
-2. `input.prepare` · [How are entries prepared before checks? Define blank, spaces and case where relevant.]
+2. `input.prepare` · [How are entries prepared before checks? Define spaces and case where relevant. The platform counts an entry of only white space as left out, so `If blank` says the same as `If missing`.]
 
 | Field | Label | Kind | Required | If missing | If blank |
 | --- | --- | --- | --- | --- | --- |

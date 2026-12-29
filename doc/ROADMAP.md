@@ -140,7 +140,9 @@ measures and its own releases.
 4. **The defects of the domains and the platform get their fixes.** The owner decides each change to what a
    domain does.
    - web_contacts: a person proves a new address before it counts (D209). Done.
-   - The platform: what waits in section 4 under "The platform's own defects".
+   - The platform: whose record it is comes before the entries, a blank entry counts as left out, a new store
+     takes its first requests side by side, and construction refuses a condition the engine cannot evaluate
+     (D210). Done.
 
 RI-2 changes only for this work. A rule that fails stops it until the owner decides. Any other idea waits
 in section 4.
@@ -165,7 +167,7 @@ Each question is answered when a slice reaches it.
 | Consent: a consent domain, consent projections and the stale-consent policy | An event that must carry a person's name or address |
 | Namespaces `<owner>.<domain>`, with an owner registry | Two members that share a domain name |
 | Runtime scaling: workers, runs routed to a partition by their key, leases as hints, queued runs, measures and a proof under load. The check at commit alone decides correctness | A use of RI-2 that needs throughput; the research needs none |
-| The platform's own defects. A run checks its entries before it checks who asks. An entry of spaces does not always count as left out. The first request on a new store can lose a race. Construction seals a domain's condition without reading it, so only the ledger's check stops one that the engine cannot read | The next change of step 4 |
+| A store that notices a removed file. The runtime refuses a store whose domain file is gone, or whose file something outside changed or emptied. A subdomain's file that is gone counts as a new place, so a run goes on without its records and gives their identifiers again | The next change of the store |
 | A mail that tells the old address about a changed email, and a time limit for an address that waits | web_contacts' owner asks for it |
 | Several workers for one domain, and members on different platforms | Runtime scaling |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |

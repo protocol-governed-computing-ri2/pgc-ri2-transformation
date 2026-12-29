@@ -45,6 +45,7 @@ laws:
   - {law: G7, rule: "When a role may start a workflow that changes a record about a person, the constitution says whether its holder may act on their own record", stops_at: construction}
   - {law: G8, rule: "A role's holder never changes their own record through an operation the constitution keeps from it", stops_at: runtime}
   - {law: G9, rule: "No person holds two roles the constitution keeps apart", stops_at: runtime}
+  - {law: G10, rule: "A workflow asks whether an existing record is the caller's before it checks their entries or calls anything else, so a stranger hears nothing about what they sent", stops_at: construction}
   - {law: S8, rule: "A reference field names the record type it refers to, and only a reference field names one", stops_at: ledger}
   - {law: M1, rule: "Each record type, relation type and workflow names one subdomain of its own domain", stops_at: ledger}
   - {law: M2, rule: "A workflow changes only its own subdomain's record types", stops_at: ledger}
@@ -59,6 +60,7 @@ laws:
   - {law: K11, rule: "Each move a record type lists belongs to a workflow that claims it, and the ledger's two answers agree on which", stops_at: ledger}
   - {law: K12, rule: "A domain specifies every capability its constitution requires, and no capability the constitution leaves out", stops_at: construction}
   - {law: K13, rule: "Each business capability belongs to one workflow", stops_at: construction}
+  - {law: K14, rule: "The engine can evaluate each condition a domain states: it reads, and it names only the entries of its operation, or the event", stops_at: ledger}
   - {law: I1, rule: "An input that holds a reference names the record type it refers to", stops_at: construction}
   - {law: V1, rule: "An event that carries a record names one of its carried records as its subject", stops_at: construction}
   - {law: V2, rule: "An event carries only references to record types its workflow changes", stops_at: construction}

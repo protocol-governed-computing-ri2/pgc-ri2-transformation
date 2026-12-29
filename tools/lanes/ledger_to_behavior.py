@@ -342,14 +342,40 @@ def named_steps(steps: list[dict]) -> list[dict]:
     return steps
 
 
-def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
+def meeting(op: dict, auth: dict, states: dict, ns: str, ahead: bool) -> dict | None:
+    """The step that reads the operation's own record before anything else, under the operation's guard. An
+    operation has one in two cases:
+    - a rule, a request or a computation runs `ahead` of its state step, and the guard asks whose record
+      it is. So a stranger hears nothing about the entries they sent (G10, D210);
+    - it copies one field of the record into another, and takes the value from this read (D209).
+    A missing record ends here when it ends as a refusal does. An outcome of its own waits for the rules.
+    The caller of this function fills in where the step goes on to."""
+    thing, guard = op.get("thing"), guard_of(auth.get("guard"))
+    if op["does"] not in ("change", "read") or thing not in states or isinstance(guard, str):
+        return None
+    affect = (op.get("affects") or {}).get(thing) or {}
+    given = {word(k) for k in op["inputs"]}
+    kept = [] if model_view.deletes(affect, states[thing]) else [src for src in (affect.get("copies") or {}).values() if word(src) not in given]
+    whose = ahead and affect.get("every") is None and any(alt.get("field") is not None for alt in guard or [])
+    if not kept and not whose:
+        return None
+    missing = word(((op.get("finds") or {}).get(thing) or {}).get("missing", "refused"))
+    return {"step": plain(f"{'find' if op['does'] == 'read' else 'read'}_{word(thing)}"), "state": plain("platform::PBSW_READ_RECORD"),
+            "record_type": plain(f"{ns}::DPRT_{word(thing).upper()}"), "guard": guard, "inputs": [],
+            "visible": [plain(word(src)) for src in dict.fromkeys(kept)],
+            "on": [{"outcome": "found", "next": None}, {"outcome": "listed", "next": {"end": "refused"}},
+                   {"outcome": "not_found", "next": {"end": plain(missing)} if kept or missing == "refused" else None},
+                   {"outcome": "refused", "next": {"end": "refused"}}]}
+
+
+def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str, first: dict | None):
     """One operation's state steps, and the outputs they give. A create creates each state
     its `affects` creates, one step each, and `thing` last, so its identifier is what the run returns;
     every create commits together or not at all. A change that says `deleted` and moves the record to a
     final state deletes it; any other change updates it, so a record may stay in a final state (D145).
     A change that says `every` updates each record of the one owner its key names, in one step (D158).
-    A change that copies one field of its record into another reads those fields first, under its own
-    guard, and takes them from that read (D209).
+    A change that copies one field of its record into another takes it from `first`, the step that read the
+    record before anything else (`meeting`).
     Every outcome a state operation can give is routed: success to the next create or to the operation's
     one success outcome, a value in use to the outcome that `refuses` it, a missing or out-of-state
     record to what `finds` says, and the rest to `refused`."""
@@ -419,18 +445,13 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
                           "on": [{"outcome": "created", "next": after.get("next", after)},
                                  {"outcome": "duplicate", "next": end(in_use or refused)}, {"outcome": "refused", "next": end(refused)}]})
         return after_found(steps), STATE_GIVES["create"]
-    inputs, own = [], []
+    inputs = []
     if op["does"] == "change" and not deletes:
         # the key names a record, and a step never writes it: with `every`, the key is a field of each record it finds (D158)
         inputs = [{"input": plain(word(k)), "from": "request", "field": plain(word(k))} for k in op["inputs"] if word(k) in fields and word(k) != model_view.key(op, states)]
-        copies, given = affect.get("copies") or {}, {word(k) for k in op["inputs"]}
-        kept = [src for src in copies.values() if word(src) not in given]
-        if kept:
-            own = [{"step": plain(f"read_{word(thing)}"), "state": plain("platform::PBSW_READ_RECORD"), "record_type": plain(f"{ns}::DPRT_{word(thing).upper()}"),
-                    "guard": guard, "inputs": [], "visible": [plain(word(src)) for src in dict.fromkeys(kept)],
-                    "on": [{"outcome": "found", "next": plain(f"update_{word(thing)}")}, {"outcome": "listed", "next": end(refused)},
-                           {"outcome": "not_found", "next": end(finds.get("missing", refused))}, {"outcome": "refused", "next": end(refused)}]}]
-        inputs += [{"input": plain(word(dst)), "from": own[0]["step"] if src in kept else "request", "field": plain(word(src))} for dst, src in copies.items()]
+        given = {word(k) for k in op["inputs"]}
+        inputs += [{"input": plain(word(dst)), "from": "request" if word(src) in given else first["step"], "field": plain(word(src))}
+                   for dst, src in (affect.get("copies") or {}).items()]
     if op["does"] == "query":
         inputs = [{"input": plain(word(f)), "from": "request", "field": plain(word(i))} for f, i in ((op.get("filters") or {}).get("match") or {}).items()]
     # a create outside `does: create` is a defect construction refuses (S8); its routes are a create's
@@ -468,7 +489,7 @@ def state_action(op: dict, auth: dict, states: dict, acts: list, ns: str):
             if op.get("answers") is not None:
                 step["answers"] = plain(word(op["answers"]))
                 return [step], {word(op["answers"]): field("yes_no")}
-    return after_found([*own, step]), ({} if deletes else STATE_GIVES[op["does"]])
+    return after_found([step]), ({} if deletes else STATE_GIVES[op["does"]])
 
 
 
@@ -653,6 +674,7 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         # the interactive request the operation makes before it acts (O-1 `asks`, `2g` §7.3):
         # its reply fields fill the action's inputs they name `as`, in place of the inputs it takes
         ask = op.get("asks")
+        first = None  # the step that reads the record before anything else, when the operation has one
         action_inputs, asked_as = inputs, {}
         if ask is not None:
             if comp is not None or name not in outside:
@@ -695,14 +717,19 @@ def lane(argv: list[str], baseline: Baseline | None = None) -> int:
         else:
             # the action: one state operation call (D104). The operation reaches its records
             # only through the platform's eight state operations, so it holds no component of its own
-            state_steps, outputs = state_action(op, auth, states, acts, ns)
+            first = meeting(op, auth, states, ns, name in rules or ask is not None or comp is not None)
+            state_steps, outputs = state_action(op, auth, states, acts, ns, first)
             if isinstance(state_steps, str):
                 return refuse(state_steps)
             # the step a check or a computation routes to: the first state step, by its identity
             dbcc = state_steps[0]["step"]
 
-        # the workflow: the rules first, when the operation has any, then the action
+        # the workflow: whose record it is, then the rules, when the operation has any, then the action
         steps = []
+        if first is not None:
+            for route in first["on"]:
+                route["next"] = route["next"] or plain(f"check_{word(name)}" if name in rules else dbcc)
+            steps.append(first)
         if name in rules:
             # the platform's condition evaluator runs the rules over the whole request, so the step names no input
             steps.append({"step": plain(f"check_{word(name)}"), "check": plain(baseline.checking()),

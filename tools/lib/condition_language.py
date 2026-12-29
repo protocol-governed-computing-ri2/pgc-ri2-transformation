@@ -286,9 +286,90 @@ def parse(text: str):
     return _parsed[text]
 
 
-# ---------- evaluating an expression ----------
+# ---------- what an expression asks for, before anything evaluates it ----------
 
 MACROS = ("all", "exists", "filter", "map")
+# the values each function takes. `has` takes a field selection, and a comprehension takes a list, a name
+# and an expression
+TAKES = {"artifacts": 1, "as_list": 1, "blank_inside": 1, "count": 2, "distinct": 1, "duplicates": 1, "flatten": 1, "get": 2,
+         "identity_name": 1, "identity_namespace": 1, "join": 2, "keys": 1, "lookup": 4, "matches": 2, "names_in": 1, "reachable": 2,
+         "readable": 1, "references": 2, "size": 1, "sorted": 1, "starts_with": 2, "string": 1, "upper": 1, "values": 1}
+
+
+def _binds(node) -> str | None:
+    """The name a comprehension gives each item of its list."""
+    return node[2][1][1] if node[0] == "call" and node[1] in MACROS and len(node[2]) == 3 and node[2][1][0] == "var" else None
+
+
+def _within(node) -> list:
+    """The expressions a node holds, in order. The name a comprehension binds is none of them."""
+    op = node[0]
+    if op in ("lit", "var"):
+        return []
+    if op == "list":
+        return node[1]
+    if op == "map":
+        return [x for pair in node[1] for x in pair]
+    if op == "get":
+        return [node[1]]
+    if op == "call":
+        return [node[2][0], node[2][2]] if _binds(node) else node[2]
+    return list(node[1:])
+
+
+def check(node) -> None:
+    """Fault on an expression no evaluation could run, whatever its names hold: a function nobody defines,
+    one with too few or too many values, or a pattern outside the subset."""
+    if node[0] == "call":
+        name, args = node[1], node[2]
+        if name == "has":
+            if len(args) != 1 or args[0][0] != "get":
+                raise Fault("has() takes a field selection")
+        elif name in MACROS:
+            if not _binds(node):
+                raise Fault(f"{name}() takes a list, a name and an expression")
+        elif name not in TAKES:
+            raise Fault(f"unknown function {name}")
+        elif len(args) != TAKES[name]:
+            raise Fault(f"{name}() takes {TAKES[name]} values, and gets {len(args)}")
+        elif name == "matches" and args[1][0] == "lit" and isinstance(args[1][1], str):
+            pattern(args[1][1])
+    for x in _within(node):
+        check(x)
+
+
+def _names(node, bound: frozenset, found: set) -> None:
+    if node[0] == "var" and node[1] not in bound:
+        found.add(node[1])
+    if _binds(node):
+        _names(node[2][0], bound, found)
+        _names(node[2][2], bound | {_binds(node)}, found)
+        return
+    for x in _within(node):
+        _names(x, bound, found)
+
+
+def readable(text) -> bool:
+    """Whether the evaluator can run a text as an expression."""
+    if not isinstance(text, str):
+        raise Fault(f"readable() needs text, found {text_of(text)[:40]}")
+    try:
+        check(parse(text))
+    except Fault:
+        return False
+    return True
+
+
+def names_in(text) -> list:
+    """The names an expression takes from outside, each one once."""
+    if not isinstance(text, str):
+        raise Fault(f"names_in() needs text, found {text_of(text)[:40]}")
+    found: set = set()
+    _names(parse(text), frozenset(), found)
+    return sorted(found)
+
+
+# ---------- evaluating an expression ----------
 
 
 def get(value, path: str):
@@ -367,6 +448,8 @@ def helpers(env: dict) -> dict:
         "upper": lambda s: s.upper(),
         "starts_with": lambda s, p: isinstance(s, str) and s.startswith(p),
         "blank_inside": blank_inside,
+        "readable": readable,
+        "names_in": names_in,
         "matches": matches,
         "identity_name": lambda i: i.split("::", 1)[1].split("_", 1)[1],
         "identity_namespace": lambda i: i[:i.index("::")],

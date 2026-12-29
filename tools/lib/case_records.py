@@ -26,6 +26,11 @@ def word(s) -> str:
     return re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the ", "", str(s).lower())).strip("_")
 
 
+def left_out(value) -> bool:
+    """Whether an entry counts as left out: nobody gave it, or it holds only white space (K4)."""
+    return value is None or isinstance(value, str) and not value.strip()
+
+
 class Records:
     def __init__(self, answers: dict):
         self.states = {st["state"]: st for st in answers.get("C-1") or [] if isinstance(st, dict) and st.get("state")}
@@ -43,12 +48,12 @@ class Records:
         return value.strip().lower() if isinstance(value, str) and d.get("normalize") else value
 
     def entries(self, operation: str, request: dict) -> dict:
-        """Each input of the operation with the value a run reads: an empty one takes its `when_empty`."""
+        """Each input of the operation with the value a run reads: one left out takes its `when_empty`, or stays empty."""
         given = {word(k): v for k, v in (request or {}).items()}
         out = {}
         for k, d in ((self.ops.get(operation) or {}).get("inputs") or {}).items():
-            v = given.get(word(k), "")
-            out[word(k)] = d["when_empty"] if v == "" and isinstance(d, dict) and d.get("when_empty") is not None else v
+            v, empty = given.get(word(k)), d.get("when_empty") if isinstance(d, dict) else None
+            out[word(k)] = v if not left_out(v) else "" if empty is None else empty
         return out
 
     def named(self, operation: str, request: dict) -> dict[str, str | None]:
@@ -68,6 +73,12 @@ class Records:
                 want = self.prepared(k, field, x)
                 out[k] = next((n for n, (st, rec) in reversed(list(self.held.items())) if want and st == k and rec.get(field) == want), None)
         return out
+
+    def lost(self, operation: str, found: dict[str, str | None]) -> str | None:
+        """The outcome `finds` gives a request that names a record nobody made (I2), or None when each exists."""
+        finds = (self.ops.get(operation) or {}).get("finds") or {}
+        ends = [e for e in ((finds.get(k) or {}).get("missing") for k, at in found.items() if at is None) if e]
+        return "refused" if "refused" in ends else next(iter(ends), None)
 
     def record(self, name: str | None) -> dict:
         return self.held[name][1] if name in self.held else {}

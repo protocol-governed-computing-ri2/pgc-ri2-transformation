@@ -34,6 +34,7 @@ when absent, and the ledger at change request `n` reads only the cases up to `n`
 every release. The tool then works out where each request stops, in the order the
 runtime checks: the caller's role, their account, the records the request names, the constitution's
 separations, then the rules, and last the record itself: whether it exists, and what the guard says of it.
+A guard that asks whose an existing record is comes before the rules (G10).
 `tools/lib/case_records.py` works out what each earlier request leaves. It also checks:
 
 6. **Each restated request matches its case.** It names the same entries, with the same values,
@@ -146,8 +147,8 @@ def empties(op: dict) -> dict:
 
 
 def filled(request: dict, inputs: list[str], empty: dict) -> dict:
-    """The entries the rules read: as the runtime does, an empty entry takes its `when_empty` value."""
-    return {k: str(request.get(k, "")) or empty.get(k, "") for k in inputs}
+    """The entries the rules read: as the runtime does, an entry left out takes its `when_empty` value."""
+    return {k: empty.get(k, "") if case_records.left_out(request.get(k)) else str(request[k]) for k in inputs}
 
 
 def stop(case: dict, inputs: list[str], rules: list[dict], empty: dict | None = None) -> tuple[str, str | None]:
@@ -286,25 +287,30 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         # the constitution's separations: a role never acts on its holder's own record where it refuses that
         if acting and b["apart"] and drop != b["apart"]["rule"] and own_record(name, request, records, {caller, known_as or caller}):
             return b["apart"]["rule"], b["apart"]["says"]
-        for r in b["rules"]:
-            if r["rule"] != drop and not cl.truth(value(r["check"], {"admitted": {}, **filled(request, b["inputs"], b["empty"])})):
-                return r["rule"], value(r["says"], {"admitted": {}})
-        # a request that names a record nobody made ends in the outcome `finds` gives it (I2)
         found = records.named(name, request)
-        lost = [((ops[name].get("finds") or {}).get(k) or {}).get("missing") for k, at in found.items() if at is None]
-        if [o for o in lost if o]:
-            return (MISSING, b["says"].get("refused")) if "refused" in lost else ("passes", None)
-        # the state step's guard, on the record the request names, after the rules (law S5)
-        if b["guard"] and drop not in (AUTHORIZATION, GUARD):
+        lost = records.lost(name, found)
+
+        def on_the_record() -> tuple[str, str | None] | None:
+            """Where the record itself stops the request: nobody made it (I2), or the guard refuses the caller (S5)."""
+            if lost is not None:
+                return (MISSING, b["says"].get("refused")) if lost == "refused" else None
+            if not b["guard"] or drop in (AUTHORIZATION, GUARD):
+                return None
             at = found.get(ops[name].get("thing"))
             # a create compares the caller with the record it is about to make. A selection names no record,
             # so only the caller is tested, and construction refuses a record test there (S10)
             alts = b["guard"] if at or b["creates"] else [{k: v for k, v in a.items() if k == "caller_is"} for a in b["guard"]]
             held_now = {k: v.strip().lower() if k in b["forms"] else v for k, v in filled(request, b["inputs"], b["empty"]).items()} if b["creates"] else \
                 records.record(at)
-            if not guard_holds(alts, caller, held_now, actor.get("role")):
-                return checked(b, GUARD), says
-        return "passes", None
+            return None if guard_holds(alts, caller, held_now, actor.get("role")) else (checked(b, GUARD), says)
+
+        # whose record it is comes before the rules, when the guard asks that of an existing record (G10)
+        if not b["creates"] and any("field" in alt for alt in b["guard"] or []) and on_the_record():
+            return on_the_record()
+        for r in b["rules"]:
+            if r["rule"] != drop and not cl.truth(value(r["check"], {"admitted": {}, **filled(request, b["inputs"], b["empty"])})):
+                return r["rule"], value(r["says"], {"admitted": {}})
+        return on_the_record() or ("passes", None)
 
     def says_for(name: str, request: dict) -> dict:
         """Each outcome's sentence for one request, with the words `adds` gives when its condition holds."""

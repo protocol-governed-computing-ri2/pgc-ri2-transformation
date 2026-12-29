@@ -8,18 +8,18 @@
 | --- | --- |
 | `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `7f65b6bd9d458ec3` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `8044e3a3b736888c` |
-| `pgc-ri2-snapshot/SPECIFICATION.md` | `0120dc748de53a9c` |
-| `doc/DECISIONS.md` | `fd1c3b2ed330feb2` |
+| `pgc-ri2-snapshot/SPECIFICATION.md` | `3e4af1673fcd3fd5` |
+| `doc/DECISIONS.md` | `92a06ba84994304e` |
 | `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `bd620539176a3e8f` |
 | `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `a4d8cb7b783c7cbb` |
 | `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `3188dd2ada158ec3` |
-| `tools/lib/ledger.py` | `2537547c5dcd59cf` |
+| `tools/lib/ledger.py` | `ec59f1f253b69369` |
 | `tools/lib/model_view.py` | `5522e59a4697f8a4` |
-| `tools/lanes/ledger_to_run_cases.py` | `5127fcf6e8d21610` |
-| `tools/lanes/ledger_to_behavior.py` | `02d7cad3215db860` |
+| `tools/lanes/ledger_to_run_cases.py` | `010091f64f6e75cd` |
+| `tools/lanes/ledger_to_behavior.py` | `4f94eebf3b222040` |
 | `KIND_DEFINITION/PPKD_RECORD_TYPE.md` | `b515876793f16fd5` |
 | `KIND_DEFINITION/PPKD_RELATION_TYPE.md` | `e65d62432ee02035` |
-| `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` | `38877dba46622834` |
+| `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` | `ae209fbcf0826a51` |
 | `KIND_DEFINITION/PPKD_COMPONENT_CONTRACT.md` | `ca2c8719efc80074` |
 | `KIND_DEFINITION/PPKD_TRANSFORM.md` | `e14531c18c80ce6a` |
 | `KIND_DEFINITION/PPKD_SIDE_EFFECT.md` | `b2d3a35b7a461a7d` |
@@ -460,6 +460,10 @@ Rules (`holds`, `when`) are written in RI-2's condition language. Its subset:
 - **Matching text:** `text.matches(pattern)`, with a pattern from the subset below. `blank_inside(text)`
   says whether white space of any kind stands inside a text, between two other characters. White space is what
   Unicode's property `White_Space` holds, so a tab, a line break and a no-break space count too.
+- **Reading an expression without evaluating it:** `readable(text)` says whether an evaluator can run a text as
+  an expression: it parses, each function in it exists and gets as many values as it takes, and each pattern
+  written in it lies in the subset below. `names_in(text)` gives the names it takes from outside, sorted, and
+  leaves out the name a comprehension binds.
 
 ### The pattern subset
 

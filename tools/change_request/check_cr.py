@@ -288,10 +288,11 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     D-47, fix d: then RI-2's coverage law, over the cases RI-2 runs (`feeds O-5`). Each rule, and each
     authorization, refuses some case and passes another, and removing it changes some case.
 
-    An authorization's `guard` (`3f` §4) runs after the rules, over the caller and each record the
-    request names, as the cases in `after` leave it (`tools/lib/case_records.py`). A request that names a
-    record nobody made ends before the guard, in the outcome that `finds` gives a `missing` record. A
-    caller named as an actor calls under that actor's sample name.
+    An authorization's `guard` (`3f` §4) tests the caller and each record the request names, as the cases in
+    `after` leave it (`tools/lib/case_records.py`). It runs before the rules when it asks whose an existing
+    record is (G10), and after them on a create. A request that names a record nobody made ends in the
+    outcome that `finds` gives a `missing` record. A caller named as an actor calls under that actor's
+    sample name.
 
     A member in a case starts the operation as it would in a federation, by a request or a reply. A
     caller in a role is held to the separations of B-9: where one refuses the holder's own record, the
@@ -344,11 +345,8 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
     apart = [sp for sp in blocks if sp["prefix"] == "SP" and "B-9" in sp["feeds"]]  # in B-9 order
 
     def entries_of(v) -> dict:
-        """A case's request as the run sees it: each input of its operation, empty ones filled."""
-        inputs = ops[v["when"]].get("inputs") or {}
-        empty = {word(k): str(d["when_empty"]) for k, d in inputs.items() if isinstance(d, dict) and d.get("when_empty") is not None}
-        request = {word(k): str(x) for k, x in (v.get("request") or {}).items()}
-        return {word(k): request.get(word(k), "") or empty.get(word(k), "") for k in inputs}
+        """A case's request as the run sees it: each input of its operation, the ones left out filled."""
+        return {k: str(x) for k, x in model.Records(answers).entries(v["when"], v.get("request") or {}).items()}
 
     def said(v, then):
         """The sentence B-6 says for a success outcome, with the words `adds` gives when its condition holds."""
@@ -413,21 +411,28 @@ def check_run(answers: dict, blocks: list[dict], ri2: Path, rep: Report) -> list
             if v["when"] in (b9["value"].get("operations") or []) and b9["value"].get("own_record") == "refused" \
                     and kinds.get(v.get("caller")) == "role" and b9["id"] != drop and own_record(v):
                 return b9["id"], b9["value"].get("refuses_with")
+        records, found = found_by(v)
+        lost = records.lost(v["when"], found)
+        guard = a.get("guard") if a and drop != "the authorization" else None
+
+        def on_the_record():
+            """Where the record itself stops the request: nobody made it (I2), or it is not the caller's."""
+            if lost is not None:
+                return ("the missing record", says.get(v["when"], {}).get("refused")) if lost == "refused" else None
+            held = {word(k): records.record(at) for k, at in found.items() if at}
+            if guard and not cl.truth(value(guard, {"admitted": {}, "actor": actor, **about_to_hold(v, entries), **held})):
+                return "the authorization", a.get("refuses_with")
+            return None
+
+        # whose record it is comes before the rules, when the guard asks that of an existing record (G10)
+        first = guard and ops[v["when"]].get("does") != "create" and set(cl.names_in(guard)) - {"actor"}
+        if first and on_the_record():
+            return on_the_record()
         for ru in rules:
             r = ru["value"]
             if r.get("applies_to") == v["when"] and ru["id"] != drop and not cl.truth(value(r.get("holds"), {"admitted": {}, **entries})):
                 return ru["id"], r.get("refuses_with")
-        # a request that names a record nobody made ends in the outcome `finds` gives it (I2)
-        records, found = found_by(v)
-        lost = [((ops[v["when"]].get("finds") or {}).get(k) or {}).get("missing") for k, at in found.items() if at is None]
-        if [o for o in lost if o]:
-            return ("the missing record", says.get(v["when"], {}).get("refused")) if "refused" in lost else ("passes", None)
-        # the state step's guard, after the rules, as the runtime runs it
-        if a and a.get("guard") and drop != "the authorization":
-            held = {word(k): records.record(at) for k, at in found.items() if at}
-            if not cl.truth(value(a["guard"], {"admitted": {}, "actor": actor, **about_to_hold(v, entries), **held})):
-                return "the authorization", a.get("refuses_with")
-        return "passes", None
+        return on_the_record() or ("passes", None)
 
     def about_to_hold(v, entries: dict) -> dict:
         """The record a create is about to make, so its guard can compare the caller with it before the

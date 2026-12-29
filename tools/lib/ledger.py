@@ -366,10 +366,6 @@ def chosen(q: dict) -> list:
 
 # ---------- the checks ----------
 
-CEL_WORDS = {"true", "false", "null", "in", "matches", "size", "has", "startsWith", "endsWith",
-             "contains", "int", "string", "all", "exists", "filter", "map", "blank_inside"}
-
-
 def requirement_prefix(domain: str) -> str:
     """The prefix of a domain constitution's requirements: the initials of the domain's name, or the
     first two letters of a one-word name. CC for collatz_conjecture, WE for webmail."""
@@ -456,15 +452,6 @@ def touched(op: dict) -> set:
     refusals look up and what it affects."""
     return ({op.get("thing")} | set(op.get("finds") or {}) | set((op.get("refuses") or {}).values())
             | set(op.get("affects") or {}))
-
-
-def cel_names(expr: str) -> set[str]:
-    bare = re.sub(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"", "''", expr)
-    names = set()
-    for m in re.finditer(r"(?<![.\w])([A-Za-z_]\w*)", bare):
-        if m.group(1) not in CEL_WORDS:
-            names.add(m.group(1))
-    return names
 
 
 def options_shape(mark: str, a, opts) -> list[str]:
@@ -659,28 +646,28 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                           + " or ".join(repr(k) for k in READS_ONLY)))
 
     # references
+    def reads(question: str, what: str, condition, names: set, kind: str) -> None:
+        """A condition of the domain: the engine can evaluate it, and it reads only `names` (K14)."""
+        import condition_language
+        try:
+            condition_language.check(condition_language.parse(str(condition)))
+        except condition_language.Fault as e:
+            found.append(("types", question, f"the engine cannot evaluate {what}: {e}"))
+            return
+        for n in condition_language.names_in(str(condition)):
+            if n not in names:
+                found.append(("references", question, f"{what} reads {n!r}, which is not {kind}"))
+
     for i in answer("O-2"):
         operation("O-2", "applies_to", i.get("applies_to"))
         inputs = {n.replace(" ", "_") for n in (operations.get(i.get("applies_to"), {}).get("inputs") or {})}
-        for n in cel_names(str(i.get("holds", ""))) - inputs:
-            found.append(("references", "O-2", f"the rule reads {n!r}, which is not an input of {i.get('applies_to')!r}"))
+        reads("O-2", "the rule", i.get("holds", ""), inputs, f"an input of {i.get('applies_to')!r}")
         types = {n.replace(" ", "_"): (d or {}).get("type") if isinstance(d, dict) else None
                  for n, d in (operations.get(i.get("applies_to"), {}).get("inputs") or {}).items()}
         for n, call in [(n, "matches()") for n in re.findall(r"(?<![.\w])([A-Za-z_]\w*)\.matches\(", str(i.get("holds", "")))] \
                 + [(n, "blank_inside()") for n in re.findall(r"(?<![.\w])blank_inside\(([A-Za-z_]\w*)\)", str(i.get("holds", "")))]:
             if n in types and types[n] != "text":
                 found.append(("types", "O-2", f"the rule calls {call} on {n!r}, whose type is {types[n]!r}, not text"))
-        # each pattern lies in the subset both readers evaluate (`pgc-ri2-snapshot/SPECIFICATION.md` §6)
-        import condition_language
-        try:
-            condition_language.parse(str(i.get("holds", "")))
-        except condition_language.Fault as e:
-            found.append(("types", "O-2", f"the engine cannot read the rule: {e}"))
-        for p in re.findall(r"\.matches\('((?:[^'\\]|\\.)*)'\)", str(i.get("holds", ""))):
-            try:
-                condition_language.pattern(condition_language.unescaped(p))
-            except condition_language.Fault as e:
-                found.append(("types", "O-2", f"the rule's pattern is outside the subset: {e}"))
     # who may call, and how the platform knows them (B-4): each actor has a kind, one method, the facts
     # the method proves, how long it lasts and what it takes on trust
     kinds = {i.get("actor"): i.get("kind") for i in answer("B-4") if isinstance(i, dict)}
@@ -759,6 +746,9 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
         for o in (i.get("result_classes") or {}):
             if o not in outcomes:
                 found.append(("references", "B-6", f"{o!r} is not an outcome O-1 declares"))
+        inputs = {n.replace(" ", "_") for n in (operations.get(i.get("operation"), {}).get("inputs") or {})}
+        for o, more in (i.get("adds") or {}).items():
+            reads("B-6", f"the condition of the words added to {o!r}", (more or {}).get("when", ""), inputs, f"an input of {i.get('operation')!r}")
     for i in answer("O-5"):
         operation("O-5", "when", i.get("when"))
         if i.get("then") not in outcomes:
@@ -1117,8 +1107,8 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                 found.append(("shape", "O-6", f"{name!r}: each `otherwise` names the states `in`, the `answer`, {' or '.join(LATE)}, and the `reason` (W2)"))
         if ("holds" in i) != ("refuses_with" in i):
             found.append(("shape", "O-6", f"{name!r}: `holds` and `refuses_with` come together"))
-        for n in cel_names(str(i.get("holds", ""))) - {"event"}:
-            found.append(("references", "O-6", f"{name!r}: the condition reads {n!r}; it may read only the event"))
+        if "holds" in i:
+            reads("O-6", f"{name!r}: the condition", i["holds"], {"event"}, "the event")
         if not i.get("reason"):
             found.append(("shape", "O-6", f"{name!r}: the answer gives the `reason` the domain lets {ev_name!r} start it"))
         if any(a_.get("operation") == name and a_.get("account") is True for a_ in answer("B-5")):
