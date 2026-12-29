@@ -72,7 +72,7 @@ release with the preceding package and checks it against a fresh build.
 | System | Stages |
 |---|---|
 | Platform | 1 the seeds · 2 the lanes · 3 the genesis proposal · 4 the platform components · 5 the genesis seal |
-| Domain | 1 declare: the ledger under the kind definitions, or the change request applied · 2 derive: the model, the policy, the generated components, the behavior and the run cases · 3 seal the policy · 4 seal the behavior · 5 realize: build and check each component · 6 bind: generate and seal the identifications (`DEID`), the grant sets (`DEGS`) and the realization bindings (`DERB`) · 7 run the run cases, and write the derivation record · 8 the release package, with `--package` |
+| Domain | 1 declare: the ledger under the kind definitions, or the change request applied · 2 derive: the model, the policy, the generated components, the behavior and the run cases · 3 seal the policy · 4 seal the behavior · 5 realize: build and check each component · 6 bind: generate and seal the identifications (`DEID`) and the realization bindings (`DERB`) · 7 run the run cases, and write the derivation record · 8 the release package, with `--package` |
 
 The build prints each identity it seals, each check record, the record of the run cases, and whether the domain
 is complete. `--into <dir>` seals into `<dir>/snapshots` and records into `<dir>/evidence` instead
@@ -235,12 +235,19 @@ within a key says `numbered_within` (D50), and a created record's fixed values a
 the domain's own in `<domain>.head`. Walk one:
 `python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py data <domain>.<subdomain> evidence`.
 
-**Read a store.** Each subdomain keeps its records in a SQLite database of its own,
-`data/<domain>/<subdomain>.db`, and `domain.db` keeps the types, the roles and the domain's own trail
-(D157). The runtime refuses a database it did not write. Print a whole store as one JSON text:
-`python3 -I pgc-ri2-transformation/tools/evidence/show_store.py data/<domain>`. Open any database
-read-only with `sqlite3`, or in DB Browser for SQLite. The views beside the databases, such as
-`data/web_contacts/contacts.json`, are read-only copies for people.
+**Read a store.** Each subdomain keeps its records in a file of its own, and the domain's own file
+keeps the types, the roles and the domain's own trail (D157). C3-4 of the platform ledger declares the
+format (D207):
+
+| Format | The files in `data/<domain>/` | Open one with |
+|---|---|---|
+| `json`, the default | `<subdomain>.store.json` and `domain.store.json` | Any editor. `holds` lists the records first and the trail last |
+| `sqlite` | `<subdomain>.db` and `domain.db` | `sqlite3`, read-only, or DB Browser for SQLite |
+
+Read a store, and never change one: the runtime refuses a file whose content it did not write. Print a
+whole store of either format as one JSON text:
+`python3 -I pgc-ri2-transformation/tools/evidence/show_store.py data/<domain>`. The views beside the
+store, such as `data/web_contacts/contacts.json`, hold the records alone.
 
 **Open the snapshot explorer**
 
@@ -260,7 +267,8 @@ Choose **web → R1 → Family rules** for the federation and its
 four pinned domain releases. **Manifest members** shows the exact seals
 and permitted calls. A missing pin blocks the combined view. **Explorer**
 returns to the store. Choose **Compare seals** to see which artifacts
-changed between two seals. Restart the inspector after rebuilding the store.
+changed between two seals, and which fragments of each one, such as `grant/command`.
+Restart the inspector after rebuilding the store.
 
 Each seal needs its own acceptance checks, token ownership and reader
 standing. The initial `signed_federated.0:policy` seal lacks the operator
@@ -283,9 +291,9 @@ to see the operation, refusal message and source declaration.
 
 Add `--port 7879` after `--serve` when 7878 is taken. Add `?json` to any page's address to see the
 answers the page used. On a domain's snapshot, the **Workflows** page shows each atomic workflow on one row, grouped
-under the subdomain that owns it: its start paths, ingress, egress, steps, bindings, changes, event
-and the record types it reads, marking each read across a subdomain. A dash is an absence the ledger
-decided, and under each heading are the ledger questions that decide it (D66).
+under the subdomain that owns it: its start paths, steps, bindings, changes, event and the record
+types it reads, marking each read across a subdomain. A dash is an absence the ledger decided, and
+under each heading are the ledger questions that decide it (D66).
 
 **One question at a time:**
 
@@ -631,6 +639,17 @@ bash pgc-ri2-transformation/tools/release/rebase_on_genesis.sh
 
 Then run the clean rebuild in section 4.
 
+**To keep the stores in the other format,** change one line of the platform's ledger: the answer to
+C3-4, from `JSON files` to `SQLite databases`, or back. Log the decision with the digest this command
+prints:
+
+```sh
+python3 -I "$T/ledger/check_ledger.py" digest "$PL/dossier/CR_0_FULL_PLATFORM_LEDGER_SIGNED_FEDERATED.md" C3-4
+```
+
+Then reseal and rebase as above. No domain changes. The clean rebuild starts each data folder again,
+because the runtime refuses a store in a format the platform no longer declares.
+
 ### 9d. Seal a change against the genesis
 
 A change lists only the files it changes. Replace `<NAME>` and the file list. Add `--removes` and
@@ -764,7 +783,7 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime, the web interface, the link between members and the mail client, as Rust crates |
 | `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it. Deleting it costs only a rebuild |
-| `data/` | What runs keep: the platform's effect journal and debug log, each domain's databases and views (`web_contacts/`, `web_shop/` and `web_fun/`, from their own scenarios), the chain heads in `platform/heads/`, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members (`web/` holds the four members' stores), and `keys/`, the operator's public key, which each node trusts |
+| `data/` | What runs keep: the platform's effect journal and debug log, each domain's store and views (`web_contacts/`, `web_shop/` and `web_fun/`, from their own scenarios), the chain heads in `platform/heads/`, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members (`web/` holds the four members' stores), and `keys/`, the operator's public key, which each node trusts |
 | `signer/` | The operator's private key, readable by its owner alone. The build makes it once and finds it after that. `conform.sh --clean` keeps it. No worker reads it, and nobody commits it |
 | `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `signed_federated.0/web_contacts/releases/0/binding/`, holding its root and projections, inside one folder per system that stores each version of each artifact and component once (D43, D61); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
 | `evidence/` | Determination records, each named by its digest |

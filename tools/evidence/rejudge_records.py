@@ -10,8 +10,8 @@ what the record must say:
 
 | Question | What the plan and the record must agree on |
 |---|---|
-| Which workflow ran? | The snapshot seals it, and the record names its transports and its grant set |
-| Could it start? | The record applies a rule of the workflow's own grant set. A replay needs none, and the ingress refuses an expired repeat before it reads a grant |
+| Which workflow ran? | The snapshot seals it, and the record names it |
+| Could it start? | The record applies a grant of the workflow. A replay needs none, and a run refuses an expired repeat before it reads a grant |
 | Did it follow its route? | The record names each contract it called, unless another member provides it. It starts at the first step, each outcome is one the step declares, and each next step is the one the plan names |
 | What was missing? | A run that stopped names what it lacked and why (EN-8). When a step stopped, the two agree. When every step passed, the run blames none of them |
 | Which rules decided? | Each rule comes from an element the record names, and each has one result |
@@ -62,7 +62,7 @@ def open_snapshots(folder: Path) -> dict[str, dict]:
         whole = named(json.loads(plan.read_text()), names)
         flows = {w["workflow"]: dict(w) for w in whole["workflows"]}
         for op in whole["operations"]:
-            flows[op["workflow"]].update({k: op[k] for k in ("ingress", "egress", "security")})
+            flows[op["workflow"]]["security"] = op["security"]
         out[sha(body)] = flows
     return out
 
@@ -104,14 +104,12 @@ def judge(d: dict, snapshots: dict[str, dict]) -> list[str]:
     if len(ran) != 1:
         return [f"the record names {len(ran)} workflows of its snapshot"]
     flow, wrong = flows[ran[0]], consequence(d)
-    if flow["ingress"] not in elements:
-        wrong.append("the record leaves out the workflow's ingress")
     path, replay = d.get("path", []), "replay_of" in d
     rules = [r["rule"] for r in d["results"]]
-    granted = [r for r in rules if r.partition("#")[0] == flow["security"]]
-    repeated = rules == [f"{flow['ingress']}#request_identity"] and not path
+    granted = [r for r in rules if r.startswith(f"{flow['security']}#grant/")]
+    repeated = len(rules) == 1 and rules[0].startswith(f"{ran[0]}#start/") and rules[0].endswith("/request_identity") and not path
     if not granted and not replay and not repeated:
-        wrong.append("no rule of the workflow's grant set decided its start")
+        wrong.append("no grant of the workflow decided its start")
 
     steps, at, end = {s["step"]: s for s in flow["steps"]}, flow["first"], None
     for i, took in enumerate(path):

@@ -173,7 +173,7 @@ artifacts:
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
-    items: [C2-2, C3-1, C3-2, C3-3, C13-1, C13-2]
+    items: [C2-2, C3-1, C3-2, C3-3, C3-4, C13-1, C13-2]
     fields:
       store_classes: {chosen: C3-1}
       stores:
@@ -185,6 +185,7 @@ artifacts:
       writers: {one: C3-2}
       write_order_unit: {one: C2-2}
       commit: {one: C3-3}
+      format: {one: C3-4, values: [[JSON files, json], [SQLite databases, sqlite]]}
   - name: PBRC_{P}
     kind: recovery
     lane: platform-behavior

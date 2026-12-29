@@ -69,6 +69,14 @@ class Baseline:
         return next((identity for identity in self.ask(BY_KIND, kind="door")["identities"]
                      if self.declaration(identity).get("serves") == name), None)
 
+    def checking(self) -> str:
+        """The one door of the baseline that realizes a workflow's check step: the condition evaluator."""
+        found = [identity for identity in self.ask(BY_KIND, kind="door")["identities"]
+                 if (self.declaration(identity).get("realizes") or {}).get("form") == "check"]
+        if len(found) != 1:
+            raise SystemExit(f"refused: the baseline {self.identity} offers {len(found)} doors that realize a check, and a check step names one")
+        return found[0]
+
     def serves(self, name: str) -> bool:
         """True when the platform offers a door that serves the import `name`."""
         return self.serving(name) is not None

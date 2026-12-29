@@ -210,7 +210,7 @@ roles on a small system, and each role keeps its own name.
 
 Each runtime role has one or more `DBAC_` actors in each domain that serves it.
 The change request names the actors and explains how the domain
-recognizes each one. Each workflow's grant set names the actors who may
+recognizes each one. Each workflow names the actors who may
 start it.
 
 | Role | Responsibility | Example actors |

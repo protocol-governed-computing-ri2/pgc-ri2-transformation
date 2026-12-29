@@ -6,25 +6,23 @@
 
 | RI-2 source | Digest |
 | --- | --- |
-| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `d6a2608253d0fbd3` |
+| `catalogs/DOMAIN_LEDGER_TEMPLATE.md` | `d87a01dd2b845a52` |
 | `catalogs/DOMAIN_LEDGER_LAWS.md` | `8044e3a3b736888c` |
 | `pgc-ri2-snapshot/SPECIFICATION.md` | `c62c12db26ccfaa7` |
 | `doc/DECISIONS.md` | `d88b8dd837e97bac` |
-| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `d37c2fe6f1576266` |
-| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `cf31a77c0dadff39` |
-| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `3ef96adf08c0128d` |
-| `tools/lib/ledger.py` | `5916eed758504f45` |
+| `pgc-ri2-conformance/web_contacts/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md` | `8967bfde728e9c51` |
+| `pgc-ri2-conformance/web_fun/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md` | `fbd3da19a10e6272` |
+| `pgc-ri2-conformance/web_shop/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md` | `d9d019a4e3a28002` |
+| `tools/lib/ledger.py` | `d6feffe4abe12136` |
 | `tools/lib/model_view.py` | `191a4ab30f93460d` |
-| `tools/lanes/ledger_to_run_cases.py` | `eaecf5e5c6977b32` |
-| `tools/lanes/ledger_to_behavior.py` | `056cd4467397aa2b` |
+| `tools/lanes/ledger_to_run_cases.py` | `721d33053a263007` |
+| `tools/lanes/ledger_to_behavior.py` | `81f370a373e64666` |
 | `KIND_DEFINITION/PPKD_RECORD_TYPE.md` | `580b89bef767a825` |
 | `KIND_DEFINITION/PPKD_RELATION_TYPE.md` | `e65d62432ee02035` |
-| `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` | `5e0de40fce4f3955` |
-| `KIND_DEFINITION/PPKD_COMPONENT_CONTRACT.md` | `39d21dfe75ca1958` |
+| `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` | `ddd2ecb0a011f525` |
+| `KIND_DEFINITION/PPKD_COMPONENT_CONTRACT.md` | `ca2c8719efc80074` |
 | `KIND_DEFINITION/PPKD_TRANSFORM.md` | `e14531c18c80ce6a` |
 | `KIND_DEFINITION/PPKD_SIDE_EFFECT.md` | `b2d3a35b7a461a7d` |
-| `KIND_DEFINITION/PPKD_EVENT.md` | `3ea8b8c26231181c` |
-| `KIND_DEFINITION/PPKD_EGRESS.md` | `4abcc6874525def0` |
 | `KIND_DEFINITION/PPKD_SERVICE_CONTRACT.md` | `bb5249321fcc429c` |
 
 ## 1. Each block kind, and the RI-2 answers it gives
@@ -100,12 +98,12 @@ listed answers.
 ### LS
 
 - **O-6 · listens** · `many`: Which operation does an event start?
-  - fields: `operation`, the O-1 operation the answer starts; one of `event`, `request` or `reply`, what starts it; `from`, the member whose event, request or reply it is; `outcome`, for a reply, the reply's outcome; `inputs`, one for each input of the operation the answer fills, each with `input` and one of `carried`, `field`, `value` or `about`; `when`, for a join, the `carried` state or the record a reply is about, and the lifecycle states it must stand `in`, and `otherwise`, for each other state the arrival can find the record in: the states `in`, the `answer`, `a later path starts it` or `it no longer matters`, and the `reason`; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the answer start the operation. An `event` is an O-4 event another operation announces, or with `from` an event another member of a federation publishes: each input then names `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier, or `value`, a fixed text in place of `carried`. A `request` names a C-7 service the domain serves, with `from`, the member whose requests start the operation: each input then names `field`, one of the fields the service takes, or `value`, a fixed text. A `reply` names the C-7 service of the member `from` that the domain asked, with `outcome`, the reply's outcome: each input then names `about`, which takes the record the request was about, or `field`, one of the fields the reply gives; and `when` names only `in`, the lifecycle states that record must stand in. The event, request or reply grants no authority: the answer is the owner's grant. The machine writes the grant into the operation's grant set, and its reason as a row of the domain constitution
+  - fields: `operation`, the O-1 operation the answer starts; one of `event`, `request` or `reply`, what starts it; `from`, the member whose event, request or reply it is; `by`, for another member's event, the operation there that announces it; `outcome`, for a reply, the reply's outcome; `inputs`, one for each input of the operation the answer fills, each with `input` and one of `carried`, `field`, `value` or `about`; `when`, for a join, the `carried` state or the record a reply is about, and the lifecycle states it must stand `in`, and `otherwise`, for each other state the arrival can find the record in: the states `in`, the `answer`, `a later path starts it` or `it no longer matters`, and the `reason`; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the answer start the operation. An `event` is an O-4 event another operation announces, or with `from` an event another member of a federation publishes: each input then names `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier, or `value`, a fixed text in place of `carried`. A `request` names a C-7 service the domain serves, with `from`, the member whose requests start the operation: each input then names `field`, one of the fields the service takes, or `value`, a fixed text. A `reply` names the C-7 service of the member `from` that the domain asked, with `outcome`, the reply's outcome: each input then names `about`, which takes the record the request was about, or `field`, one of the fields the reply gives; and `when` names only `in`, the lifecycle states that record must stand in. The event, request or reply grants no authority: the answer is the owner's grant. The machine writes it as a start path of the operation's workflow, and its reason as a row of the domain constitution
 
 ### DL
 
 - **O-7 · waits** · `many`: Which operation does time start?
-  - fields: `operation`, the O-1 operation time starts, which changes an existing record of the C-1 state `record`; `record`; `state`, a lifecycle state of the record that is not final; `after`, a whole number of seconds the record may stand in the state; `reason`, why the domain lets time start the operation. The run takes only the record that waited. The answer is the owner's grant. The machine writes the grant into the operation's grant set, and its reason as a row of the domain constitution
+  - fields: `operation`, the O-1 operation time starts, which changes an existing record of the C-1 state `record`; `record`; `state`, a lifecycle state of the record that is not final; `after`, a whole number of seconds the record may stand in the state; `reason`, why the domain lets time start the operation. The run takes only the record that waited. The answer is the owner's grant. The machine writes it as a start path of the operation's workflow, and its reason as a row of the domain constitution
 
 ### WF
 
@@ -186,7 +184,7 @@ Each list is drawn from the kind definition named. Use one of its values, spelle
 | A C-4 link's `cardinality` | `one_to_one`, `one_to_many`, `many_to_many` | `PPKD_RELATION_TYPE` | with spaces: `one to many` |
 | A C-4 link's `when_from_goes` and `when_to_goes` | `ends_the_link`, `removes_the_other`, `refuses` | `PPKD_RELATION_TYPE` | with spaces: `ends the link` |
 | An O-1 `affects` entry for a link: `link` | `adds`, `ends` | `PPKD_ATOMIC_WORKFLOW` | as listed, beside its `change` |
-| A B-6 `result_classes` value | `accepted`, `refused`, `invalid`, `unavailable` | `PPKD_EGRESS` | as listed |
+| A B-6 `result_classes` value | `accepted`, `refused`, `invalid`, `unavailable` | `PPKD_ATOMIC_WORKFLOW` | as listed |
 
 - **A C-1 field** holds only `type`, `of`, `role`, `required`, `unique_within`, `refuses_with`, `numbered_within`, `normalize`, `held_in`, `names_principal`, `protected`.
 - **A lifecycle** holds `states`, `initial`, `final` and `transitions`, each `from`, `to` and `by`, the operation
@@ -432,7 +430,7 @@ Facts no closed list states. Each names the RI-2 file it comes from.
 | Changes an operation makes | An O-1 `affects` entry for a record gives `change`, and `to`, with `from` once the record exists. A change that leaves several states lists them all in `from`, and C-1 declares a transition from each. A change to every record of one owner names in `every` the field that holds the owner. An entry for a link gives `change` and `link`. | `tools/lib/ledger.py` |
 | Time | No run reads a clock: each log entry carries its position in the log. A time enters only through a side effect that declares it `captures` the clock. | `doc/DECISIONS.md` D23, `KIND_DEFINITION/PPKD_SIDE_EFFECT.md` |
 | Who may call | Every authorization gives its `actors` and `refuses_with`, the message a caller it refuses sees. A person or a role commands the operation, and `needs` lists the facts about the caller that the platform must have proved. A member never commands one: an O-6 answer names the request or the reply by which it starts the operation, and the authorization then gives no `needs`. | `tools/lanes/ledger_to_behavior.py`, `tools/lanes/ledger_to_run_cases.py` |
-| A caller's own record | A record is about a person when a field with `names_principal` holds their name or reference, or when its `object_owner`'s record does. Construction refuses an operation that a role may command and that changes such a record, until one B-9 answer says whether the role's holder may act on their own. | `KIND_DEFINITION/PPKD_GRANT_SET.md` |
+| A caller's own record | A record is about a person when a field with `names_principal` holds their name or reference, or when its `object_owner`'s record does. Construction refuses an operation that a role may command and that changes such a record, until one B-9 answer says whether the role's holder may act on their own. | `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` |
 | A protected value | A C-1 field with `protected` reaches an actor only by a B-10 answer. Construction requires the mark on each field that names a person or that an operation erases. It then refuses each operation that shows a marked field to an actor, or tells an actor that a marked value is in use, until a B-10 answer says so. `themselves` covers only what a guard, or the caller's own account, limits to the caller. | `PLATFORM_CONSTITUTION/PPCN_MODEL_RULES.md` |
 | A guard on a create | A create's `guard` may compare the caller with a field the new record takes, as in `contact.current_email == actor.name`. It runs before the search for a value in use, so its refusal says nothing about anybody else's value. | `KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md` |
 | Every check is shown | RI-2's coverage law: over the run cases that feed O-5, each rule and each authorization refuses some case and passes another, and removing it changes some case. `check_cr.py` applies it. | `tools/lanes/ledger_to_run_cases.py` |
@@ -525,18 +523,19 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 
 **PPKD_ATOMIC_WORKFLOW**
 
-- S1: a step of … names a component contract, a state operation or a service it asks, and exactly one
+- S1: a step of … names a component contract, a rule check, a state operation or a service it asks, and exactly one
 - S1: a step of … takes the form … , which the platform profile does not admit
 - S11: a step of … asks a service without naming the fields it uses or routing no_reply, or names gives without asking
 - S2: … calls … , and a state step calls a state operation a run calls, on a record type it names
+- S2: … checks its request with … , and a check step names the door that realizes a check, and no inputs, since a check reads the whole request
 - S3: … calls … on … record_type … , which its intent does not affect
 - S3: … reads … record_type … , which its intent neither affects nor reads
 - S4: … erases a field of … record_type … that its intent does not erase
 - S5: a guard of … tests something other than the caller, a field of … record_type … against the caller, or its state
 - S13: a guard of … compares the caller with … , which … does not say names a person
 - S6: … gives two steps one identity, or names a step request
-- S6: … routes … outcome … to … next … , which is none of its steps
-- S12: the step … step … of … routes … on … , … , and its operation gives … contract … declaration.outcomes … ,
+- S6: … routes … to … next … , which is none of its steps
+- S12: the step … of … routes … , … , and its operation gives … ,
 - S8: … calls … , whose verb does not take the transition its intent declares on … record_type
 - S7: … gives … state … an input that is no field of … , or that resolves to nothing
 - S9: … calls … , and only a read names the fields it shows and how many
@@ -545,12 +544,12 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - M1: … names the subdomain … , which is not of its own domain
 - M2: … changes … , which belongs to another subdomain
 - M5: … reads … , which is not of its own domain; across domains a subdomain reads only its own projections
-- E1: … announces … declaration.announces … events, and a workflow announces exactly one
 - E1: … announces … , which carries nothing and takes the name of none of its outcomes, so it never announces
-- V2: … announces … , which carries a record of a type the workflow does not change
-- N1: … names … , so that name ends in
-- N1: … checks its request with … , and a check contract carries its workflow name, CHECK_
-- K9: … checks its request with … , and its domain constitution states no request rule for … declaration.intent.operation
+- V1: the event of … carries … declaration.announces.carries … , … , and names no subject
+- V2: the event of … carries … , which references no record type the workflow changes
+- V3: the event of … carries fields of … that its record type does not declare
+- V4: the event of … carries a field of … that a workflow erases, and no event may carry one
+- K9: … checks its request in … step … , and its domain constitution states no request rule for … declaration.intent.operation
 - K2: … is a link, so it has no state, and says whether the operation adds or ends it
 - K2: … is a record type, so it changes by a transition, not as a link
 - K2: … lists no move from … from … nothing … to … to … , which … claims
@@ -562,16 +561,23 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - K10: … changes an existing … , and its key names no input that references it
 - K10: … changes every … by … , which is no required field of it that holds the record its key names
 - K10: … changes every … of one owner, so no event carries one of them and no request is about one
-- T1: … has an ingress path that leaves a required input of its intent unfilled, or fills an input its intent lacks
+- T1: … holds a start path that is not exactly one command, event, deadline, service or reply, or a second command path
+- N1: … gives two of its fragments the name … or
+- T1: … holds two start paths that take the same event, request, reply or deadline, and only one of them would hear it
+- T1: the start path … of … leaves a required input of its intent unfilled, or fills an input its intent lacks
+- T2: … fills an input of … path … from neither or both a carried record and a fixed value, or waits on the state of another member record
+- T2: … takes an input from … service.contract … that names neither or both a field and a fixed value
+- T2: … takes an input from … that the event does not carry
+- T4: … offers the operation … , and an operation has a name of its own, which no artifact and no other workflow bears
 - C1: … starts on … and fills its key from no record the event carries of the type the key takes
 - W1: … joins on a record its event does not carry, a state its lifecycle lacks, or a record type it neither reads nor changes
 - D1: … waits in a state its record type lacks or cannot leave, for no time, or without its key taking the record
+- U3: … # … path … names a condition its own constitution does not state over the event for its operation
+- U2: … # … command … lets the member … start the workflow by command, and a member starts one by a request, a reply or an event … takes a service request from … , which is no member
+- G7: a role may start … , which changes a record about a person, and … no separation … more than one separation … of the constitution says whether its holder may act on their own
+- S13: … # … path … finds the caller account by … , which its record type does not say names a person
 - K4: optional input … states no when_empty value
 - Q1: … requests … on … about … , and rests on an outcome, a record type or an input it does not have
-
-**PPKD_COMPONENT_CONTRACT**
-
-- form_fits_blocks: … has the form check and runs a check block, or it has another form and runs none
 
 **PPKD_TRANSFORM**
 
@@ -586,13 +592,6 @@ Each line is the message RI-2 gives when the law breaks, with `…` where it nam
 - reads the domain secret, so it uses exactly the keyed_hash door and is deterministic
 - uses the keyed_hash door, so its effect reads domain_secret
 - N1: … realizes contract … , so its name ends in
-
-**PPKD_EVENT**
-
-- V1: … carries … , … , and names no subject
-- V2: … carries … , which references no record type in `of`
-- V3: … carries fields of … that its record type does not declare
-- V4: … carries a field of … that a workflow erases, and no event may carry one
 
 **PPKD_SERVICE_CONTRACT**
 

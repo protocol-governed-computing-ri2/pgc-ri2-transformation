@@ -274,8 +274,8 @@ def reaches_outside(qs: dict) -> bool:
 
 
 def has_lane(qs: dict) -> bool:
-    """True when the domain gets one ingress, workflow and side effect per operation: it remembers
-    state, or it reaches an outside system."""
+    """True when the domain gets the lane for many operations: it remembers state, or it reaches an
+    outside system."""
     return keeps_state(qs) or reaches_outside(qs)
 
 
@@ -424,8 +424,8 @@ LATE = {"a later path starts it": "later_path", "it no longer matters": "no_long
 
 
 def path_name(pol: dict, listens: list[dict]) -> str:
-    """The name of the ingress path one answer of O-6 or O-7 gives, among all those of its
-    operation. The grant that admits the path bears the same name. The command path is `command`."""
+    """The name of the start path one answer of O-6 or O-7 gives, among all those of its
+    operation. The command path is `command`."""
     word = lambda s: re.sub(r"[^a-z0-9]+", "_", re.sub(r"^the ", "", str(s).lower())).strip("_")  # noqa: E731
     if "request" in pol:
         return f"request_{word(pol['request'])}"
@@ -1036,6 +1036,8 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
             own = ((l.get("P-1") or {}).get("answer") or {}).get("name") if isinstance((l.get("P-1") or {}).get("answer"), dict) else None
             if not isinstance(i["from"], str) or i["from"] == own:
                 found.append(("references", "O-6", f"{name!r}: `from` names another member's domain, not this one"))
+            if not isinstance(i.get("by"), str):
+                found.append(("shape", "O-6", f"{name!r}: `by` names the operation of {i['from']!r} that announces {ev_name!r}, since the event is a part of it"))
             mapped = []
             for m in i.get("inputs") or []:
                 if not isinstance(m, dict) or set(m) - {"input", "carried", "field", "value"} or "input" not in m or (("carried" in m) == ("value" in m)) or ("field" in m and "carried" not in m):

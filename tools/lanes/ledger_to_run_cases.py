@@ -5,7 +5,7 @@ the domain's generated rules.
     python3 -I tools/lanes/ledger_to_run_cases.py <template> <ledger> <decisions> <registry> <out.json> --requests <case_requests.md>
 
 The tool reads the ledger, which must check clean, and the generated artifacts the cases exercise:
-the domain constitution's conditions and separations, and the grant set's grants. The conditions are in
+the domain constitution's conditions and separations, and each workflow's grants. The conditions are in
 the condition language, so the tool evaluates them now, before any component exists. For each case it
 takes the caller and the request's entries, as the person typed them, and works
 out where the request stops: refused by the grant, refused by a rule, or passed to the
@@ -77,22 +77,28 @@ ROLE = "role"
 NEEDS = "needs"
 
 
-def grants_of(registry: Path, stem: str, actors: dict) -> dict:
-    """What an operation's grant set says of who may start it: the set's identity, the people and roles its
-    command grant admits, that grant's checks, the first path each member may use, the name coverage
-    gives the grant, and what a caller it admits nowhere reads."""
-    b = block(registry / f"domain-binding/GRANT_SET/DEGS_{stem}.yaml")
-    grants = b["declaration"]["grants"]
-    command = next((g["command"] for g in grants if g.get("command") is not None), None)
+def workflow_of(registry: Path, stem: str, actors: dict) -> dict:
+    """What an operation's workflow says: its identity and public name, each outcome's class and words, its
+    state step's guard, the people and roles its command path admits, that path's checks, the first path
+    each member may use, the path coverage names its grant by, and what a caller it admits nowhere reads."""
+    b = block(registry / f"domain-behavior/ATOMIC_WORKFLOW/DBWF_{stem}.yaml")
+    dec = b["declaration"]
+    command = next((p["command"] for p in dec["starts"] if p.get("command") is not None), None)
+    guarded = next((st for st in dec["steps"] if st.get("state") and st.get("guard")), {})
     members: dict[str, str] = {}
-    for g in grants:
+    for p in dec["starts"]:
         # a request names its member as an actor of the domain, and a reply comes from the member whose contract it answers
-        who = actors[g["service"]["from"]][1] if g.get("service") else g["reply"]["contract"].split("::")[0] if g.get("reply") else None
+        who = actors[p["service"]["from"]][1] if p.get("service") else p["reply"]["contract"].split("::")[0] if p.get("reply") else None
         if who is not None:
-            members.setdefault(who, g["grant"])
-    return {"security": b["envelope"]["identity"], "typed": [actors[w] for w in (command or {}).get("actors") or []],
-            "command": command or {}, "members": members, "grant": COMMAND if command is not None else grants[0]["grant"],
-            "refuses_with": b["declaration"]["refuses_with"]}
+            members.setdefault(who, p["path"])
+    return {"workflow": b["envelope"]["identity"], "public": dec["operation_identity"],
+            "guard": guarded.get("guard"), "guarded": guarded.get("step"),
+            "classes": {o["outcome"]: o["result_class"] for o in dec["outcomes"]},
+            "says": {o["outcome"]: o["says"] for o in dec["outcomes"] if o.get("says")},
+            "adds": {o["outcome"]: o["adds"] for o in dec["outcomes"] if o.get("adds")},
+            "typed": [actors[w] for w in (command or {}).get("actors") or []],
+            "command": command or {}, "members": members, "grant": COMMAND if command is not None else dec["starts"][0]["path"],
+            "refuses_with": dec["refuses_with"]}
 
 
 def actors_of(registry: Path) -> dict:
@@ -102,6 +108,12 @@ def actors_of(registry: Path) -> dict:
         b = block(f)
         out[b["envelope"]["identity"]] = (b["declaration"]["kind"], str(b["declaration"]["declared_as"]))
     return out
+
+
+def checked(b: dict, check: str) -> str:
+    """The address of what refuses a request, as evidence names it: a check of the command's grant, or the
+    guard of the state step."""
+    return f"{b['workflow']}#guard/{b['guarded']}" if check == GUARD else f"{b['workflow']}#grant/{COMMAND}/{check}"
 
 
 def admitted_by(b: dict, declared: set, caller: str, acting: str | None, held: set) -> tuple[str, str | None, dict]:
@@ -235,18 +247,11 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
     behavior = {}
     for name, op in ops.items():
         stem = word(name).upper()
-        dbte = block(registry / f"domain-behavior/EGRESS/DBTE_{stem}.yaml")["declaration"]
         acts = [o for o in op["outcomes"] if o != "refused" and not o.startswith(("refused", "no change"))]
-        dbwf = block(registry / f"domain-behavior/ATOMIC_WORKFLOW/DBWF_{stem}.yaml")["declaration"]
-        guard = next((st["guard"] for st in dbwf["steps"] if st.get("state") and st.get("guard")), None)
-        behavior[name] = {**grants_of(registry, stem, actors), "apart": apart.get(word(name)),
-            "workflow": f"{ns}::DBWF_{stem}", "public": dbte["operation_identity"],
+        behavior[name] = {**workflow_of(registry, stem, actors), "apart": apart.get(word(name)),
             "inputs": [word(k) for k in op["inputs"]], "empty": empties(op),
             "rules": [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                       for c in dpcn["declaration"].get("conditions", []) if c["over"] == "request" and c["operation"] == word(name)],
-            "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
-            "says": {c["outcome"]: c["says"] for c in dbte["result_classes"] if c.get("says")},
-            "adds": {c["outcome"]: c["adds"] for c in dbte["result_classes"] if c.get("adds")}, "guard": guard,
             # a create's guard may compare the caller with the record it is about to make (S10)
             "creates": op["does"] == "create",
             "forms": {word(f) for st in a["C-1"] if st["state"] == op.get("thing") for f, d in st["fields"].items() if isinstance(d, dict) and d.get("normalize")},
@@ -273,15 +278,15 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
         says = b["refuses_with"]
         check, refused, actor = admitted_by(b, declared, caller, acting, set(held))
         if drop != AUTHORIZATION and refused is not None:
-            return f"{b['security']}#{check}", refused
+            return checked(b, check), refused
         account = b["command"].get("account")
         if drop != ACCOUNT and account and account["if_none"] == "refuse" and caller not in signed:
-            return f"{b['security']}#{ACCOUNT}", says
+            return checked(b, ACCOUNT), says
         if drop != ON_RECORD:
             for r in b["command"].get("on_record") or []:
                 ref = str(request.get(r["input"], ""))
                 if not (ref.startswith("@") and owner.get(ref[1:]) == caller and caller in signed):
-                    return f"{b['security']}#{ON_RECORD}", says
+                    return checked(b, ON_RECORD), says
         # the constitution's separations: a role never acts on its holder's own record where it refuses that
         if acting and b["apart"] and drop != b["apart"]["rule"] and own_record(name, request, records or {}, {caller, known_as or caller}):
             return b["apart"]["rule"], b["apart"]["says"]
@@ -305,7 +310,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
             held_now = {k: v.strip().lower() if k in b["forms"] else v for k, v in filled(request, b["inputs"], b["empty"]).items()} if b["creates"] else \
                 (records or {}).get(ref[1:], {}) if ref else {}
             if not guard_holds(alts, caller, held_now, actor.get("role")):
-                return f"{b['workflow']}#{GUARD}", says
+                return checked(b, GUARD), says
         return "passes", None
 
     def says_for(name: str, request: dict) -> dict:
@@ -430,7 +435,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
                        "shows": case.get("shows"), "gives": r.get("gives"), "keeps": case.get("keeps"),
                        "changes": r.get("changes") or [], **({"gives_each": r["gives_each"]} if r.get("gives_each") else {}),
                        **({"delivers": [word(o) for o in case["delivers"]]} if case.get("delivers") is not None else {}),
-                       **({"announces": sorted(f"{ns}::DBEV_{word(e['event']).upper()}" for e in a["O-4"]
+                       **({"announces": sorted(f"{b['workflow']}#event/{word(e['event'])}" for e in a["O-4"]
                                                if e["operation"] == name and at == "passes" and word(case["then"]) == b["done"] and not idle)}
                           if a.get("O-4") else {})},
         })
@@ -445,7 +450,7 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
     for name, b in behavior.items():
         mine = [n for n in results if results[n][0] == name]
         if not b["command"].get("account"):
-            labels.append((f"{b['security']}#{b['grant']}", AUTHORIZATION, mine))
+            labels.append((f"{b['workflow']}#grant/{b['grant']}", AUTHORIZATION, mine))
         labels += [(rule["rule"], rule["rule"], mine) for rule in b["rules"]]
     if any(b["command"].get("account") for b in behavior.values()):
         labels.append((f"{ns}: the caller's account", ACCOUNT, list(results)))
@@ -456,8 +461,8 @@ def stateful(argv: list[str], a: dict, led: Path, registry: Path, out: Path, req
     for label, drop, mine in labels:
         stops = {n: again(n, None)[0] for n in mine}
         # a grant refuses a caller by what they prove or by their role, and its guard, at the state step, by the record
-        by_grant = next(((f"{b['workflow']}#{GUARD}", f"{b['security']}#{ROLE}", f"{b['security']}#{NEEDS}") for b in behavior.values() if f"{b['security']}#{b['grant']}" == label), ())
-        refused = [n for n in mine if stops[n] in (label, *by_grant) or (drop in (ACCOUNT, ON_RECORD) and stops[n].endswith(f"#{drop}"))]
+        by_grant = next((tuple(checked(b, x) for x in (GUARD, ROLE, NEEDS)) for b in behavior.values() if f"{b['workflow']}#grant/{b['grant']}" == label), ())
+        refused = [n for n in mine if stops[n] in (label, *by_grant) or (drop in (ACCOUNT, ON_RECORD) and stops[n].endswith(f"/{drop}"))]
         reached = [n for n in mine if n not in refused]
         killed = [n for n in mine if disagrees(cases[n - 1], *again(n, drop), says_for(results[n][0], results[n][2]))]
         if not refused:
@@ -548,11 +553,9 @@ def main(argv: list[str]) -> int:
     behavior = {}
     for name, op in ops.items():
         stem = word(name).upper()
-        dbte = block(registry / f"domain-behavior/EGRESS/DBTE_{stem}.yaml")["declaration"]
         rules = [{"rule": row_of[c["condition"]], "check": c["check"], "says": c["says"]}
                  for c in dpcn["declaration"].get("conditions", []) if c["over"] == "request" and c["operation"] == word(name)]
-        behavior[name] = {**grants_of(registry, stem, actors), "workflow": f"{ns}::DBWF_{stem}", "public": dbte["operation_identity"],
-                          "rules": rules, "classes": {c["outcome"]: c["result_class"] for c in dbte["result_classes"]},
+        behavior[name] = {**workflow_of(registry, stem, actors), "rules": rules,
                           "inputs": [word(k) for k in op["inputs"]], "raw_inputs": list(op["inputs"]), "empty": empties(op)}
 
     def admitted(case: dict) -> tuple[str, str | None, dict]:
@@ -566,7 +569,7 @@ def main(argv: list[str]) -> int:
         req = {word(k): v for k, v in case["request"].items()}
         check, refused, _ = admitted(case)
         if drop != AUTHORIZATION and refused is not None:
-            return f"{b['security']}#{check}", refused
+            return checked(b, check), refused
         return stop({"request": req}, b["inputs"], [r for r in b["rules"] if r["rule"] != drop], b["empty"])
 
     comp = {o: c for c in (a["C-2"] or []) for o in c["outcomes"]}
@@ -622,7 +625,7 @@ def main(argv: list[str]) -> int:
             "expect": {"outcome": word(case["then"]), "result_class": b["classes"].get(word(case["then"])),
                        "shows": case.get("shows"), "gives": case.get("gives"), "keeps": case.get("keeps"),
                        # an event that carries nothing announces only on its own outcome (D53)
-                       **({"announces": sorted(f"{ns}::DBEV_{word(e['event']).upper()}" for e in a["O-4"]
+                       **({"announces": sorted(f"{b['workflow']}#event/{word(e['event'])}" for e in a["O-4"]
                                                if e["operation"] == case["when"] and e["event"] == case["then"] and at == "passes")} if a.get("O-4") else {})},
         })
 
@@ -637,7 +640,7 @@ def main(argv: list[str]) -> int:
         for rule, check in checks:
             results = {n: cl.truth(check(cases[n - 1])) for n in mine}
             killed = [n for n in mine if disagrees(cases[n - 1], *predict(cases[n - 1], rule))]
-            label = f"{b['security']}#{b['grant']}" if rule == AUTHORIZATION else rule
+            label = f"{b['workflow']}#grant/{b['grant']}" if rule == AUTHORIZATION else rule
             if not any(results.values()):
                 findings.append(f"{label}: no case holds under it")
             if all(results.values()):

@@ -111,12 +111,12 @@ An order in `web_shop` passes through `ordered`, `paid`, `picked` and `shipped`.
 pick, and an order left unpaid for an hour expires.
 
 ```yaml
-# web_shop::DBTI_SHIP_ORDER
+# web_shop::DBWF_SHIP_ORDER
 declaration:
-  paths:
+  starts:
     - path: event_order_paid
       event:
-        event: web_shop::DBEV_ORDER_PAID
+        event: "web_shop::DBWF_PAY_ORDER#event/order_paid"
         inputs:
           - {input: order, carried: order}
         when:
@@ -125,10 +125,11 @@ declaration:
           otherwise:
             - {in: [paid], answer: later_path, reason: "the warehouse has yet to pick the order, and its pick ships it"}
             - {in: [shipped], answer: no_longer_matters, reason: the order has already shipped}
+      reason: a picked order that is paid for needs nothing more to ship
 
-# web_shop::DBTI_EXPIRE_ORDER
+# web_shop::DBWF_EXPIRE_ORDER
 declaration:
-  paths:
+  starts:
     - path: deadline_order_ordered
       deadline:
         record: web_shop::DPRT_ORDER
@@ -136,6 +137,7 @@ declaration:
         after: 3600
         inputs:
           - {input: order, from: record}
+      reason: a unit no shopper pays for goes back on the shelf for the next customer
 ```
 
 A payment reaches shipping while the order stands paid, so its delivery settles as `not_taken`. A pick

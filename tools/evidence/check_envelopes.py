@@ -122,8 +122,8 @@ def main(argv: list[str]) -> int:
             for field, d in declared.items():
                 if not fits(ev[field], d):
                     problems.append(f"{name}: {field} {ev[field]!r} does not fit {d['holds']}")
-            if not str(ev["event"]).startswith(f"{ns}::DBEV_") or not str(ev["workflow"]).startswith(f"{ns}::DBWF_"):
-                problems.append(f"{name}: names {ev['event']} and {ev['workflow']}, not an event and a workflow of {ns}")
+            if not str(ev["workflow"]).startswith(f"{ns}::DBWF_") or not str(ev["event"]).startswith(f"{ev['workflow']}#event/"):
+                problems.append(f"{name}: names {ev['event']} and {ev['workflow']}, not a workflow of {ns} and its own event")
             if ev["snapshot"] != snapshot:
                 problems.append(f"{name}: announced under {ev['snapshot']}, not {snapshot}")
             if ev["trigger"] == "command" and (ev["causation_id"] != entry.get("request") or ev["correlation_id"] != ev["run"]):

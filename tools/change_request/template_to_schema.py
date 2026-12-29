@@ -26,8 +26,7 @@ FEEDS = {  # package kind -> the RI-2 questions its blocks feed (`doc/CHANGE_REQ
     "RU": ["O-2"], "VL": ["O-3"], "RN": ["O-5"], "BD": ["M-1"],
 }
 CONTRACTS = ("PPKD_RECORD_TYPE", "PPKD_RELATION_TYPE", "PPKD_ATOMIC_WORKFLOW", "PPKD_COMPONENT_CONTRACT",
-             "PPKD_TRANSFORM", "PPKD_SIDE_EFFECT", "PPKD_EVENT",
-             "PPKD_EGRESS", "PPKD_SERVICE_CONTRACT")
+             "PPKD_TRANSFORM", "PPKD_SIDE_EFFECT", "PPKD_SERVICE_CONTRACT")
 # Each closed list a package answer must use: (where in the package, contract, key, how the package
 # spells it). The values are drawn from the kind definition, so a change in RI-2 shows here (D-36, fix a).
 CLOSED = [
@@ -38,7 +37,7 @@ CLOSED = [
     ("A C-4 link's `when_from_goes` and `when_to_goes`", "PPKD_RELATION_TYPE", "when_from_goes",
      "with spaces: `ends the link`"),
     ("An O-1 `affects` entry for a link: `link`", "PPKD_ATOMIC_WORKFLOW", "link", "as listed, beside its `change`"),
-    ("A B-6 `result_classes` value", "PPKD_EGRESS", "result_class", "as listed"),
+    ("A B-6 `result_classes` value", "PPKD_ATOMIC_WORKFLOW", "result_class", "as listed"),
 ]
 # How RI-2 reads a package's answers, where no closed list says it. Each fact names the RI-2 file it
 # comes from, whose digest the schema's header gives, so a stale fact shows (D-36, fix a).
@@ -79,7 +78,7 @@ FACTS = [
      "A person or a role commands the operation, and `needs` lists the facts about the caller that the "
      "platform must have proved. A member never commands one: an O-6 answer names the request or the "
      "reply by which it starts the operation, and the authorization then gives no `needs`."),
-    ("A caller's own record", "`KIND_DEFINITION/PPKD_GRANT_SET.md`",
+    ("A caller's own record", "`KIND_DEFINITION/PPKD_ATOMIC_WORKFLOW.md`",
      "A record is about a person when a field with `names_principal` holds their name or reference, or "
      "when its `object_owner`'s record does. Construction refuses an operation that a role may command and "
      "that changes such a record, until one B-9 answer says whether the role's holder may act on their own."),

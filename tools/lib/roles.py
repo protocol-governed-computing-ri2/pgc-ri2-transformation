@@ -1,8 +1,8 @@
 """Admission by role, as the runtime admits a caller's command (`3g` §5).
 
-A command grant names the people and roles it admits. The caller acts in one of them: the role they
+A command path names the people and roles it admits. The caller acts in one of them: the role they
 chose, or, with none chosen, the person kind. A role needs a holding. Another member never calls by
-command, so its name gives nothing here. A workflow with no command grant admits no caller. Uses only
+command, so its name gives nothing here. A workflow with no command path admits no caller. Uses only
 the Python standard library.
 """
 
@@ -12,9 +12,9 @@ from __future__ import annotations
 def admit(typed: list[tuple[str, str]], declared: set[str], name: str, chosen: str | None,
           held: set[str], refuses_with: str) -> tuple[str | None, dict]:
     """What the runtime says when it refuses `name` acting as `chosen`, or None when it admits them,
-    and the actor a guard reads. A caller who fits none of the grant's actors meets the grant set's own
+    and the actor a guard reads. A caller who fits none of the path's actors meets the workflow's own
     refusal, `refuses_with`.
-    `typed` holds the kind and the declared name of each person and role the command grant admits;
+    `typed` holds the kind and the declared name of each person and role the command path admits;
     `declared` holds every name the domain's actors declare; `held` holds the roles `name` holds."""
     if chosen is not None:
         acting = next(((k, d) for k, d in typed if k == "role" and d == chosen), None)

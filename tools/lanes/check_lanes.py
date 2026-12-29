@@ -68,7 +68,7 @@ DEFINITIONS = _load("definitions")
 # The conditions this checker's own code reports: the field language's, and those of construction's
 # own steps. Every other condition is data in a constitution. Conditions read the list as `built_in`.
 # The value types fits() implements. The kind definition's `field_language` declares the same list.
-HOLDS = sorted(["word", "text", "number", "yes_no", "identity", "kind", "digest", "requirement_id", "reference",
+HOLDS = sorted(["word", "text", "number", "yes_no", "identity", "kind", "digest", "requirement_id", "reference", "fragment", "field_path",
                 "one_of", "fixed", "list", "mapping", "either", "field_definitions", "kind_declaration", "trust_decision"])
 
 BUILT_IN = sorted([
@@ -218,6 +218,24 @@ class Run:
         self.root: dict = {}  # the declaration being checked, for `listed_in`
         self.own = ""  # the namespace of the artifact being checked, for `crosses`
         self.needs: dict = {}  # what each value type needs beside `holds`, from the definition language
+        self.named_by: dict = {}  # the field that names each type of fragment, by kind and type
+
+
+def resolve(ident: str, d: dict, path: str, run: Run, found: list):
+    """The admitted artifact `ident` names, when it is of a kind `d` allows. Otherwise a finding says why,
+    except for a target another member holds, which the federation's manifest resolves."""
+    target = run.artifacts.get(ident)
+    want = d.get("to_kind", "any")
+    want = want if isinstance(want, list) else [want]
+    if target is None:
+        if d.get("crosses") and ident.split("::")[0] not in (run.own, "platform"):
+            return None
+        found.append(("unresolved", path, f"{ident} was refused, so the index leaves it out" if ident in run.candidates else f"{ident} matches no identity"))
+        return None
+    if "any" not in want and target["envelope"]["kind"] not in want:
+        found.append(("misfit", path, f"{ident} is a {target['envelope']['kind']}, not a {' or '.join(want)}"))
+        return None
+    return target
 
 
 def fits(value, d: dict, path: str, run: Run, found: list) -> None:
@@ -242,17 +260,18 @@ def fits(value, d: dict, path: str, run: Run, found: list) -> None:
     elif h == "reference":
         ok = isinstance(value, str) and bool(IDENT.match(value))
         if ok:
-            target = run.artifacts.get(value)
-            want = d.get("to_kind", "any")
-            want = want if isinstance(want, list) else [want]
-            if target is None and d.get("crosses") and value.split("::")[0] not in (run.own, "platform"):
-                pass  # another member holds it, and the manifest resolves it
-            elif target is None and value in run.candidates:
-                found.append(("unresolved", path, f"{value} was refused, so the index leaves it out"))
-            elif target is None:
-                found.append(("unresolved", path, f"{value} matches no identity"))
-            elif "any" not in want and target["envelope"]["kind"] not in want:
-                found.append(("misfit", path, f"{value} is a {target['envelope']['kind']}, not a {' or '.join(want)}"))
+            resolve(value, d, path, run, found)
+    elif h == "fragment":
+        # the identity of the artifact that holds the fragment, `#`, the fragment's type, `/` and its name
+        ident, _, rest = value.partition("#") if isinstance(value, str) else ("", "", "")
+        typed, _, name = rest.partition("/")
+        ok = bool(IDENT.match(ident) and typed == d["fragment"] and WORD.match(name)) and not {"#", "/"} & set(name)
+        if ok:
+            target = resolve(ident, d, path, run, found)
+            if target is not None and name not in DEFINITIONS.follow(target.get("declaration"), run.named_by.get((target["envelope"]["kind"], typed), "")):
+                found.append(("unresolved", path, f"{ident} holds no {typed} {name}"))
+    elif h == "field_path":
+        ok = isinstance(value, str) and DEFINITIONS.holds_field(run.root.get("fields") or {}, value)
     elif h == "one_of":
         ok = value in d["values"]
     elif h == "fixed":
@@ -393,6 +412,7 @@ def check_round(blocks: dict, admitted: dict, candidates: set, policy_allowed: b
     machine_block = admitted[MACHINE_BLOCK]["declaration"]["defines"]["machine_block"]
     run = Run(admitted, candidates, kinds)
     run.needs = {e["holds"]: e["needs"] for e in language.get("field_language") or []}
+    run.named_by = {(k, e["fragment"]): e["named_by"] for k, i in registry.items() if i in admitted for e in admitted[i]["declaration"].get("fragments") or []}
     block_rules = LANGUAGE.conditions_in(admitted, "block")
     env = rule_env(admitted)
     refusals: dict[Path, list] = {}

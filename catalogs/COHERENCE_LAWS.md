@@ -52,7 +52,7 @@ laws:
   - {law: M5, rule: "A workflow declares every record type it reads, each of its own domain, and the runtime refuses any other read", stops_at: construction}
   - {law: M6, rule: "A term has one meaning in its subdomain", stops_at: construction}
   - {law: A1, rule: "Each component contract serves one workflow", stops_at: construction}
-  - {law: N1, rule: "A name mirrors the reference it rests on: an ingress, an egress, a grant set and a check contract carry their workflow's name, a transform or a side effect its contract's, and a realization binding its component's", stops_at: construction}
+  - {law: N1, rule: "A name mirrors the reference it rests on: a transform or a side effect carries its contract's name, and a realization binding its component's", stops_at: construction}
   - {law: E1, rule: "Each workflow announces exactly one event, and an event that carries nothing takes the name of one of its outcomes", stops_at: ledger}
   - {law: K9, rule: "A check step runs at least one rule", stops_at: construction}
   - {law: K10, rule: "A workflow that changes an existing record names it in key, through a reference input of that record's type. One that changes every record of one owner names the owner, and no event carries those records", stops_at: construction}
@@ -64,11 +64,9 @@ laws:
   - {law: V2, rule: "An event carries only references to record types its workflow changes", stops_at: construction}
   - {law: V3, rule: "A carried field belongs to its record type", stops_at: construction}
   - {law: V4, rule: "An event carries no field that an operation erases, so no trail and no other member holds an erasable value", stops_at: ledger}
-  - {law: T1, rule: "Each ingress path has a name and one trigger, no two share either, at most one is a command, and each path fills its workflow's intent", stops_at: construction}
+  - {law: T1, rule: "Each start path of a workflow has a name and one trigger, no two share either, at most one is a command, and each path fills its workflow's intent", stops_at: construction}
   - {law: T2, rule: "An event path takes only the records and fields its event carries", stops_at: construction}
-  - {law: T3, rule: "Each path of a workflow's ingress has the grant of its name in the workflow's grant set, and both name one trigger", stops_at: construction}
   - {law: T4, rule: "An operation a caller names leads to one workflow", stops_at: construction}
-  - {law: U1, rule: "Each grant of a grant set holds exactly one trigger under a name of its own, and a grant set holds at most one command grant", stops_at: construction}
   - {law: U2, rule: "A command grant names only people and roles its domain declares, and a member starts a workflow by a service request, a reply or an event", stops_at: construction}
   - {law: U3, rule: "A grant's condition is one its own domain's constitution states over the event, for the workflow's operation", stops_at: construction}
   - {law: C1, rule: "An event path into a workflow with a key fills the key from a carried record of the key's type", stops_at: construction}

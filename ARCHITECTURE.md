@@ -92,8 +92,8 @@ who decides, how a worker asks and records, and how the decision log confirms ea
 | Part | The designer answers | The machine generates |
 |---|---|---|
 | **P. Problem** | The domain, its problem in the designer's words, how the end user interacts, and what support staff need | The domain profile and the reading views |
-| **B. Boundary** | The owner, the authority claim, the domains it reads, the actors and how the platform knows them, who may start each operation, the public operations, the subdomains, the federations, the separations and the disclosures | `DBAC`, `DEID`, `DEGS`, `DBTI`, `DBTE`, `DPSD`, and `DPAU` for an authority |
-| **O. Operations** | Each operation, its rules, its tables, the events it announces, what events and time start, and its cases | `DBWF`, `DBEV`, `DPCN`, and the run cases |
+| **B. Boundary** | The owner, the authority claim, the domains it reads, the actors and how the platform knows them, who may start each operation, the public operations, the subdomains, the federations, the separations and the disclosures | `DBAC`, `DEID`, `DPSD`, `DPAU` for an authority, and the start paths, outcomes and returns of each `DBWF` |
+| **O. Operations** | Each operation, its rules, its tables, the events it announces, what events and time start, and its cases | `DBWF`, `DPCN`, and the run cases |
 | **C. Capabilities** | What the domain remembers and links, works out, writes out, records about each request, reaches outside and serves for other members | `DPRT`, `DPRL`, `DBCC`, `DBCT`, `DBCS`, `DBSC` |
 | **M. Asked by the machine** | Where a capability runs or keeps its state, when the baseline offers a choice | `DERB` |
 | **T. Terms** and **X. Open** | Each term's meaning; what waits on someone; what belongs to a later question | Nothing. An open question blocks what depends on it |
@@ -252,7 +252,7 @@ flowchart TB
     LTMOD[["ledger_to_components.py"]]:::tool
     LTRC[["ledger_to_run_cases.py"]]:::tool
     RPOL["registry/domain-policy/<br/>profile, constitution, subdomains,<br/>record types and relation types"]:::made
-    RBEH["registry/domain-behavior/<br/>actors, workflows, contracts,<br/>events, ingress, egress"]:::made
+    RBEH["registry/domain-behavior/<br/>actors, workflows and contracts"]:::made
     CRATE["implementation/CAPABILITY/<br/>mail side effects"]:::made
     DEVC["implementation/CAPABILITY/<br/>transforms, other side effects,<br/>every INPUT_SETS.json"]:::person
     RC["verification/RUN_CASES"]:::made
@@ -290,7 +290,7 @@ flowchart TB
     CHK(["check-component"]):::machine
     CREC["check records"]:::made
     LTB2[["lanes/ledger_to_behavior.py --checks"]]:::tool
-    DERB["registry/domain-binding/<br/>identifications, grant sets<br/>and realization bindings"]:::made
+    DERB["registry/domain-binding/<br/>identifications and<br/>realization bindings"]:::made
     RTP3[["registry_to_proposal.py"]]:::tool
     BIP["DOMAIN_BINDING.yaml"]:::made
     CON3(["construct"]):::machine
@@ -336,7 +336,7 @@ flowchart TB
 | 2 · Ledger | From `CR_1` on, `diff_to_ledger.py` applies the diff to the ledger before it, and must give the projection byte for byte. `check_ledger.py check` applies the kind definitions and the ledger laws | Any finding |
 | 3 · Derive | Five generators read the ledger, and the platform through the inspector. They write the domain policy, the domain behavior, the generated Rust components and the run cases | A generator that refuses an answer |
 | 4 · Seal | `registry_to_proposal.py` drafts the policy proposal, then the behavior proposal. Construction seals each on the snapshot before it. A change lists only the artifacts that differ, and removes what the ledger no longer gives | Construction's refusal, naming its rule |
-| 5 · Realize and bind | Cargo builds each component into `component_cache/`. `check-component` checks it against the sealed behavior, the run cases and its `INPUT_SETS.json`. Each passing check record lets `ledger_to_behavior.py --checks` write a realization binding. The binding proposal adds the identifications and the grant sets, and seals the executable snapshot | A failing component check |
+| 5 · Realize and bind | Cargo builds each component into `component_cache/`. `check-component` checks it against the sealed behavior, the run cases and its `INPUT_SETS.json`. Each passing check record lets `ledger_to_behavior.py --checks` write a realization binding. The binding proposal adds the identifications, and seals the executable snapshot | A failing component check |
 | 6 · Run and prove | `run-cases` runs every case end to end. `registry_to_derivation.py` regenerates every artifact, compares it with the registry, and writes the derivation record with its three measures. A change also builds its full ledger from scratch in a store of its own: the two executable snapshots may differ only in their chain (D57) | A failing run case; drift between a change and its build from scratch |
 | 7 · Release | `snapshot_to_package.py` packages the chain of seals, the dossier and its change requests, the run cases, the derivation record and the records. The next change names this package as its predecessor. A public copy and a signed tag branch off it | — |
 

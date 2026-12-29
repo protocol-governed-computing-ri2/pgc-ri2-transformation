@@ -67,7 +67,7 @@ fields: `statement`, `leaves_out`, `clarified`, each question the worker asked, 
 ```
 
 ### P-3 · interface · How does the end user interact with the domain?
-`many` · seeds `DBTI`, `DBTE` · traces `6c` §5 (its boundary exposure), `5a`
+`many` · seeds `DBWF` · traces `6c` §5 (its boundary exposure), `5a`
 fields: `through`, such as a web page; `enters`; `sees`; `updates`; `messages`
 ```yaml
 ~
@@ -120,14 +120,14 @@ fields: `actor`; `kind`, one of `person` (any signed-in principal acting as them
 ```
 
 ### B-5 · authorization · Who may start each operation, and what must the platform know about them?
-`many` · seeds `DPCN`, `DEGS`, `DBTI` · traces `2e`, `6c` §5
+`many` · seeds `DPCN`, `DBWF` · traces `2e`, `6c` §5
 fields: `operation`; `actors`, each person and role that may command the operation, and each member whose request or reply starts it (O-6); `needs`, for an operation a person or a role may command, the facts about the caller that the platform must have proved, in the words of B-4's `proves`; `account`, true when the platform finds the caller's account by their name before the operation runs, so the operation reaches only the records that account owns; `on_record`, the inputs that name a record the caller's account must own; `guard` in CEL, over the caller's name or role and the record the operation names, which the state operation checks (`3f` §4); `refuses_with`, `keeps`, `checked`, `reason`
 ```yaml
 ~
 ```
 
 ### B-6 · public_operation · Which operations are offered from outside?
-`many` · seeds `DBTI`, `DBTE` · traces `6c` §5 (its boundary exposure), `5a`
+`many` · seeds `DBWF` · traces `6c` §5 (its boundary exposure), `5a`
 fields: `operation`, `public_name`, `result_classes`, each outcome with its result class; `says`, for an outcome a rule or the authorization does not refuse, the sentence a person sees (P-3); `adds`, for such an outcome, the words its sentence gains when a condition in CEL over the inputs holds, each with `when` and `words`
 ```yaml
 ~
@@ -185,7 +185,7 @@ fields: `table`, `columns`, `rows`
 ```
 
 ### O-4 · announces · Which events does each operation announce?
-`many` · seeds `DBEV` · traces `3a` §8
+`many` · seeds `DBWF` · traces `3a` §8
 fields: `operation`; `event`, named once in the domain; `carries`, the C-1 states the operation affects whose identifiers the event carries; `meaning`, one sentence for the fact the event reports; `subject`, the carried state the fact is about, when the event carries more than one; `fields`, for each carried state, the fields the event carries with it; `published`, `yes` when other members of a federation may subscribe to the event
 ```yaml
 ~
@@ -199,15 +199,15 @@ fields: `when`, `caller`, `holding`, when `caller` names a role: `held`, the def
 ```
 
 ### O-6 · listens · Which operation does an event start?
-`many` · seeds `DPCN`, `DBTI` · traces `3a` §8
-fields: `operation`, the O-1 operation the answer starts; one of `event`, `request` or `reply`, what starts it; `from`, the member whose event, request or reply it is; `outcome`, for a reply, the reply's outcome; `inputs`, one for each input of the operation the answer fills, each with `input` and one of `carried`, `field`, `value` or `about`; `when`, for a join, the `carried` state or the record a reply is about, and the lifecycle states it must stand `in`, and `otherwise`, for each other state the arrival can find the record in: the states `in`, the `answer`, `a later path starts it` or `it no longer matters`, and the `reason`; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the answer start the operation. An `event` is an O-4 event another operation announces, or with `from` an event another member of a federation publishes: each input then names `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier, or `value`, a fixed text in place of `carried`. A `request` names a C-7 service the domain serves, with `from`, the member whose requests start the operation: each input then names `field`, one of the fields the service takes, or `value`, a fixed text. A `reply` names the C-7 service of the member `from` that the domain asked, with `outcome`, the reply's outcome: each input then names `about`, which takes the record the request was about, or `field`, one of the fields the reply gives; and `when` names only `in`, the lifecycle states that record must stand in. The event, request or reply grants no authority: the answer is the owner's grant. The machine writes the grant into the operation's grant set, and its reason as a row of the domain constitution
+`many` · seeds `DPCN`, `DBWF` · traces `3a` §8
+fields: `operation`, the O-1 operation the answer starts; one of `event`, `request` or `reply`, what starts it; `from`, the member whose event, request or reply it is; `by`, for another member's event, the operation there that announces it; `outcome`, for a reply, the reply's outcome; `inputs`, one for each input of the operation the answer fills, each with `input` and one of `carried`, `field`, `value` or `about`; `when`, for a join, the `carried` state or the record a reply is about, and the lifecycle states it must stand `in`, and `otherwise`, for each other state the arrival can find the record in: the states `in`, the `answer`, `a later path starts it` or `it no longer matters`, and the `reason`; `holds` in CEL over `event`, the values the event carries, when the domain acts only on some of them; `refuses_with`, with `holds`; `reason`, why the domain lets the answer start the operation. An `event` is an O-4 event another operation announces, or with `from` an event another member of a federation publishes: each input then names `carried`, one of the C-1 states the event carries, and `field`, one of the fields O-4 says the event carries with that state, or none for the state's identifier, or `value`, a fixed text in place of `carried`. A `request` names a C-7 service the domain serves, with `from`, the member whose requests start the operation: each input then names `field`, one of the fields the service takes, or `value`, a fixed text. A `reply` names the C-7 service of the member `from` that the domain asked, with `outcome`, the reply's outcome: each input then names `about`, which takes the record the request was about, or `field`, one of the fields the reply gives; and `when` names only `in`, the lifecycle states that record must stand in. The event, request or reply grants no authority: the answer is the owner's grant. The machine writes it as a start path of the operation's workflow, and its reason as a row of the domain constitution
 ```yaml
 ~
 ```
 
 ### O-7 · waits · Which operation does time start?
-`many` · seeds `DPCN`, `DBTI` · traces `3a` §8
-fields: `operation`, the O-1 operation time starts, which changes an existing record of the C-1 state `record`; `record`; `state`, a lifecycle state of the record that is not final; `after`, a whole number of seconds the record may stand in the state; `reason`, why the domain lets time start the operation. The run takes only the record that waited. The answer is the owner's grant. The machine writes the grant into the operation's grant set, and its reason as a row of the domain constitution
+`many` · seeds `DPCN`, `DBWF` · traces `3a` §8
+fields: `operation`, the O-1 operation time starts, which changes an existing record of the C-1 state `record`; `record`; `state`, a lifecycle state of the record that is not final; `after`, a whole number of seconds the record may stand in the state; `reason`, why the domain lets time start the operation. The run takes only the record that waited. The answer is the owner's grant. The machine writes it as a start path of the operation's workflow, and its reason as a row of the domain constitution
 ```yaml
 ~
 ```

@@ -1,10 +1,12 @@
 """Report case executions and the four regression measures (D121).
 
-    python3 -I tools/tests/measures.py <laws catalog> <outputs folder> --run-cases <file>... --defects <file>...
+    python3 -I tools/tests/measures.py <laws catalog> <outputs folder> --run-cases <file>... --defects <file>... [--repeats <stream>...]
 
 The build and change runners report outcomes in fixture order. A report matches only the
 exact cases supplied to --defects. Only a refusal at the expected check earns law coverage.
 Run-case mutation predictions have no bearing on observed defect or execution counts.
+`--repeats` names each stream that runs another stream's cases again, such as on the other store
+format, so each case counts once. The stream's own checks still pass or fail.
 """
 
 from __future__ import annotations
@@ -48,11 +50,13 @@ def defects(paths: list[Path], reports: dict, known: set[str]) -> tuple[Counter,
     return counts, covered
 
 
-def measure(catalog: Path, outputs: Path, fixtures: list[Path], runs: list[Path]) -> int:
+def measure(catalog: Path, outputs: Path, fixtures: list[Path], runs: list[Path], repeats: list[str]) -> int:
     laws = check_lanes.read_block(check_lanes.blocks_in(catalog)[0])["laws"]
     known = [entry["law"] for entry in laws]
     reports, cases = {}, Counter()
     for out in sorted(outputs.glob("*.txt")):
+        if out.name.rsplit("-", 1)[0] in repeats:
+            continue
         for line in out.read_text().splitlines():
             if line.startswith("defect results "):
                 result = json.loads(line.removeprefix("defect results "))
@@ -109,9 +113,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument("outputs", type=Path)
     parser.add_argument("--defects", type=Path, nargs="+", required=True)
     parser.add_argument("--run-cases", type=Path, nargs="+", default=[])
+    parser.add_argument("--repeats", nargs="+", default=[])
     args = parser.parse_args(argv[1:])
     try:
-        return measure(args.catalog, args.outputs, args.defects, args.run_cases)
+        return measure(args.catalog, args.outputs, args.defects, args.run_cases, args.repeats)
     except (OSError, ValueError, KeyError, TypeError) as e:
         print(f"refused: {e}")
         return 1

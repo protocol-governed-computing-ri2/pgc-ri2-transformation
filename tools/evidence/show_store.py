@@ -1,11 +1,11 @@
-"""Print a domain's whole store, read from its SQLite databases.
+"""Print a domain's whole store, in whichever format its platform keeps it.
 
     python3 -I tools/evidence/show_store.py <domain folder>...
 
 Each folder is a domain's folder in a data folder, such as `data/federations/web/web_wallet`. The
 tool prints each store as one JSON text, keys sorted, one line per folder, so people and checks can
-read or search it. It opens each database read-only and changes nothing. A folder with no store
-prints `{}`. Uses only the Python standard library.
+read or search it. It opens each file read-only and changes nothing. A folder with no store prints
+`{}`. Uses only the Python standard library.
 """
 
 from __future__ import annotations

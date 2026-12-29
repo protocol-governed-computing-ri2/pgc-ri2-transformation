@@ -10,7 +10,7 @@ Then it writes, under <registry>/domain-policy/:
   authority constitutes it, and every artifact the ledger generates answers to it;
 - DOMAIN_CONSTITUTION/DPCN_<DOMAIN>.yaml, one row and one condition per rule of O-2, then one row
   per answer of O-6 and O-7, which states why one operation acts on one event or deadline.
-  The workflow's grant set grants the run, and names the row's condition over the event. It restates
+  The workflow's start path grants the run, and names the row's condition over the event. It restates
   O-2 by digest, so a change elsewhere in the ledger leaves it as it is. Each row is the rule in
   force, and a refusal names it by constitution and requirement, as in
   `web_shop::DPCN_WEB_SHOP#WS-1`. Its `capabilities` list each operation B-5 names as
@@ -141,10 +141,9 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
         dpau = f"{ns}::DPAU_{name}"
         dau = {"who": plain(domain), "constituted_by": "platform::PPAU_DOMAINS",
                "jurisdiction": {"subjects": ["domain_profile", "domain_constitution", "actor", "atomic_workflow", "component_contract",
-                                             "transform", "side_effect", "event",
+                                             "transform", "side_effect",
                                              "domain_realization_binding", "domain_identification", "domain_evidence_obligation",
-                                             "grant_set", "ingress", "egress", "service_contract",
-                                             "subdomain", "record_type", "relation_type"],
+                                             "service_contract", "subdomain", "record_type", "relation_type"],
                                 "decisions": ["accept_domain_policy_change", "accept_domain_behavior_change", "accept_federation"]},
                "provenance": trace("B-2")}
         # the principal who owns the domain holds `domain owner` with no holding record (B-2)
@@ -173,7 +172,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
                       "check": text(rule["holds"]), "says": text("'" + rule["refuses_with"] + "'")})
     # each answer of O-6: a row that states why one operation acts on one event, numbered in
     # its own band past the rules. Its condition over the event, when it gives one, decides each
-    # delivery. The grant set grants the run (ledger_to_behavior.py)
+    # delivery. The workflow's start path grants the run (ledger_to_behavior.py)
     listens, waits = a.get("O-6") or [], a.get("O-7") or []
     for pol, requirement in ledger.standing_policies(a):
         op = word(pol["operation"])
@@ -231,7 +230,7 @@ def main(argv: list[str], baseline: Baseline | None = None) -> int:
     if not rows:
         print("refused: the ledger states no rule, so there is no constitution to generate")
         return 1
-    # the facts each command needs about its caller (G5): the constitution sets them, and the grant names them
+    # the facts each command needs about its caller (G5): the constitution sets them, and the command path names them
     kinds_of = ledger.kinds_of(a)
     needed = [{"operation": plain(word(i["operation"])), "facts": [ledger.FACTS[f] for f in i["needs"]]}
               for i in a["B-5"] if ledger.commanders(i, kinds_of)]

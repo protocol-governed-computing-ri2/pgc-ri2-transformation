@@ -21,6 +21,6 @@ proofs:
       - {premise: no_return, says: "No transition leads from a state that gave the value up to one that holds it", laws: [S11]}
       - {premise: declared_move, says: "A commit takes only a declared transition", laws: [K2], tests: ["runtime: a run makes only the changes its operation declares"]}
       - {premise: state_as_read, says: "A commit finds the record in the state the run read", tests: ["runtime: a commit after another runs commit writes nothing"]}
-      - {premise: value_is_free, says: "A commit finds no other record that holds the value", tests: ["runtime: the database refuses two records that share a unique value"]}
+      - {premise: value_is_free, says: "A commit finds no other record that holds the value", tests: ["runtime: the store refuses two records that share a unique value"]}
       - {premise: value_is_freed, says: "A record that leaves its holding states, takes another value or goes frees the old value", tests: ["runtime: a record frees its unique value when it leaves the states that hold it", "runtime: a record that takes another value or goes frees the old one"]}
 ```

@@ -5,8 +5,8 @@ Run: python3 -I tools/lanes/check_proofs.py <workspace> <constitution folder>
 A row that holds by construction names its proof, as `<suite>: <case>`, and a semicolon parts two
 proofs. The tool looks the case up among the names its suite gives its tests: a Rust test's function,
 a case's `name` in a case file, a check's title in the regression, or a text in a test tool. It
-compares words alone, so `a run writes only its subdomain's database` finds the Rust test
-`a_run_writes_only_its_subdomain_s_database`.
+compares words alone, so `a run writes only its subdomain's place` finds the Rust test
+`a_run_writes_only_its_subdomain_s_place`.
 
 `none needed` stands alone, for a row whose reason says why no violation can be written down.
 
