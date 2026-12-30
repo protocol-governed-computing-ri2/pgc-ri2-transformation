@@ -63,13 +63,15 @@ The owner reads the result and commits it once.
 
 **RI-2 is built ground up here, as it was the first time.** Nothing stays compatible with the old tools, so the full regression fails until every domain has moved. Each slice runs the checks of what it builds. The full regression comes back at the close.
 
+**A later change stands on the ones before it.** Its folder holds only the files and rules that it changes. A rule under a heading that an earlier change used takes the place of that rule. So does a case under an earlier name, and a line of the bindings. A child that already exists names only its workflow at the top.
+
 web_contacts takes three steps: `CR_0`, then `CR_1` on top of it, then the switch.
 
 | Check, in `tools/rules/checks/` | It shows |
 |---|---|
 | `check_catalog.py` | The code and `catalogs/RULE_CATEGORIES.md` hold the same patterns and words |
-| `seal_and_run.py` | Construction accepts what the generator built, and the engine passes each case |
-| `check_planted.py` | Each planted mistake stops the build or fails a case |
+| `seal_and_run.py` | Construction accepts each release on top of the one before it. The engine passes each case, and each store then holds exactly what the rules leave there |
+| `check_planted.py` | Each planted mistake stops the build, fails a case or shows in a store |
 
 A case runs twice. A player runs it on the rules alone, and the engine runs it on the sealed artifacts. Both must say the same.
 

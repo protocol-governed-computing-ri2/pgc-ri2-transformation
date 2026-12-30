@@ -369,6 +369,7 @@ The mailbox is theirs:
 - **A heading without a dot gives no name,** and the address ends at the code: `web_wallet::DBWF_OPEN_ETH_WALLET#RACT`.
 - **An address names one rule.** The build stops when two rules would share one.
 - **The heading is permanent.** The owner may change what a rule says and keep its address. A new heading makes a new rule.
+- **A later change uses the heading of a rule to replace it.** The rule keeps its address, and everything that the change does not name stays as it was. A later change cannot take a rule away yet.
 - **A change request never holds a code or an address.** Its YAML names the category in full, `category: Grant`. A second field for the code could disagree with the first.
 
 A child uses these headings:
@@ -423,7 +424,9 @@ A child uses these headings:
 | `order`, in `sees` | the oldest first | In the order in which the records were made |
 | `value`, in `answers` | whether the ‹record› is at ‹stages› | Yes or no, and nothing else |
 |  | the ‹record›'s ‹field› | One field |
+|  | the ‹record›'s ‹word›, if it is at ‹stages› | The word that stands for the record, such as a reference, or nothing |
 | `service` | a ‹service› from ‹domain› | What we ask of another domain |
+|  | the service ‹service› from ‹domain› | The same, for a service whose name is a verb, such as `enroll` |
 | any time | 30 seconds, 15 minutes, an hour, 2 days | A number, and a unit |
 
 **An entry or a field is one of these:** `text`, `yes or no`, a word that a definition fixes, or a record. An entry that is a record may say `by` which field they name it.

@@ -139,13 +139,15 @@ They see:
 cases:
   case.‹ordinary›:
     title: ‹A short sentence›
-    caller: ‹a person of the cast, another domain, or nobody›
+    caller: ‹a person of the cast, another domain, nobody, or time when a deadline passes›
     as: ‹the role they act in›
     start: ‹a situation from the parent›
     request: {‹entry›: ‹value›}
     then: ‹the event that is announced›
     keeps: {stage: ‹stage›, ‹field›: ‹value›}
     shows: ‹The words they see.›
+    learns: ‹the answer they get, a card, or the records of a list›
+    follows: [‹the events of the runs that this one starts›]
     because: ‹why this is right›
     from: [Q10.1]
   case.‹refused›:

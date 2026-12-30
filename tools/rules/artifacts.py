@@ -104,14 +104,15 @@ class Writer:
     # ---------- the parts of a workflow
 
     def answers_whether(self, w):
-        """The name, the record, the stages and the field of a yes or no, or nothing."""
+        """The name, the record, the stages and the field of an answer that looks for a record, or nothing. It says yes or no, or gives the word that
+        stands for the record. The last part tells whether it says yes or no."""
         for n, f, _ in w.answers:
             if "value" in f and answer(f["value"])[1]:
-                record, stages, _ = answer(f["value"])
+                record, stages, word = answer(f["value"])
                 by = w.entries[w.naming(record)].get("by")
-                if not by or " · " not in n:
+                if not by or not word and " · " not in n:
                     raise Stop(f"{w.name}: {n}: its heading must name the answer, such as They see · registered, and a field must find the {record}")
-                return snake(n.split(" · ")[1]), record, stages, by
+                return snake(word or n.split(" · ")[1]), record, stages, by, not word
         return None
 
     def inputs(self, w):
@@ -184,15 +185,19 @@ class Writer:
             elif "member" in f:
                 if "answer within" not in f:
                     raise Stop(f"{w.name}: {n}: it does not say by when {f['member']} gets an answer")
-                fills = [{"input": name, "field": snake(x)} for x in f.get("fields", []) for e, name, _, _ in self.inputs(w) if x in (e, w.entries[e].get("by"))]
+                wire = self.bound("services", f["request"]).get("takes", {})
+                fills = [{"input": name, "field": snake(wire.get(x, x))} for x in f.get("fields", []) for e, name, _, _ in self.inputs(w) if x in (e, w.entries[e].get("by"))]
                 yield n, f"request_{snake(f['request'])}", {"service": {"contract": self.id("DBSC", f["request"]), "inputs": fills}}, {"from": self.id("DBAC", f["member"]), **grant}
             elif "service" in f:
                 service, member = asked_of(f["service"])
-                _, stages, guard = self.d.guard(w, w.made)
+                asked = self.d.asked_about(f["service"])
+                _, stages, guard = self.d.guard(w, asked)
                 late = self.d.late(f["service"])(f["answer"])
+                twins = [x for _, x, _ in w.replies if snake(asked_of(x["service"])[0]) == snake(service) and x["answer"] == f["answer"]]
+                road = f"{member}_{snake(service)}" if len(twins) > 1 else snake(service)
                 when = {"in": [snake(s) for s in stages], **({"otherwise": [{"in": [snake(s) for s in late], "answer": "no_longer_matters", "reason": guard["otherwise"]}]} if late else {})}
-                yield n, f"reply_{snake(service)}_{snake(f['answer'])}", {"reply": {"contract": f"{member}::DBSC_{snake(service).upper()}", "outcome": snake(f["answer"]),
-                                                                          "inputs": [{"input": key, "from": "about"}], "when": when}}, grant
+                yield n, f"reply_{road}_{snake(f['answer'])}", {"reply": {"contract": f"{member}::DBSC_{snake(service).upper()}", "outcome": snake(f["answer"]),
+                                                                          "inputs": [{"input": snake(w.naming(asked)), "from": "about"}], "when": when}}, grant
             else:
                 yield n, f"deadline_{snake(f['record'])}_{snake(f['stage'])}", {"deadline": {
                     "record": self.id("DPRT", f["record"]), "state": snake(f["stage"]), "after": seconds(f["time"]), "inputs": [{"input": key, "from": "record"}]}}, grant
@@ -205,7 +210,7 @@ class Writer:
             raise Stop(f"{w.name}: this generator cannot write a record that must exist, a second condition or a response under a condition yet")
         about, whose, whether = made or record, self.alternatives(w), self.answers_whether(w)
         dprt, step_on = (lambda r: self.id("DPRT", r)), (lambda r: {"record_type": dprt(r)})
-        steps, reads, affects, guards, intent, returns, ends = [], [], [], [], {}, None, {}
+        steps, reads, affects, guards, intent, returns, ends, more = [], [], [], [], {}, None, {}, []
         guard = d.guard(w, about) if about else None
         nobody = done if any("no such" in f for _, f, _ in w.says) else REFUSED  # where a run ends that names a record nobody keeps
         if guard and w.asks:
@@ -263,6 +268,8 @@ class Writer:
                 raise Stop(f"{w.name}: this generator cannot write a workflow that changes one record and shows another yet")
             reads.append(dprt(record))
             step(f"read_{snake(record)}", *self.look(w, record, shown, whether, guard, wrong if guard else nobody), tested=existing)
+            if whether and not whether[4]:
+                more = [{"output": "records", "to": "the records"}]
             returns = {"output": whether[0], "to": f"the {whether[0]}"} if whether else {"output": "records", "to": "the records"} if not existing else \
                 {"output": "record", "to": "the record"} if w.sees else {"output": snake(shown[0]), "to": f"the {shown[0]}"}
         if not steps:
@@ -273,7 +280,7 @@ class Writer:
         about_event, asked = self.event(w)
         body = {"subdomain": self.id("DPSD", self.part_of[about]), "intent": {"operation": w.op, "inputs": {name: shape for _, name, shape, _ in self.inputs(w)}, **intent,
                                                                               **({"reads": unique(reads)} if reads else {}), **({"affects": affects} if affects else {})},
-                "operation_identity": self.b["workflows"][w.name], "refuses_with": self.refusal(w), **({"returns": [returns]} if returns else {}), "TI": start, "GS": grant, "ST": steps,
+                "operation_identity": self.b["workflows"][w.name], "refuses_with": self.refusal(w), **({"returns": [*more, returns]} if returns else {}), "TI": start, "GS": grant, "ST": steps,
                 **({"GD": guards} if guards else {}), "TE": self.outcomes(w, ends, any(r["next"] == end(REFUSED) and "not_found" in listed(r["outcome"]) for s in steps for r in s["on"])),
                 "EV": about_event, **({"RQ": asked} if asked else {})}
         return self.artifact("DBWF", "atomic_workflow", w.op, body, w.rules.items()) | self.contracts(w, body)
@@ -284,8 +291,8 @@ class Writer:
         found = {"found": end(done), "listed": end(done), "not_found": end(done), "refused": end(REFUSED)}
         fields = [snake(x) for x in shown if x != d.records[record][0]["under"]]
         if whether:
-            name, _, stages, by = whether
-            return {**body, "inputs": [{"input": snake(by), "from": "request", "field": snake(by)}], "visible": [], "at_most": 1, "answers": name, "states": [snake(s) for s in stages],
+            name, _, stages, by, yes_no = whether
+            return {**body, "inputs": [{"input": snake(by), "from": "request", "field": snake(by)}], "visible": [], "at_most": 1, **({"answers": name} if yes_no else {}), "states": [snake(s) for s in stages],
                     "when_none": "lists_nothing"}, found
         if w.sees and "of each" in w.sees[0][1]:
             f, every = w.sees[0][1], d.records[record][0]["stages"]
@@ -346,18 +353,18 @@ class Writer:
             return told, []
         service, member = asked_of(w.asked["service"])
         return told, [{"request": snake(service), "contract": f"{member}::DBSC_{snake(service).upper()}", "on": self.done(w), "about": snake(made),
-                       "takes": [{"field": snake(x), "from": "reference"} for x in w.asked["fields"]]}]
+                       "takes": [{"field": snake(x), "from": "reference" if self.d.stand_ins[x] == made else snake(self.d.pointing(made, self.d.stand_ins[x]))} for x in w.asked["fields"]]}]
 
     def contracts(self, w, body):
         """The service contract of each request that a workflow serves."""
         out, gives = {}, {}
         for n, f, _ in w.answers:
             if "value" in f:
-                gives = {body["returns"][0]["output"]: {"holds": "yes_no" if self.answers_whether(w) else "text", "required": True}}
+                gives = {body["returns"][-1]["output"]: {"holds": "yes_no" if (self.answers_whether(w) or [False])[-1] else "text", "required": True}}
         for n, f, r in w.members:
             out |= self.artifact("DBSC", "service_contract", f["request"], {
                 "service": snake(f["request"]), "delivery": self.bound("services", f["request"])["delivery"], "reply_within": seconds(f["answer within"]),
-                "rule": {"constitution": self.id("DPCN", self.ns), "requirement": self.row(w, "Trigger", n)}, "takes": {snake(x): {"holds": "text", "required": True} for x in f.get("fields", [])},
+                "rule": {"constitution": self.id("DPCN", self.ns), "requirement": self.row(w, "Trigger", n)}, "takes": {snake(self.bound("services", f["request"]).get("takes", {}).get(x, x)): {"holds": "text", "required": True} for x in f.get("fields", [])},
                 "replies": [{"outcome": o["outcome"], "gives": gives if o["result_class"] == "accepted" else {}} for o in body["TE"]]}, [(n, r)])
         return out
 
@@ -449,7 +456,7 @@ class Writer:
             if w.grants:
                 needs.append({"operation": w.op, "facts": sorted({x for _, f, _ in w.grants for x in self.bound("proofs", d.people[bare(f["who"])][0]["by"])["proves"]})})
         return self.artifact("DPCN", "domain_constitution", self.ns, {
-            "restates": {"ledger": self.id("RULES", self.ns), "digest": digest([f.block for f in d.change.files])}, "applies_to": ["domain_behavior"], "enforcement": rows,
+            "restates": {"ledger": self.id("RULES", self.ns), "digest": digest([f.block for f in (d.change.whole_parent, *d.change.whole)])}, "applies_to": ["domain_behavior"], "enforcement": rows,
             **({"conditions": tested} if tested else {}), "capabilities": {"required": [w.op for w in self.flows], "permitted": []}, **({"facts_needed": needs} if needs else {}),
             **({"separations": kept} if kept else {}), **({"disclosures": told} if told else {})}, list(d.shared.items()))
 

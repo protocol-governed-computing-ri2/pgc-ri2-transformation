@@ -8,12 +8,17 @@ which this reader never changes. Below it stand blocks of YAML:
 | Parent | `### Shared rules`, `### Where test cases start` |
 | Child | `### Rules`, `### Test cases` |
 
+**A later change stands on the ones before it.** Its folder holds only what it changes. A rule under a heading that an earlier change
+used takes the place of that rule, and so does a case or a start under an earlier name. Everything else stays. An answer number
+belongs to one change, so `from` names answers of its own change.
+
 The fields are the rules. The comments are the machine's: each rule as a sentence, how far a shared rule reaches (its moat), and the
 shared rules that also apply to a workflow. Every value is text, a list, or names and values of its own.
 """
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 from catalog import CATEGORIES, CHILD, SECTIONS, SHARED, Stop, address, patterns_of, rules, say
 
@@ -173,6 +178,18 @@ class File:
         return before + head + block + rest[rest.index("```\n"):]
 
 
+def joined_file(old, new):
+    """A file of an earlier change with a later one on top of it."""
+    base = old or SimpleNamespace(block={}, cases={})
+    if old and new.title != old.title and new.kind == "child":
+        raise Stop(f'{new.name}: it calls the workflow "{new.title}", and an earlier change "{old.title}"')
+    return SimpleNamespace(name=new.name, kind=new.kind, op=new.op, title=new.title, block={**base.block, **new.block}, cases={**base.cases, **new.cases})
+
+
+def odd_name(files, number):
+    return [f.name for f in files if not f.name.startswith(f"CR_{number}_")]
+
+
 class ChangeRequest:
     """A parent, and its children in the order in which it lists them."""
     def __init__(self, folder):
@@ -182,6 +199,11 @@ class ChangeRequest:
         if len(parents) != 1:
             raise Stop(f"{folder}: it holds {len(parents)} parents, and a change request has one")
         self.folder, self.parent, there = folder, parents[0], {f.name: f for f in files if f.kind == "child"}
+        number = re.fullmatch(r"(.*_)(\d+)", folder.resolve().name)
+        if not number or odd_name(files, number[2]):
+            raise Stop(f"{folder}: its name ends in the number of the change, and each file starts with that number")
+        self.number = int(number[2])
+        self.before = ChangeRequest(folder.resolve().with_name(f"{number[1]}{self.number - 1}")) if self.number else None
         listed = {name: title for title, name in self.parent.lists if name != self.parent.name}
         if odd := sorted(listed.keys() ^ there.keys()):
             raise Stop(f"{self.parent.name}: {odd[0]} stands {'in its table, and not in the folder' if odd[0] in listed else 'in the folder, and not in its table'}")
@@ -190,8 +212,9 @@ class ChangeRequest:
             if not listed[f.name] == f.title == f.block.get("workflow"):
                 raise Stop(f'{f.name}: the parent calls it "{listed[f.name]}", its first line "{f.title}", and its rules "{f.block.get("workflow")}"')
         self.files = [self.parent, *self.children]
+        known = {c.op for c in self.before.whole} if self.before else set()
         for f in self.files:
-            self.check(f)
+            self.check(f, f.op in known or f.kind == "parent" and self.before)
         homes = {}
         for f in self.files:
             for a in f.answers:
@@ -201,11 +224,27 @@ class ChangeRequest:
         for f, name, rule in self.rests():
             if odd := [a for a in rule.get("from", []) if a not in homes]:
                 raise Stop(f"{f.name}: {name}: it rests on {odd[0]}, and no answer has that number")
+        self.compose()
 
-    def check(self, f):
-        """What a pattern cannot see: a front that lacks a line, a rule in the wrong home, or under the wrong heading."""
+    def compose(self):
+        """The parent and the children as they stand after this change."""
+        old, new = self.before, {f.op: f for f in self.children}
+        if old and self.parent.block["domain"] != old.whole_parent.block["domain"]:
+            raise Stop(f"{self.parent.name}: it changes {self.parent.block['domain']}, and the change before it is about {old.whole_parent.block['domain']}")
+        self.whole_parent = joined_file(old and old.whole_parent, self.parent)
+        self.whole = [joined_file(c, new[c.op]) if c.op in new else c for c in (old.whole if old else [])]
+        self.whole += [joined_file(None, f) for op, f in new.items() if op not in {c.op for c in self.whole}]
+        for f in (self.whole_parent, *self.whole):
+            places = {}
+            for name, r in rules(f.block).items():
+                if places.setdefault(at := address(r["category"], name), name) != name:
+                    raise Stop(f"{f.name}: {places[at]} and {name} share the address {at}")
+
+    def check(self, f, again=False):
+        """What a pattern cannot see: a front that lacks a line, a rule in the wrong home, or under the wrong heading. A front that states
+        again what an earlier change said may leave lines out."""
         front = {k for k, v in f.block.items() if isinstance(v, str)}
-        if odd := {*FRONT[f.kind]} ^ (front - {"question"}):
+        if odd := ({*FRONT[f.kind][:1]} - front | front - {*FRONT[f.kind], "question"} if again else {*FRONT[f.kind]} ^ (front - {"question"})):
             raise Stop(f"{f.name}: its front must hold {', '.join(FRONT[f.kind])}. Look at: {', '.join(sorted(odd))}")
         if loose := [k for k, v in f.block.items() if not isinstance(v, str) and k != GIVE and not (isinstance(v, dict) and "category" in v)]:
             raise Stop(f"{f.name}: {loose[0]}: a rule names its category")
@@ -241,7 +280,7 @@ class ChangeRequest:
 
     def questions(self):
         """Every open question: the file, the rule, and what to ask."""
-        return [(f, n, r["question"]) for f in self.files for n, r in [("the front", f.block), *rules(f.block).items()] if "question" in r]
+        return [(f, n, r["question"]) for f in (self.whole_parent, *self.whole) for n, r in [("the front", f.block), *rules(f.block).items()] if "question" in r]
 
     def texts(self, domain):
         """Each file with its sentences written again."""

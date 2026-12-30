@@ -3,9 +3,11 @@
     python3 -I generate.py say <folder of the change request>
     python3 -I generate.py build <folder of the change request> --ri2 <RI-2 workspace> --into <folder> [--trial]
 
-`say` writes each rule's sentence above it. `build` writes the domain's artifacts and its run cases. It builds nothing while a sentence
+`say` writes each rule's sentence above it. `build` writes the domain's artifacts and its cases. It builds nothing while a sentence
 is out of date, while a question is open, or while a case and the rules disagree. A trial goes on with an open question, and takes the
 answer that the rule proposes. It binds nobody.
+
+A later change builds on the ones before it, which stand in the folders beside its own.
 
 The bindings stand beside the change request, in `CR_<n>_BINDINGS_<DOMAIN>.yaml`.
 """
@@ -28,11 +30,18 @@ LANES = {"DP": "domain-policy", "DB": "domain-behavior", "DE": "domain-binding"}
 
 def read(folder):
     """The rules of a change request, and what carries them out."""
-    domain, folder = Domain(ChangeRequest(folder)), Path(folder)
-    found = list(folder.glob("CR_*_BINDINGS_*.yaml"))
+    domain = Domain(ChangeRequest(folder))
+    return Writer(domain, bindings(domain.change))
+
+
+def bindings(change):
+    """What carries out the rules after a change. A later file adds to an earlier one, and takes the place of what it names again."""
+    found, out = list(change.folder.glob("CR_*_BINDINGS_*.yaml")), bindings(change.before) if change.before else {}
     if len(found) != 1:
-        raise Stop(f"{folder}: it holds {len(found)} files of bindings, and a change request has one")
-    return Writer(domain, load(found[0].read_text()))
+        raise Stop(f"{change.folder}: it holds {len(found)} files of bindings, and a change request has one")
+    for part, x in load(found[0].read_text()).items():
+        out[part] = {**out.get(part, {}), **x} if isinstance(x, dict) else x
+    return out
 
 
 def build(folder, ri2, trial=False):
@@ -50,6 +59,7 @@ def build(folder, ri2, trial=False):
         out[f"registry/{LANES[n[:2]]}/{e['kind'].upper()}/{n}.yaml"] = layout.render(
             f"# {e['identity']}: generated from the rules of {x.ns}. Nobody edits this file.", e, a["declaration"], kinds.envelope, kinds.of(e["kind"]))
     out[f"verification/RUN_CASES_{x.ns.upper()}.json"] = json.dumps(player.run_cases(), indent=1, ensure_ascii=False) + "\n"
+    out[f"verification/STORE_CASES_{x.ns.upper()}.json"] = json.dumps(player.store_cases(x.owner["address"]), indent=1, ensure_ascii=False) + "\n"
     return out, player
 
 
@@ -71,7 +81,7 @@ def main(args):
         change = player.d.change
         for x in [*player.d.concerns, *(f"no case meets {n}" for n in player.unnoticed()), *(f"open question, {f.name}, {n}: {q}" for f, n, q in change.questions())]:
             print(f"look at this: {x}")
-        print(f"{len(made) - 1} artifacts and {len(player.cases)} cases from {sum(len(r) for r in [player.d.shared, *(w.rules for w in player.d.workflows.values())])} rules")
+        print(f"{len(made) - 2} artifacts and {len(player.cases)} cases from {sum(len(r) for r in [player.d.shared, *(w.rules for w in player.d.workflows.values())])} rules")
     else:
         sys.exit(__doc__)
 

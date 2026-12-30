@@ -1,4 +1,4 @@
-"""Play each case of a change request on its rules, and write the run cases that RI-2's engine runs.
+"""Play each case of a change request on its rules, and write the cases that RI-2's engine runs.
 
 This player reads the rules and never the artifacts. So two readings of one rule meet in each case: what the player says must happen,
 and what the engine does with the artifacts. The player also checks what the case itself claims, such as who refuses and what is kept.
@@ -7,7 +7,7 @@ A case names its caller, the situation it starts from, and what they give:
 
 | Line | Holds |
 |---|---|
-| `caller` | A person of the cast, another domain, or `nobody` for somebody who proves nothing |
+| `caller` | A person of the cast, another domain, `nobody` for somebody who proves nothing, or `time` when a deadline passes |
 | `as` | The role they act in |
 | `signed in with` | The address that they proved, when it is not the one the cast gives |
 | `answer` | Which answer another domain gives, when several start the workflow |
@@ -15,28 +15,29 @@ A case names its caller, the situation it starts from, and what they give:
 | `then` | The event of a run that succeeds |
 | `refused by` | The heading of the rule that refuses, `no grant`, or `no such` and the record |
 | `keeps`, `shows`, `learns` | Fields of the record afterwards, the words they see, and the answer or the card that they get |
+| `follows` | The events of the runs that this one's event starts, in the order of their workflows' names |
 """
-from catalog import FREE, GIVEN, Stop, answer, asked_of, bare, equals, snake, tests
+from catalog import FREE, GIVEN, Stop, answer, asked_of, bare, equals, seconds, snake, tests
 from domain import listed
 
-LINES = {"title", "caller", "as", "signed in with", "answer", "start", "after", "request", "then", "refused by", "keeps", "shows", "learns", "because", "from"}
+LINES = {"title", "caller", "as", "signed in with", "answer", "start", "after", "request", "then", "refused by", "keeps", "shows", "learns", "follows", "because", "from"}
 NEED = {"title", "caller", "request", "because"}
-NOBODY, NO_GRANT, NO_SUCH, NOTHING = "nobody", "no grant", "no such ", "nothing"
+NOBODY, TIME, NO_GRANT, NO_SUCH, NOTHING = "nobody", "time", "no grant", "no such ", "nothing"
 
 
 class Result:
     """How one run ends."""
     def __init__(self, outcome, refused=None, stops=None, shows=None):
         self.outcome, self.refused, self.stops, self.shows = outcome, refused, stops, shows
-        self.change = self.record = self.learns = self.event = None
+        self.change = self.record = self.learns = self.event = self.path = None
 
 
 class Player:
     def __init__(self, writer, cast):
         self.x, self.d, self.used = writer, writer.d, set()
         self.cast = {" ".join(p[k] for k in ("first_name", "middle_name", "last_name") if p[k]): p for p in cast["people"]}
-        self.starts = self.d.change.parent.cases
-        self.cases = {f"{f.op}/{n}": (self.d.workflows[f.title], c) for f in self.d.change.children for n, c in f.cases.items()}
+        self.starts = self.d.change.whole_parent.cases
+        self.cases = {f"{f.op}/{n}": (self.d.workflows[f.title], c) for f in self.d.change.whole for n, c in f.cases.items()}
         for n, (_, c) in self.cases.items():
             if NEED - c.keys() or c.keys() - LINES or ("then" in c) == ("refused by" in c) or ("start" in c) == ("after" in c):
                 raise Stop(f"{n}: a case holds {', '.join(sorted(NEED))}, then or refused by, and start or after. Look at: {', '.join(sorted(c.keys() - LINES)) or 'what is missing'}")
@@ -65,15 +66,19 @@ class Player:
             raise Stop(f'{name}: the cast has nobody called "{who}"')
         return None, c.get("signed in with", self.cast[who]["email_address"])
 
-    def given(self, name, w, c, ids):
+    def named(self, v):
+        """The case behind a phrase such as "the contact of register_contact/case.wants_wallet", or nothing."""
+        case = v.split(" of ", 1)[1] if v.startswith("the ") and " of " in v else None
+        return case if case in self.cases else None
+
+    def given(self, name, w, c):
         """The value of each entry: what they give, or what it is when they leave it out."""
         if odd := c["request"].keys() - w.entries.keys():
             raise Stop(f"{name}: {w.name} takes no entry called {', '.join(sorted(odd))}")
         out = {}
         for e, x in w.entries.items():
             v = c["request"].get(e)
-            if v and v.startswith("the ") and " of " in v and v.split(" of ", 1)[1] in self.cases:
-                v = ids.get(v.split(" of ", 1)[1], v)
+            v = v and self.named(v) or v
             if v is None and x["if left out"] == "we refuse":
                 raise Stop(f"{name}: the platform itself refuses a request without the {e}. Give it as spaces")
             blank = v is None or isinstance(v, str) and not v.strip()
@@ -87,18 +92,60 @@ class Player:
         kind = bare(self.d.row(record, field)["is"])
         return self.d.same[kind][1](value) if kind in self.d.same and isinstance(value, str) else value
 
-    def play(self, name, state, ids):
+    def play(self, name, state):
         """One run of a case, on the records that are there. It changes them."""
         w, c = self.cases[name]
+        if c["caller"] == TIME:
+            return self.wait(name, w, c, state)
+        result, result.path = self.turn(name, w, c, state)
+        return result
+
+    def wait(self, name, w, c, state):
+        """Time passes until a deadline of this workflow. Every record that has stood too long by then has its run, and the case is about one of them."""
+        due = next((f for _, f, _ in w.triggers if "time" in f), None)
+        if not due:
+            raise Stop(f"{name}: no deadline starts {w.name}")
+        mine = None
+        for u in sorted(self.d.workflows.values(), key=lambda u: u.op):
+            for n, f, _ in u.triggers:
+                if "time" in f and seconds(f["time"]) <= seconds(due["time"]):
+                    for record in [r for r in state if r["type"] == f["record"] and r["stage"] == f["stage"]]:
+                        entry = u.naming(f["record"])
+                        result, _ = self.turn(f"{name} > {u.op}", u, {"request": {entry: record["id"]}}, state, n)
+                        if result.event:
+                            self.follow(name, result, state)
+                        if u is w and record["id"] == self.named(c["request"][entry]):
+                            mine = result
+        if not mine:
+            raise Stop(f"{name}: no deadline of {w.name} waits for this record")
+        return mine
+
+    def follow(self, name, event, state):
+        """The runs that an event starts, and those that their events start."""
+        out = []
+        for op, w in sorted((w.op, w) for w in self.d.workflows.values() if any(f.get("event") == event.event for _, f, _ in w.triggers)):
+            entry = w.naming(event.record["type"])
+            by = next(n for n, f, _ in w.triggers if f.get("event") == event.event)
+            result, _ = self.turn(f"{name} > {op}", w, {"request": {entry: event.record["id"]} if entry else {}}, state, by)
+            out += [result, *(self.follow(f"{name} > {op}", result, state) if result.event else [])]
+        return out
+
+    def turn(self, name, w, c, state, by=None):
+        """One run of a workflow, and the path that starts it. When nobody asks, a trigger starts it: an event or a deadline."""
         d, x, row, dbwf = self.d, self.x, self.x.row, self.x.id("DBWF", w.op)
-        member, address = self.caller(name, c)
+        member, address = self.caller(name, c) if not by else (None, "")
         use = lambda heading, shared=False: self.used.add(("" if shared else w.op, heading))
         stranger = x.refusal(w)
         # may they start it
-        if member:
+        if by:
+            use(by)
+            grants, path = [], None
+        elif member:
             paths = [(n, f, r) for n, f, r in w.triggers if member in (f.get("member"), asked_of(f["service"])[1] if "service" in f else None)]
             if "answer" in c:
                 paths = [p for p in paths if p[1].get("answer") == c["answer"]]
+            if not paths and "answer" not in c:
+                return Result("refused", NO_GRANT, f"{dbwf}#GS/command/role", stranger), None
             if len(paths) != 1:
                 raise Stop(f"{name}: {len(paths)} triggers fit {member}. Say which answer it gives")
             use(paths[0][0])
@@ -111,7 +158,7 @@ class Player:
                 # the platform looks for a role first, then for what a caller proves
                 proves = not address and any(d.kind(f["who"]) == "person" for _, f, _ in w.grants)
                 return Result("refused", NO_GRANT, f"{dbwf}#GS/command/{'needs' if proves else 'role'}", stranger), path
-        give, artifact = self.given(name, w, c, ids), x.workflow(w)[f"DBWF_{w.op.upper()}"]["declaration"]
+        give, artifact = self.given(name, w, c), x.workflow(w)[f"DBWF_{w.op.upper()}"]["declaration"]
         step = lambda: f"{dbwf}#GD/{artifact['GD'][0]['step']}"
         own = lambda has: next((g for g in grants if "signed in with" not in g[1] or has(g[1]["signed in with"]) == address), None)
         # whose record it is
@@ -141,6 +188,20 @@ class Player:
             if not self.holds(w, n, r, give):
                 use(n, n in d.shared)
                 return Result("refused", n, f"{x.id('DPCN', d.name)}#{row(w, category, n)}", r["otherwise"]), path
+        # whether it is their own, where nobody may act for themselves
+        for n, _, r in d.bans:
+            if grants and record and d.applies(n, w):
+                if address in [record["fields"].get(k) for k, f in d.records[about][0]["fields"].items() if "names" in f]:
+                    use(n, True)
+                    return Result("refused", n, f"{x.id('DPCN', d.name)}#{row(w, 'Ban', n)}", r["otherwise"]), path
+        # at which stage another record stands, which the run only looks at
+        for n, f, r in w.stages:
+            if f["record"] != about:
+                found = next((o for o in state if o["type"] == f["record"] and o["id"] == give[w.naming(f["record"])]), None)
+                guard = d.guard(w, f["record"])
+                if not found or found["stage"] not in guard[1]:
+                    use(n)
+                    return Result(x.wrong_stage(w, guard), n, None, r["otherwise"]), path
         if w.saved:
             record = {"type": about, "id": name, "stage": None, "fields": {}}
             for f, (kind, source) in d.fills(w).items():
@@ -213,6 +274,9 @@ class Player:
         for _, f, _ in w.answers:
             if "value" in f:
                 _, stages, field = answer(f["value"])
+                if stages and field:
+                    done.learns = {"stands": record["id"] if record and record["stage"] in stages else None}
+                    continue
                 done.learns = {"yes_no": bool(record and record["stage"] in stages)} if stages else {"value": record["fields"][field]}
         for _, f, _ in w.sees:
             of, fields = d.shown(w)
@@ -228,14 +292,15 @@ class Player:
 
     def check(self, name):
         """The result of a case on the rules, after its earlier cases. It stops when the case claims something else."""
-        state, ids, sent = [], {n: n for n in self.cases}, []
+        state, sent = [], []
         for earlier in self.before(name):
-            result, path = self.play(earlier, state, ids)
+            result = self.play(earlier, state)
             if result.refused:
                 raise Stop(f"{name}: it starts after {earlier}, and {result.refused} refuses that one")
-            sent.append((earlier, result, path))
+            sent.append((earlier, result))
+            self.follow(earlier, result, state)
         _, c = self.cases[name]
-        result, path = self.play(name, state, ids)
+        result = self.play(name, state)
         want, got = c.get("then"), result.event or (result.refused is None and result.outcome)
         if "refused by" in c and result.refused != c["refused by"] or want and (result.refused or want != got):
             raise Stop(f"{name}: the case says {want or 'refused by ' + c['refused by']}, and the rules say {'refused by ' + result.refused if result.refused else got}")
@@ -243,7 +308,10 @@ class Player:
             raise Stop(f'{name}: the case shows "{c["shows"]}", and the rules show "{result.shows}"')
         self.keeps(name, c, result)
         self.learns(name, c, result)
-        return result, path, sent
+        after = self.follow(name, result, state) if result.event and c["caller"] != TIME else []
+        if [r.event or r.outcome for r in after] != c.get("follows", []):
+            raise Stop(f"{name}: the case says that {c.get('follows', 'nothing')} follows, and the rules say {[r.event or r.outcome for r in after] or 'nothing'}")
+        return result, sent, after, state
 
     def keeps(self, name, c, result):
         if "keeps" not in c:
@@ -268,8 +336,10 @@ class Player:
         if not result.learns:
             return
         (kind, found), = result.learns.items()
-        said = {"yes_no": lambda: "yes" if found else "no", "value": lambda: found, "card": lambda: {k: v for k, v in found.items() if v},
+        said = {"yes_no": lambda: "yes" if found else "no", "stands": lambda: f"the {answer(w.answers[0][1]['value'])[2]} of {found}" if found else NOTHING, "value": lambda: found, "card": lambda: {k: v for k, v in found.items() if v},
                 "cards": lambda: [f"the {self.d.shown(w)[0]} of {n}" for n, _ in found]}[kind]()
+        if kind == "cards" and c["learns"] and isinstance(c["learns"][0], dict):  # each by some of its fields, because the runs that made them have no case
+            said = [{k: v for k, v in card.items() if k in want} for (_, card), want in zip(found, c["learns"])] + found[len(c["learns"]):]
         if c["learns"] != said:
             raise Stop(f"{name}: the case says that they learn {c['learns']}, and the rules say {said}")
 
@@ -277,6 +347,8 @@ class Player:
 
     def value(self, record, field, v):
         kind = bare(self.d.row(record, field)["is"]) if field != "stage" else "stage"
+        if kind in self.d.records:
+            return "@" + self.mark(v)
         return v == "yes" if kind == "yes or no" else snake(v) if kind == "stage" else v
 
     def card(self, record, fields):
@@ -290,8 +362,8 @@ class Player:
         for e, holds, shape, _ in self.x.inputs(w):
             if e in c["request"]:
                 v = c["request"][e]
-                made = v.split(" of ", 1)[1] if v.startswith("the ") and " of " in v else None
-                out["request"][holds] = "@" + self.mark(made) if made in self.cases else v == "yes" if shape["holds"] == "yes_no" else snake(v) if e == "stage" and shape["holds"] == "text" else v
+                made = self.named(v)
+                out["request"][holds] = "@" + self.mark(made) if made else v == "yes" if shape["holds"] == "yes_no" else snake(v) if e == "stage" and shape["holds"] == "text" else v
         if path:
             out["path"] = path
         if "as" in c:
@@ -305,9 +377,9 @@ class Player:
     def run_cases(self):
         """Every case, as RI-2's engine runs it."""
         out = []
-        for number, name in enumerate(self.cases, 1):
+        for number, name in enumerate((n for n, (_, c) in self.cases.items() if c["caller"] != TIME), 1):  # that runner cannot let time pass
             w, c = self.cases[name]
-            result, path, sent = self.check(name)
+            result, sent, after, _ = self.check(name)
             made, of = lambda i: "@" + self.mark(i), result.record and result.record["type"]
             change = {}
             if result.change == "created":
@@ -318,21 +390,48 @@ class Player:
             elif result.change:
                 change = {"type": snake(of), "change": "removed", "id": made(result.record["id"])}
             shown, gives = self.d.shown(w)[0], None
-            if result.learns:
+            unnamed = result.learns and any(i not in self.cases for i, _ in result.learns.get("cards", []))  # only a case can name a record for the engine
+            if result.learns and not unnamed:
                 (kind, found), = result.learns.items()
                 gives = {"yes_no": lambda: found, "value": lambda: found, "card": lambda: self.card(shown, found),
-                         "cards": lambda: [{"id": made(i), "record": self.card(shown, card)} for i, card in found]}[kind]()
-            given = [{**{k: v for k, v in self.request(n, p).items() if k != "holds"}, "expect": r.outcome, **({"as": self.mark(n)} if r.change == "created" else {})} for n, r, p in sent]
-            holds = [h for n, _, p in [*sent, (name, None, path)] for h in self.request(n, p).get("holds", [])]
-            out.append({"case": number, "name": name, "title": c["title"], "workflow": self.x.id("DBWF", w.op), "from": c.get("from", []), **self.request(name, path),
+                         "stands": lambda: [{"id": made(found), "record": {}}] if found else [], "cards": lambda: [{"id": made(i), "record": self.card(shown, card)} for i, card in found]}[kind]()
+            given = [{**{k: v for k, v in self.request(n, r.path).items() if k != "holds"}, "expect": r.outcome, **({"as": self.mark(n)} if r.change == "created" else {})} for n, r in sent]
+            holds = [h for n, r in [*sent, (name, result)] for h in self.request(n, r.path).get("holds", [])]
+            out.append({"case": number, "name": name, "title": c["title"], "workflow": self.x.id("DBWF", w.op), "from": c.get("from", []), **self.request(name, result.path),
                         **({"holds": [h for i, h in enumerate(holds) if h not in holds[:i]]} if holds else {}), "given": given, "stops_at": result.stops, "expect": {
                             "outcome": result.outcome, "result_class": "refused" if result.refused else "accepted", "shows": {"message": result.shows} if result.shows else None,
-                            "changes": [change] if change else [], "announces": [f"{self.x.id('DBWF', w.op)}#EV/{snake(result.event)}"] if result.event else [], **({"gives": gives} if gives is not None else {})}})
+                            "changes": [change] if change else [], "announces": [f"{self.x.id('DBWF', w.op)}#EV/{snake(result.event)}"] if result.event else [], **({"gives": gives} if gives is not None else {}),
+                            **({"delivers": [r.outcome for r in after]} if after else {})}})
         return {"domain": self.d.name, "request_log": True, "run_cases": out}
+
+    def store_cases(self, owner):
+        """Every case as a story that leaves its store behind, and everything that the store must then hold. A field that should have gone shows here.
+        Each record stands in the order in which the runs made it, and one that names another gives its place."""
+        out = []
+        for name in self.cases:
+            result, sent, _, state = self.check(name)
+            steps, held = [], set()
+            for n, r in [*sent, (name, result)]:
+                w, c = self.cases[n]
+                if c["caller"] == TIME:
+                    steps.append({"time": f"+{max(seconds(f['time']) for _, f, _ in w.triggers if 'time' in f) + 1}"})
+                    continue
+                x = self.request(n, r.path)
+                if "acting_as" in x and (x["caller"], x["acting_as"]) not in held:
+                    held.add((x["caller"], x["acting_as"]))
+                    steps.append({"assign": x["acting_as"], "by": owner, "principal": x["caller"]})
+                steps.append({"caller": x["caller"], "operation": x["public_name"], "request": x["request"], "expect": r.outcome, **({"role": x["acting_as"]} if "acting_as" in x else {}),
+                              **({"path": x["path"]} if "path" in x else {}), **({"as": self.mark(n)} if r.change == "created" else {})})
+            place = {r["id"]: sum(o["type"] == r["type"] for o in state[:i]) for i, r in enumerate(state)}
+            value = lambda t, k, v: f"#{place[v]}" if bare(self.d.row(t, k)["is"]) in self.d.records else self.value(t, k, v)
+            leaves = {snake(t): [{**{snake(k): value(t, k, v) for k, v in r["fields"].items()}, "stage": snake(r["stage"])} for r in state if r["type"] == t] for t in self.d.records}
+            if self.cases[name][1]["caller"] != NOBODY:
+                out.append({"name": name, "steps": steps, "leaves": leaves})
+        return {"domain": self.d.name, "store_cases": out}
 
     def unnoticed(self):
         """The rules that no case meets: a grant or a trigger that starts no run, a check that refuses none, and a response that nobody gets."""
         for w in self.d.workflows.values():
             checked = [n for n, r in w.rules.items() if r["category"] != "Action" and "may learn" not in r]
             yield from (f"{w.name}: {n}" for n in checked if (w.op, n) not in self.used)
-        yield from (n for n, r in self.d.shared.items() if ("has" in r or "one of" in r or "unique" in r) and "otherwise" in r and ("", n) not in self.used)
+        yield from (n for n, r in self.d.shared.items() if {"has", "one of", "unique", "nobody may"} & r.keys() and "otherwise" in r and ("", n) not in self.used)

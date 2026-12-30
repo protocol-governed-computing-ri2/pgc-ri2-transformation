@@ -1,4 +1,5 @@
-"""See that each planted mistake is noticed: one in the rules stops the build, and one in an artifact fails a case on the engine.
+"""See that each planted mistake is noticed: one in the rules stops the build, and one in an artifact fails a case on the engine,
+or leaves something in the store that the rules do not.
 
     python3 -I check_planted.py <folder of the change request> <file of planted mistakes> --ri2 <RI-2 workspace> --scratch <new folder>
 
@@ -18,7 +19,7 @@ from catalog import Stop  # noqa: E402
 from change_request import ChangeRequest, load  # noqa: E402
 from domain import Domain  # noqa: E402
 from generate import build  # noqa: E402
-from seal_and_run import Refused, run, seal  # noqa: E402
+from seal_and_run import Refused, leaves, run, seal  # noqa: E402
 
 folder, planted = Path(sys.argv[1]).resolve(), load(Path(sys.argv[2]).read_text())
 ri2, scratch = (Path(sys.argv[sys.argv.index(o) + 1]).resolve() for o in ("--ri2", "--scratch"))
@@ -52,8 +53,10 @@ def write(made, into):
 
 
 for n, (name, x) in enumerate(planted["rules"].items()):
-    at = scratch / f"rules_{n}"
-    shutil.copytree(folder, at)
+    at = scratch / f"rules_{n}" / folder.name
+    change_requests = sorted(p for p in folder.parent.iterdir() if re.fullmatch(r".*_\d+", p.name))  # a later change needs the ones before it
+    for p in change_requests:
+        shutil.copytree(p, at.with_name(p.name))
     change(at / x["in"], x)
     said = stop_at(at, x["says"])
     ok = x["says"] in said
@@ -68,11 +71,14 @@ def notice(n, x):
     write(made, at)
     change(next(at.rglob(f"{x['in']}.yaml")), x)
     try:
-        snapshot, _, cases = seal(ri2, at, scratch / f"sealed_{n}")
+        snapshot, _, cases = seal(ri2, [at], scratch / f"sealed_{n}")
     except Refused as e:
         return f"construction refuses it: {next((l.strip() for l in str(e).splitlines() if 'refuse' in l), str(e))[:200]}"
     failed = [m[1] for l in run(ri2, scratch / f"sealed_{n}", snapshot, cases)[1] if (m := re.match(r"FAIL case (\d+)", l))]
-    return f"{len(failed)} cases fail, the first is {failed[0]}" if failed else ""
+    if failed:
+        return f"{len(failed)} cases fail, the first is {failed[0]}"
+    _, wrong = leaves(ri2, scratch / f"sealed_{n}", snapshot, cases)
+    return f"{len(wrong)} stores differ. The first: {wrong[0]}" if wrong else ""
 
 
 with ThreadPoolExecutor(4) as pool:

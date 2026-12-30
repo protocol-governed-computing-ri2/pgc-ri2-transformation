@@ -51,7 +51,7 @@ class Workflow:
 
 class Domain:
     def __init__(self, change):
-        self.change, self.shared, self.front = change, rules(change.parent.block), {k: v for k, v in change.parent.block.items() if isinstance(v, str)}
+        self.change, self.shared, self.front = change, rules(change.whole_parent.block), {k: v for k, v in change.whole_parent.block.items() if isinstance(v, str)}
         self.name, self.concerns = self.front["domain"], []
         of = lambda p: [(n, r[p], r) for n, r in self.shared.items() if p in r]
         self.words = {f["word"]: (n, f, r) for p in ("one of", "has") for n, f, r in of(p)}
@@ -65,7 +65,7 @@ class Domain:
         self.fixed = {(f["record"], f["field"]) for _, f, _ in of("never changed")}
         self.limits = {f["record"]: f["number"] for _, f, _ in of("list limit")}
         self.bans, self.duties = of("nobody may"), of("when")
-        self.workflows = {f.block["workflow"]: Workflow(f) for f in change.children}
+        self.workflows = {f.block["workflow"]: Workflow(f) for f in change.whole}
         self.events = {w.event: w for w in self.workflows.values()}
         if len(self.events) < len(self.workflows):
             raise Stop("two workflows announce one event")
@@ -74,6 +74,9 @@ class Domain:
         self.proved = {(f["record"], x): n for n, f, _ in of("proved first") for x in listed(f["field"])}
         self.unannounced = {(f["record"], x): n for n, f, _ in of("never announced") for x in self.meant(n, f["record"], f["field"])}
         self.unseen = {(f["record"], x): n for n, f, _ in of("nobody may see") for x in self.meant(n, f["record"], f["field"], under=True)}
+        for w in self.workflows.values():
+            if (w.erased or {}).get("record") in self.records:  # a class of personal fields erases each of them
+                w.erased = {**w.erased, "fields": self.meant(f"{w.name}: Then, all or nothing", w.erased["record"], w.erased["fields"])}
         for w in self.workflows.values():
             self.own_names(w)
         for w in self.workflows.values():
@@ -102,6 +105,10 @@ class Domain:
         x = w.entries[entry]
         return bare(self.row(bare(x["is"]), x["by"])["is"]) if x.get("by") in self.records.get(bare(x["is"]), ({"fields": {}},))[0]["fields"] else bare(x["is"])
 
+    def pointing(self, record, other):
+        """The field of a record that holds another record, or nothing."""
+        return next((k for k, x in self.records[record][0]["fields"].items() if bare(x["is"]) == other), None)
+
     def naming_person(self, record, who):
         """The fields of a record that name a party."""
         return [k for k, x in self.records[record][0]["fields"].items() if bare(x.get("names", "")) == who]
@@ -125,7 +132,7 @@ class Domain:
         for _, f, _ in w.answers:
             if "value" in f:
                 record, _, field = answer(f["value"])
-                return record, [field] if field else []
+                return record, [field] if field in self.records[record][0]["fields"] else []
         return None, []
 
     def fills(self, w):
@@ -166,6 +173,13 @@ class Domain:
         """Who may ask for a workflow, and whether they reach only what is theirs."""
         return [(f["who"], "signed in with" in f or "as" in f) for _, f, _ in w.grants] + [(f["member"], False) for _, f, _ in w.members]
 
+    def asked_about(self, service):
+        """The record that a request to another domain is about. Its answer comes back about the same record."""
+        about = {w.made for w in self.workflows.values() if w.asked and w.asked["service"] == service}
+        if len(about) != 1:
+            raise Stop(f"two workflows ask for {service}, and each is about another record")
+        return about.pop()
+
     def late(self, service):
         """The stages in which an answer to a request can find its record, and no workflow takes it there."""
         asks = [w for w in self.workflows.values() if w.asked and w.asked["service"] == service]
@@ -176,7 +190,7 @@ class Domain:
         while more := {b for a, b in edges if a in found} - found:
             found |= more
         return lambda reply: [s for s in self.records[record][0]["stages"] if s in found and not any(
-            s in self.guard(w, record)[1] for w in self.workflows.values() for _, f, _ in w.replies if (f["service"], f["answer"]) == (service, reply))]
+            s in (self.guard(w, record) or (0, []))[1] for w in self.workflows.values() for _, f, _ in w.replies if (f["service"], f["answer"]) == (service, reply))]
 
     # ---------- which shared rules reach which workflows
 
@@ -382,7 +396,7 @@ class Domain:
         if w.asked:
             asked_of(w.asked["service"])
             for x in w.asked.get("fields", []):
-                tie(T, "word that stands for the record", x, {k for k, record in self.stand_ins.items() if record == made})
+                tie(T, "word that stands for the record", x, {k for k, record in self.stand_ins.items() if record == made or self.pointing(made, record)})
         for n, f, _ in w.sees:
             tie(at(n), "card", f["card"], self.cards)
             record = self.shown(w)[0]
@@ -404,7 +418,8 @@ class Domain:
                 for s in stages or []:
                     tie(at(n), "stage", s, self.records[record][0]["stages"])
                 if field:
-                    tie(at(n), "field", field, self.records[record][0]["fields"])
+                    tie(at(n), "word that stands for the record" if stages else "field", field, {k for k, r in self.stand_ins.items() if r == record} if stages else
+                        self.records[record][0]["fields"])
         for n, f, _ in w.says:
             if "no such" in f:
                 tie(at(n), "record", f["no such"], self.records)
@@ -456,8 +471,10 @@ class Domain:
         self.theirs(w, record)
         # a workflow that only takes answers says what happens to one that comes late
         for n, f, _ in w.replies:
-            if not self.guard(w, made):
-                raise Stop(f"{w.name}: no guard says at which stage {an(made)} may be when the answer comes")
+            if not self.guard(w, about := self.asked_about(f["service"])):
+                raise Stop(f"{w.name}: no guard says at which stage {an(about)} may be when the answer comes")
+            if not w.naming(about):
+                raise Stop(f"{w.name}: {n}: the answer is about {an(about)}, and no entry holds one")
         if self.guard(w, made) and set(self.guard(w, made)[1]) & set(self.records[made][0]["final"]):
             raise Stop(f"{w.name}: it changes {an(made)} at its last stage")
         if made and not w.saved and not w.moves and len(self.before(w)) != 1:
@@ -541,7 +558,7 @@ class Domain:
 
     def exact(self):
         """Every text that people see, and where it stands."""
-        for f in self.change.files:
+        for f in (self.change.whole_parent, *self.change.whole):
             for n, r in rules(f.block).items():
                 yield from ((f"{f.name}, {n}", t) for t in [r.get("otherwise", ""), *(x["words"] for x in patterns_of(r).values() if "words" in x)] if t)
 

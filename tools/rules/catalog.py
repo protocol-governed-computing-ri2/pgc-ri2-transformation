@@ -126,6 +126,8 @@ def fill(shape, fields):
         return None  # half of an optional part
     text = re.sub(r"\[([^]]*)\]", lambda m: m[1] if slots(m[1]) <= fields.keys() else "", shape)
     text = re.sub(r"\{([\w ]+)(?::(\w+))?\}", lambda m: show(m[2] or "", fields[m[1]]), text)
+    if text.endswith(" is erased") and isinstance(fields.get("fields"), list) and len(fields["fields"]) > 1:
+        text = text[:-len("is erased")] + "are erased"
     text = text if re.match(r"\w+_", text) else text[0].upper() + text[1:]
     return text if text.endswith('."') else text + "."
 
@@ -218,8 +220,8 @@ def seconds(time):
 
 
 def asked_of(service):
-    """The service and the domain behind a phrase such as "a notice from web_mail_client"."""
-    if m := re.fullmatch(r"an? (.+) from (\w+)", service):
+    """The service and the domain behind a phrase such as "a notice from web_mail_client" or "the service enroll from web_wallet"."""
+    if m := re.fullmatch(r"(?:an?|the service) (.+) from (\w+)", service):
         return m[1], m[2]
     raise Stop(f'this does not say what we ask of whom: "{service}"')
 
@@ -237,9 +239,12 @@ def equals(condition):
 
 
 def answer(value):
-    """What an answer gives: whether a record stands at some stages, or one of its fields."""
-    if m := re.fullmatch(r'whether the (.+?) is at ((?:"[^"]+"(?:, | or )?)+)', value):
+    """What an answer gives: whether a record stands at some stages, a word that stands for a record at some stages, or one of its fields."""
+    stages = r'((?:"[^"]+"(?:, | or )?)+)'
+    if m := re.fullmatch(rf"whether the (.+?) is at {stages}", value):
         return m[1], re.findall(r'"([^"]+)"', m[2]), None
-    if m := re.fullmatch(r"the (.+)'s (.+)", value):
+    if m := re.fullmatch(rf"the (.+?)'s (.+), if it is at {stages}", value):
+        return m[1], re.findall(r'"([^"]+)"', m[3]), m[2]
+    if m := re.fullmatch(r"the (.+?)'s ([^,]+)", value):
         return m[1], None, m[2]
     raise Stop(f'the machine cannot give this answer: "{value}"')
