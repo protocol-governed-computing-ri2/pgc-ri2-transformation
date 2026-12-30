@@ -65,7 +65,7 @@ The owner reads the result and commits it once.
 
 **A later change stands on the ones before it.** Its folder holds only the files and rules that it changes. A rule under a heading that an earlier change used takes the place of that rule. So does a case under an earlier name, and a line of the bindings. A child that already exists names only its workflow at the top.
 
-**Each domain taught the generator something.** web_contacts took three steps: `CR_0`, then `CR_1` on top of it, then the switch. web_mail_client keeps no record, so an outside system does its work, and the generator also writes the component that asks it. In web_wallet one event starts several workflows, a ban keeps people from acting for themselves, and a duty names what must follow. So the player follows each event, checks each ban, and `tools/rules/duties.py` says what a running domain still owes.
+**Each domain taught the generator something.** web_contacts took three steps: `CR_0`, then `CR_1` on top of it, then the switch. web_mail_client keeps no record, so an outside system does its work, and the generator also writes the component that asks it. In web_wallet one event starts several workflows, a ban keeps people from acting for themselves, and a duty names what must follow. So the player follows each event, checks each ban, and `tools/rules/duties.py` says what a running domain still owes. In web_shop an event can come too early, so the generator works out what an order still waits for. A unit is free again once its order ends, and two roles stay apart.
 
 | Check, in `tools/rules/checks/` | It shows |
 |---|---|

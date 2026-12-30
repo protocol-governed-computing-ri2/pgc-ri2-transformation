@@ -13,7 +13,7 @@
 # 2. for each member, release 0 from a copy of its dossier that holds CR_0 alone, then each later
 #    release from a copy that holds one CR more, rebasing each diff onto the release before it with
 #    check_ledger.py rebase, and projecting the member's last CR last, so its decision log holds
-#    every CR. web_contacts, web_mail_client and web_wallet build from their rules, which name no release,
+#    every CR. web_contacts, web_mail_client, web_wallet and web_shop build from their rules, which name no release,
 #    so their releases only seal;
 # 3. the federation, rebasing each version's diff onto the version before it.
 #
@@ -27,7 +27,7 @@ S=${1:-$(mktemp -d "${TMPDIR:-/tmp}/rebase.XXXXXX")}
 T=$W/pgc-ri2-transformation/tools
 PL=$W/pgc-ri2-platforms/platforms/signed_federated
 C=$W/pgc-ri2-conformance
-MEMBERS=(web_shop web_fun)
+MEMBERS=(web_fun)
 rm -rf "$S"
 mkdir -p "$S"
 echo "scratch: $S"
@@ -93,6 +93,7 @@ by_rules() {
 by_rules web_contacts 0 1
 by_rules web_mail_client 0
 by_rules web_wallet 0
+by_rules web_shop 0
 bad=0
 for k in "${!pids[@]}"; do
   wait "${pids[$k]}" || bad=1

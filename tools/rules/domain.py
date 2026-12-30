@@ -6,7 +6,7 @@ never the words of a sentence. A name that no rule declares stops it.
 """
 import re
 
-from catalog import (ANYONE, FREE, GIVEN, KINDS, OF_ANY, OLDEST_FIRST, SAME, SO, TEXTS, THE_WORDS, THEIRS, THEMSELVES_TOO, WHAT_THEY_GIVE, EVERYTHING, Stop, an, answer, asked_of, bare, equals, its, pattern,
+from catalog import (ALIKE, ANYONE, FREE, GIVEN, KINDS, OF_ANY, OLDEST_FIRST, SAME, SO, TEXTS, THE_WORDS, THEIRS, THEMSELVES_TOO, WHAT_THEY_GIVE, EVERYTHING, Stop, an, answer, asked_of, bare, equals, its, pattern,
                      patterns_of, rules, say, seconds, show, tests)
 from change_request import GIVE
 
@@ -75,13 +75,14 @@ class Domain:
         self.unique = [(n, f["record"], listed(f["field"]), r) for n, f, r in of("unique")]
         self.fixed = {(f["record"], f["field"]) for _, f, _ in of("never changed")}
         self.limits = {f["record"]: f["number"] for _, f, _ in of("list limit")}
-        self.bans, self.duties, self.lasting = of("nobody may"), of("when"), [n for n, _, _ in of("never deleted")]
+        self.bans, self.apart, self.duties, self.lasting = of("nobody may"), of("nobody may hold"), of("when"), [n for n, _, _ in of("never deleted")]
         self.workflows = {f.block["workflow"]: Workflow(f) for f in change.whole}
         self.events = {w.event: w for w in self.workflows.values()}
         if len(self.events) < len(self.workflows):
             raise Stop("two workflows announce one event")
         self.shared_names(of)
-        self.same = {bare(f["thing"]): SAME[f["condition"]] for _, f, _ in of("true when")}
+        self.same = {bare(f["thing"]): SAME[f["condition"]] for _, f, _ in of("true when") if f["condition"] in SAME}
+        self.alike = {bare(f["thing"]): ALIKE[f["condition"]] for _, f, _ in of("true when") if f["condition"] in ALIKE}
         self.proved = {(f["record"], x): n for n, f, _ in of("proved first") for x in listed(f["field"])}
         self.unannounced = {(f["record"], x): n for n, f, _ in of("never announced") for x in self.meant(n, f["record"], f["field"])}
         self.unseen = {(f["record"], x): n for n, f, _ in of("nobody may see") for x in self.meant(n, f["record"], f["field"], under=True)}
@@ -150,12 +151,57 @@ class Domain:
         return None, []
 
     def fills(self, w):
-        """Each field that the action sets, and where its value comes from: an entry, or another field of the record."""
-        out = {x: ("entry", x) for x in [*(w.saved or {}).get("fields", []), *(w.moves or {}).get("keeps", [])]}
+        """Each field that the action sets, and where its value comes from: an entry, another field of the record, or the person who asks."""
+        out = {x: ("caller" if x not in w.entries and x in self.from_caller(w) else "entry", x) for x in [*(w.saved or {}).get("fields", []), *(w.moves or {}).get("keeps", [])]}
         if w.becomes:
             other = its(w.becomes["value"])
             out[w.becomes["field"]] = ("field", other) if other else ("entry", w.becomes["field"])
         return out
+
+    def from_caller(self, w):
+        """The fields of a new record that the platform fills with whoever asks: the reference that they signed in with, or the record that they are."""
+        if not w.saved or w.triggers:
+            return set()
+        owner = self.records[w.made][0].get("belongs to")
+        each = [{f["signed in with"]} if "signed in with" in f else {owner} if owner and f.get("as") == bare(self.row(w.made, owner)["is"]) else set() for _, f, _ in w.grants]
+        return set.intersection(*each) if each else set()
+
+    def known(self, w, record):
+        """The guard that a record must exist: its heading and the rule."""
+        return next(((n, r) for n, f, r in w.exists if f["record"] == record), None)
+
+    def waits(self, w):
+        """For each event that starts a workflow, the stages in which its record may stand by then, and the workflow does not act: each with the
+        events that start it later, or nothing when the event no longer matters. Empty when no event comes too early."""
+        came = {n: self.events[f["event"]] for n, f, _ in w.triggers if "event" in f}
+        out, early = {}, False
+        for n, at in came.items():
+            guard = at.made and not at.many and self.guard(w, at.made)
+            if not guard:
+                continue
+            edges, right = self.moves(at.made), set(guard[1])
+
+            def on(found):
+                while more := {b for a, b in edges if a in found} - found:
+                    found = found | more
+                return found
+            first = {self.after(at, s) for s in self.before(at) or [None]}
+            early = early or bool(first - right)
+            out[n] = {}
+            for s in self.records[at.made][0]["stages"]:
+                if s in on(first) - right:
+                    later = [u for u in self.workflows.values() if u.made == at.made and self.after(u, None) in right] if on({s}) & right else []
+                    if deaf := [u.name for u in later if u not in came.values()]:
+                        raise Stop(f'{w.name}: {n}: {an(at.made)} at "{s}" waits, and nothing starts this workflow when {deaf[0]} brings it to "{guard[1][0]}"')
+                    if s in first and not later:
+                        raise Stop(f'{w.name}: {n}: "{at.event}" leaves {an(at.made)} at "{s}", and this workflow never acts on one from there')
+                    out[n][s] = [u.event for u in later]
+        return out if early else {}
+
+    def waiting(self, workflow, heading):
+        """What the record of an event still waits for, as the sentence beside the trigger."""
+        w = self.workflows[workflow]
+        return [f'{an(self.events[w.rules[heading]["starts when"]["event"]].made).capitalize()} at "{s}" waits for {show("quoted", later)}.' for s, later in self.waits(w).get(heading, {}).items() if later]
 
     def taken(self, w):
         """The constraint that a run of this workflow can meet, because it sets a field that no two records may share."""
@@ -218,13 +264,13 @@ class Domain:
         kinds = {self.kind_of(w, e) for e in w.entries}
         parties = {asked_of(x["service"])[1] for _, x, _ in w.needs} | {bare(x["who"]) for _, x, _ in w.grants + w.learns} | {x["member"] for _, x, _ in w.members} | {asked_of(x["service"])[1] for _, x, _ in w.replies}
         fields = {f["record"]: listed(f["field"]) for f in [f] if "field" in f and "record" in f}
-        return {"one of": lambda: f["word"] in kinds, "has": lambda: f["word"] in kinds, "true when": lambda: bare(f["thing"]) in kinds,
+        return {"one of": lambda: f["word"] in kinds, "has": lambda: f["word"] in kinds, "true when": lambda: bare(f["thing"]) in kinds or bare(f["thing"]) in self.alike and bare(f["thing"]) in self.fills(w),
                 "shows": lambda: any(x["card"] == f["card"] for _, x, _ in w.sees), "means": lambda: f"{f['verb']} {an(f['record'])}" in self.acts_of(w),
                 "stands for": lambda: f["word"] in {*(w.asked or {}).get("fields", []), *(x.get("by") for x in w.entries.values())},
                 "kept": lambda: f["record"] in w.touches(), "known": lambda: bare(f["who"]) in parties,
-                "unique": lambda: w.made == f["record"] and bool(set(fields[w.made]) & self.fills(w).keys()),
+                "unique": lambda: w.made == f["record"] and (bool(set(fields[w.made]) & self.fills(w).keys()) or "while at" in f and "stage" in (w.moves or {})),
                 "proved first": lambda: w.made == f["record"] and bool(set(fields[w.made]) & self.fills(w).keys()),
-                "list limit": lambda: any(x.get("of each") == f["record"] for _, x, _ in w.sees), "nobody may": lambda: bool(w.grants) and bool(self.acts_of(w) & set(f["acts"])),
+                "list limit": lambda: any(x.get("of each") == f["record"] for _, x, _ in w.sees), "nobody may hold": lambda: bool(set(f["roles"]) & parties), "nobody may": lambda: bool(w.grants) and bool(self.acts_of(w) & set(f["acts"])),
                 "when": lambda: w.event == f["event"] or any(x.get("event") == f["event"] for _, x, _ in w.triggers) and f["action"] in self.acts_of(w) | {w.name},
                 "reached": lambda: (w.outside or {}).get("who") == f["who"], "comes from": lambda: any(set(self.cards.get(x["card"], [])) <= f["fields"].keys() for _, x, _ in w.sees if w.outside),
                 "reads": lambda: any(x["request"] == f["word"] for _, x, _ in w.members), "trust": lambda: False, "never deleted": lambda: True}.get(p, lambda: f["record"] in w.touches())()
@@ -237,7 +283,7 @@ class Domain:
         if p in ("one of", "has"):
             return g.get("for each") == f["word"] or f["word"] in fields
         if p == "true when":
-            return bare(f["thing"]) in fields
+            return bare(f["thing"]) in fields or bare(f["thing"]) in self.alike and bare(f["thing"]) in listed(g.get("fields" if q == "kept" else "field", []))
         if p == "kept":
             return f["record"] in (g.get("record"), g.get("belongs to")) or any(self.acts[a][0] == f["record"] for a in g.get("acts", [g.get("action")]) if a in self.acts)
         return p == "means" and f"{f['verb']} {an(f['record'])}" in g.get("acts", [g.get("action")])
@@ -289,14 +335,26 @@ class Domain:
                 for x in f["tests"]:
                     tests(x)
             if p == "true when":
-                tie(n, "kind of value", bare(f["thing"]), self.words)
+                if f["condition"] in ALIKE:
+                    tie(n, "field that no two records share", bare(f["thing"]), {x for _, _, fields, _ in self.unique for x in fields})
+                else:
+                    tie(n, "kind of value", bare(f["thing"]), self.words)
                 tie(n, "thing that this machine can tell", f["word"], {"the same as another"})
-                tie(n, "condition that this machine can tell", f["condition"], SAME)
+                tie(n, "condition that this machine can tell", f["condition"], {**SAME, **ALIKE})
             if p == "means":
                 tie(n, "stage", f["stage"], self.records[f["record"]][0]["stages"])
             if p in ("unique", "never changed", "proved first"):
                 for x in listed(f["field"]):
                     tie(n, "field", x, self.records[f["record"]][0]["fields"])
+                for s in f.get("while at", []):
+                    tie(n, "stage", s, self.records[f["record"]][0]["stages"])
+                if "while at" in f and len(listed(f["field"])) > 1:
+                    raise Stop(f"{n}: the platform frees one field at a time")
+            if p == "nobody may hold":
+                for x in f["roles"]:
+                    tie(n, "role", x, {who for who in self.people if self.kind(who) == "role"})
+                if len(set(f["roles"])) != 2:
+                    raise Stop(f"{n}: it must name two roles")
             if p == "proved first":
                 tie(n, "person", bare(f["who"]), {w for w in self.people if self.kind(w) == "person"})
                 if odd := [x for x in listed(f["field"]) if x not in self.naming_person(f["record"], bare(f["who"]))]:
@@ -391,7 +449,7 @@ class Domain:
         for n, f, _ in w.stages + w.exists:
             tie(at(n), "record", f["record"], self.records)
             tie(at(n), "entry of", f["record"], {bare(x["is"]) for x in w.entries.values()})
-            for s in f.get("stages", f.get("any stage but")):
+            for s in f.get("stages", f.get("any stage but", [])):
                 tie(at(n), "stage", s, self.records[f["record"]][0]["stages"])
         for n, f, _ in w.values:
             for e in listed(f["entry"]):
@@ -557,7 +615,7 @@ class Domain:
             raise Stop(f"{w.name}: it changes {an(made)} and leaves its stage, so a guard must name that one stage")
         for x, (source, name) in self.fills(w).items() if w.saved else ():  # a new record for one that may be at its last stage
             of = bare(self.row(made, x)["is"])
-            if of in self.records and self.records[of][0]["final"] and not self.guard(w, of):
+            if source != "caller" and of in self.records and self.records[of][0]["final"] and not self.guard(w, of) and not (self.known(w, of) and len(self.records[of][0]["stages"]) == 1):
                 self.concerns.append(f'{w.name}: it saves {an(made)} for {an(of)}, and never checks the {of}. One at "{self.records[of][0]["final"][0]}" could get it')
 
     def takes_blank(self, w, entry):
@@ -592,6 +650,12 @@ class Domain:
                 raise Stop(f"{w.name}: {n}: {f['who']} could reach every {one}, whoever it is about. Say what they signed in with, or as which record they may")
             if own and "for" in f:
                 raise Stop(f"{w.name}: {n}: it is for {f['for']}, and only for whoever it is about")
+            mine = one and self.records[one][0].get("belongs to")
+            if "as" in f and one and not any("belonging to" in x for _, x, _ in w.sees):
+                if not mine or bare(self.row(one, mine)["is"]) != f["as"]:
+                    raise Stop(f"{w.name}: {n}: {an(one)} belongs to no {f['as']}, so nobody can tell which ones are theirs")
+                if w.saved and self.fills(w).get(mine, ("",))[0] == "entry":
+                    raise Stop(f"{w.name}: {n}: they could give the {one} to another {f['as']}, because they name the {mine} themselves")
             banned = any(self.acts_of(w) & set(b["acts"]) for _, b, _ in self.bans)
             if self.kind(f["who"]) == "role" and w.made and self.about_a_person(w.made) and (f.get("for") == THEMSELVES_TOO) == banned:
                 raise Stop(f"{w.name}: {n}: " + (f"it lets {f['who']} act on their own {w.made}, and a ban forbids it" if banned else

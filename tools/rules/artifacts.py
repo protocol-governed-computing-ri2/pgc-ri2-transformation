@@ -89,6 +89,11 @@ class Writer(Outside):
             return f"refused_{snake(r['otherwise'])}"
         return f"refused_{snake(f['record'])}_" + ("not_" + "_or_".join(snake(s) for s in stages) if "stages" in f else "_or_".join(snake(s) for s in f["any stage but"]))
 
+    @staticmethod
+    def unknown(record):
+        """The outcome of a guard that a record must exist."""
+        return f"refused_{snake(record)}_unknown"
+
     def not_free(self, w):
         """The outcome when another record holds the value, and its words: those of the workflow's own guard, or of the shared constraint."""
         name, fields, r = self.d.taken(w)
@@ -171,7 +176,7 @@ class Writer(Outside):
 
     def alternatives(self, w):
         """What a step on a record tests, when somebody reaches only a record that is theirs."""
-        if not any("signed in with" in f for _, f, _ in w.grants):
+        if not any("signed in with" in f for _, f, _ in w.grants) or any(source == "caller" for source, _ in self.d.fills(w).values()):
             return []
         if any("as" in f for _, f, _ in w.grants):
             raise Stop(f"{w.name}: this generator cannot write two ways of telling whose record it is yet")
@@ -180,7 +185,7 @@ class Writer(Outside):
     def paths(self, w):
         """Each way a workflow starts by itself: its rule, its name, its trigger and its grant."""
         subject = w.made or self.d.shown(w)[0]
-        key = snake(w.naming(subject)) if subject and w.naming(subject) else None
+        key, waits = snake(w.naming(subject)) if subject and w.naming(subject) else None, self.d.waits(w)
         for n, f, r in w.triggers:
             grant = {"reason": r["because"]}
             if "event" in f:
@@ -193,7 +198,10 @@ class Writer(Outside):
                         fills.append({"input": snake(e), "carried": snake(at.made), "field": snake(e)})
                     elif x["if left out"] == "we refuse":
                         raise Stop(f'{w.name}: {n}: "{f["event"]}" gives no {e}, and the workflow needs one')
-                yield n, f"event_{snake(f['event'])}", {"event": {"event": f"{self.id('DBWF', at.op)}#EV/{snake(f['event'])}", "inputs": fills}}, grant
+                when = {"when": {"carried": snake(at.made), "in": [snake(s) for s in self.d.guard(w, at.made)[1]], "otherwise": [
+                    {"in": [snake(s)], "answer": "later_path" if later else "no_longer_matters", "reason": f'"{later[0]}" starts it later' if later else self.d.guard(w, at.made)[2]["otherwise"]}
+                    for s, later in waits[n].items()]}} if n in waits else {}
+                yield n, f"event_{snake(f['event'])}", {"event": {"event": f"{self.id('DBWF', at.op)}#EV/{snake(f['event'])}", "inputs": fills, **when}}, grant
             elif "member" in f:
                 if "answer within" not in f:
                     raise Stop(f"{w.name}: {n}: it does not say by when {f['member']} gets an answer")
@@ -222,13 +230,16 @@ class Writer(Outside):
         if w.outside:
             return self.outside_workflow(w)
         d, done, made, (record, shown) = self.d, self.done(w), w.made, self.d.shown(w)
-        if w.exists or any("when" in f for _, f, _ in w.says + w.answers) or len(w.adds) > 1:
-            raise Stop(f"{w.name}: this generator cannot write a record that must exist, a second condition or a response under a condition yet")
+        if any("stages" in f for _, f, _ in w.exists) or any("when" in f for _, f, _ in w.says + w.answers) or len(w.adds) > 1:
+            raise Stop(f"{w.name}: this generator cannot write a record that must exist at a stage, a second condition or a response under a condition yet")
         about, whose, whether = made or record, self.alternatives(w), self.answers_whether(w)
         dprt, step_on = (lambda r: self.id("DPRT", r)), (lambda r: {"record_type": dprt(r)})
         steps, reads, affects, guards, intent, returns, ends, more = [], [], [], [], {}, None, {}, []
         guard = d.guard(w, about) if about else None
         nobody = done if any("no such" in f for _, f, _ in w.says) else REFUSED  # where a run ends that names a record nobody keeps
+        if nobody == REFUSED and about and (there := d.known(w, about)):
+            nobody = self.unknown(about)
+            ends[nobody] = there[1]["otherwise"]
         if guard and w.asks:
             wrong = self.wrong_stage(w, guard)
             ends[wrong] = "" if not w.grants else guard[2]["otherwise"]
@@ -258,11 +269,19 @@ class Writer(Outside):
                 reads.append(dprt(f["record"]))
                 step(f"read_{snake(f['record'])}", {"state": READ, **step_on(f["record"]), "visible": [], "states": [snake(s) for s in other[1]]},
                      {"found": None, "listed": end(REFUSED), "not_found": end(self.wrong_stage(w, other)), "refused": end(REFUSED)})
+        for n, f, r in w.exists:
+            if f["record"] != about:
+                if d.guard(w, f["record"]):
+                    raise Stop(f"{w.name}: {n}: the guard on the stage of the {f['record']} says already that there must be one")
+                ends[self.unknown(f["record"])] = r["otherwise"]
+                reads.append(dprt(f["record"]))
+                step(f"read_{snake(f['record'])}", {"state": READ, **step_on(f["record"]), "visible": []},
+                     {"found": None, "listed": end(REFUSED), "not_found": end(self.unknown(f["record"])), "refused": end(REFUSED)})
         if w.saved:
             given = lambda name: d.fills(w)[name][1] if d.fills(w).get(name, ("entry",))[0] == "field" else name
-            source = {x: name if kind == "entry" else given(name) for x, (kind, name) in d.fills(w).items()}
+            source = {x: name if kind == "entry" else given(name) for x, (kind, name) in d.fills(w).items() if kind != "caller"}
             affects.append({"target": dprt(made), "change": "created", "to": snake(w.saved["stage"])})
-            step(f"create_{snake(made)}", {"state": CREATE, **step_on(made), "inputs": [{"input": snake(x), "from": "request", "field": snake(e)} for x, e in source.items()]},
+            step(f"create_{snake(made)}", {"state": CREATE, **step_on(made), **({"inputs": [{"input": snake(x), "from": "request", "field": snake(e)} for x, e in source.items()]} if source else {})},
                  {"created": end(done), "duplicate": end(taken), "refused": end(REFUSED)}, tested=True)
             returns = {"output": "id", "to": "the id"}
         elif made:
@@ -333,6 +352,8 @@ class Writer(Outside):
                 if (at := {self.d.after(x, None) for x in self.flows if x.made == own["as"] and (field in self.d.fills(x) if x.saved else field not in (x.erased or {}).get("fields", []))}) != {own["at"]}:
                     raise Stop(f'{w.name}: the platform finds {own["who"]} as {own["as"]} at {" or ".join(sorted(at))}, and never looks whether it is at {own["at"]}')
                 account = {"account": {"record_type": self.id("DPRT", own["as"]), "field": snake(field), "if_none": "refuse"}}
+            elif new := next((x for x, (source, _) in self.d.fills(w).items() if source == "caller"), None):
+                account = {"account": {"record_type": self.id("DPRT", w.made), "field": snake(new), "if_none": "admit"}}
             start.append({"path": COMMAND, "command": {"normalization": [{"input": name, "from": means} for _, name, _, means in self.inputs(w)]}})
             grant.append({"path": COMMAND, "actors": [self.id("DBAC", p) for p in unique(parties)], "needs": sorted({x for p in proofs for x in p["proves"]}), **account,
                           "reason": "; ".join(unique(r["because"] for _, _, r in w.grants))})
@@ -404,7 +425,7 @@ class Writer(Outside):
             for k, x in f["fields"].items():
                 kind, held = bare(x["is"]), next((r for _, rec, names, r in d.unique if rec == record and k in names), None)
                 fields.append({"name": snake(k), **({"type": "reference", "of": self.id("DPRT", kind)} if kind in d.records else {"type": "yes_no" if kind == "yes or no" else "text"}),
-                               "role": "attribute", "required": x["always there"] == "yes", **({"unique_within": "service", "refuses_with": held["otherwise"]} if held else {}),
+                               "role": "attribute", "required": x["always there"] == "yes", **({"unique_within": "service", "refuses_with": held["otherwise"], **({"held_in": [snake(s) for s in held["unique"]["while at"]]} if "while at" in held["unique"] else {})} if held else {}),
                                **({"normalize": d.same[kind][0]} if kind in d.same else {}), **({"names_principal": True} if "names" in x else {}),
                                **({"protected": [snake(x["personal"])]} if "personal" in x else {}), **({"awaits_proof": True} if (record, k) in waits else {})})
             shared, keys = [names for names in groups if len(names) > 1], [k for k in f["fields"] if (record, k) in d.fixed and any(k in names for names in groups)]
@@ -455,6 +476,10 @@ class Writer(Outside):
             for n, f, r in w.grants:
                 if f.get("for") == THEMSELVES_TOO:
                     kept.append({"requirement": add(w, "Grant", n, r), "operations": [w.op], "own_record": "allowed"})
+        for n, f, r in d.apart:
+            name = address("Ban", n).replace("/", "_").lower()
+            rows.append({"requirement": name, "checked": "execution", "evidence": "observational", "title": one_line(say(n, r)), "reason": r["because"]})
+            kept.append({"requirement": name, "roles": [snake(x) for x in f["roles"]]})
         seen = set()
         for w in self.flows:
             for n, f, r in w.learns:

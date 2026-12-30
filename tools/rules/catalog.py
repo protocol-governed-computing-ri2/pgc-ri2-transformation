@@ -24,7 +24,7 @@ CHILD = {
     "Guard": ("RGUA", ("We check",), {
         "must be at": ["the {record} must be at {stages:quoted}", "the {record} must be at any stage but {any stage but:quoted}"],
         "must be": ["the {entry} must be {value}"],
-        "must exist": ["there must be such {record:a}, at {stages:quoted}"],
+        "must exist": ["there must be such {record:a}[, at {stages:quoted}]"],
         "must answer": ['{service} must answer "{answer}", for {fields:the}.\nIt gives {gives:the}']}),
     "Action": ("RACT", ("Then, all or nothing",), {
         "saved": ['a new {record} is saved, at "{stage}"[, with {fields:the}]'],
@@ -56,7 +56,7 @@ SHARED = {
         "comes from": ["each {word} comes from {from}, and we keep none of it[{fields:hidden}]"],
         "reads": ['{word:a} reads "{text}", under the subject "{subject}"']}),
     "Constraint": ("RCON", (), {
-        "unique": ["two {record}s must never hold the same {field:any}"],
+        "unique": ["two {record}s must never hold the same {field:any}[, while both are at {while at:quoted}]"],
         "never changed": ["we must never change {record:a}'s {field}"],
         "proved first": ["{who} must prove {record:a}'s {field:any} before we keep it"],
         "list limit": ["a list must never show more than {number} {record}s"],
@@ -64,7 +64,8 @@ SHARED = {
         "never deleted": ["we must never delete {what}"]}),
     "Ban": ("RBAN", (), {
         "nobody may": ["nobody may {acts:any} for {for}"],
-        "nobody may see": ["nobody may see {record:a}'s {field:any}"]}),
+        "nobody may see": ["nobody may see {record:a}'s {field:any}"],
+        "nobody may hold": ["nobody may hold the roles {roles:and} together"]}),
     "Duty": ("RDTY", (), {
         "when": ['when "{event}" is announced, {who} must {action}[ for each {for each}] within {time}',
                  'when {at} announces "{event}", {who:and} must {action} within {time}']}),
@@ -206,6 +207,7 @@ TESTS = {  # by its words: the condition over an entry {x}, and the same test in
     r"no blank inside": lambda: ("!blank_inside({x})", lambda t: not any(c.isspace() for c in t.strip())),
 }
 SAME = {"only letter case or the spaces at either end differ": ("lower_case_trimmed", lambda t: t.strip().lower())}  # how we keep a value, so that two compare
+ALIKE = {"only letter case or the spaces at either end differ, and we keep each as given": SAME["only letter case or the spaces at either end differ"][1]}  # how we compare a field that keeps what they gave
 KINDS = {"another domain": "member", "a role": "role", "somebody who signed in": "person"}  # who a party is
 TEXTS = ("text", "yes or no")  # text is kept and compared exactly
 ANYONE, THEMSELVES_TOO = "anyone", "anyone, themselves included"  # for whom a role may act

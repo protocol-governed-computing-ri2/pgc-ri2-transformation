@@ -299,7 +299,7 @@ class ChangeRequest:
                     section = value["category"]
                     out += ["", f"# ---- {SECTIONS[section]} ----"]
                 out += ["", *(f"# {l}" for s in say(name, value) for l in s.split("\n"))]
-                out += [f"# {domain.moat(name)}"] if f.kind == "parent" else []
+                out += [f"# {domain.moat(name)}"] if f.kind == "parent" else [f"# {s}" for s in domain.waiting(f.block["workflow"], name)] if "event" in value.get("starts when", {}) else []
                 out.append(f"{scalar(name)}:")
                 for k, v in value.items():
                     if k in patterns_of(value) and isinstance(v.get("fields"), dict):

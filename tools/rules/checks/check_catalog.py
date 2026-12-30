@@ -10,7 +10,7 @@ from pathlib import Path
 here = Path(__file__).resolve()
 sys.path.insert(0, str(here.parent.parent))
 sys.dont_write_bytecode = True
-from catalog import CATEGORIES, CHILD, KINDS, SAME, TESTS, tests  # noqa: E402
+from catalog import ALIKE, CATEGORIES, CHILD, KINDS, SAME, TESTS, tests  # noqa: E402
 
 text = (here.parents[3] / "catalogs/RULE_CATEGORIES.md").read_text()
 wrong = []
@@ -39,7 +39,7 @@ for category, (code, starts, patterns) in CATEGORIES.items():
         wrong.append(f"{category}: the catalog's table of headings differs")
 words = re.search(r"^## 9\. .*", text, re.S | re.M)
 plain = lambda shape: re.sub(r"\(\\d\+\)|\(\\S(?:\(\?: \\S\)\*|\+)\)", "‹›", shape).replace("an?", "a")
-for w in [*map(plain, TESTS), *SAME, *KINDS]:
+for w in [*map(plain, TESTS), *SAME, *ALIKE, *KINDS]:
     if not words or w not in re.sub(r"‹[^›]+›", "‹›", words[0]):
         wrong.append(f'the catalog\'s words do not hold "{w}"')
 

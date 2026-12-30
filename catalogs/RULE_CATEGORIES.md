@@ -102,6 +102,8 @@ On its own · user enrolled:
   because: every enrolled user needs an ETH wallet, and nobody has to ask for it
 ```
 
+**An event may come before its workflow can act.** The guard on the record's stage decides. The generator then works out what each other stage means: the record waits for a later event that also starts the workflow, or the event no longer matters. It writes beside the trigger what the record waits for, and stops when that event could never come.
+
 ### 3.3 Guard · `RGUA`
 
 **A guard tests what the caller gave, or a record as it stands, before anything changes.** What it read must still hold when the run commits.
@@ -116,7 +118,7 @@ On its own · user enrolled:
 | `must be at` | the ‹record› must be at ‹stages› |
 |  | the ‹record› must be at any stage but ‹any stage but› |
 | `must be` | the ‹entry› must be ‹value› |
-| `must exist` | there must be such ‹record›, at ‹stages› |
+| `must exist` | there must be such ‹record›[, at ‹stages›] |
 | `must answer` | ‹service› must answer "‹answer›", for ‹fields›. It gives ‹gives› |
 
 ```yaml
@@ -233,7 +235,7 @@ Kind:
 
 | Pattern | The sentence it makes |
 |---|---|
-| `unique` | two ‹record›s must never hold the same ‹field› |
+| `unique` | two ‹record›s must never hold the same ‹field›[, while both are at ‹while at›] |
 | `never changed` | we must never change ‹record›'s ‹field› |
 | `proved first` | ‹who› must prove ‹record›'s ‹field› before we keep it |
 | `list limit` | a list must never show more than ‹number› ‹record›s |
@@ -257,12 +259,13 @@ One user for each person:
 - **It answers:** What may nobody do or see?
 - **Several together:** One ban is enough to refuse, and it beats every grant.
 - **It always gives:** A `because`, and an `otherwise` when a person can try the act.
-- **In the built domain:** A guard in each workflow it reaches, or a field that no output holds.
+- **In the built domain:** A guard in each workflow it reaches, a field that no output holds, or two roles that the owner cannot give to one person.
 
 | Pattern | The sentence it makes |
 |---|---|
 | `nobody may` | nobody may ‹acts› for ‹for› |
 | `nobody may see` | nobody may see ‹record›'s ‹field› |
+| `nobody may hold` | nobody may hold the roles ‹roles› together |
 
 ```yaml
 Nobody opens or closes their own wallet:
@@ -417,6 +420,7 @@ A child uses these headings:
 |  | only digits and no 0 at the start between any spaces | The same, and spaces at either end do not count |
 |  | an email address at the start | Text, an @ and text, before any blank or comma |
 | `condition`, in `true when` | only letter case or the spaces at either end differ | We keep the value in small letters, without those spaces |
+|  | only letter case or the spaces at either end differ, and we keep each as given | A field compares so, and shows what they gave |
 | `as`, in `known` | another domain | It proves its key |
 |  | a role | The owner assigns it and revokes it |
 |  | somebody who signed in | They prove who they are |

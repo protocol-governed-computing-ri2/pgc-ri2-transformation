@@ -157,6 +157,9 @@ class Player:
         for op, w in sorted((w.op, w) for w in self.d.workflows.values() if event.event and any(f.get("event") == event.event for _, f, _ in w.triggers)):
             entry = w.naming(event.record["type"])
             by = next(n for n, f, _ in w.triggers if f.get("event") == event.event)
+            if any(r["id"] == event.record["id"] and r["type"] == event.record["type"] and r["stage"] in self.d.waits(w).get(by, {}) for r in state):
+                self.used.add((w.op, by))  # it comes too early, or no longer matters
+                continue
             result, _ = self.turn(f"{name} > {op}", w, {"request": {entry: event.record["id"]} if entry else {}}, state, by)
             out += [result, *self.follow(f"{name} > {op}", result, state)]
         return out
@@ -215,12 +218,17 @@ class Player:
         record = None
         if not w.saved and entry:
             record = self.found(w, entry, give, state)
+            if record and account and record["fields"].get(d.records[about][0]["belongs to"]) != account["id"]:
+                record = None  # the words are the same for a record that is not theirs
             whether = x.answers_whether(w)
             if not record and not whether:
                 known = next(((n, f["words"]) for n, f, _ in w.says if f.get("no such") == about), None)
                 if known:
                     use(known[0])
                     return Result(x.done(w), None, None, known[1]), path
+                if there := d.known(w, about):
+                    use(there[0])
+                    return Result(x.unknown(about), there[0], None, there[1]["otherwise"]), path
                 guard = d.guard(w, about)
                 if w.members and guard:
                     use(guard[0])
@@ -247,11 +255,15 @@ class Player:
                 if not found or found["stage"] not in guard[1]:
                     use(n)
                     return Result(x.wrong_stage(w, guard), n, None, r["otherwise"]), path
+        for n, f, r in w.exists:
+            if f["record"] != about and not self.found(w, w.naming(f["record"]), give, state):
+                use(n)
+                return Result(x.unknown(f["record"]), n, None, r["otherwise"]), path
         if w.saved:
             record = {"type": about, "id": name, "stage": None, "fields": {}}
             for f, (kind, source) in d.fills(w).items():
                 source = d.fills(w)[source][1] if kind == "field" else source
-                record["fields"][f] = self.kept(about, f, give[source])
+                record["fields"][f] = self.kept(about, f, give[source]) if kind != "caller" else account["id"] if account else address
             if grants:
                 if not own(record["fields"].get):
                     return Result("refused", grants[0][0], step(), stranger), path
@@ -268,9 +280,10 @@ class Player:
             for f, (kind, source) in d.fills(w).items():
                 fields[f] = self.kept(about, f, give[source]) if kind == "entry" else record["fields"].get(source)
         if d.taken(w):
-            n, shared, _ = d.taken(w)
-            mine = {fields.get(f) for f in shared} - {None, ""}
-            if any(mine & {r["fields"].get(f) for f in shared} for r in state if r["type"] == about and r is not record):
+            n, shared, r = d.taken(w)
+            live = r["unique"].get("while at", d.records[about][0]["stages"])
+            alike = lambda held: {d.alike.get(f, lambda t: t)(held[f]) for f in shared if held.get(f)}
+            if d.after(w, record["stage"]) in live and any(alike(fields) & alike(o["fields"]) for o in state if o["type"] == about and o is not record and o["stage"] in live):
                 outcome, words = x.not_free(w)
                 own_guard = next((g for g, f, _ in w.values if f["value"] == FREE), None)
                 use(own_guard or n, not own_guard)
@@ -427,6 +440,10 @@ class Player:
             raise Stop(f"{name}: the case says {want or 'refused by ' + c['refused by']}, and the rules say {'refused by ' + result.refused if result.refused else got}")
         if "shows" in c and c["shows"] != result.shows:
             raise Stop(f'{name}: the case shows "{c["shows"]}", and the rules show "{result.shows}"')
+        acts = {(self.cases[n][1]["caller"], bare(self.cases[n][1]["as"])) for n, _ in [*sent, (name, result)] if "as" in self.cases[n][1] and "holds the role" not in self.cases[n][1]}
+        for n, f, _ in self.d.apart:
+            if both := {p for p, r in acts if r == f["roles"][0]} & {p for p, r in acts if r == f["roles"][1]}:
+                raise Stop(f"{name}: {both.pop()} acts in two roles, and {n} forbids it")
         self.keeps(name, c, result)
         self.learns(name, c, result)
         after = self.follow(name, result, state) if c["caller"] != TIME else []
@@ -464,6 +481,8 @@ class Player:
             said = [{k: v for k, v in card.items() if k in want} for (_, card), want in zip(found, c["learns"])] + found[len(c["learns"]):]
             if said == [{k: self.named(v) or v for k, v in want.items()} for want in c["learns"]]:
                 return
+        if kind == "card" and {k: self.named(v) or v for k, v in c["learns"].items()} == said:
+            return
         if c["learns"] != said:
             raise Stop(f"{name}: the case says that they learn {c['learns']}, and the rules say {said}")
 
@@ -502,7 +521,7 @@ class Player:
     def run_cases(self):
         """Every case, as RI-2's engine runs it."""
         out = []
-        for number, name in enumerate((n for n, (w, c) in self.cases.items() if c["caller"] != TIME and not self.elsewhere(n)), 1):  # that runner cannot let time pass
+        for number, name in enumerate((n for n in self.cases if all(self.cases[x][1]["caller"] != TIME for x in [*self.before(n), n]) and not self.elsewhere(n)), 1):  # that runner cannot let time pass
             w, c = self.cases[name]
             result, sent, after, _ = self.check(name)
             if w.outside:
