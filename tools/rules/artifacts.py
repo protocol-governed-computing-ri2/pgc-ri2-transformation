@@ -12,6 +12,7 @@ import json
 from catalog import FREE, GIVEN, KINDS, THEIRS, THEMSELVES_TOO, Stop, address, an, answer, THE_WORDS, asked_of, bare, equals, one_line, rules, say, seconds, snake, tests
 from domain import listed
 from outside import Outside
+from worked import Worked
 
 READ, CREATE, UPDATE, DELETE = (f"platform::PBSW_{v}_RECORD" for v in ("READ", "CREATE", "UPDATE", "DELETE"))
 CHECK, COMMAND, REFUSED = "platform::PBCS_CONDITION_EVALUATOR", "command", "refused"
@@ -38,7 +39,7 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
-class Writer(Outside):
+class Writer(Outside, Worked):
     routes = staticmethod(routes)
 
     def __init__(self, domain, bindings, doors):
@@ -228,7 +229,7 @@ class Writer(Outside):
 
     def workflow(self, w):
         if w.outside:
-            return self.outside_workflow(w)
+            return self.worked_workflow(w) if w.worked else self.outside_workflow(w)
         d, done, made, (record, shown) = self.d, self.done(w), w.made, self.d.shown(w)
         if any("stages" in f for _, f, _ in w.exists) or any("when" in f for _, f, _ in w.says + w.answers) or len(w.adds) > 1:
             raise Stop(f"{w.name}: this generator cannot write a record that must exist at a stage, a second condition or a response under a condition yet")

@@ -1,4 +1,4 @@
-"""Build the component of each workflow whose work an outside system does, check it, and write what realizes it.
+"""Build each component that the generator wrote, check it, and write what realizes it.
 
 `realize` runs between the seal of a domain's behavior and the seal of its binding: the check reads the sealed declaration, and the
 binding names the component and the check that it passed.
@@ -70,11 +70,11 @@ def realize(ri2, implementation, sealed, cases, evidence, into):
             part = kept.with_suffix(f".{os.getpid()}.part")
             part.write_bytes(module.read_bytes())
             os.replace(part, kept)
-        name = what["door"].split("::PBCS_")[1]
-        bound = (ri2 / f"pgc-ri2-platforms/platforms/signed_federated/registry/platform-binding/PLATFORM_REALIZATION_BINDING/PERB_{name}.md").read_text()
-        platform = ri2 / f"component_cache/{re.search(r'digest: ([0-9a-f]{64})', bound)[1]}.wasm"
-        said = call([ri2 / "pgc-ri2-execution/target/release/check-component", sealed, what["workflow"], what["side_effect"], module, cases, "--fuel", FUEL,
-                     "--evidence", evidence, "--platform", what["door"], platform, "--inputs", crate / "INPUT_SETS.json"], crate)
+        door = []
+        if "door" in what:
+            bound = (ri2 / f"pgc-ri2-platforms/platforms/signed_federated/registry/platform-binding/PLATFORM_REALIZATION_BINDING/PERB_{what['door'].split('::PBCS_')[1]}.md").read_text()
+            door = ["--platform", what["door"], ri2 / f"component_cache/{re.search(r'digest: ([0-9a-f]{64})', bound)[1]}.wasm", "--inputs", crate / "INPUT_SETS.json"]
+        said = call([ri2 / "pgc-ri2-execution/target/release/check-component", sealed, what["workflow"], what.get("side_effect") or what["transform"], module, cases, "--fuel", FUEL, "--evidence", evidence, *door], crate)
         found = json.loads((evidence / f"{re.findall(r'^record ([0-9a-f]{64})', said, re.M)[-1]}.json").read_text())["determinative"]
         runs = [json.loads((evidence / f"{ref}.json").read_text())["captured_input"] for ref in found["captured_inputs"]]
         (n, a), = what["binding"].items()

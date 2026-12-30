@@ -93,11 +93,12 @@ BODY = {"observe_external": r'''{
 
 
 def doors(platforms):
-    """Each thing that the platform's doors let a domain ask: its request, its outputs, and the door."""
+    """Each door of the platform by its identity, and each thing that a door lets a domain ask: its request, its outputs, and the door."""
     out = {}
     for path in sorted((platforms / "platforms/signed_federated/registry/platform-behavior/DOOR").glob("PBCS_*.md")):
         artifact = ledger.read_yaml(path.read_text().split("```yaml\n")[1].split("```")[0])
         door = artifact["declaration"]
+        out[artifact["envelope"]["identity"]] = {"door": artifact["envelope"]["identity"], "serves": door.get("serves"), "signals": [o["outcome"] for o in door["outcomes"]], "reaches": door.get("reaches", [])}
         for ask in door.get("asks") or []:
             out[ask["ask"]] = {**ask, "door": artifact["envelope"]["identity"], "serves": door["serves"], "signals": [o["outcome"] for o in door["outcomes"]], "reaches": door["reaches"]}
     return out
@@ -113,8 +114,8 @@ class Outside:
         door, rule = self.doors[b["asks"]], self.d.reached[w.outside["who"]]
         if door["serves"] not in OUTSIDE or system["system"] not in door["reaches"]:
             raise Stop(f"{T}: the door for {b['asks']} does not reach {w.outside['who']}")
-        if rule["wait"] != system["waits"]:
-            raise Stop(f"{w.outside['who']}: the rules wait {rule['wait']} for an answer, and the platform waits {system['waits']}")
+        if rule.get("wait") != system["waits"]:
+            raise Stop(f"{w.outside['who']}: the rules wait {rule.get('wait', 'for no time')} for an answer, and the platform waits {system['waits']}")
         means = {w.event: "accepted", **{f["answer"]: SO[f["so"]] for _, f, _ in w.told}}
         if odd := sorted(set(b["answers"].values()) ^ means.keys()):
             raise Stop(f'{w.name}: the rules and the bindings do not name the same answers: "{odd[0]}"')

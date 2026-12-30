@@ -137,10 +137,12 @@ We check · active user:
 - **It answers:** What does a workflow do once its guards hold?
 - **Several together:** A workflow has one action. Its changes, its announcement and its requests commit together, or none does. What another domain does with a request happens later, in a run of its own. An outside system, such as a mail server, does its work during the run and cannot take it back. So an action that asks one changes no record, and each answer it may give has a response.
 - **It always gives:** At least one effect, each on a line of its own. A run may also succeed without its action, such as forgetting somebody we never knew. Then a response says when, with `no such`.
+- **What a run works out comes first.** `worked out` names a sequence that a definition describes, and the ending under which the rest happens. Each other ending gets a response of its own, and the run then succeeds and announces nothing.
 - **In the built domain:** `ST`, the event in `EV`, and requests in `RQ`.
 
 | Pattern | The sentence it makes |
 |---|---|
+| `worked out` | ‹what› is worked out, and the rest happens only when ‹when› |
 | `saved` | a new ‹record› is saved, at "‹stage›"[, with ‹fields›] |
 | `moves` | the ‹record› moves to "‹stage›"[, and keeps ‹keeps›] |
 |  | every ‹every› of the ‹of› moves to "‹stage›" |
@@ -170,15 +172,17 @@ Then, all or nothing:
 - **It answers:** What does the caller see at the end?
 - **Several together:** Exactly one main response applies to each run that somebody asks for and that succeeds. The build stops when two could apply, or none. A workflow that only an event, an answer or a time starts has no response, because nobody waits for one. A list also gives the identifier of each record beside its card. An added one joins it when its own condition holds. A card shows only what its caller may learn, and a personal list names whose records it shows.
 - **It always gives:** The exact words, or the name of a card. The words of a refusal stand in the rule that refuses.
+- **Words may name an entry between braces,** as in `The step budget of {step budget} was reached.` People then read what the run took.
 - **In the built domain:** `TE`, and what the workflow returns.
 
 | Pattern | The sentence it makes |
 |---|---|
 | `says` | they see "‹words›" |
 |  | when we keep no such ‹no such›, they see "‹words›" |
-|  | when ‹when›, they see "‹words›" |
+|  | when ‹when›, they see "‹words›"[ and the ‹card›] |
 |  | when ‹who› gives "‹answer›", ‹so›, and they see "‹words›" |
 | `adds` | when ‹when›, they also see "‹words›" |
+|  | when ‹who› gives "‹answer›", ‹so›, and they also see "‹words›" |
 | `sees` | they see the ‹card›[ of each ‹of each›][ that belongs to ‹belonging to›][, at ‹stages›][, at any stage but ‹any stage but›][, narrowed by the ‹narrowed by› they give][, ‹order›][, and whether ‹and whether›] |
 | `answers` | the answer is "‹words›"[ when ‹when›] |
 |  | the answer is ‹value›[ when ‹when›] |
@@ -199,7 +203,7 @@ They see:
 - **It answers:** What does a word mean?
 - **Several together:** A word has one definition. When it has exceptions, it says which one wins, and the build stops at two that could disagree. The order of the fields in a rule never matters.
 - **It always gives:** The word itself. Nobody can break a definition, so its sentence says *is*, never *must*.
-- **In the built domain:** The record type, the actor and its identification, and each place that uses the word.
+- **In the built domain:** The record type, the actor and its identification, and each place that uses the word. For a sequence, also the component that works it out.
 
 | Pattern | The sentence it makes |
 |---|---|
@@ -207,11 +211,14 @@ They see:
 | `true when` | ‹thing› is ‹word› when ‹condition› |
 | `has` | ‹word› has ‹tests› |
 | `shows` | the ‹card› shows: ‹fields› |
+| `turns` | ‹word› turns ‹numbers› |
+| `grows` | ‹word› begins with the ‹from›, and each ‹by› adds the next number. It ends at the first of these: ‹ends when› |
+| `is` | the ‹word› is the ‹the› number in the ‹of› |
 | `means` | to ‹verb› ‹record› is to bring it to "‹stage›" |
 | `stands for` | ‹word› stands for one ‹record›. Each other domain gets its own, and only we can tell which ‹record› it names |
 | `kept` | we keep each ‹record› under ‹under›, which we give and which never changes.[ It belongs to its ‹belongs to›.] It is at ‹stages›, and ‹final› is final |
 | `known` | ‹who› is ‹as›. We know ‹who› by ‹by› |
-| `reached` | ‹who› is ‹as›, which no domain runs. We reach it through ‹through›, and wait at most ‹wait› for an answer |
+| `reached` | ‹who› is ‹as›, which no domain runs. We reach it through ‹through›[, and wait at most ‹wait› for an answer] |
 | `comes from` | each ‹word› comes from ‹from›, and we keep none of it |
 | `reads` | ‹word› reads "‹text›", under the subject "‹subject›" |
 
@@ -222,6 +229,24 @@ Kind:
     word: kind
     values: [ETH, BTC, USD]
   otherwise: "The kind is ETH, BTC or USD."
+```
+
+**A definition may say how numbers follow one another.** `turns` gives one step, and `grows` the sequence that repeats it. The order of its endings counts: the first one that holds ends the sequence. The build stops at a sequence that could go on forever, or that could hold a number which the platform cannot carry.
+
+```yaml
+Collatz step:
+  category: Definition
+  turns:
+    word: Collatz step
+    numbers: [an even number into half of it, an odd number into 3 times it plus 1]
+
+Sequence:
+  category: Definition
+  grows:
+    word: sequence
+    from: start
+    by: Collatz step
+    ends when: [it reaches 1, a number comes twice, the step budget runs out, a number is too large]
 ```
 
 ### 4.2 Constraint · `RCON`
@@ -421,6 +446,14 @@ A child uses these headings:
 |  | an email address at the start | Text, an @ and text, before any blank or comma |
 | `condition`, in `true when` | only letter case or the spaces at either end differ | We keep the value in small letters, without those spaces |
 |  | only letter case or the spaces at either end differ, and we keep each as given | A field compares so, and shows what they gave |
+|  | it is more than ‹number› | For the thing `a number`: the largest one that still counts |
+| `numbers`, in `turns` | an even number into half of it | One line for even numbers, and one for odd ones |
+|  | an odd number into ‹number› times it plus ‹number› | `plus` may stay out |
+| `ends when`, in `grows` | it reaches ‹number› | This number is the last one |
+|  | a number comes twice | The last number was there before |
+|  | the ‹entry› runs out | The sequence took as many steps as this entry says |
+|  | a number is ‹word› | The next number is, so it stays out |
+| `the`, in `is` | largest | The largest number of the sequence |
 | `as`, in `known` | another domain | It proves its key |
 |  | a role | The owner assigns it and revokes it |
 |  | somebody who signed in | They prove who they are |
@@ -432,6 +465,8 @@ A child uses these headings:
 |  | any other words | Exactly these words |
 | `value`, in `becomes` | what they give | The entry with the name of the field |
 |  | its ‹field› | Another field of the same record |
+| `what`, in `never deleted` | a record | Whatever we keep |
+|  | an entry of ‹who› | What an outside system that only grows took from us |
 | `what`, in `erased` | everything it holds | The record goes. Only its identifier stays, and nobody gets it again |
 | `of`, in `may learn` | their own ‹record›, any ‹record› | Whose record they learn about |
 | `field`, `what` | a class of personal fields, such as names | Every field of that class |

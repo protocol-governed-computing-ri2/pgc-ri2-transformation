@@ -5,7 +5,8 @@ or leaves something in the store that the rules do not. A mistake that names a c
 
 It copies the change request, plants one mistake at a time, and writes only into the scratch folder. A mistake in a rule is planted
 with its sentences written again, so that only its meaning can give it away. An artifact may need another one beside it, which `with`
-gives by its path. Under `duties`, a fault makes one workflow fail in a story of cases. Its first case announces the event, and `says` holds what `duties.py` must then
+gives by its path. `in` names an artifact, or gives the path of a component's source. A fault with `once bound` goes into a binding after
+its component has passed the check. Under `duties`, a fault makes one workflow fail in a story of cases. Its first case announces the event, and `says` holds what `duties.py` must then
 report, counted from that event.
 """
 import re
@@ -76,8 +77,9 @@ made, player = build(folder, ri2, trial=True)
 def faulty(at, x):
     """The domain with a fault in one artifact, in a folder of its own."""
     write({**made, **x.get("with", {})}, at)
-    for path in list(at.rglob(f"{x['in']}.yaml")) if "in" in x else ():
-        change(path, x)
+    if "in" in x and "once bound" not in x:
+        for path in [at / x["in"]] if "/" in x["in"] else list(at.rglob(f"{x['in']}.yaml")):
+            change(path, x)
     return at
 
 
@@ -86,13 +88,15 @@ def notice(n, x):
     at = faulty(scratch / f"artifact_{n}", x)
     store = shutil.copytree(base, scratch / f"sealed_{n}/store")
     try:
-        snapshot, _, cases = seal(ri2, [at], scratch / f"sealed_{n}", store)
+        snapshot, _, cases = seal(ri2, [at], scratch / f"sealed_{n}", store, (lambda registry: change(next(registry.rglob(f"{x['in']}.yaml")), x)) if "once bound" in x else None)
     except Refused as e:
         if "rule" in x:
             return (True, f"construction refuses it under {x['rule']}") if refused_under(x["rule"], str(e)) else (False, f"construction refuses it, and not under {x['rule']}: {str(e)[:1500]}")
+        if "says" in x:
+            return x["says"] in str(e), f"its check says: {x['says']}" if x["says"] in str(e) else str(e)[-600:]
         return True, f"construction refuses it: {next((l.strip() for l in str(e).splitlines() if 'refuse' in l), str(e))[:200]}"
-    if "rule" in x:
-        return False, f"construction admits it, and {x['rule']} should refuse it"
+    if {"rule", "says"} & x.keys():
+        return False, f"construction admits it, and {x.get('rule') or 'the check of the component'} should refuse it"
     failed = [m[1] for l in run(ri2, scratch / f"sealed_{n}", snapshot, cases)[1] if (m := re.match(r"FAIL case (\d+)", l))]
     if failed:
         return True, f"{len(failed)} cases fail, the first is {failed[0]}"

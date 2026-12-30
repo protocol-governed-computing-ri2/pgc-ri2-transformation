@@ -75,7 +75,7 @@ def drawn(folder, ri2, trial=False):
     out[f"verification/STORE_CASES_{x.ns.upper()}.json"] = json.dumps(player.store_cases(x.owner["address"]), indent=1, ensure_ascii=False) + "\n"
     for w in x.flows:
         if w.outside:
-            out |= x.crate(w)
+            out |= x.worked_crates(w) if w.worked else x.crate(w)
             out[f"implementation/{w.op}/INPUT_SETS.json"] = json.dumps(player.input_sets(w), indent=1, ensure_ascii=False) + "\n"
     return out, player
 

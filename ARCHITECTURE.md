@@ -483,12 +483,12 @@ author writes only what the block cannot say, and the view adds the parts its ki
 
 ## 8. Try it: ask a ledger where it stands
 
-From a domain folder, check the web_fun ledger under its laws:
+From the folder that keeps a domain in its old form, check the ledger under its laws:
 
 ```sh
-cd ~/protocol-governed-computing-ri2/pgc-ri2-conformance/web_fun
-T=../../pgc-ri2-transformation
-K=../../pgc-ri2-platforms/registry/platform-policy/KIND_DEFINITION
+cd ~/protocol-governed-computing-ri2/pgc-ri2-conformance/old_form/web_fun
+T=../../../pgc-ri2-transformation
+K=../../../pgc-ri2-platforms/registry/platform-policy/KIND_DEFINITION
 python3 -I $T/tools/ledger/check_ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE.md \
   dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_FUN.md dossier/DOMAIN_DECISIONS_WEB_FUN.md \
   --laws $K/PPKD_RECORD_TYPE.md $K/PPKD_RELATION_TYPE.md $K/PPKD_ATOMIC_WORKFLOW.md $T/catalogs/DOMAIN_LEDGER_LAWS.md

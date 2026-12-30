@@ -52,10 +52,10 @@ def genesis(ri2, scratch):
     return store
 
 
-def seal(ri2, releases, scratch, store=None):
+def seal(ri2, releases, scratch, store=None, amend=None):
     """The folder of the last sealed, runnable snapshot, its identity and its cases. The releases go into `store`, which holds a
     genesis, or into a new one in the scratch folder. Before a binding seals, each component builds
-    and passes its check, and what realizes it joins the registry in the scratch folder."""
+    and passes its check, and what realizes it joins the registry in the scratch folder. There `amend` may plant a fault."""
     cases, = (releases[-1] / "verification").glob("RUN_CASES_*.json")
     name = json.loads(cases.read_text())["domain"]
     store, domain = store or genesis(ri2, scratch), scratch / name
@@ -78,6 +78,8 @@ def seal(ri2, releases, scratch, store=None):
                     realize(ri2, domain / "implementation", store / f"snapshots/signed_federated.0/{name}/releases/{n}/behavior", cases, store / "evidence", domain / "registry")
                 except Unfit as e:
                     raise Refused(str(e)) from None
+                if amend:
+                    amend(domain / "registry")
             files = sorted(q for p in (domain / f"registry/domain-{part}").rglob("*.yaml") if (q := p.relative_to(domain)) not in before or part != "policy" or before[q] != p.read_bytes())
             proposal = f"construction_proposals/{name.upper()}_{n}_{part.upper()}.yaml"
             call([sys.executable, "-I", draft, "registry", f"{name.upper()}_{n}_{part.upper()}", "platform::PPNP_SIGNED_FEDERATED", "forward_deployed_business_architect",

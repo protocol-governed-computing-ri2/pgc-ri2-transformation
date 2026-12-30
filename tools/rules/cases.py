@@ -22,8 +22,11 @@ A case names its caller, the situation it starts from, and what they give:
 | `leaves` | What an outside system that changes something holds afterwards, where it differs from before |
 | `follows` | The events of the runs that this one's event starts, in the order of their workflows' names |
 """
+import re
+
 from catalog import FREE, GIVEN, SO, UNSURE, Stop, answer, asked_of, bare, equals, seconds, snake, tests
 from domain import listed
+from worked import NOTE, result as shown_by, sequence
 
 LINES = {"title", "caller", "as", "holds the role", "signed in with", "known as", "answer", "start", "after", "request", "then", "refused by", "keeps", "shows", "learns", "asks for", "answers", "leaves", "follows", "because", "from"}
 NEED = {"title", "caller", "request", "because"}
@@ -31,11 +34,15 @@ NOBODY, TIME, NO_GRANT, NO_SUCH, NOTHING = "nobody", "time", "no grant", "no suc
 NEVER, NO_LONGER = "never", "no longer"
 
 
+PLACES = {"not_mutated": "refuses", "unknown": "loses_the_answer"}  # how the component's check makes a log answer so
+
+
 class Result:
     """How one run ends."""
     def __init__(self, outcome, refused=None, stops=None, shows=None):
         self.outcome, self.refused, self.stops, self.shows = outcome, refused, stops, shows
         self.change = self.record = self.learns = self.event = self.path = self.answer = None  # what it did, and the record that its event is about
+        self.varies = False  # whether its words depend on the run
         self.changed = []  # each record as the run leaves it, or as it was when the run removes it
         self.kind, self.takes = "refused" if refused else "accepted", None  # the class of the outcome, and what the outside system was given
 
@@ -191,8 +198,7 @@ class Player:
             grants = [(n, f, r) for n, f, r in w.grants if address and (bare(f["who"]) == as_role if as_role else d.kind(f["who"]) == "person")]
             path = None
             if not grants:
-                # the platform looks for a role first, then for what a caller proves
-                proves = not address and any(d.kind(f["who"]) == "person" for _, f, _ in w.grants)
+                proves = not address and w.grants  # the platform asks what a caller proves first, and then looks for a role
                 return Result("refused", NO_GRANT, f"{dbwf}#GS/command/{'needs' if proves else 'role'}", stranger), path
             if "holds the role" in c:
                 return Result("refused", NO_GRANT, f"{dbwf}#GS/command/role", f"You do not hold the role {as_role}."), path
@@ -246,7 +252,7 @@ class Player:
         if w.outside:
             for n, _, _ in grants[:1]:
                 use(n)
-            return self.reach(name, w, c, give, use), path
+            return self.work_out(name, w, c, give, use) if w.worked else self.reach(name, w, c, give, use), path
         # at which stage another record stands, which the run only looks at
         for n, f, r in w.stages:
             if f["record"] != about:
@@ -368,6 +374,29 @@ class Player:
             raise Stop(f"{name}: the case {'says' if 'leaves' in c else 'does not say'} what {w.outside['who']} holds afterwards")
         return done
 
+    def work_out(self, name, w, c, give, use):
+        """The end of a run that works out a sequence and hands the result to an outside system, which takes it unless the case says otherwise."""
+        d, x, said = self.d, self.x, c.get("answers", {})
+        end, numbers = sequence(d, w, give)
+        n, outcome, words, varies, card = x.endings(w)[end]
+        use(n)
+        full = re.sub(r"\{(.+?)\}", lambda m: give[m[1]].strip(), words) if words else None
+        done = Result(outcome, None, None, full)
+        done.varies, done.learns = varies, {"card": shown_by(d, w, card, give, numbers)} if card else None
+        if odd := said.keys() - ({w.outside["who"]} if end == w.worked["when"] else set()):
+            raise Stop(f"{name}: nobody asks {sorted(odd)[0]} anything here")
+        if end != w.worked["when"]:
+            done.answer = n.split(" · ")[1]
+            return done
+        done.event, done.takes = w.event, shown_by(d, w, card, give, numbers)
+        if w.outside["who"] in said:
+            note = next(((n, f) for n, f, _ in w.notes if f["answer"] == said[w.outside["who"]]), None)
+            if not note:
+                raise Stop(f'{name}: no rule says what "{said[w.outside["who"]]}" means')
+            use(note[0])
+            done.shows, done.varies, done.answer = " ".join(t for t in (full, note[1]["words"]) if t), True, note[1]["answer"]
+        return done
+
     def seen(self, name, w, done, give):
         """The card of what the outside system holds: of the one that they name, or of each, the newest first."""
         f, d = w.sees[0][1], self.d
@@ -481,7 +510,7 @@ class Player:
             said = [{k: v for k, v in card.items() if k in want} for (_, card), want in zip(found, c["learns"])] + found[len(c["learns"]):]
             if said == [{k: self.named(v) or v for k, v in want.items()} for want in c["learns"]]:
                 return
-        if kind == "card" and {k: self.named(v) or v for k, v in c["learns"].items()} == said:
+        if kind == "card" and {k: v if isinstance(v, list) else self.named(v) or v for k, v in c["learns"].items()} == said:
             return
         if c["learns"] != said:
             raise Stop(f"{name}: the case says that they learn {c['learns']}, and the rules say {said}")
@@ -525,7 +554,7 @@ class Player:
             w, c = self.cases[name]
             result, sent, after, _ = self.check(name)
             if w.outside:
-                out.append(self.outside_case(number, name, result))
+                out.append((self.worked_case if w.worked else self.outside_case)(number, name, result))
                 continue
             made, changes = lambda i: "@" + self.mark(i), []
             for r in result.changed:
@@ -553,8 +582,9 @@ class Player:
     # ---------- cases that reach an outside system
 
     def elsewhere(self, name):
-        """Whether a case needs an answer from another domain. The engine's runner has no other domain, so the component's check and the federation run it."""
-        return any(isinstance(v, dict) for v in self.cases[name][1].get("answers", {}).values())
+        """Whether a case needs an answer that the engine's runner cannot bring about: one from another domain, or a log that takes no entry. The component's
+        check runs it, and the federation runs the first."""
+        return self.cases[name][0].worked and "answers" in self.cases[name][1] or any(isinstance(v, dict) for v in self.cases[name][1].get("answers", {}).values())
 
     def wired(self, m):
         """What an outside system holds, in the platform's names. A yes or no becomes true or false."""
@@ -584,9 +614,30 @@ class Player:
                 "expect": {"outcome": result.outcome, "result_class": result.kind, "shows": {"message": result.shows} if result.shows else None,
                            "announces": [f"{self.x.id('DBWF', w.op)}#EV/{snake(result.event)}"] if result.event else [], **gives}}
 
+    def wire_result(self, w, card):
+        """A card of what a workflow worked out, as the engine holds it."""
+        return {snake(k): [int(n) for n in v] if isinstance(v, list) else int(v) if k in self.d.picked or k == self.d.growth(w)[0]["from"] else v for k, v in card.items()}
+
+    def worked_case(self, number, name, result):
+        """A case as the engine runs it. What the page shows, the last step gives, and the log then holds one entry more or as many as before."""
+        w, c = self.cases[name]
+        sent = self.request(name, result.path)
+        gives = {**self.wire_result(w, result.learns["card"]), **({NOTE: result.shows} if result.varies else {})} if result.learns else None
+        return {"case": number, "name": name, "title": c["title"], "workflow": self.x.id("DBWF", w.op), "from": c.get("from", []), **sent, "request": {**{snake(e): "" for e in w.entries}, **sent["request"]}, "given": None, "stops_at": result.stops,
+                "expect": {"outcome": result.outcome, "result_class": result.kind, "shows": {"message": result.shows} if result.shows and not result.varies else None,
+                           "announces": [f"{self.x.id('DBWF', w.op)}#EV/{snake(result.event)}"] if result.event else [], **({"gives": gives} if gives else {}),
+                           "keeps": f"one entry, appended to {w.outside['who']}" if result.event else "only a trail entry"}}
+
     def input_sets(self, w):
         """The cases of a workflow that reach its outside system, as the component's check runs them."""
         sets = []
+        if w.worked:
+            words = {a: s for s, a in self.x.bound("asks", w.name)["answers"].items()}
+            for name, (v, c) in self.cases.items():
+                if v is w and (r := self.check(name)[0]).takes is not None:
+                    how = words[r.answer] if r.answer else None
+                    sets.append({"name": c["title"], "inputs": self.wire_result(w, r.takes), **({"place": PLACES[how]} if how else {}), "expect": snake(r.answer or self.x.bound("asks", w.name)["answers"]["mutated"])})
+            return {"component": self.x.id("DBCS", w.op), "input_sets": sets}
         for name, (v, c) in self.cases.items():
             if v is w and (result := self.check(name)[0]).takes is not None:
                 held = self.mailbox(name, result)
