@@ -1,9 +1,11 @@
 """Seal a domain that the generator built, and run its cases on RI-2's engine.
 
-    python3 -I seal_and_run.py <RI-2 workspace> <new scratch folder> <folder that the generator wrote>...
+    python3 -I seal_and_run.py <RI-2 workspace> <new scratch folder> <folder that the generator wrote>... [--store <folder>]
 
-Each folder is one release: the first stands on a fresh genesis, and each other one on the release before it. The cases of the last
-one run, and after each case the store must hold exactly what the rules leave there. It writes only into the scratch folder, and the scratch store has an operator key of its own.
+Each folder is one release: the first stands on a genesis, and each other one on the release before it. The cases of each release run,
+and after each case the store must hold exactly what the rules leave there. It seals into a store in the scratch folder, with a fresh
+genesis and an operator key of its own, or into the store that --store names, which holds a genesis. There it also makes the domain's
+secret, unless the store has one.
 """
 import json
 import os
@@ -30,20 +32,33 @@ def call(argv, cwd):
     return r.stdout
 
 
-def seal(ri2, releases, scratch):
-    """The folder of the last sealed, runnable snapshot, its identity and its cases."""
-    cases, = (releases[-1] / "verification").glob("RUN_CASES_*.json")
-    name = json.loads(cases.read_text())["domain"]
-    platforms, domain, store = scratch / "platforms", scratch / name, scratch / "store"
-    scratch.mkdir(parents=True)
+def tools(ri2, store):
+    """The construction program, and where it writes what it seals."""
+    return ri2 / "pgc-ri2-construction/target/release/construct", ["--seal", store / "snapshots", "--evidence", store / "evidence", "--components", ri2 / "component_cache"]
+
+
+def genesis(ri2, scratch):
+    """A store that holds only a fresh genesis."""
+    platforms, store = scratch / "platforms", scratch / "store"
+    construct, to = tools(ri2, store)
     shutil.copytree(ri2 / "pgc-ri2-platforms", platforms, ignore=shutil.ignore_patterns("target", ".git"))
-    for d in (domain / "construction_proposals", store / "snapshots", store / "evidence"):
-        d.mkdir(parents=True)
-    construct, draft = ri2 / "pgc-ri2-construction/target/release/construct", ri2 / "pgc-ri2-transformation/tools/proposal/registry_to_proposal.py"
-    to = ["--seal", store / "snapshots", "--evidence", store / "evidence", "--components", ri2 / "component_cache"]
+    for d in ("snapshots", "evidence"):
+        (store / d).mkdir(parents=True)
     platform = platforms / "platforms/signed_federated"
     call([construct, "--operator-key", store, "signed_federated"], platform)
     call([construct, "construction_proposals/GENESIS_SIGNED_FEDERATED.yaml", *to], platform)
+    return store
+
+
+def seal(ri2, releases, scratch, store=None):
+    """The folder of the last sealed, runnable snapshot, its identity and its cases. The releases go into `store`, which holds a
+    genesis, or into a new one in the scratch folder."""
+    cases, = (releases[-1] / "verification").glob("RUN_CASES_*.json")
+    name = json.loads(cases.read_text())["domain"]
+    store, domain = store or genesis(ri2, scratch), scratch / name
+    (domain / "construction_proposals").mkdir(parents=True)
+    construct, to = tools(ri2, store)
+    draft = ri2 / "pgc-ri2-transformation/tools/proposal/registry_to_proposal.py"
     head_of = lambda n: {e["name"]: e["identity"] for e in json.loads((store / "snapshots/names.json").read_text())}[n]
     head = head_of("signed_federated.0:binding")
     for n, built in enumerate(releases):
@@ -59,6 +74,11 @@ def seal(ri2, releases, scratch):
                   proposal, "--name", f"{name}.{n}@signed_federated.0", "--baseline", head, *files, *(["--removes", *sorted(gone)] if gone and part == "policy" else [])], domain)
             call([construct, proposal, "--snapshots", store / "snapshots", *to], domain)
             head = head_of(f"{name}.{n}@signed_federated.0:{part}")
+    secret = store / f"data/platform/secrets/{name}.secret"
+    if not secret.exists():
+        secret.parent.mkdir(parents=True, exist_ok=True)
+        with open(os.open(secret, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+            f.write(secrets.token_hex(32))
     return store / f"snapshots/signed_federated.0/{name}/releases/{len(releases) - 1}/binding", head, cases
 
 
@@ -95,16 +115,27 @@ def leaves(ri2, scratch, snapshot, cases):
         return len(stories["store_cases"]), [b for bad in pool.map(one, enumerate(stories["store_cases"])) for b in bad]
 
 
-if __name__ == "__main__":
-    ri2, scratch, *releases = (Path(a).resolve() for a in sys.argv[1:])
+def main(args):
+    store = Path(args[args.index("--store") + 1]).resolve() if "--store" in args else None
+    if store:
+        del args[(k := args.index("--store")):k + 2]
+    ri2, scratch, *releases = (Path(a).resolve() for a in args)
     try:
-        snapshot, identity, cases = seal(ri2, releases, scratch)
+        last, identity, _ = seal(ri2, releases, scratch, store)
     except Refused as e:
         sys.exit(f"construction refused:\n{e}")
-    code, lines = run(ri2, scratch, snapshot, cases)
+    bad = False
+    for n, built in enumerate(releases):
+        snapshot, at, (cases,) = last.parents[1] / f"{n}/binding", scratch / f"release_{n}", (built / "verification").glob("RUN_CASES_*.json")
+        code, lines = run(ri2, at, snapshot, cases)
+        count, wrong = leaves(ri2, at, snapshot, cases)
+        failed = [x[:600] for x in lines if x.startswith("FAIL")]
+        print("\n".join([*failed, *lines[-1:]] if code else [f"release {n}: all {len(json.loads(cases.read_text())['run_cases'])} cases pass"]))
+        print("\n".join(x[:900] for x in wrong) or f"release {n}: all {count} stores hold what the rules leave")
+        bad = bad or code or wrong
     print(f"sealed {identity}")
-    failed = [x[:600] for x in lines if x.startswith("FAIL")]
-    print("\n".join([*failed, *lines[-1:]] if code else [f"all {len(json.loads(cases.read_text())['run_cases'])} cases pass"]))
-    count, wrong = leaves(ri2, scratch, snapshot, cases)
-    print("\n".join(x[:900] for x in wrong) or f"all {count} stores hold what the rules leave")
-    sys.exit(code or bool(wrong))
+    sys.exit(bool(bad))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

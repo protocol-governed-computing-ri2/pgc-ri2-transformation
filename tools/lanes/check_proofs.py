@@ -4,7 +4,7 @@ Run: python3 -I tools/lanes/check_proofs.py <workspace> <constitution folder>
 
 A row that holds by construction names its proof, as `<suite>: <case>`, and a semicolon parts two
 proofs. The tool looks the case up among the names its suite gives its tests: a Rust test's function,
-a case's `name` in a case file, a check's title in the regression, or a text in a test tool. It
+a case's `name` in a case file, a fault's heading in a file of planted mistakes, a check's title in the regression, or a text in a test tool. It
 compares words alone, so `a run writes only its subdomain's place` finds the Rust test
 `a_run_writes_only_its_subdomain_s_place`.
 
@@ -36,7 +36,7 @@ SUITES = {
     "inspector": [f"{TESTS}/inspector_cases.py"],
     "ledger": [f"{DEFECTS}/LEDGER_DEFECTS.json"],
     "parity": [f"{DEFECTS}/PARITY_CASES.json", "pgc-ri2-transformation/tools/evidence/check_parity.py"],
-    "regression": ["pgc-ri2-conformance/conform.sh", "pgc-ri2-conformance/*/verification/*CASES*.json", "pgc-ri2-conformance/*/verification/defects/*.json"],
+    "regression": ["pgc-ri2-conformance/conform.sh", "pgc-ri2-conformance/*/verification/*CASES*.json", "pgc-ri2-conformance/*/verification/defects/*.json", "pgc-ri2-conformance/*/verification/defects/*.yaml"],
     "release": [f"{TESTS}/release_cases.py"],
     "runtime": ["pgc-ri2-execution/crates/*/src/*.rs"],
 }
@@ -59,6 +59,8 @@ def tests_in(file: Path) -> list[str]:
     text = file.read_text()
     if file.suffix == ".json":
         return named(json.loads(text))
+    if file.suffix == ".yaml":
+        return re.findall(r'^  "?([^" ].*?)"?:$', text, re.M)
     if file.suffix == ".sh":
         return re.findall(r'^\s*check "([^"]+)"', text, re.M)
     if file.suffix == ".rs":

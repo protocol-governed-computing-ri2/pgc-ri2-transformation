@@ -59,7 +59,7 @@ The owner reads the result and commits it once.
 4. Compare it with today's artifacts, and explain each difference. Seal it in scratch, and run its cases on the engine.
 5. Plant mistakes in its rules and artifacts, and see that each one is noticed.
 6. The owner reads it, answers the open questions and commits.
-7. The switch: the domain's translation, ledger, diff and decision log go, and each planted fault that edits one gets a new place.
+7. The switch: the domain's translation, ledger, diff and decision log go, and each planted fault that edits one gets a new place. The owner approves the rules with `generate.py approve`, and the manifest keeps the approval.
 
 **RI-2 is built ground up here, as it was the first time.** Nothing stays compatible with the old tools, so the full regression fails until every domain has moved. Each slice runs the checks of what it builds. The full regression comes back at the close.
 
@@ -71,7 +71,7 @@ web_contacts takes three steps: `CR_0`, then `CR_1` on top of it, then the switc
 |---|---|
 | `check_catalog.py` | The code and `catalogs/RULE_CATEGORIES.md` hold the same patterns and words |
 | `seal_and_run.py` | Construction accepts each release on top of the one before it. The engine passes each case, and each store then holds exactly what the rules leave there |
-| `check_planted.py` | Each planted mistake stops the build, fails a case or shows in a store |
+| `check_planted.py` | Each planted mistake stops the build, fails a case or shows in a store. Construction refuses a fault that breaks one of its conditions, under that condition |
 
 A case runs twice. A player runs it on the rules alone, and the engine runs it on the sealed artifacts. Both must say the same.
 
@@ -113,7 +113,8 @@ The generator builds web_wallet from the pilot's 61 rules, and RI-2's 36 cases p
 ## 4. The close
 
 1. The domain ledger's template, laws, schema, translation form and tools go. Each of the template's 34 questions has a home first.
-2. 17 kind definitions and 17 constitution rows of the platform name the ledger. They name the rules instead, with one new genesis seal. The platform's behavior stays. The platform and the federation keep their own ledgers.
-3. The owner cuts instance 13.
+2. Three things that read a ledger follow the rules: the release package, the diagrams beside each change request, and `tools/release/build_packages.py`, which generates web_contacts' release 0 for PyPI. `doc/DOSSIER_PROCESS.md` and the runbook follow too.
+3. 17 kind definitions and 17 constitution rows of the platform name the ledger. They name the rules instead, with one new genesis seal. The platform's behavior stays. The platform and the federation keep their own ledgers.
+4. The owner cuts instance 13.
 
 D150 keeps a published change request as it is. This slice is an exception, and its decision will say so.

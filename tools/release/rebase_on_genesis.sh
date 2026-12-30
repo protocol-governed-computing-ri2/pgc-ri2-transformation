@@ -13,7 +13,7 @@
 # 2. for each member, release 0 from a copy of its dossier that holds CR_0 alone, then each later
 #    release from a copy that holds one CR more, rebasing each diff onto the release before it with
 #    check_ledger.py rebase, and projecting the member's last CR last, so its decision log holds
-#    every CR;
+#    every CR. web_contacts builds from its rules, which name no release, so its two releases only seal;
 # 3. the federation, rebasing each version's diff onto the version before it.
 #
 # It changes only the header lines of the diffs and the ledgers projected from them, and the files
@@ -26,7 +26,7 @@ S=${1:-$(mktemp -d "${TMPDIR:-/tmp}/rebase.XXXXXX")}
 T=$W/pgc-ri2-transformation/tools
 PL=$W/pgc-ri2-platforms/platforms/signed_federated
 C=$W/pgc-ri2-conformance
-MEMBERS=(web_contacts web_mail_client web_wallet web_shop web_fun)
+MEMBERS=(web_mail_client web_wallet web_shop web_fun)
 rm -rf "$S"
 mkdir -p "$S"
 echo "scratch: $S"
@@ -79,6 +79,11 @@ for dom in "${MEMBERS[@]}"; do
   (rebase_member "$dom") > "$S/$dom.log" 2>&1 &
   pids+=($!)
 done
+RULES=$T/rules
+for n in 0 1; do
+  python3 -I "$RULES/generate.py" build "$C/web_contacts/dossier/change_requests/cr_$n" --ri2 "$W" --into "$S/web_contacts$n" > "$S/web_contacts.log" 2>&1 || { cat "$S/web_contacts.log"; exit 1; }
+done
+python3 -I "$RULES/checks/seal_and_run.py" "$W" "$S/web_contacts" "$S/web_contacts0" "$S/web_contacts1" --store "$S/into" || { echo "web_contacts does not seal"; exit 1; }
 bad=0
 for k in "${!pids[@]}"; do
   wait "${pids[$k]}" || bad=1

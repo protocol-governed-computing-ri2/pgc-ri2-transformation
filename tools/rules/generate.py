@@ -1,11 +1,13 @@
 """Build a domain from the rules in its change request.
 
     python3 -I generate.py say <folder of the change request>
+    python3 -I generate.py approve <folder of the change request> --ri2 <RI-2 workspace> --by "<the owner>"
     python3 -I generate.py build <folder of the change request> --ri2 <RI-2 workspace> --into <folder> [--trial]
 
-`say` writes each rule's sentence above it. `build` writes the domain's artifacts and its cases. It builds nothing while a sentence
-is out of date, while a question is open, or while a case and the rules disagree. A trial goes on with an open question, and takes the
-answer that the rule proposes. It binds nobody.
+`say` writes each rule's sentence above it. `approve` records that the owner approves the rules. `build` writes the domain's artifacts
+and its cases. It builds nothing while a sentence is out of date, while a question is open, while a case and the rules disagree, or
+before the owner approves the rules. A trial goes on with an open question, takes the answer that the rule proposes, and needs no
+approval. It binds nobody.
 
 A later change builds on the ones before it, which stand in the folders beside its own.
 
@@ -19,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 sys.dont_write_bytecode = True
 import writer as layout  # noqa: E402
+from approval import approve, approved  # noqa: E402
 from artifacts import Writer  # noqa: E402
 from cases import Player  # noqa: E402
 from catalog import Stop  # noqa: E402
@@ -35,17 +38,26 @@ def read(folder):
 
 
 def bindings(change):
-    """What carries out the rules after a change. A later file adds to an earlier one, and takes the place of what it names again."""
+    """What carries out the rules after a change. A later file adds to an earlier one, and takes the
+    place of what it names again. A later change that brings nothing to carry out has none."""
     found, out = list(change.folder.glob("CR_*_BINDINGS_*.yaml")), bindings(change.before) if change.before else {}
-    if len(found) != 1:
-        raise Stop(f"{change.folder}: it holds {len(found)} files of bindings, and a change request has one")
-    for part, x in load(found[0].read_text()).items():
+    if len(found) > 1 or not found and not change.before:
+        raise Stop(f"{change.folder}: it holds {len(found)} files of bindings, and a first change has one")
+    for part, x in load(found[0].read_text()).items() if found else ():
         out[part] = {**out.get(part, {}), **x} if isinstance(x, dict) else x
     return out
 
 
 def build(folder, ri2, trial=False):
     """Each file of a domain by its path, and the player that checked its cases."""
+    made = drawn(folder, ri2, trial)
+    if not trial:
+        approved(made[1].d.change)
+    return made
+
+
+def drawn(folder, ri2, trial=False):
+    """What `build` gives, before it asks for the owner's approval."""
     x, ri2 = read(folder), Path(ri2)
     change = x.d.change
     if stale := [f.name for f, text in change.texts(x.d).items() if text != f.text]:
@@ -72,6 +84,10 @@ def main(args):
         for f, text in domain.change.texts(domain).items():
             f.path.write_text(text)
         print(f"wrote the sentences of {len(domain.change.files)} files")
+    elif args[:1] == ["approve"]:
+        change = drawn(args[1], options["--ri2"])[1].d.change
+        path, rules = approve(change, options["--by"])
+        print(f"{options['--by']} approves the rules of CR_{change.number}, {rules}, in {path.name}")
     elif args[:1] == ["build"]:
         made, player = build(args[1], options["--ri2"], trial)
         for path, text in made.items():

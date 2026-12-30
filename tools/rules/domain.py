@@ -304,6 +304,10 @@ class Domain:
             if p == "trust":
                 for who in listed(f["to know"]):
                     tie(n, "party", bare(who), self.people)
+        for i, (n, record, fields, _) in enumerate(self.unique):
+            for m, other, first, _ in self.unique[:i]:
+                if record == other and set(fields) & set(first):
+                    raise Stop(f"{n} never answers, because {m} checks the same {show('and', [x for x in fields if x in first])} first")
         if len(self.trusts) < sum(len(listed(f["to know"])) for _, f, _ in of("trust")):
             raise Stop("two rules say what we trust to know one party")
 
@@ -439,6 +443,12 @@ class Domain:
         main = [n for n, f, _ in w.says + w.sees + w.answers if not {"when", "no such"} & f.keys()]
         if len(main) != (1 if w.asks else 0) or not w.asks and w.says + w.adds:
             raise Stop(f"{w.name}: " + (f"{len(main)} rules say what they see at the end, and one must" if w.asks else "nobody asks for it, so nobody sees a response"))
+        # each guard can answer
+        seen = {}
+        for n, about in [*((n, ("stage", f["record"])) for n, f, _ in w.stages), *((n, ("record", f["record"])) for n, f, _ in w.exists), *((n, (f["value"], e)) for n, f, _ in w.values for e in listed(f["entry"]))]:
+            if about in seen:
+                raise Stop(f"{w.name}: {n} never answers, because {seen[about]} checks the same {about[1]} first")
+            seen[about] = n
         # every entry serves something
         used = {*(x for s, x in self.fills(w).values() if s == "entry"), *(x for _, f, _ in w.sees for x in f.get("narrowed by", [])), *(e for _, f, _ in w.values for e in listed(f["entry"])),
                 (w.moves or {}).get("of")}

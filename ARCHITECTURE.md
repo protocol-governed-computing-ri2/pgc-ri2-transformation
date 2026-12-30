@@ -483,14 +483,14 @@ author writes only what the block cannot say, and the view adds the parts its ki
 
 ## 8. Try it: ask a ledger where it stands
 
-From a domain folder, check the web_contacts ledger under its laws:
+From a domain folder, check the web_wallet ledger under its laws:
 
 ```sh
-cd ~/protocol-governed-computing-ri2/pgc-ri2-conformance/web_contacts
+cd ~/protocol-governed-computing-ri2/pgc-ri2-conformance/web_wallet
 T=../../pgc-ri2-transformation
 K=../../pgc-ri2-platforms/registry/platform-policy/KIND_DEFINITION
 python3 -I $T/tools/ledger/check_ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE.md \
-  dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md dossier/DOMAIN_DECISIONS_WEB_CONTACTS.md \
+  dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_WALLET.md dossier/DOMAIN_DECISIONS_WEB_WALLET.md \
   --laws $K/PPKD_RECORD_TYPE.md $K/PPKD_RELATION_TYPE.md $K/PPKD_ATOMIC_WORKFLOW.md $T/catalogs/DOMAIN_LEDGER_LAWS.md
 ```
 
