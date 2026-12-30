@@ -1,0 +1,83 @@
+"""Build a domain from the rules in its change request.
+
+    python3 -I generate.py say <folder of the change request>
+    python3 -I generate.py build <folder of the change request> --ri2 <RI-2 workspace> --into <folder> [--trial]
+
+`say` writes each rule's sentence above it. `build` writes the domain's artifacts and its run cases. It builds nothing while a sentence
+is out of date, while a question is open, or while a case and the rules disagree. A trial goes on with an open question, and takes the
+answer that the rule proposes. It binds nobody.
+
+The bindings stand beside the change request, in `CR_<n>_BINDINGS_<DOMAIN>.yaml`.
+"""
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+sys.dont_write_bytecode = True
+import writer as layout  # noqa: E402
+from artifacts import Writer  # noqa: E402
+from cases import Player  # noqa: E402
+from catalog import Stop  # noqa: E402
+from change_request import ChangeRequest, load  # noqa: E402
+from domain import Domain  # noqa: E402
+
+LANES = {"DP": "domain-policy", "DB": "domain-behavior", "DE": "domain-binding"}
+
+
+def read(folder):
+    """The rules of a change request, and what carries them out."""
+    domain, folder = Domain(ChangeRequest(folder)), Path(folder)
+    found = list(folder.glob("CR_*_BINDINGS_*.yaml"))
+    if len(found) != 1:
+        raise Stop(f"{folder}: it holds {len(found)} files of bindings, and a change request has one")
+    return Writer(domain, load(found[0].read_text()))
+
+
+def build(folder, ri2, trial=False):
+    """Each file of a domain by its path, and the player that checked its cases."""
+    x, ri2 = read(folder), Path(ri2)
+    change = x.d.change
+    if stale := [f.name for f, text in change.texts(x.d).items() if text != f.text]:
+        raise Stop(f"{stale[0]}: its sentences are out of date. Run: generate.py say")
+    if (asked := change.questions()) and not trial:
+        raise Stop(f"{len(asked)} open question{'s' * (len(asked) > 1)}. The first, in {asked[0][0].name}, {asked[0][1]}: {asked[0][2]}")
+    player = Player(x, json.loads((ri2 / "pgc-ri2-conformance/cast/CAST.json").read_text()))
+    kinds, out = layout.Kinds.from_registry(ri2 / "pgc-ri2-platforms/registry"), {}
+    for n, a in x.artifacts().items():
+        e = a["envelope"]
+        out[f"registry/{LANES[n[:2]]}/{e['kind'].upper()}/{n}.yaml"] = layout.render(
+            f"# {e['identity']}: generated from the rules of {x.ns}. Nobody edits this file.", e, a["declaration"], kinds.envelope, kinds.of(e["kind"]))
+    out[f"verification/RUN_CASES_{x.ns.upper()}.json"] = json.dumps(player.run_cases(), indent=1, ensure_ascii=False) + "\n"
+    return out, player
+
+
+def main(args):
+    trial = "--trial" in args
+    args = [a for a in args if a != "--trial"]
+    options = {a: args[i + 1] for i, a in enumerate(args[:-1]) if a.startswith("--")}
+    if args[:1] == ["say"]:
+        domain = Domain(ChangeRequest(args[1]))
+        for f, text in domain.change.texts(domain).items():
+            f.path.write_text(text)
+        print(f"wrote the sentences of {len(domain.change.files)} files")
+    elif args[:1] == ["build"]:
+        made, player = build(args[1], options["--ri2"], trial)
+        for path, text in made.items():
+            at = Path(options["--into"]) / path
+            at.parent.mkdir(parents=True, exist_ok=True)
+            at.write_text(text)
+        change = player.d.change
+        for x in [*player.d.concerns, *(f"no case meets {n}" for n in player.unnoticed()), *(f"open question, {f.name}, {n}: {q}" for f, n, q in change.questions())]:
+            print(f"look at this: {x}")
+        print(f"{len(made) - 1} artifacts and {len(player.cases)} cases from {sum(len(r) for r in [player.d.shared, *(w.rules for w in player.d.workflows.values())])} rules")
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except Stop as e:
+        sys.exit(f"stopped at {e}")

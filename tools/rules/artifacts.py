@@ -1,0 +1,465 @@
+"""Write a domain's rules as RI-2's artifacts.
+
+Each pattern has one place here. This file holds RI-2's form and no business word: the names come from the rules, and what carries
+out a rule comes from the bindings. It stops at a rule that it cannot write yet.
+
+A rule's address names whatever the rule becomes. A workflow lists the rules of its child. A row of the domain's constitution
+takes the address in small letters, such as register_contact_rdef_email_address.
+"""
+import hashlib
+import json
+
+from catalog import FREE, GIVEN, KINDS, SAME, THEIRS, THEMSELVES_TOO, Stop, address, an, answer, asked_of, bare, equals, rules, say, seconds, snake, tests
+from domain import listed
+
+READ, CREATE, UPDATE, DELETE = (f"platform::PBSW_{v}_RECORD" for v in ("READ", "CREATE", "UPDATE", "DELETE"))
+CHECK, COMMAND, REFUSED = "platform::PBCS_CONDITION_EVALUATOR", "command", "refused"
+SUBJECTS = """domain_profile domain_constitution actor atomic_workflow transform side_effect domain_realization_binding domain_identification domain_evidence_obligation
+  service_contract subdomain record_type relation_type""".split()
+end = lambda outcome: {"end": outcome}
+one_line = lambda sentences: " ".join(sentences).replace("\n", " ")
+unique = lambda items: list(dict.fromkeys(items))
+
+
+def routes(by):
+    """The routes of a step: outcomes that lead to one place stand together."""
+    places = {}
+    for outcome, to in by.items():
+        places.setdefault(json.dumps(to), []).append(outcome)
+    return [{"outcome": o[0] if len(o) == 1 else o, "next": json.loads(to)} for to, o in places.items()]
+
+
+def literal(words):
+    """Exact words as the condition language reads them."""
+    return f"'{words}'" if "'" not in words and "\\" not in words else json.dumps(words, ensure_ascii=False)
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+class Writer:
+    def __init__(self, domain, bindings):
+        self.d, self.b, self.ns, self.flows = domain, bindings, domain.name, list(domain.workflows.values())
+        if odd := sorted(domain.workflows.keys() ^ bindings["workflows"].keys()):
+            raise Stop(f"the bindings and the change request list different workflows: {', '.join(odd)}")
+        if odd := sorted(domain.records.keys() ^ {r for x in bindings["parts"].values() for r in x["keeps"]}):
+            raise Stop(f"the bindings and the change request list different records: {', '.join(odd)}")
+        self.owner, self.part_of = self.bound("owners", domain.front["owner"]), {r: p for p, x in bindings["parts"].items() for r in x["keeps"]}
+        self.checks = {w.op: list(self.conditions(w)) for w in self.flows}
+        self.rows, self.numbers = {}, {}
+        self.law = self.constitution()
+
+    # ---------- names
+
+    def bound(self, part, name):
+        """What the bindings say about a name that the rules use."""
+        if name not in self.b.get(part, {}):
+            raise Stop(f'the bindings say nothing about "{name}" under {part}')
+        return self.b[part][name]
+
+    def id(self, code, name):
+        return f"{self.ns}::{code}_{snake(name).upper()}"
+
+    def artifact(self, code, kind, name, declaration, from_rules, governance=None):
+        about = {"authority": self.id("DPAU", self.ns), "governed_by": [self.id("DPNP", self.ns)], "proposed_by": self.b["built by"], "accepted_by": [self.owner["role"]]}
+        came = [{"question": address(r["category"], n) if "category" in r else n, "digest": digest(r)} for n, r in from_rules]
+        return {f"{code}_{snake(name).upper()}": {"envelope": {"identity": self.id(code, name), "kind": kind, "governance": {**about, **(governance or {})}},
+                                                  "declaration": {**declaration, "provenance": {"ledger": self.id("RULES", self.ns), "answers": came}}}}
+
+    def artifacts(self):
+        out = {}
+        for w in self.flows:
+            out |= self.workflow(w)
+        return out | self.parties() | self.records() | self.law | self.profile()
+
+    # ---------- where a run ends
+
+    def done(self, w):
+        return snake(w.event)
+
+    def wrong_stage(self, w, guard):
+        """The outcome of a guard on a record's stage. A member reads outcomes, so for a member the exact words are the name."""
+        n, stages, r = guard
+        f = r["must be at"]
+        if not w.grants and w.members:
+            return f"refused_{snake(r['otherwise'])}"
+        return f"refused_{snake(f['record'])}_" + ("not_" + "_or_".join(snake(s) for s in stages) if "stages" in f else "_or_".join(snake(s) for s in f["any stage but"]))
+
+    def not_free(self, w):
+        """The outcome when another record holds the value, and its words: those of the workflow's own guard, or of the shared constraint."""
+        name, fields, r = self.d.taken(w)
+        own = next((x for _, f, x in w.values if f["value"] == FREE), r)
+        if "otherwise" not in own:
+            raise Stop(f"{name}: no line says what they see when another {w.made} holds the same {fields[0]}")
+        return f"refused_{snake(next(x for x in fields if x in self.d.fills(w)))}_not_free", own["otherwise"]
+
+    def refusal(self, w):
+        """What people read when no grant lets them start the workflow."""
+        words = unique(r["otherwise"] for _, _, r in w.grants if "otherwise" in r)
+        if len(words) > 1 or words and any("otherwise" not in r for _, _, r in w.grants):
+            raise Stop(f"{w.name}: its grants refuse with different words, and a stranger reads one sentence")
+        return words[0] if words else self.b["platform"]["not allowed"]
+
+    # ---------- the parts of a workflow
+
+    def answers_whether(self, w):
+        """The name, the record, the stages and the field of a yes or no, or nothing."""
+        for n, f, _ in w.answers:
+            if "value" in f and answer(f["value"])[1]:
+                record, stages, _ = answer(f["value"])
+                by = w.entries[w.naming(record)].get("by")
+                if not by or " · " not in n:
+                    raise Stop(f"{w.name}: {n}: its heading must name the answer, such as They see · registered, and a field must find the {record}")
+                return snake(n.split(" · ")[1]), record, stages, by
+        return None
+
+    def inputs(self, w):
+        """Each entry: its name for the platform, its shape, and what it means. A yes or no about a record takes the value that finds the record."""
+        whether = self.answers_whether(w)
+        for e, x in w.entries.items():
+            kind, out, name = bare(x["is"]), {}, e
+            by = x.get("by")
+            if whether and kind == whether[1]:
+                out, name = {"holds": "text"}, by
+            elif kind in self.d.records:
+                out = {**({"by": snake(by)} if by and by not in self.d.stand_ins else {}), "holds": "reference", "of": self.id("DPRT", kind)}
+            else:
+                out = {"holds": "yes_no" if kind == "yes or no" else "text"}
+            out["required"] = x["if left out"] == "we refuse"
+            if not out["required"]:
+                given = x["if left out"]
+                out["when_empty"] = {"yes": True, "no": False}.get(given, given) if out["holds"] == "yes_no" else "" if given == "nothing" else given
+            yield e, snake(name), out, x.get("means") or (f"the {kind}'s {by}" if by else f"the {e}")
+
+    def conditions(self, w):
+        """The checks on what somebody gives, in the order in which they refuse: what is missing first, then what is not valid."""
+        for n, f, r in w.values:
+            if f["value"] == GIVEN:
+                yield r["category"], n, " && ".join(f"{snake(e)} != ''" for e in listed(f["entry"])), r
+        for word, (n, f, r) in self.d.words.items():
+            if entries := [e for e, x in w.entries.items() if bare(x["is"]) == word]:
+                if "otherwise" not in r:
+                    raise Stop(f"{n}: no line says what they see when it is another one")
+                yield r["category"], n, " && ".join(self.test(w, e, f) for e in entries), r
+        for n, f, r in w.values:
+            if f["value"] not in (GIVEN, FREE):
+                yield r["category"], n, " && ".join(f"{snake(e)} == {literal(f['value'])}" for e in listed(f["entry"])), r
+
+    def test(self, w, entry, f):
+        """The condition that makes an entry one of the values of a word, or gives it the word's tests. Nothing passes when they may leave it out."""
+        x, optional = snake(entry), w.entries[entry]["if left out"] == "nothing"
+        if "values" in f:
+            every = [f"{x} == {literal(v)}" for v in ([""] if optional else []) + f["values"]]
+            return " || ".join(every) if len(w.entries) == 1 else f"({' || '.join(every)})"
+        found = [tests(t) for t in f["tests"]]
+        text = " && ".join(condition.format(x=x) for condition, _ in found)
+        return text if not optional or all(holds("") for _, holds in found) else f"({x} == '' || {text})"
+
+    def alternatives(self, w):
+        """What a step on a record tests, when somebody reaches only a record that is theirs."""
+        if not any("signed in with" in f for _, f, _ in w.grants):
+            return []
+        if any("as" in f for _, f, _ in w.grants):
+            raise Stop(f"{w.name}: this generator cannot write two ways of telling whose record it is yet")
+        return [{"field": snake(f["signed in with"]), "equals": "caller"} if "signed in with" in f else {"caller_is": bare(f["who"])} for _, f, _ in w.grants]
+
+    def paths(self, w):
+        """Each way a workflow starts by itself: its rule, its name, its trigger and its grant."""
+        subject = w.made or self.d.shown(w)[0]
+        key = snake(w.naming(subject)) if subject and w.naming(subject) else None
+        for n, f, r in w.triggers:
+            grant = {"reason": r["because"]}
+            if "event" in f:
+                at = self.d.events[f["event"]]
+                fills = []
+                for e, x in w.entries.items():
+                    if bare(x["is"]) == at.made and at.made in at.announced.get("fields", []):
+                        fills.append({"input": snake(e), "carried": snake(at.made)})
+                    elif e in at.announced.get("fields", []) and e != at.made:
+                        fills.append({"input": snake(e), "carried": snake(at.made), "field": snake(e)})
+                    elif x["if left out"] == "we refuse":
+                        raise Stop(f'{w.name}: {n}: "{f["event"]}" gives no {e}, and the workflow needs one')
+                yield n, f"event_{snake(f['event'])}", {"event": {"event": f"{self.id('DBWF', at.op)}#EV/{snake(f['event'])}", "inputs": fills}}, grant
+            elif "member" in f:
+                if "answer within" not in f:
+                    raise Stop(f"{w.name}: {n}: it does not say by when {f['member']} gets an answer")
+                fills = [{"input": name, "field": snake(x)} for x in f.get("fields", []) for e, name, _, _ in self.inputs(w) if x in (e, w.entries[e].get("by"))]
+                yield n, f"request_{snake(f['request'])}", {"service": {"contract": self.id("DBSC", f["request"]), "inputs": fills}}, {"from": self.id("DBAC", f["member"]), **grant}
+            elif "service" in f:
+                service, member = asked_of(f["service"])
+                _, stages, guard = self.d.guard(w, w.made)
+                late = self.d.late(f["service"])(f["answer"])
+                when = {"in": [snake(s) for s in stages], **({"otherwise": [{"in": [snake(s) for s in late], "answer": "no_longer_matters", "reason": guard["otherwise"]}]} if late else {})}
+                yield n, f"reply_{snake(service)}_{snake(f['answer'])}", {"reply": {"contract": f"{member}::DBSC_{snake(service).upper()}", "outcome": snake(f["answer"]),
+                                                                          "inputs": [{"input": key, "from": "about"}], "when": when}}, grant
+            else:
+                yield n, f"deadline_{snake(f['record'])}_{snake(f['stage'])}", {"deadline": {
+                    "record": self.id("DPRT", f["record"]), "state": snake(f["stage"]), "after": seconds(f["time"]), "inputs": [{"input": key, "from": "record"}]}}, grant
+
+    # ---------- a workflow
+
+    def workflow(self, w):
+        d, done, made, (record, shown) = self.d, self.done(w), w.made, self.d.shown(w)
+        if w.exists or any("when" in f for _, f, _ in w.says + w.answers) or len(w.adds) > 1:
+            raise Stop(f"{w.name}: this generator cannot write a record that must exist, a second condition or a response under a condition yet")
+        about, whose, whether = made or record, self.alternatives(w), self.answers_whether(w)
+        dprt, step_on = (lambda r: self.id("DPRT", r)), (lambda r: {"record_type": dprt(r)})
+        steps, reads, affects, guards, intent, returns, ends = [], [], [], [], {}, None, {}
+        guard = d.guard(w, about) if about else None
+        nobody = done if any("no such" in f for _, f, _ in w.says) else REFUSED  # where a run ends that names a record nobody keeps
+        if guard and w.asks:
+            wrong = self.wrong_stage(w, guard)
+            ends[wrong] = "" if not w.grants else guard[2]["otherwise"]
+        else:
+            wrong = nobody
+        from_record = {x: name for x, (source, name) in d.fills(w).items() if source == "field" and not w.saved}
+        taken = REFUSED
+        if d.taken(w):
+            taken, words = self.not_free(w)
+            ends[taken] = words
+
+        def step(name, body, on, tested=False):
+            steps.append({"step": name, **body, "on": on})
+            if tested and whose:
+                guards.append({"step": name, "any_of": whose})
+
+        existing = about and not w.saved and not whether and not (w.sees and "of each" in w.sees[0][1])
+        if existing and made and (from_record or any("field" in x for x in whose) and self.checks[w.op]):  # whose record it is comes before everything else about it
+            step(f"read_{snake(about)}", {"state": READ, **step_on(about), "visible": [snake(x) for x in from_record.values()]},
+                 {"found": None, "listed": end(REFUSED), "not_found": end(nobody), "refused": end(REFUSED)}, tested=True)
+        if self.checks[w.op]:
+            step(f"check_{w.op}", {"check": CHECK}, {"passed": None, "refused": end(REFUSED)})
+        for n, f, r in w.stages:  # a record that this workflow only looks at
+            if f["record"] != about:
+                other = d.guard(w, f["record"])
+                ends[self.wrong_stage(w, other)] = r["otherwise"]
+                reads.append(dprt(f["record"]))
+                step(f"read_{snake(f['record'])}", {"state": READ, **step_on(f["record"]), "visible": [], "states": [snake(s) for s in other[1]]},
+                     {"found": None, "listed": end(REFUSED), "not_found": end(self.wrong_stage(w, other)), "refused": end(REFUSED)})
+        if w.saved:
+            given = lambda name: d.fills(w)[name][1] if d.fills(w).get(name, ("entry",))[0] == "field" else name
+            source = {x: name if kind == "entry" else given(name) for x, (kind, name) in d.fills(w).items()}
+            affects.append({"target": dprt(made), "change": "created", "to": snake(w.saved["stage"])})
+            step(f"create_{snake(made)}", {"state": CREATE, **step_on(made), "inputs": [{"input": snake(x), "from": "request", "field": snake(e)} for x, e in source.items()]},
+                 {"created": end(done), "duplicate": end(taken), "refused": end(REFUSED)}, tested=True)
+            returns = {"output": "id", "to": "the id"}
+        elif made:
+            gone, stages = (w.erased or {}).get("what"), d.before(w)
+            rows, to = d.records[made][0]["fields"], d.after(w, stages[0])
+            erased = [k for k, x in rows.items() if x["always there"] != "yes"] if gone else (w.erased or {}).get("fields", [])
+            intent["key"] = snake(w.moves["of"] if w.many else w.naming(made))
+            affects.append({"target": dprt(made), "change": (w.moves or {}).get("stage") or w.becomes["field"], "from": snake(stages[0]) if len(stages) == 1 else [snake(s) for s in stages],
+                            "to": snake(to), **({"erases": [snake(x) for x in erased]} if erased else {}), **({"every": intent["key"]} if w.many else {})})
+            if gone:
+                step(f"delete_{snake(made)}", {"state": DELETE, **step_on(made)}, {"deleted": end(done), "not_found": end(nobody), "out_of_state": end(wrong), "conflict": end(REFUSED),
+                                                                                  "refused": end(REFUSED)}, tested=True)
+            else:
+                values = [{"input": snake(x), "from": f"read_{snake(made)}" if x in from_record else "request", "field": snake(name)} for x, (_, name) in d.fills(w).items()]
+                step(f"update_{snake(made)}", {"state": UPDATE, **step_on(made), **({"inputs": values} if values else {}), **({"erases": [snake(x) for x in erased]} if erased else {})},
+                     {"updated": end(done), "not_found": end(nobody), "out_of_state": end(wrong), "duplicate": end(taken), "conflict": end(REFUSED), "refused": end(REFUSED)}, tested=True)
+        if record:
+            if made:
+                raise Stop(f"{w.name}: this generator cannot write a workflow that changes one record and shows another yet")
+            reads.append(dprt(record))
+            step(f"read_{snake(record)}", *self.look(w, record, shown, whether, guard, wrong if guard else nobody), tested=existing)
+            returns = {"output": whether[0], "to": f"the {whether[0]}"} if whether else {"output": "records", "to": "the records"} if not existing else \
+                {"output": "record", "to": "the record"} if w.sees else {"output": snake(shown[0]), "to": f"the {shown[0]}"}
+        if not steps:
+            raise Stop(f"{w.name}: this generator cannot write a workflow that neither changes nor shows a record yet")
+        for s, after in zip(steps, [*steps[1:], None]):
+            s["on"] = routes({o: to or after["step"] for o, to in s["on"].items()})
+        start, grant = self.starts(w)
+        about_event, asked = self.event(w)
+        body = {"subdomain": self.id("DPSD", self.part_of[about]), "intent": {"operation": w.op, "inputs": {name: shape for _, name, shape, _ in self.inputs(w)}, **intent,
+                                                                              **({"reads": unique(reads)} if reads else {}), **({"affects": affects} if affects else {})},
+                "operation_identity": self.b["workflows"][w.name], "refuses_with": self.refusal(w), **({"returns": [returns]} if returns else {}), "TI": start, "GS": grant, "ST": steps,
+                **({"GD": guards} if guards else {}), "TE": self.outcomes(w, ends, any(r["next"] == end(REFUSED) and "not_found" in listed(r["outcome"]) for s in steps for r in s["on"])),
+                "EV": about_event, **({"RQ": asked} if asked else {})}
+        return self.artifact("DBWF", "atomic_workflow", w.op, body, w.rules.items()) | self.contracts(w, body)
+
+    def look(self, w, record, shown, whether, guard, missing):
+        """The step that reads what somebody sees, and where each of its outcomes leads."""
+        d, done, body = self.d, self.done(w), {"state": READ, "record_type": self.id("DPRT", record)}
+        found = {"found": end(done), "listed": end(done), "not_found": end(done), "refused": end(REFUSED)}
+        fields = [snake(x) for x in shown if x != d.records[record][0]["under"]]
+        if whether:
+            name, _, stages, by = whether
+            return {**body, "inputs": [{"input": snake(by), "from": "request", "field": snake(by)}], "visible": [], "at_most": 1, "answers": name, "states": [snake(s) for s in stages],
+                    "when_none": "lists_nothing"}, found
+        if w.sees and "of each" in w.sees[0][1]:
+            f, every = w.sees[0][1], d.records[record][0]["stages"]
+            if "order" not in f:
+                raise Stop(f"{w.name}: the platform lists the oldest first, and no line says so")
+            given, stages = f.get("narrowed by", []), f.get("stages") or [s for s in every if s not in f.get("any stage but", [])]
+            return {**body, **({"inputs": [{"input": snake(e), "from": "request", "field": snake(e)} for e in given]} if given else {}), "visible": fields, "at_most": int(d.limits[record]),
+                    "states": [snake(s) for s in stages], "when_none": "lists_every_record"}, found
+        if guard and w.grants:
+            raise Stop(f"{w.name}: this generator cannot write a view of a record at some stages alone yet")
+        return {**body, "visible": fields, **({"states": [snake(s) for s in guard[1]]} if guard else {})}, {**found, "not_found": end(missing)}
+
+    def starts(self, w):
+        """The start paths of a workflow, and the grant of each."""
+        start, grant = [], []
+        if w.grants:
+            parties, proofs = [bare(f["who"]) for _, f, _ in w.grants], [self.bound("proofs", self.d.people[bare(f["who"])][0]["by"]) for _, f, _ in w.grants]
+            own = next((f for _, f, _ in w.grants if "as" in f), None)
+            account = {}
+            if own:
+                field = self.d.naming_person(own["as"], bare(own["who"]))[0]
+                if (at := {self.d.after(x, None) for x in self.flows if x.made == own["as"] and (field in self.d.fills(x) if x.saved else field not in (x.erased or {}).get("fields", []))}) != {own["at"]}:
+                    raise Stop(f'{w.name}: the platform finds {own["who"]} as {own["as"]} at {" or ".join(sorted(at))}, and never looks whether it is at {own["at"]}')
+                account = {"account": {"record_type": self.id("DPRT", own["as"]), "field": snake(field), "if_none": "refuse"}}
+            start.append({"path": COMMAND, "command": {"normalization": [{"input": name, "from": means} for _, name, _, means in self.inputs(w)]}})
+            grant.append({"path": COMMAND, "actors": [self.id("DBAC", p) for p in unique(parties)], "needs": sorted({x for p in proofs for x in p["proves"]}), **account,
+                          "reason": "; ".join(unique(r["because"] for _, _, r in w.grants))})
+        for _, name, trigger, given in self.paths(w):
+            start.append({"path": name, **trigger})
+            grant.append({"path": name, **given})
+        return start, grant
+
+    def outcomes(self, w, ends, missing):
+        """The outcomes of a workflow with their words. Whoever names a record that nobody keeps reads what a stranger reads."""
+        for n, f, _ in w.answers:
+            if "words" in f and snake(f["words"]) != self.done(w):
+                raise Stop(f'{w.name}: {n}: the platform answers with the name of the event, "{w.event}"')
+        words = unique(f["words"] for _, f, _ in w.says)
+        if len(words) > 1:
+            raise Stop(f"{w.name}: this generator cannot write a second answer yet")
+        first = {"outcome": self.done(w), "result_class": "accepted", **({"says": words[0]} if words else {})}
+        for _, f, _ in w.adds:
+            entry, value = equals(f["when"])
+            first["adds"] = {"when": f"{snake(entry)} == " + ({"yes": "true", "no": "false"}[value] if bare(w.entries[entry]["is"]) == "yes or no" else literal(value)), "words": f["words"]}
+        last = {"outcome": REFUSED, "result_class": "refused", **({"says": self.refusal(w)} if w.grants and missing else {})}
+        return [first, *({"outcome": o, "result_class": "refused", **({"says": t} if t else {})} for o, t in ends.items()), last]
+
+    def event(self, w):
+        """What a workflow announces, and what it asks of another domain."""
+        made, told = w.made, w.announced.get("fields", [])
+        inside = [x for x in told if x != made]
+        if inside and made not in told or any(x not in self.d.records[made][0]["fields"] for x in inside) or w.many and told:
+            raise Stop(f"{w.name}: an announcement carries the record that the action changes, and fields of that record beside it")
+        carries = {snake(made): {"holds": "reference", "of": self.id("DPRT", made), "required": True, **({"with": [snake(x) for x in inside]} if inside else {})}} if told else {}
+        parts = {k: v for k, v in w.action.items() if k in ("category", "saved", "moves", "becomes", "erased")}
+        told = {"event": self.done(w), "meaning": one_line(say(w.name, parts)) if len(parts) > 1 else w.why, **({"subject": snake(made)} if told else {}), "carries": carries}
+        if not w.asked:
+            return told, []
+        service, member = asked_of(w.asked["service"])
+        return told, [{"request": snake(service), "contract": f"{member}::DBSC_{snake(service).upper()}", "on": self.done(w), "about": snake(made),
+                       "takes": [{"field": snake(x), "from": "reference"} for x in w.asked["fields"]]}]
+
+    def contracts(self, w, body):
+        """The service contract of each request that a workflow serves."""
+        out, gives = {}, {}
+        for n, f, _ in w.answers:
+            if "value" in f:
+                gives = {body["returns"][0]["output"]: {"holds": "yes_no" if self.answers_whether(w) else "text", "required": True}}
+        for n, f, r in w.members:
+            out |= self.artifact("DBSC", "service_contract", f["request"], {
+                "service": snake(f["request"]), "delivery": self.bound("services", f["request"])["delivery"], "reply_within": seconds(f["answer within"]),
+                "rule": {"constitution": self.id("DPCN", self.ns), "requirement": self.row(w, "Trigger", n)}, "takes": {snake(x): {"holds": "text", "required": True} for x in f.get("fields", [])},
+                "replies": [{"outcome": o["outcome"], "gives": gives if o["result_class"] == "accepted" else {}} for o in body["TE"]]}, [(n, r)])
+        return out
+
+    # ---------- who acts, and what we keep
+
+    def parties(self):
+        out = {}
+        for who, (f, r) in self.d.people.items():
+            heading, trust, why = self.d.trusts[who]
+            known = next((n, x) for n, x in self.d.shared.items() if x is r)
+            out |= self.artifact("DBAC", "actor", who, {"actor": snake(who), "declared_as": who, "kind": KINDS[f["as"]]}, [known])
+            out |= self.artifact("DEID", "domain_identification", who, {"identifies": self.id("DBAC", who), **self.bound("proofs", f["by"]), "trusts": {
+                "covers": trust["what"], "looked_at": why["because"], "look_again": f"when {trust['moment']}"}}, [known, (heading, why)])
+        return out
+
+    def records(self):
+        d, out = self.d, {}
+        waits = {(w.made, f["signed in with"]) for w in self.flows for _, f, _ in w.grants if "signed in with" in f and w.made and "names" not in d.row(w.made, f["signed in with"])}
+        for record, (f, rule) in d.records.items():
+            fields, groups = [], [names for _, r, names, _ in d.unique if r == record]
+            for k, x in f["fields"].items():
+                kind, held = bare(x["is"]), next((r for _, rec, names, r in d.unique if rec == record and k in names), None)
+                fields.append({"name": snake(k), **({"type": "reference", "of": self.id("DPRT", kind)} if kind in d.records else {"type": "yes_no" if kind == "yes or no" else "text"}),
+                               "role": "attribute", "required": x["always there"] == "yes", **({"unique_within": "service", "refuses_with": held["otherwise"]} if held else {}),
+                               **({"normalize": d.same[kind][0]} if kind in d.same else {}), **({"names_principal": True} if "names" in x else {}),
+                               **({"protected": [snake(x["personal"])]} if "personal" in x else {}), **({"awaits_proof": True} if (record, k) in waits else {})})
+            shared, keys = [names for names in groups if len(names) > 1], [k for k in f["fields"] if (record, k) in d.fixed and any(k in names for names in groups)]
+            if len(shared) > 1 or len(keys) > 1:
+                raise Stop(f"{record}: the platform takes one key and one group of fields that share their values")
+            moves = unique((a, b) for a, b in d.moves(record))
+            out |= self.artifact("DPRT", "record_type", record, {
+                "object": snake(record), "subdomain": self.id("DPSD", self.part_of[record]), "identified_by": self.b["records"]["identified by"], **({"key": snake(keys[0])} if keys else {}),
+                **({"reserves": [snake(x) for x in shared[0]]} if shared else {}), "fields": [*fields, {"name": "stage", "type": "text", "role": "lifecycle", "required": True}],
+                **({"object_owner": snake(f["belongs to"])} if "belongs to" in f else {}),
+                "lifecycle": {"states": [snake(s) for s in f["stages"]], "initial": unique(snake(b) for a, b in moves if a is None), "final": [snake(s) for s in f["final"]],
+                              "moves": [{**({"from": snake(a)} if a else {}), "to": snake(b)} for a, b in sorted(moves, key=lambda m: m[0] is not None)]}},
+                [next((n, x) for n, x in d.shared.items() if x is rule)])
+        for part, x in self.b["parts"].items():
+            kept = [next((n, r) for n, r in d.shared.items() if r is d.records[k][1]) for k in x["keeps"]]
+            out |= self.artifact("DPSD", "subdomain", part, {"subdomain": part, "purpose": x["holds"]}, kept)
+        return out
+
+    # ---------- the shared law
+
+    def row(self, w, category, heading):
+        """The name of a row: the workflow that it limits, and the address of its rule."""
+        name = f"{w.op}_{address(category, heading).replace('/', '_').lower()}"
+        if not all(part.isascii() and part.isalpha() for part in name.split("_")):
+            raise Stop(f'{w.name}: the platform names a row by letters alone, and the heading "{heading}" gives {name}')
+        return name
+
+    def constitution(self):
+        d, rows, tested, kept, told, needs = self.d, [], [], [], [], []
+
+        def add(w, category, heading, rule, checked="execution", **more):
+            name = self.row(w, category, heading)
+            rows.append({"requirement": name, "checked": checked, **more, "evidence": "observational", "title": one_line(say(heading, rule)), **({"reason": rule["because"]} if "because" in rule else {})})
+            return name
+        for w in self.flows:
+            for category, n, check, r in self.checks[w.op]:
+                name = add(w, category, n, r, refuses_when=self.row(w, category, n))
+                tested.append({"condition": name, "over": "request", "operation": w.op, "check": check, "says": literal(r["otherwise"])})
+        for w in self.flows:
+            for n, f, r in w.members:
+                add(w, "Trigger", n, r)
+        for w in self.flows:
+            for n, f, r in d.bans:
+                if d.applies(n, w):
+                    if "otherwise" not in r:
+                        raise Stop(f"{n}: no line says what they see when this refuses them")
+                    kept.append({"requirement": add(w, "Ban", n, r), "operations": [w.op], "own_record": "refused", "says": r["otherwise"]})
+            for n, f, r in w.grants:
+                if f.get("for") == THEMSELVES_TOO:
+                    kept.append({"requirement": add(w, "Grant", n, r), "operations": [w.op], "own_record": "allowed"})
+        seen = set()
+        for w in self.flows:
+            for n, f, r in w.learns:
+                who = snake(bare(f["who"]))
+                if "same" in f:
+                    about = "themselves" if d.kind(f["who"]) == "person" else "anyone"
+                    told.append({"requirement": add(w, "Grant", n, r, "construction.composition"), "operation": w.op, "outcome": self.not_free(w)[0], "to": who, "about": about})
+                    continue
+                record = d.shown(w)[0]
+                classes = unique(snake(d.row(record, x)["personal"]) for x in d.meant(n, record, f["what"]))
+                about = "themselves" if f["of"].startswith(THEIRS) else "anyone"
+                if (who, about, tuple(classes)) not in seen:  # the platform opens a class to a party once, for every workflow
+                    seen.add((who, about, tuple(classes)))
+                    told.append({"requirement": add(w, "Grant", n, r, "construction.composition"), "classes": classes, "to": who, "about": about})
+            if w.grants:
+                needs.append({"operation": w.op, "facts": sorted({x for _, f, _ in w.grants for x in self.bound("proofs", d.people[bare(f["who"])][0]["by"])["proves"]})})
+        return self.artifact("DPCN", "domain_constitution", self.ns, {
+            "restates": {"ledger": self.id("RULES", self.ns), "digest": digest([f.block for f in d.change.files])}, "applies_to": ["domain_behavior"], "enforcement": rows,
+            **({"conditions": tested} if tested else {}), "capabilities": {"required": [w.op for w in self.flows], "permitted": []}, **({"facts_needed": needs} if needs else {}),
+            **({"separations": kept} if kept else {}), **({"disclosures": told} if told else {})}, list(d.shared.items()))
+
+    def profile(self):
+        front, owner, platform = self.d.front, self.owner, self.b["platform"]
+        came = [("front", {k: v for k, v in front.items() if k != "question"})]
+        return self.artifact("DPNP", "domain_profile", self.ns, {
+            "domain": self.ns, "change": "new", "subjects": front["why"], "authority_claim": {"authority": "claimed", "basis": owner["because"]},
+            "federations": [] if front["federation"] == "none" else [self.bound("federations", front["federation"])], "kinds_proposed": [],
+            "request_log": {"reviewed_by": snake(bare(front["trail read by"])), "removed_by": "nobody; the trail keeps every entry"}}, came, {"governed_by": [platform["profile"]]}) | self.artifact(
+                "DPAU", "domain_authority", self.ns, {
+                    "who": self.ns, "constituted_by": platform["domains"], "jurisdiction": {"subjects": SUBJECTS, "decisions": ["accept_domain_policy_change", "accept_domain_behavior_change", "accept_federation"]},
+                    "owner": owner["address"]}, came, {"authority": platform["domains"], "governed_by": [platform["profile"]]})

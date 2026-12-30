@@ -1,0 +1,274 @@
+"""Read the rules and the cases of a change request, and write each rule's sentence above it.
+
+A change request is a parent and a child for each workflow, in one folder. Above `## Authoritative` stand questions and answers,
+which this reader never changes. Below it stand blocks of YAML:
+
+| File | Its blocks |
+|---|---|
+| Parent | `### Shared rules`, `### Where test cases start` |
+| Child | `### Rules`, `### Test cases` |
+
+The fields are the rules. The comments are the machine's: each rule as a sentence, how far a shared rule reaches (its moat), and the
+shared rules that also apply to a workflow. Every value is text, a list, or names and values of its own.
+"""
+import json
+import re
+from pathlib import Path
+
+from catalog import CATEGORIES, CHILD, SECTIONS, SHARED, Stop, address, patterns_of, rules, say
+
+LINE, WIDTH = "## Authoritative", 118
+BLOCKS = {"parent": ("Shared rules", "Where test cases start"), "child": ("Rules", "Test cases")}
+FRONT = {"parent": ("domain", "why", "owner", "federation", "trail read by"), "child": ("workflow", "why")}
+GIVE = "They give"
+ROWS = {GIVE: ({"is", "if left out"}, {"by", "means"}), "fields": ({"is", "always there"}, {"personal", "names"})}  # what each row holds, and what it may hold
+
+
+# ---------- YAML as text
+
+
+def flow(text):
+    """[a, b], {a: b}, "quoted" or plain."""
+    text = text.strip()
+    if text[:1] in ("[", "{"):
+        if text[-1] != {"[": "]", "{": "}"}[text[0]]:
+            raise Stop(f"this opens and never closes: {text}")
+        parts, depth, quoted, now = [], 0, False, ""
+        for c in text[1:-1]:
+            quoted ^= c == '"'
+            depth += 0 if quoted else (c in "[{") - (c in "]}")
+            if c == "," and not depth and not quoted:
+                parts, now = [*parts, now], ""
+            else:
+                now += c
+        parts += [now] if now.strip() else []
+        return [flow(p) for p in parts] if text[0] == "[" else pairs(split(p.strip()) for p in parts)
+    if text[:1] != '"':
+        return text
+    try:
+        return json.loads(text)
+    except ValueError:
+        raise Stop(f"these quotes do not hold one text: {text}") from None
+
+
+def split(line):
+    """A name and what stands after its colon."""
+    if m := re.match(r'("(?:[^"\\]|\\.)*"|.+?):(?: +(.*)|$)', line):
+        return flow(m[1]) if m[1][0] == '"' else m[1], m[2] or ""
+    raise Stop(f'this line has no "name: value": {line}')
+
+
+def pairs(found):
+    out = {}
+    for k, v in found:
+        if k in out:
+            raise Stop(f'"{k}" stands twice')
+        out[k] = flow(v) if isinstance(v, str) else v
+    return out
+
+
+def load(text):
+    """A block as names and values."""
+    lines = [(len(l) - len(l.lstrip(" ")), l.strip()) for l in text.splitlines() if l.strip() and not l.lstrip().startswith("#")]
+
+    def block(i, depth):
+        found = []
+        while i < len(lines) and lines[i][0] == depth:
+            name, rest = split(lines[i][1])
+            i += 1
+            deeper = i < len(lines) and lines[i][0] > depth
+            if rest == ">-":
+                words = []
+                while i < len(lines) and lines[i][0] > depth:
+                    words.append(lines[i][1])
+                    i += 1
+                found.append((name, json.dumps(" ".join(words))))
+            elif not rest and deeper:
+                value, i = block(i, lines[i][0])
+                found.append((name, value))
+            else:
+                found.append((name, rest))
+        if i < len(lines) and lines[i][0] > depth:
+            raise Stop(f"this line stands too far in: {lines[i][1]}")
+        return pairs(found), i
+
+    if not lines:
+        return {}
+    out, end = block(0, 0)
+    if end < len(lines):
+        raise Stop(f"this line stands too far out: {lines[end][1]}")
+    return out
+
+
+def scalar(v, exact=False, inside=False):
+    """Text as YAML. It takes quotes when it stands for exact words, and when a reader would take it for something else."""
+    odd = (not v or v[0] in "-?:,[]{}#&*!|>'\"%@` " or v[-1] in " :" or ": " in v or " #" in v or re.fullmatch(r"(?i)y|n|yes|no|on|off|true|false|null|~|[-+.\d][\d_.:eE+-]*", v)
+           or inside and re.search(r"[,\[\]{}]", v) or "\t" in v)
+    return json.dumps(v, ensure_ascii=False) if exact or odd else v
+
+
+def line(v):
+    """A list, or a row of a table, on one line."""
+    return "[" + ", ".join(scalar(x, inside=True) for x in v) + "]" if isinstance(v, list) else "{" + ", ".join(f"{k}: {scalar(x, inside=True)}" for k, x in v.items()) + "}"
+
+
+def write(name, value, depth, exact=False):
+    pad = "  " * depth
+    if isinstance(value, list):
+        return [f"{pad}{name}: {line(value)}"]
+    if isinstance(value, str):
+        text = f"{pad}{scalar(name)}: {scalar(value, exact)}"
+        if len(text) <= WIDTH or exact:
+            return [text]
+        rows = [pad + "  "]
+        for w in value.split(" "):
+            rows += [pad + "  "] if len(rows[-1]) + len(w) > WIDTH else []
+            rows[-1] += w + " "
+        return [f"{pad}{name}: >-", *(r.rstrip() for r in rows)]
+    return [f"{pad}{scalar(name)}:", *(l for k, v in value.items() for l in write(k, v, depth + 1, k == "words"))]
+
+
+def table(name, rows, depth=0):
+    """Entries, or what we keep: one line for each."""
+    pad = "  " * (depth + 1)
+    out = [f"{'  ' * depth}{name}:"]
+    for k, row in rows.items():
+        one = f"{pad}{k}: {line(row)}"
+        out += [one] if len(one) <= WIDTH else write(k, row, depth + 1)
+    return out
+
+
+# ---------- a change request
+
+
+class File:
+    """One file of a change request: a parent or a child."""
+    def __init__(self, path):
+        self.path, self.name, self.text = path, path.name, path.read_text()
+        self.kind = "parent" if re.match(r"CR_\d+_PARENT_", path.name) else "child"
+        self.op = re.sub(r"^CR_\d+_|\.md$", "", path.name).lower()
+        if self.text.count(f"\n{LINE}\n") != 1:
+            raise Stop(f"{self.name}: it must hold one line that says {LINE}")
+        above, below = self.text.split(f"\n{LINE}\n")
+        if not (title := re.match(r"# CR_\d+ · (.+)\n", above)):
+            raise Stop(f"{self.name}: its first line must give the change and its title")
+        self.title, self.answers = title[1], re.findall(r"`(Q\d+\.\d+)`", above)
+        self.lists = re.findall(r"\| ([^|]+?) \| [^|]+ \| \[[^]]+\]\(([^)]+)\) \|", above)  # a parent's workflows, each with its file
+        found = re.findall(r"### ([^\n]+)\n\n```yaml\n(.*?)```\n", below, re.S)
+        if tuple(h for h, _ in found) != BLOCKS[self.kind] or re.sub(r"### [^\n]+\n\n```yaml\n.*?```\n", "", below, flags=re.S).strip():
+            raise Stop(f"{self.name}: below {LINE}, a {self.kind} holds {' and '.join(BLOCKS[self.kind])}, each as one block of YAML, and nothing else")
+        try:
+            self.block, cases = (load(text) for _, text in found)
+        except Stop as e:
+            raise Stop(f"{self.name}: {e}") from None
+        kind = "starts" if self.kind == "parent" else "cases"
+        if cases.keys() != {kind}:
+            raise Stop(f"{self.name}: its second block holds {kind}")
+        self.cases = cases[kind] or {}
+
+    def rewritten(self, block):
+        """The file with another text for its rules."""
+        head = f"### {BLOCKS[self.kind][0]}\n\n```yaml\n"
+        before, rest = self.text.split(head)
+        return before + head + block + rest[rest.index("```\n"):]
+
+
+class ChangeRequest:
+    """A parent, and its children in the order in which it lists them."""
+    def __init__(self, folder):
+        folder = Path(folder)
+        files = [File(p) for p in sorted(folder.glob("CR_*.md"))]
+        parents = [f for f in files if f.kind == "parent"]
+        if len(parents) != 1:
+            raise Stop(f"{folder}: it holds {len(parents)} parents, and a change request has one")
+        self.folder, self.parent, there = folder, parents[0], {f.name: f for f in files if f.kind == "child"}
+        listed = {name: title for title, name in self.parent.lists if name != self.parent.name}
+        if odd := sorted(listed.keys() ^ there.keys()):
+            raise Stop(f"{self.parent.name}: {odd[0]} stands {'in its table, and not in the folder' if odd[0] in listed else 'in the folder, and not in its table'}")
+        self.children = [there[n] for n in listed]
+        for f in self.children:
+            if not listed[f.name] == f.title == f.block.get("workflow"):
+                raise Stop(f'{f.name}: the parent calls it "{listed[f.name]}", its first line "{f.title}", and its rules "{f.block.get("workflow")}"')
+        self.files = [self.parent, *self.children]
+        for f in self.files:
+            self.check(f)
+        homes = {}
+        for f in self.files:
+            for a in f.answers:
+                if homes.setdefault(a, f) is not f:
+                    raise Stop(f"{a} stands in {homes[a].name} and in {f.name}, and an answer stands in one file")
+        self.answers = homes
+        for f, name, rule in self.rests():
+            if odd := [a for a in rule.get("from", []) if a not in homes]:
+                raise Stop(f"{f.name}: {name}: it rests on {odd[0]}, and no answer has that number")
+
+    def check(self, f):
+        """What a pattern cannot see: a front that lacks a line, a rule in the wrong home, or under the wrong heading."""
+        front = {k for k, v in f.block.items() if isinstance(v, str)}
+        if odd := {*FRONT[f.kind]} ^ (front - {"question"}):
+            raise Stop(f"{f.name}: its front must hold {', '.join(FRONT[f.kind])}. Look at: {', '.join(sorted(odd))}")
+        if loose := [k for k, v in f.block.items() if not isinstance(v, str) and k != GIVE and not (isinstance(v, dict) and "category" in v)]:
+            raise Stop(f"{f.name}: {loose[0]}: a rule names its category")
+        places, home = {}, SHARED if f.kind == "parent" else CHILD
+        for name, r in rules(f.block).items():
+            say(f"{f.name}: {name}", r)
+            if r["category"] not in home:
+                raise Stop(f"{f.name}: {name}: a {r['category'].lower()} belongs in {'the parent' if r['category'] in SHARED else 'the child of one workflow'}")
+            starts = CATEGORIES[r["category"]][1]
+            if starts and name.split(" · ")[0] not in starts:
+                raise Stop(f"{f.name}: {name}: the heading of a {r['category'].lower()} starts with {' or '.join(starts)}")
+            if r["category"] == "Grant" and (name.split(" · ")[0] == "Who may learn") != ("may learn" in r):
+                raise Stop(f"{f.name}: {name}: Who may learn heads a grant to learn, and Who may heads any other")
+            if (at := address(r["category"], name)) in places:
+                raise Stop(f"{f.name}: {places[at]} and {name} share the address {at}")
+            places[at] = name
+            if r["category"] == "Guard" and "otherwise" not in r:
+                raise Stop(f"{f.name}: {name}: a guard says what people see when it fails")
+            if r["category"] in ("Grant", "Trigger", "Ban", "Trust") and "because" not in r:
+                raise Stop(f"{f.name}: {name}: a {r['category'].lower()} gives its reason")
+        kept = [x["fields"] for r in rules(f.block).values() for x in patterns_of(r).values() if isinstance(x.get("fields"), dict)]
+        for kind, rows in [(GIVE, f.block.get(GIVE) or {}), *(("fields", x) for x in kept)]:
+            for k, row in rows.items():
+                need, may = ROWS[kind]
+                if not isinstance(row, dict) or need - row.keys() or row.keys() - need - may:
+                    raise Stop(f"{f.name}: {kind}, {k}: a row holds {' and '.join(sorted(need))}, and may hold {' and '.join(sorted(may))}")
+
+    def rests(self):
+        """Everything that may rest on an answer: each rule and each case."""
+        for f in self.files:
+            yield from ((f, n, r) for n, r in rules(f.block).items())
+            yield from ((f, n, c) for n, c in f.cases.items() if isinstance(c, dict))
+
+    def questions(self):
+        """Every open question: the file, the rule, and what to ask."""
+        return [(f, n, r["question"]) for f in self.files for n, r in [("the front", f.block), *rules(f.block).items()] if "question" in r]
+
+    def texts(self, domain):
+        """Each file with its sentences written again."""
+        return {f: f.rewritten(self.dump(f, domain)) for f in self.files}
+
+    def dump(self, f, domain):
+        """The rules of a file as text: their fields, and the comments that the machine writes from them."""
+        out, section = [], None
+        for name, value in f.block.items():
+            if isinstance(value, str):
+                out += write(name, value, 0)
+            elif name == GIVE:
+                out += ["", *table(name, value)]
+            else:
+                if f.kind == "parent" and section != value["category"]:
+                    section = value["category"]
+                    out += ["", f"# ---- {SECTIONS[section]} ----"]
+                out += ["", *(f"# {l}" for s in say(name, value) for l in s.split("\n"))]
+                out += [f"# {domain.moat(name)}"] if f.kind == "parent" else []
+                out.append(f"{scalar(name)}:")
+                for k, v in value.items():
+                    if k in patterns_of(value) and isinstance(v.get("fields"), dict):
+                        out += write(k, {a: b for a, b in v.items() if a != "fields"}, 1) + table("fields", v["fields"], 2)
+                    else:
+                        out += write(k, v, 1, k == "otherwise" and value["category"] != "Duty")
+        if f.kind == "child":
+            reach, wide = domain.reaching(f.block["workflow"])
+            out += ["", "# ---- Shared rules that also apply ----"] + [f"# {n}: {' '.join(say(n, r))}".replace("\n", " ") for n, r in reach.items()]
+            out += [f"# With every workflow: {' · '.join(wide)}."] if wide else []
+        return "\n".join(out) + "\n"

@@ -65,8 +65,9 @@ Every rule has the same lines, in this order, and leaves out the ones it does no
 
 | Pattern | The sentence it makes |
 |---|---|
-| `may` | ‹who› may ‹workflow›[ for ‹for›][ only as ‹as› at "‹at›"] |
+| `may` | ‹who› may ‹workflow›[ for ‹for›][ only as ‹as› at "‹at›"][ only when they signed in with its ‹signed in with›] |
 | `may learn` | ‹who› may learn that another ‹another› holds the same ‹same› |
+|  | ‹who› may learn the ‹what› of ‹of› |
 
 ```yaml
 Who may · wallet operator:
@@ -163,7 +164,7 @@ Then, all or nothing:
 **A response gives the words, the card or the answer that the caller gets from one workflow.**
 
 - **It answers:** What does the caller see at the end?
-- **Several together:** Exactly one main response applies to each run that succeeds. The build stops when two could apply, or none. An added one joins it when its own condition holds. A card shows only what its caller may learn, and a personal list names whose records it shows.
+- **Several together:** Exactly one main response applies to each run that somebody asks for and that succeeds. The build stops when two could apply, or none. A workflow that only an event, an answer or a time starts has no response, because nobody waits for one. A list also gives the identifier of each record beside its card. An added one joins it when its own condition holds. A card shows only what its caller may learn, and a personal list names whose records it shows.
 - **It always gives:** The exact words, or the name of a card. The words of a refusal stand in the rule that refuses.
 - **In the built domain:** `TE`, and what the workflow returns.
 
@@ -173,7 +174,7 @@ Then, all or nothing:
 |  | when we keep no such ‹no such›, they see "‹words›" |
 |  | when ‹when›, they see "‹words›" |
 | `adds` | when ‹when›, they also see "‹words›" |
-| `sees` | they see the ‹card›[ of each ‹of each›][ that belongs to ‹belonging to›][, at ‹stages›][, narrowed by the ‹narrowed by› they give][, ‹order›] |
+| `sees` | they see the ‹card›[ of each ‹of each›][ that belongs to ‹belonging to›][, at ‹stages›][, at any stage but ‹any stage but›][, narrowed by the ‹narrowed by› they give][, ‹order›] |
 | `answers` | the answer is "‹words›"[ when ‹when›] |
 |  | the answer is ‹value›[ when ‹when›] |
 
@@ -202,6 +203,7 @@ They see:
 | `has` | ‹word› has ‹tests› |
 | `shows` | the ‹card› shows: ‹fields› |
 | `means` | to ‹verb› ‹record› is to bring it to "‹stage›" |
+| `stands for` | ‹word› stands for one ‹record›. Each other domain gets its own, and only we can tell which ‹record› it names |
 | `kept` | we keep each ‹record› under ‹under›, which we give and which never changes.[ It belongs to its ‹belongs to›.] It is at ‹stages›, and ‹final› is final |
 | `known` | ‹who› is ‹as›. We know ‹who› by ‹by› |
 
@@ -226,6 +228,8 @@ Kind:
 | Pattern | The sentence it makes |
 |---|---|
 | `unique` | two ‹record›s must never hold the same ‹field› |
+| `never changed` | we must never change ‹record›'s ‹field› |
+| `proved first` | ‹who› must prove ‹record›'s ‹field› before we keep it |
 | `list limit` | a list must never show more than ‹number› ‹record›s |
 | `never announced` | an announcement must never carry ‹record›'s ‹field› |
 | `never deleted` | we must never delete ‹what› |
@@ -347,7 +351,7 @@ The mailbox is theirs:
 
 1. **A ban wins over a grant.** That is no contradiction, and the build goes on.
 2. **Guards, constraints and bans add up.** A run goes on only when every one of them holds.
-3. **People see one refusal, and only one that they may learn.** The platform fixes the order by kind of reason: they may not start it, the record is not theirs, something is missing, something is not valid, the record is at the wrong stage, somebody else holds the value. A record that is not theirs and one that does not exist get the same words. No rule states its own place in this order.
+3. **People see one refusal, and only one that they may learn.** The platform fixes the order by kind of reason: they may not start it, the record is not theirs, something is missing, something is not valid, the record is at the wrong stage, somebody else holds the value. A record that is not theirs and one that does not exist get the same words. A record that the run itself would make has no owner until the entries are valid, so there the question whose it is comes after them. No rule states its own place in this order.
 4. **Two rules that contradict each other stop the build.** The generator names both, and a case in which they meet.
 
 ## 7. Codes and addresses
@@ -389,3 +393,37 @@ A child uses these headings:
 | Definition, Constraint, Ban | Plain English. Others say *invariant* for a constraint and *prohibition* for a ban |
 | Duty | The standard, `2g` §8.1. Its table asks the same: what must happen, by when, and who answers |
 | Trust | The standard's *trust decision*, `3d` §6.1: what it covers, and when to look again |
+
+## 9. The words that a field may hold
+
+**Most fields hold a name that another rule declares, or words that people read.** The build stops at a name that no rule declares. A few fields hold words that the machine itself knows, and this section lists them all. A new word needs a change of the generator, and of this list.
+
+| Field | Its words | Their meaning |
+|---|---|---|
+| `tests`, in `has` | at most ‹number› characters | Counted as the entry was given |
+|  | none of ‹marks› | Each mark stands apart, as in `none of < > @` |
+|  | one ‹mark› | Exactly one |
+|  | text before the ‹mark› | No blank and no second mark right before it |
+|  | a ‹mark› after the ‹mark› with text on both sides | `dot` stands for `.` |
+|  | no blank inside | No space, tab or line break, except at either end |
+| `condition`, in `true when` | only letter case or the spaces at either end differ | We keep the value in small letters, without those spaces |
+| `as`, in `known` | another domain | It proves its key |
+|  | a role | The owner assigns it and revokes it |
+|  | somebody who signed in | They prove who they are |
+| `for`, in `may` | anyone | Whoever the record is about |
+|  | anyone, themselves included | They may also act on a record about themselves |
+| `value`, in `must be` | given | They gave something other than spaces |
+|  | free | No other record holds it |
+|  | any other words | Exactly these words |
+| `value`, in `becomes` | what they give | The entry with the name of the field |
+|  | its ‹field› | Another field of the same record |
+| `what`, in `erased` | everything it holds | The record goes. Only its identifier stays, and nobody gets it again |
+| `of`, in `may learn` | their own ‹record›, any ‹record› | Whose record they learn about |
+| `field`, `what` | a class of personal fields, such as names | Every field of that class |
+| `order`, in `sees` | the oldest first | In the order in which the records were made |
+| `value`, in `answers` | whether the ‹record› is at ‹stages› | Yes or no, and nothing else |
+|  | the ‹record›'s ‹field› | One field |
+| `service` | a ‹service› from ‹domain› | What we ask of another domain |
+| any time | 30 seconds, 15 minutes, an hour, 2 days | A number, and a unit |
+
+**An entry or a field is one of these:** `text`, `yes or no`, a word that a definition fixes, or a record. An entry that is a record may say `by` which field they name it.

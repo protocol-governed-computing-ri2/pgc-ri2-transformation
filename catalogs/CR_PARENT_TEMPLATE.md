@@ -204,7 +204,9 @@ trail read by: ‹the role that reads the activity trail›
 
 ```yaml
 starts:
+  ‹nothing yet›:
+    given: ‹what is there, in words›
   ‹situation›:
     after: [‹workflow›/case.‹idea›]
-    given: ‹what is there before the case, in words›
+    given: ‹what those cases leave behind, in words›
 ```

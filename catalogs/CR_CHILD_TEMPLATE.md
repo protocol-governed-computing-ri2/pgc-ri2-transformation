@@ -139,19 +139,22 @@ They see:
 cases:
   case.‹ordinary›:
     title: ‹A short sentence›
-    caller: ‹who asks›
+    caller: ‹a person of the cast, another domain, or nobody›
+    as: ‹the role they act in›
     start: ‹a situation from the parent›
     request: {‹entry›: ‹value›}
-    then: ‹what happened›
-    keeps: ‹what it leaves behind›
+    then: ‹the event that is announced›
+    keeps: {stage: ‹stage›, ‹field›: ‹value›}
+    shows: ‹The words they see.›
     because: ‹why this is right›
     from: [Q10.1]
   case.‹refused›:
     title: ‹A short sentence›
-    caller: ‹who asks›
-    start: ‹a situation from the parent›
-    request: {‹entry›: ‹value›}
-    refused_by: ‹the heading of the rule that refuses›
+    caller: ‹a person of the cast›
+    signed in with: ‹an address that is not the one in the cast›
+    after: [‹workflow›/case.‹idea›, ‹workflow›/case.‹idea›]
+    request: {‹entry›: the ‹record› of ‹workflow›/case.‹idea›}
+    refused by: ‹the heading of the rule that refuses, no grant, or no such ‹record››
     because: ‹why this is right›
     from: [Q10.1]
 ```

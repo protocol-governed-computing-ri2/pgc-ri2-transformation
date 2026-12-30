@@ -51,21 +51,33 @@ The owner reads the result and commits it once.
 
 ## 3. Depth: one domain at a time
 
-The order is web_wallet, web_contacts, web_mail_client, web_shop, web_fun. For each domain:
+**The order is web_contacts, web_mail_client, web_wallet, web_shop, web_fun.** Every other domain asks web_contacts who a person is, so it comes first. For each domain:
 
 1. Write its rules and runnable cases below the line, from its change requests. The contract's wording goes.
-2. Build it with the new generator. The generator comes from RI-3's pilot, stands in a folder of its own, and shares no code with the old one.
-3. Compare it with today's artifacts, and explain each difference. Run its cases.
-4. Give each planted fault that edits an old file a new place.
-5. The owner answers the open questions, approves, runs the regression and commits.
+2. Write its bindings beside them, in `CR_<n>_BINDINGS_<DOMAIN>.yaml`: the public names, the parts and how the platform proves who somebody is.
+3. Build it with `tools/rules/generate.py`. It stands in a folder of its own and shares only `tools/lib/` with the old tools.
+4. Compare it with today's artifacts, and explain each difference. Seal it in scratch, and run its cases on the engine.
+5. Plant mistakes in its rules and artifacts, and see that each one is noticed.
+6. The owner reads it, answers the open questions and commits.
+7. The switch: the domain's translation, ledger, diff and decision log go, and each planted fault that edits one gets a new place.
 
-The first slice also brings the check that holds a change request to its template, the rule design, and new authoring guidelines. web_contacts also needs 11 patterns that the generator cannot write yet, and `CR_1` applied to the rules of `CR_0`.
+**RI-2 is built ground up here, as it was the first time.** Nothing stays compatible with the old tools, so the full regression fails until every domain has moved. Each slice runs the checks of what it builds. The full regression comes back at the close.
 
-All 276 runnable cases come across, and 127 planted faults need a new place.
+web_contacts takes three steps: `CR_0`, then `CR_1` on top of it, then the switch.
+
+| Check, in `tools/rules/checks/` | It shows |
+|---|---|
+| `check_catalog.py` | The code and `catalogs/RULE_CATEGORIES.md` hold the same patterns and words |
+| `seal_and_run.py` | Construction accepts what the generator built, and the engine passes each case |
+| `check_planted.py` | Each planted mistake stops the build or fails a case |
+
+A case runs twice. A player runs it on the rules alone, and the engine runs it on the sealed artifacts. Both must say the same.
+
+The first slice also brings the check that holds a change request to its template, the rule design, and new authoring guidelines.
 
 ### What the generator must still learn for web_wallet
 
-The pilot's generator uses the old names of five categories: Start, Check, Change, Answer and Assumption. It takes the names and the addresses of the catalog. It must also stop at two main responses that could apply to one run, or none, and at two exceptions that could disagree, and mark a reach that it cannot follow as unknown.
+The generator builds web_wallet from the pilot's 61 rules, and RI-2's 36 cases pass on the result. It must still stop at two exceptions that could disagree, and mark a reach that it cannot follow as unknown. The player must learn bans, records with an owner, and workflows that an event starts. The report on duties that are still owed comes with this slice too.
 
 **Cases that web_wallet's slice must hold,** beside its 36:
 
