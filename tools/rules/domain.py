@@ -75,7 +75,7 @@ class Domain:
         self.unique = [(n, f["record"], listed(f["field"]), r) for n, f, r in of("unique")]
         self.fixed = {(f["record"], f["field"]) for _, f, _ in of("never changed")}
         self.limits = {f["record"]: f["number"] for _, f, _ in of("list limit")}
-        self.bans, self.duties = of("nobody may"), of("when")
+        self.bans, self.duties, self.lasting = of("nobody may"), of("when"), [n for n, _, _ in of("never deleted")]
         self.workflows = {f.block["workflow"]: Workflow(f) for f in change.whole}
         self.events = {w.event: w for w in self.workflows.values()}
         if len(self.events) < len(self.workflows):
@@ -248,7 +248,14 @@ class Domain:
             return "Moat: everything that rests on it. No workflow can check it."
         through = [name, *(n for n in self.shared if n != name and self.uses(name, n))]
         hit = [w for w in self.workflows.values() if any(self.applies(n, w) for n in through)]
-        return f"Moat: {'every workflow' if len(hit) == len(self.workflows) else 'no workflow yet' if not hit else hit[0].name if len(hit) == 1 else f'{len(hit)} of the {len(self.workflows)} workflows'}."
+        far = 'every workflow' if len(hit) == len(self.workflows) else 'no workflow yet' if not hit else hit[0].name if len(hit) == 1 else f'{len(hit)} of the {len(self.workflows)} workflows'
+        return f"Moat: {far}." + (f" Its reach beyond them is unknown, because exact words name {', '.join(said)} too." if (said := self.in_words(name)) else "")
+
+    def in_words(self, name):
+        """The values of a word that the exact words of other rules name. No field ties those words to its definition, so nobody can follow a change
+        into them."""
+        texts = [t for _, n, t in self.exact() if n != name]
+        return [v for v in self.shared[name].get("one of", {}).get("values", []) if any(re.search(rf"\b{re.escape(v)}\b", t) for t in texts)]
 
     def reaching(self, workflow):
         """The shared rules that limit one workflow, and those among them that limit every one."""
@@ -345,7 +352,7 @@ class Domain:
                     raise Stop(f"{at(GIVE)}, {e}: two {bare(x['is'])}s may hold the same {x['by']}, so it finds no one record")
         for n, f, r in w.grants:
             tie(at(n), "person or role", bare(f["who"]), {p for p in self.people if self.kind(p) != "member"})
-            words = lambda t: re.sub(r"\b(an?|the) ", "", t).lower()
+            words = lambda t: re.sub(r"\b(my|their own) ", "own ", re.sub(r"\b(an?|the) ", "", t.lower()))  # "list their own wallets" is List my wallets
             if words(f["workflow"]) != words(w.name):
                 raise Stop(f'{at(n)}: it speaks of another workflow: "{f["workflow"]}"')
             tie(at(n), "one for whom somebody may act", f.get("for", ANYONE), {ANYONE, THEMSELVES_TOO})
@@ -510,6 +517,9 @@ class Domain:
         for e, x in w.entries.items():
             if e not in used and bare(x["is"]) not in records:
                 raise Stop(f"{w.name}: no rule uses the {e} that they give")
+        for e, x in w.entries.items():  # the platform takes a blank entry for one that they left out, and refuses neither by itself
+            if x["if left out"] == "we refuse" and self.takes_blank(w, e):
+                raise Stop(f"{w.name}: {GIVE} says that we refuse a request without the {e}, and no guard does. Say that it must be given")
         for n, f, _ in w.values:
             for e in listed(f["entry"]):
                 if f["value"] == GIVEN and w.entries[e]["if left out"] != "we refuse":
@@ -524,6 +534,8 @@ class Domain:
                 first = self.fills(w).get(name, (source, name))[1] if source == "field" else name
                 if open_to := [f["who"] for _, f, _ in w.grants if f.get("signed in with") not in (x, name, first)] + [f["member"] for _, f, _ in w.members]:
                     raise Stop(f"{w.name}: {open_to[0]} could give {an(made)} {an(x)} that nobody proved, and {self.proved[made, x]} forbids it")
+        if "what" in (w.erased or {}) and self.lasting:
+            raise Stop(f"{w.name}: it deletes {an(made)}, and {self.lasting[0]} forbids it")
         # nobody hears or sees what a shared rule hides
         for x in w.announced.get("fields", []):
             if name := self.unannounced.get((made, x)) or next((self.unannounced[t, x] for t in self.passing if w.outside and (t, x) in self.unannounced), None):
@@ -548,6 +560,14 @@ class Domain:
             if of in self.records and self.records[of][0]["final"] and not self.guard(w, of):
                 self.concerns.append(f'{w.name}: it saves {an(made)} for {an(of)}, and never checks the {of}. One at "{self.records[of][0]["final"][0]}" could get it')
 
+    def takes_blank(self, w, entry):
+        """Whether an entry that holds nothing passes every check on what they give. One that finds a record never does, here or in another domain:
+        it finds none."""
+        kind, word = bare(w.entries[entry]["is"]), self.words.get(self.kind_of(w, entry), (None, {}, None))[1]
+        if kind in self.records or kind == "yes or no" or "values" in word or any(entry in listed(f["entry"]) for _, f, _ in w.values) or any(entry in f["fields"] for _, f, _ in w.needs):
+            return False
+        return all(tests(t)[1]("") for t in word.get("tests", []))
+
     def learned(self, w, record, shown):
         """Whoever asks sees only what a grant lets them learn, and each such grant opens something."""
         personal = [x for x in shown if x in self.records[record][0]["fields"] and "personal" in self.row(record, x)] if record else []
@@ -569,11 +589,11 @@ class Domain:
         for n, f, _ in w.grants:
             own = "signed in with" in f or "as" in f
             if self.kind(f["who"]) == "person" and not own and one and self.about_a_person(one) and f.get("for") != ANYONE:
-                raise Stop(f"{w.name}: {n}: {f['who']} could reach every {one}, whoever it is about. Say what they signed in with")
+                raise Stop(f"{w.name}: {n}: {f['who']} could reach every {one}, whoever it is about. Say what they signed in with, or as which record they may")
             if own and "for" in f:
                 raise Stop(f"{w.name}: {n}: it is for {f['for']}, and only for whoever it is about")
             banned = any(self.acts_of(w) & set(b["acts"]) for _, b, _ in self.bans)
-            if self.kind(f["who"]) == "role" and w.made and not w.saved and self.about_a_person(w.made) and (f.get("for") == THEMSELVES_TOO) == banned:
+            if self.kind(f["who"]) == "role" and w.made and self.about_a_person(w.made) and (f.get("for") == THEMSELVES_TOO) == banned:
                 raise Stop(f"{w.name}: {n}: " + (f"it lets {f['who']} act on their own {w.made}, and a ban forbids it" if banned else
                            f'no rule says whether {f["who"]} may act on their own {w.made}. Say "for: {THEMSELVES_TOO}", or ban it'))
         for _, f, _ in w.sees:
@@ -615,16 +635,16 @@ class Domain:
         if deaf := asked - {f["service"] for w in self.workflows.values() for _, f, _ in w.replies}:
             self.concerns.append(f"we ask for {sorted(deaf)[0]}, and no workflow takes the answer")
         for word, (_, f, _) in self.words.items():
-            for where, text in self.exact() if "values" in f else ():
+            for file, rule, text in self.exact() if "values" in f else ():
                 said = [v for v in f["values"] if re.search(rf"\b{re.escape(v)}\b", text)]
                 if len(said) > 1 and len(said) < len(f["values"]):
-                    self.concerns.append(f'{where}: these words name {", ".join(said)}, and not {", ".join(v for v in f["values"] if v not in said)}: "{text}"')
+                    self.concerns.append(f'{file}, {rule}: these words name {", ".join(said)}, and not {", ".join(v for v in f["values"] if v not in said)}: "{text}"')
 
     def exact(self):
-        """Every text that people see, and where it stands."""
+        """Every text that people see: its file, its rule and its words."""
         for f in (self.change.whole_parent, *self.change.whole):
             for n, r in rules(f.block).items():
-                yield from ((f"{f.name}, {n}", t) for t in [r.get("otherwise", ""), *(x["words"] for x in patterns_of(r).values() if "words" in x)] if t)
+                yield from ((f.name, n, t) for t in [r.get("otherwise", ""), *(x["words"] for x in patterns_of(r).values() if "words" in x)] if t)
 
     # ---------- what must follow
 

@@ -483,14 +483,14 @@ author writes only what the block cannot say, and the view adds the parts its ki
 
 ## 8. Try it: ask a ledger where it stands
 
-From a domain folder, check the web_wallet ledger under its laws:
+From a domain folder, check the web_shop ledger under its laws:
 
 ```sh
-cd ~/protocol-governed-computing-ri2/pgc-ri2-conformance/web_wallet
+cd ~/protocol-governed-computing-ri2/pgc-ri2-conformance/web_shop
 T=../../pgc-ri2-transformation
 K=../../pgc-ri2-platforms/registry/platform-policy/KIND_DEFINITION
 python3 -I $T/tools/ledger/check_ledger.py check $T/catalogs/DOMAIN_LEDGER_TEMPLATE.md \
-  dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_WALLET.md dossier/DOMAIN_DECISIONS_WEB_WALLET.md \
+  dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md dossier/DOMAIN_DECISIONS_WEB_SHOP.md \
   --laws $K/PPKD_RECORD_TYPE.md $K/PPKD_RELATION_TYPE.md $K/PPKD_ATOMIC_WORKFLOW.md $T/catalogs/DOMAIN_LEDGER_LAWS.md
 ```
 
@@ -533,6 +533,9 @@ A tool's folder names its stage, and its file name names its kind (D56): a trans
 ```text
 tools/
     build.py               one command: every stage in order, each refusal with its cause
+    rules/                 generate.py             a change's rules → its sentences, its approval, the domain and its cases
+                           duties.py               the rules and a running domain's data → each duty it still owes
+                           checks/                 the catalog against the code, every case on the engine, each planted mistake
     change_request/        contract.py             a change's contracts → every clause by name, and the owner review
                            translation_to_package.py  a short translation → every element in full
                            package_to_ledger.py    CR_0 to CR_n → ledger, decision log, case requests, diff

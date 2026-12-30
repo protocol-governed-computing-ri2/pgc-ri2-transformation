@@ -61,54 +61,21 @@ The owner reads the result and commits it once.
 6. The owner reads it, answers the open questions and commits.
 7. The switch: the domain's translation, ledger, diff and decision log go, and each planted fault that edits one gets a new place. The owner approves the rules with `generate.py approve`, and the manifest keeps the approval.
 
-**RI-2 is built ground up here, as it was the first time.** Nothing stays compatible with the old tools, so the full regression fails until every domain has moved. Each slice runs the checks of what it builds. The full regression comes back at the close.
+**RI-2 is built ground up here, as it was the first time.** Nothing stays compatible with the old tools. `conform.sh` builds each domain the way it stands, from its rules or from its translation, so the whole regression runs after every slice.
 
 **A later change stands on the ones before it.** Its folder holds only the files and rules that it changes. A rule under a heading that an earlier change used takes the place of that rule. So does a case under an earlier name, and a line of the bindings. A child that already exists names only its workflow at the top.
 
-web_contacts took three steps: `CR_0`, then `CR_1` on top of it, then the switch. web_mail_client keeps no record, so an outside system does its work, and the generator also writes the component that asks it.
+**Each domain taught the generator something.** web_contacts took three steps: `CR_0`, then `CR_1` on top of it, then the switch. web_mail_client keeps no record, so an outside system does its work, and the generator also writes the component that asks it. In web_wallet one event starts several workflows, a ban keeps people from acting for themselves, and a duty names what must follow. So the player follows each event, checks each ban, and `tools/rules/duties.py` says what a running domain still owes.
 
 | Check, in `tools/rules/checks/` | It shows |
 |---|---|
 | `check_catalog.py` | The code and `catalogs/RULE_CATEGORIES.md` hold the same patterns and words |
 | `seal_and_run.py` | Construction accepts each release on top of the one before it. The engine passes each case, and each store then holds exactly what the rules leave there |
-| `check_planted.py` | Each planted mistake stops the build, fails a case or shows in a store. Construction refuses a fault that breaks one of its conditions, under that condition |
+| `check_planted.py` | Each planted mistake stops the build, fails a case or shows in a store. Construction refuses a fault that breaks one of its conditions, under that condition. A workflow that fails leaves its part of a duty owed |
 
 A case runs twice. A player runs it on the rules alone, and the engine runs it on the sealed artifacts. Both must say the same.
 
-The first slice also brings the check that holds a change request to its template, the rule design, and new authoring guidelines.
-
-### What the generator must still learn for web_wallet
-
-The generator builds web_wallet from the pilot's 61 rules, and RI-2's 36 cases pass on the result. It must still stop at two exceptions that could disagree, and mark a reach that it cannot follow as unknown. The player must learn bans, records with an owner, and workflows that an event starts. The report on duties that are still owed comes with this slice too.
-
-**Cases that web_wallet's slice must hold,** beside its 36:
-
-| Case | It shows |
-|---|---|
-| web_contacts may learn that a person is already enrolled, and holds no other grant | Leave to learn starts nothing |
-| The same enrollment request arrives twice | No second set of wallets opens |
-| web_contacts forgets a reference that nobody holds, and then one that a user holds | The same reply both times. Only the second changes a user and announces it |
-| Two active users list their wallets | Each sees only their own open ones |
-| A record that is missing, and one that belongs to somebody else | The same words |
-| ETH and BTC open, and USD fails | Only USD stays owed. A retry keeps the first deadline |
-| A new kind joins the definition | The build stops until a workflow opens it |
-
-**Headings become permanent when the owner accepts them,** so web_wallet's slice settles these first:
-
-| Heading in the pilot | Proposed | Because |
-|---|---|---|
-| Longest list | Most wallets in a list | It names what it counts |
-| No wallet of your own | Nobody opens or closes their own wallet | Everybody may own a wallet |
-| The reference stays hidden | Nobody sees a contact reference | It says who and what |
-| One wallet of each kind | First wallet of each kind | A user may hold more later |
-| The mailbox is theirs | Only the person reads their mail | It says what we trust |
-| We check · user | We check · active user, or We check · forgotten user | Two workflows test two different stages |
-| They see · no such user | They see · unknown reference | It names the condition |
-
-**Two more questions for the owner,** beside web_wallet's seven:
-
-1. Does forgetting a user end the wallets that are still owed? The pilot says yes.
-2. When a new kind arrives, do people who enrolled before it get one? Claude advises no: the duty counts from the enrollment.
+Before the close, the slice also brings the check that holds a change request to its template, the rule design, and new authoring guidelines.
 
 ## 4. The close
 

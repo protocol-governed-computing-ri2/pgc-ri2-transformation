@@ -4,12 +4,15 @@ or leaves something in the store that the rules do not. A mistake that names a c
     python3 -I check_planted.py <folder of the change request> <file of planted mistakes> --ri2 <RI-2 workspace> --scratch <new folder>
 
 It copies the change request, plants one mistake at a time, and writes only into the scratch folder. A mistake in a rule is planted
-with its sentences written again, so that only its meaning can give it away.
+with its sentences written again, so that only its meaning can give it away. An artifact may need another one beside it, which `with`
+gives by its path. Under `duties`, a fault makes one workflow fail in a story of cases. Its first case announces the event, and `says` holds what `duties.py` must then
+report, counted from that event.
 """
 import re
 import shutil
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
@@ -19,7 +22,9 @@ from catalog import Stop  # noqa: E402
 from change_request import ChangeRequest, load  # noqa: E402
 from domain import Domain  # noqa: E402
 from generate import build  # noqa: E402
-from seal_and_run import Refused, genesis, leaves, run, seal  # noqa: E402
+from seal_and_run import Refused, genesis, leaves, run, seal, tell  # noqa: E402
+import duties  # noqa: E402
+import stores  # noqa: E402
 
 sys.path.insert(0, str(here.parents[1] / "tests"))
 from plant import refused_under  # noqa: E402
@@ -65,15 +70,20 @@ for n, (name, x) in enumerate(planted.get("rules", {}).items()):
     ok = x["says"] in said
     missed += [] if ok else [name]
     print(f"{'ok  ' if ok else 'MISS'} {name}: {said[:230]}")
-made, _ = build(folder, ri2, trial=True)
+made, player = build(folder, ri2, trial=True)
+
+
+def faulty(at, x):
+    """The domain with a fault in one artifact, in a folder of its own."""
+    write({**made, **x.get("with", {})}, at)
+    for path in list(at.rglob(f"{x['in']}.yaml")) if "in" in x else ():
+        change(path, x)
+    return at
 
 
 def notice(n, x):
     """Whether a fault in an artifact is noticed, and what construction or the engine says about it."""
-    at = scratch / f"artifact_{n}"
-    write(made, at)
-    for path in list(at.rglob(f"{x['in']}.yaml")):
-        change(path, x)
+    at = faulty(scratch / f"artifact_{n}", x)
     store = shutil.copytree(base, scratch / f"sealed_{n}/store")
     try:
         snapshot, _, cases = seal(ri2, [at], scratch / f"sealed_{n}", store)
@@ -90,12 +100,23 @@ def notice(n, x):
     return bool(wrong), f"{len(wrong)} stores differ. The first: {wrong[0]}" if wrong else "nobody noticed"
 
 
-artifacts = planted.get("artifacts", {})
-base = genesis(ri2, scratch / "genesis") if artifacts else None
+def owed(n, x):
+    """What the domain owes after a story in which one workflow fails."""
+    at, writer, domain = scratch / f"duty_{n}", player.x, player.d.name
+    snapshot, _, _ = seal(ri2, [faulty(at / "built", x)], at / "sealed", shutil.copytree(base, at / "store"))
+    if bad := tell(ri2, snapshot, at / "data", domain, x["says"], player.story(player.played(x["after"]), writer.owner["address"])):
+        return False, bad[0]
+    found, first = duties.of(writer, at / "data" / domain), datetime.fromisoformat(stores.trail(at / "data" / domain)[0]["at"])
+    return duties.total(found) == x["says"] and all(p.since == first for p in found), duties.total(found)
+
+
+artifacts, stories = planted.get("artifacts", {}), planted.get("duties", {})
+base = genesis(ri2, scratch / "genesis") if artifacts or stories else None
 with ThreadPoolExecutor(8) as pool:
-    for name, (ok, said) in zip(artifacts, pool.map(notice, range(len(artifacts)), artifacts.values())):
-        missed += [] if ok else [name]
-        print(f"{'ok  ' if ok else 'MISS'} {name}: {said}")
-count = len(planted.get("rules", {})) + len(artifacts)
+    for what, look in ((artifacts, notice), (stories, owed)):
+        for name, (ok, said) in zip(what, pool.map(look, range(len(what)), what.values())):
+            missed += [] if ok else [name]
+            print(f"{'ok  ' if ok else 'MISS'} {name}: {said}")
+count = len(planted.get("rules", {})) + len(artifacts) + len(stories)
 print(f"{count - len(missed)} of {count} planted mistakes are noticed")
 sys.exit(bool(missed))

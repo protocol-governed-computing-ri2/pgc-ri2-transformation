@@ -4,6 +4,8 @@
 
 The build and change runners report outcomes in fixture order. A report matches only the
 exact cases supplied to --defects. Only a refusal at the expected check earns law coverage.
+`check_planted.py` reports a file of planted mistakes by itself. A fault that construction refused there earns
+the law that its name starts with.
 Run-case mutation predictions have no bearing on observed defect or execution counts.
 `--repeats` names each stream that runs another stream's cases again, such as on the other store
 format, so each case counts once. The stream's own checks still pass or fail.
@@ -41,7 +43,7 @@ def defects(paths: list[Path], reports: dict, known: set[str]) -> tuple[Counter,
                     raise ValueError(f"{case['name']}: a control cannot prove a law")
                 counts["control" if passed else "control_failed"] += 1
             elif passed:
-                counts["refused"] += 1
+                counts["noticed"] += 1
                 covered.update(ids)
             else:
                 counts["missed"] += 1
@@ -53,7 +55,7 @@ def defects(paths: list[Path], reports: dict, known: set[str]) -> tuple[Counter,
 def measure(catalog: Path, outputs: Path, fixtures: list[Path], runs: list[Path], repeats: list[str]) -> int:
     laws = check_lanes.read_block(check_lanes.blocks_in(catalog)[0])["laws"]
     known = [entry["law"] for entry in laws]
-    reports, cases = {}, Counter()
+    reports, cases, planted = {}, Counter(), set()
     for out in sorted(outputs.glob("*.txt")):
         if out.name.rsplit("-", 1)[0] in repeats:
             continue
@@ -74,14 +76,22 @@ def measure(catalog: Path, outputs: Path, fixtures: list[Path], runs: list[Path]
             elif m := re.match(r"(\d+) of (\d+) cases pass their run on snapshot ", line):
                 cases["runtime"] += int(m[2])
                 cases["failed"] += int(m[2]) - int(m[1])
+            elif m := re.fullmatch(r"release \d+: all (\d+) cases pass", line):
+                cases["runtime"] += int(m[1])
             elif line.startswith("elsewhere "):
                 cases["elsewhere"] += 1
             elif line.startswith(("ok   the planted defect in ", "FAIL the planted defect in ")):
-                cases["missed" if line.startswith("FAIL") else "refused"] += 1
+                cases["missed" if line.startswith("FAIL") else "noticed"] += 1
+            elif m := re.fullmatch(r"(\d+) of (\d+) planted mistakes are noticed", line):
+                cases["noticed"] += int(m[1])
+                cases["missed"] += int(m[2]) - int(m[1])
+            elif m := re.match(r"ok   (\w+): .*: construction refuses it under ", line):
+                planted.add(m[1])
 
     counts, covered = defects(fixtures, reports, set(known))
     counts.update(cases)
-    total = counts["refused"] + counts["missed"]
+    covered |= planted & set(known)
+    total = counts["noticed"] + counts["missed"]
     controls = counts["control"] + counts["control_failed"]
     ran = sum(cases[k] for k in ("runtime", "state", "federation"))
     print(f"behavior cases: {ran} executed, {ran - cases['failed']} passed, {cases['failed']} failed, "
@@ -92,7 +102,7 @@ def measure(catalog: Path, outputs: Path, fixtures: list[Path], runs: list[Path]
     print(f"law coverage: {len(covered)} of {len(laws)} laws exercised by an expected refusal"
           + (f"; covered: {', '.join(k for k in known if k in covered)}" if covered else "")
           + (f"; uncovered: {', '.join(missing)}" if missing else ""))
-    print(f"defect detection: {counts['refused']} of {total} planted defects refused as expected")
+    print(f"defect detection: {counts['noticed']} of {total} planted defects noticed as expected")
     print(f"controls: {counts['control']} of {controls} admitted, {counts['control_failed']} failed")
 
     removed = killed = 0

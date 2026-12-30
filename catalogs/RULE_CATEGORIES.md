@@ -52,7 +52,7 @@ Every rule has the same lines, in this order, and leaves out the ones it does no
 
 ## 3. The rules of one workflow
 
-**A child also lists what the caller gives,** under `They give`. Each entry says what it is, and what happens when it is left out. The list is no rule and has no code. A guard tests an entry by its name.
+**A child also lists what the caller gives,** under `They give`. Each entry says what it is, and what happens when it is left out. The list is no rule and has no code. A guard tests an entry by its name. An entry of spaces alone counts as left out. When we refuse text that was left out, a guard says that it must be given.
 
 ### 3.1 Grant · `RGNT`
 
@@ -75,7 +75,7 @@ Who may · wallet operator:
   may:
     who: the wallet operator
     workflow: open an ETH wallet
-  because: enrollment opens a user's first one, and the operator may open one again
+  because: enrollment opens a user's first one, and the wallet operator may open one again
 ```
 
 ### 3.2 Trigger · `RTRG`
@@ -120,7 +120,7 @@ On its own · user enrolled:
 | `must answer` | ‹service› must answer "‹answer›", for ‹fields›. It gives ‹gives› |
 
 ```yaml
-We check · user:
+We check · active user:
   category: Guard
   must be at:
     record: user
@@ -265,7 +265,7 @@ One user for each person:
 | `nobody may see` | nobody may see ‹record›'s ‹field› |
 
 ```yaml
-No wallet of your own:
+Nobody opens or closes their own wallet:
   category: Ban
   nobody may:
     acts: [open a wallet, close a wallet]
@@ -281,7 +281,7 @@ No wallet of your own:
 - **It answers:** What must follow, by when, and who answers if it does not?
 - **Several together:** Each occurrence opens one duty for each party and each item, and a repeat opens no second one. A duty is met when its party has done the act for that occurrence and item. For another domain, its answer says so. It is over when what it is about has gone. A missed deadline breaks the duty, and it stays owed.
 - **It always gives:** A time, counted from the occurrence, and an `otherwise` that names who answers when it is missed.
-- **In the built domain:** No artifact by itself. The generator checks that workflows can meet it, and a report says what is still owed.
+- **In the built domain:** No artifact by itself. The generator checks that workflows can meet it, and `tools/rules/duties.py` says what a running domain still owes.
 
 | Pattern | The sentence it makes |
 |---|---|
@@ -315,7 +315,7 @@ Forget everywhere:
 | `trust` | to know ‹to know›, we trust that ‹what›. We look again when ‹moment› |
 
 ```yaml
-The mailbox is theirs:
+Only the person reads their mail:
   category: Trust
   trust:
     to know: the wallet operator
@@ -357,7 +357,7 @@ The mailbox is theirs:
 
 1. **A ban wins over a grant.** That is no contradiction, and the build goes on.
 2. **Guards, constraints and bans add up.** A run goes on only when every one of them holds.
-3. **People see one refusal, and only one that they may learn.** The platform fixes the order by kind of reason: they may not start it, the record is not theirs, something is missing, something is not valid, the record is at the wrong stage, somebody else holds the value. A record that is not theirs and one that does not exist get the same words. A record that the run itself would make has no owner until the entries are valid, so there the question whose it is comes after them. No rule states its own place in this order.
+3. **People see one refusal, and only one that they may learn.** The platform fixes the order by kind of reason: they may not start it, a ban keeps them from acting for themselves, the record is not theirs, something is missing, something is not valid, the record is at the wrong stage, somebody else holds the value. A record that is not theirs and one that does not exist get the same words. A record that the run itself would make has no owner until the entries are valid, so there the question whose it is comes after them. No rule states its own place in this order.
 4. **Two rules that contradict each other stop the build.** The generator names both, and a case in which they meet.
 
 ## 7. Codes and addresses
@@ -369,9 +369,9 @@ The mailbox is theirs:
 | The rule stands in | Its address | For example |
 |---|---|---|
 | A child | `‹domain›::DBWF_‹WORKFLOW›#‹code›/‹name›` | `web_wallet::DBWF_OPEN_ETH_WALLET#RGNT/wallet_operator` |
-| The parent | `‹domain›::DPCN_‹DOMAIN›#‹code›/‹name›` | `web_wallet::DPCN_WEB_WALLET#RBAN/no_wallet_of_your_own` |
+| The parent | `‹domain›::DPCN_‹DOMAIN›#‹code›/‹name›` | `web_wallet::DPCN_WEB_WALLET#RBAN/nobody_opens_or_closes_their_own_wallet` |
 
-- **The name comes from the heading,** in small letters with `_` between the words. In a child it is the part after the dot, so `We check · user` gives `user`. `Who may learn · web_contacts` gives `learn_web_contacts`.
+- **The name comes from the heading,** in small letters with `_` between the words. In a child it is the part after the dot, so `We check · active user` gives `active_user`. `Who may learn · web_contacts` gives `learn_web_contacts`.
 - **A heading without a dot gives no name,** and the address ends at the code: `web_wallet::DBWF_OPEN_ETH_WALLET#RACT`.
 - **An address names one rule.** The build stops when two rules would share one.
 - **The heading is permanent.** The owner may change what a rule says and keep its address. A new heading makes a new rule.
@@ -420,6 +420,7 @@ A child uses these headings:
 | `as`, in `known` | another domain | It proves its key |
 |  | a role | The owner assigns it and revokes it |
 |  | somebody who signed in | They prove who they are |
+| `workflow`, in `may` | the title of its workflow | With an article where English wants one, and *their own* for *my* |
 | `for`, in `may` | anyone | Whoever the record is about |
 |  | anyone, themselves included | They may also act on a record about themselves |
 | `value`, in `must be` | given | They gave something other than spaces |

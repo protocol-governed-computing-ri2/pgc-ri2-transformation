@@ -154,6 +154,8 @@ cases:
     title: ‹A short sentence›
     caller: ‹a person of the cast›
     signed in with: ‹an address that is not the one in the cast›
+    known as: ‹the reference by which another domain names them, when it signs our people in›
+    holds the role: ‹never, or no longer, when they act in a role that they do not hold›
     after: [‹workflow›/case.‹idea›, ‹workflow›/case.‹idea›]
     request: {‹entry›: the ‹record› of ‹workflow›/case.‹idea›}
     refused by: ‹the heading of the rule that refuses, no grant, or no such ‹record››

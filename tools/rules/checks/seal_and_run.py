@@ -97,6 +97,17 @@ def run(ri2, scratch, snapshot, cases):
     return r.returncode, (r.stdout + r.stderr).splitlines()
 
 
+def tell(ri2, snapshot, data, domain, about, steps):
+    """Run a story on a new store in `data`, and give each step that went another way. A story need not run every workflow."""
+    (data / "platform/secrets").mkdir(parents=True)
+    (data / "evidence").mkdir()
+    (data / f"platform/secrets/{domain}.secret").write_text(secrets.token_hex(32))
+    (data / "story.json").write_text(json.dumps({"domain": domain, "about": about, "steps": steps}))
+    r = subprocess.run([ri2 / "pgc-ri2-execution/target/release/run-scenario", snapshot, data / "story.json", "--data", data, "--evidence", data / "evidence", "--fuel", "1000000000"],
+                       capture_output=True, text=True)
+    return [l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("FAIL step", "refused"))]
+
+
 def leaves(ri2, scratch, snapshot, cases):
     """What a store holds after each case, against what the rules leave there. It gives a line for each difference."""
     stories = json.loads(cases.with_name(cases.name.replace("RUN_CASES", "STORE_CASES")).read_text())
@@ -104,15 +115,11 @@ def leaves(ri2, scratch, snapshot, cases):
     def one(at):
         n, x = at
         data = scratch / f"stores/{n}"
-        (data / "platform/secrets").mkdir(parents=True)
-        (data / "evidence").mkdir()
-        (data / f"platform/secrets/{stories['domain']}.secret").write_text(secrets.token_hex(32))
-        (data / "story.json").write_text(json.dumps({"domain": stories["domain"], "about": x["name"], "steps": x["steps"]}))
-        r = subprocess.run([ri2 / "pgc-ri2-execution/target/release/run-scenario", snapshot, data / "story.json", "--data", data, "--evidence", data / "evidence", "--fuel", "1000000000"],
-                           capture_output=True, text=True)
-        bad = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("FAIL step", "refused"))]
-        held = {} if bad else (stores.read(data / stories["domain"]) or {"records": {}})["records"]
-        held = {t: dict(sorted(rs.items(), key=lambda i: int(i[0]))) for t, rs in held.items()}
+        bad = tell(ri2, snapshot, data, stories["domain"], x["name"], x["steps"])
+        held = {} if bad else stores.records(data / stories["domain"])
+        # in the order in which the runs made them, which the trail tells. An address may hide its own number
+        made = [(c["type"], c["id"]) for entry in ([] if bad else stores.trail(data / stories["domain"])) for c in entry.get("changed", []) if c["change"] == "created"]
+        held = {t: {i: rs[i] for k, i in made if k == t and i in rs} for t, rs in held.items()}
         place = {t: {i: f"#{k}" for k, i in enumerate(rs)} for t, rs in held.items()}
         for t, want in {} if bad else x["leaves"].items():
             got = list(held.get(t, {}).values())

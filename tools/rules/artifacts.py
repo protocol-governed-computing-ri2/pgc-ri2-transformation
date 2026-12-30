@@ -9,7 +9,7 @@ takes the address in small letters, such as register_contact_rdef_email_address.
 import hashlib
 import json
 
-from catalog import FREE, GIVEN, KINDS, SAME, THEIRS, THEMSELVES_TOO, Stop, address, an, answer, THE_WORDS, asked_of, bare, equals, one_line, rules, say, seconds, snake, tests
+from catalog import FREE, GIVEN, KINDS, THEIRS, THEMSELVES_TOO, Stop, address, an, answer, THE_WORDS, asked_of, bare, equals, one_line, rules, say, seconds, snake, tests
 from domain import listed
 from outside import Outside
 
@@ -82,10 +82,10 @@ class Writer(Outside):
         return snake(w.event)
 
     def wrong_stage(self, w, guard):
-        """The outcome of a guard on a record's stage. A member reads outcomes, so for a member the exact words are the name."""
+        """The outcome of a guard on a record's stage."""
         n, stages, r = guard
         f = r["must be at"]
-        if not w.grants and w.members:
+        if self.member_alone(w):
             return f"refused_{snake(r['otherwise'])}"
         return f"refused_{snake(f['record'])}_" + ("not_" + "_or_".join(snake(s) for s in stages) if "stages" in f else "_or_".join(snake(s) for s in f["any stage but"]))
 
@@ -95,7 +95,14 @@ class Writer(Outside):
         own = next((x for _, f, x in w.values if f["value"] == FREE), r)
         if "otherwise" not in own:
             raise Stop(f"{name}: no line says what they see when another {w.made} holds the same {fields[0]}")
+        if self.member_alone(w):
+            return f"refused_{snake(own['otherwise'])}", own["otherwise"]
         return f"refused_{snake(next(x for x in fields if x in self.d.fills(w)))}_not_free", own["otherwise"]
+
+    @staticmethod
+    def member_alone(w):
+        """Whether only another domain asks for a workflow. It reads outcomes and no words, so there the exact words of a refusal are its outcome."""
+        return bool(w.members and not w.grants)
 
     def refusal(self, w):
         """What people read when no grant lets them start the workflow."""
@@ -290,7 +297,7 @@ class Writer(Outside):
         body = {"subdomain": self.id("DPSD", self.part_of[about]), "intent": {"operation": w.op, "inputs": {name: shape for _, name, shape, _ in self.inputs(w)}, **intent,
                                                                               **({"reads": unique(reads)} if reads else {}), **({"affects": affects} if affects else {})},
                 "operation_identity": self.b["workflows"][w.name], "refuses_with": self.refusal(w), **({"returns": [*more, returns]} if returns else {}), "TI": start, "GS": grant, "ST": steps,
-                **({"GD": guards} if guards else {}), "TE": self.outcomes(w, ends, any(r["next"] == end(REFUSED) and "not_found" in listed(r["outcome"]) for s in steps for r in s["on"])),
+                **({"GD": guards} if guards else {}), "TE": self.outcomes(w, ends, not w.many and any(r["next"] == end(REFUSED) and "not_found" in listed(r["outcome"]) for s in steps for r in s["on"])),
                 "EV": about_event, **({"RQ": asked} if asked else {})}
         return self.artifact("DBWF", "atomic_workflow", w.op, body, w.rules.items()) | self.contracts(w, body)
 
