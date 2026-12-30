@@ -155,7 +155,7 @@ trail read by: ‹the role that reads the activity trail›
 
 # ---- What is always true ----
 
-‹Name of the constraint›:
+‹What is always true›:
   category: Constraint
   unique:
     record: ‹record›
@@ -164,9 +164,9 @@ trail read by: ‹the role that reads the activity trail›
   because: ‹why it must hold›
   from: [Q5.1]
 
-# ---- What nobody may do ----
+# ---- What nobody may do or see ----
 
-‹Name of the ban›:
+‹What nobody may do›:
   category: Ban
   nobody may:
     acts: [‹act›]
@@ -177,21 +177,21 @@ trail read by: ‹the role that reads the activity trail›
 
 # ---- What must follow ----
 
-‹Name of the duty›:
+‹What must follow›:
   category: Duty
   when:
     event: ‹event›
     who: we
     action: ‹act›
-    time: ‹a day›
-  otherwise: ‹who answers when it does not happen›
+    time: ‹how long, counted from the event›
+  otherwise: ‹who answers when it is missed›
   because: ‹why it must follow›
   from: [Q7.1]
 
 # ---- What we trust ----
 
 ‹What we trust›:
-  category: Assumption
+  category: Trust
   trust:
     to know: ‹the role›
     what: ‹what we cannot check›

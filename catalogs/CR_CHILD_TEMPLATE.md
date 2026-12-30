@@ -98,25 +98,25 @@ Who may · ‹who›:
   from: [Q3.1]
 
 On its own · ‹event›:
-  category: Start
+  category: Trigger
   starts when:
     event: ‹event›
-  because: ‹why nobody has to ask›
+  because: ‹why this event starts it›
   from: [Q4.1]
 
 They give:
   ‹entry›: {is: ‹text or a record›, if left out: we refuse}
 
-We check · ‹record›:
-  category: Check
+We check · ‹what it tests, such as active user›:
+  category: Guard
   must be at:
     record: ‹record›
     stages: [‹stage›]
-  otherwise: "‹What people see when the check fails.›"
+  otherwise: "‹What people see when the guard fails.›"
   from: [Q4.1]
 
 Then, all or nothing:
-  category: Change
+  category: Action
   saved:
     record: ‹record›
     stage: ‹stage›
@@ -127,7 +127,7 @@ Then, all or nothing:
   from: [Q4.1, Q7.1]
 
 They see:
-  category: Answer
+  category: Response
   says:
     words: "‹What people see at the end.›"
   from: [Q4.1]
@@ -151,7 +151,7 @@ cases:
     caller: ‹who asks›
     start: ‹a situation from the parent›
     request: {‹entry›: ‹value›}
-    refused_by: ‹the rule that refuses›
+    refused_by: ‹the heading of the rule that refuses›
     because: ‹why this is right›
     from: [Q10.1]
 ```

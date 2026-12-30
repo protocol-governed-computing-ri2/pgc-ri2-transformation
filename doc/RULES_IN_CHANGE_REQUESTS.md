@@ -23,7 +23,7 @@ Each domain has one `CR_0`. Only web_contacts has a `CR_1`, for the federation.
 4. An answer number belongs to one file in a change. A rule in any file can therefore name it.
 5. A `Clarify` table appears only where the worker asked something.
 6. Prompts stand in square brackets above the line, and between ‹ and › in the YAML. No finished file holds one.
-7. A template shows the common patterns of rules. The rule design lists them all.
+7. A template shows the common patterns of rules. `catalogs/RULE_CATEGORIES.md` defines the ten categories, their codes and all their patterns.
 
 ## 2. Breadth: the questions of every domain
 
@@ -62,6 +62,39 @@ The order is web_wallet, web_contacts, web_mail_client, web_shop, web_fun. For e
 The first slice also brings the check that holds a change request to its template, the rule design, and new authoring guidelines. web_contacts also needs 11 patterns that the generator cannot write yet, and `CR_1` applied to the rules of `CR_0`.
 
 All 276 runnable cases come across, and 127 planted faults need a new place.
+
+### What the generator must still learn for web_wallet
+
+The pilot's generator uses the old names of five categories: Start, Check, Change, Answer and Assumption. It takes the names and the addresses of the catalog. It must also stop at two main responses that could apply to one run, or none, and at two exceptions that could disagree, and mark a reach that it cannot follow as unknown.
+
+**Cases that web_wallet's slice must hold,** beside its 36:
+
+| Case | It shows |
+|---|---|
+| web_contacts may learn that a person is already enrolled, and holds no other grant | Leave to learn starts nothing |
+| The same enrollment request arrives twice | No second set of wallets opens |
+| web_contacts forgets a reference that nobody holds, and then one that a user holds | The same reply both times. Only the second changes a user and announces it |
+| Two active users list their wallets | Each sees only their own open ones |
+| A record that is missing, and one that belongs to somebody else | The same words |
+| ETH and BTC open, and USD fails | Only USD stays owed. A retry keeps the first deadline |
+| A new kind joins the definition | The build stops until a workflow opens it |
+
+**Headings become permanent when the owner accepts them,** so web_wallet's slice settles these first:
+
+| Heading in the pilot | Proposed | Because |
+|---|---|---|
+| Longest list | Most wallets in a list | It names what it counts |
+| No wallet of your own | Nobody opens or closes their own wallet | Everybody may own a wallet |
+| The reference stays hidden | Nobody sees a contact reference | It says who and what |
+| One wallet of each kind | First wallet of each kind | A user may hold more later |
+| The mailbox is theirs | Only the person reads their mail | It says what we trust |
+| We check · user | We check · active user, or We check · forgotten user | Two workflows test two different stages |
+| They see · no such user | They see · unknown reference | It names the condition |
+
+**Two more questions for the owner,** beside web_wallet's seven:
+
+1. Does forgetting a user end the wallets that are still owed? The pilot says yes.
+2. When a new kind arrives, do people who enrolled before it get one? Claude advises no: the duty counts from the enrollment.
 
 ## 4. The close
 
