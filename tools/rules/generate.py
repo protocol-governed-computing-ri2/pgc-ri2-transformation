@@ -27,14 +27,15 @@ from cases import Player  # noqa: E402
 from catalog import Stop  # noqa: E402
 from change_request import ChangeRequest, load  # noqa: E402
 from domain import Domain  # noqa: E402
+from outside import doors  # noqa: E402
 
 LANES = {"DP": "domain-policy", "DB": "domain-behavior", "DE": "domain-binding"}
 
 
-def read(folder):
+def read(folder, ri2):
     """The rules of a change request, and what carries them out."""
     domain = Domain(ChangeRequest(folder))
-    return Writer(domain, bindings(domain.change))
+    return Writer(domain, bindings(domain.change), doors(Path(ri2) / "pgc-ri2-platforms"))
 
 
 def bindings(change):
@@ -58,7 +59,7 @@ def build(folder, ri2, trial=False):
 
 def drawn(folder, ri2, trial=False):
     """What `build` gives, before it asks for the owner's approval."""
-    x, ri2 = read(folder), Path(ri2)
+    x, ri2 = read(folder, ri2), Path(ri2)
     change = x.d.change
     if stale := [f.name for f, text in change.texts(x.d).items() if text != f.text]:
         raise Stop(f"{stale[0]}: its sentences are out of date. Run: generate.py say")
@@ -72,6 +73,10 @@ def drawn(folder, ri2, trial=False):
             f"# {e['identity']}: generated from the rules of {x.ns}. Nobody edits this file.", e, a["declaration"], kinds.envelope, kinds.of(e["kind"]))
     out[f"verification/RUN_CASES_{x.ns.upper()}.json"] = json.dumps(player.run_cases(), indent=1, ensure_ascii=False) + "\n"
     out[f"verification/STORE_CASES_{x.ns.upper()}.json"] = json.dumps(player.store_cases(x.owner["address"]), indent=1, ensure_ascii=False) + "\n"
+    for w in x.flows:
+        if w.outside:
+            out |= x.crate(w)
+            out[f"implementation/{w.op}/INPUT_SETS.json"] = json.dumps(player.input_sets(w), indent=1, ensure_ascii=False) + "\n"
     return out, player
 
 
@@ -97,7 +102,7 @@ def main(args):
         change = player.d.change
         for x in [*player.d.concerns, *(f"no case meets {n}" for n in player.unnoticed()), *(f"open question, {f.name}, {n}: {q}" for f, n, q in change.questions())]:
             print(f"look at this: {x}")
-        print(f"{len(made) - 2} artifacts and {len(player.cases)} cases from {sum(len(r) for r in [player.d.shared, *(w.rules for w in player.d.workflows.values())])} rules")
+        print(f"{sum(p.startswith('registry/') for p in made)} artifacts and {len(player.cases)} cases from {sum(len(r) for r in [player.d.shared, *(w.rules for w in player.d.workflows.values())])} rules")
     else:
         sys.exit(__doc__)
 

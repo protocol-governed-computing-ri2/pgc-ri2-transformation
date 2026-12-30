@@ -117,6 +117,7 @@ On its own · user enrolled:
 |  | the ‹record› must be at any stage but ‹any stage but› |
 | `must be` | the ‹entry› must be ‹value› |
 | `must exist` | there must be such ‹record›, at ‹stages› |
+| `must answer` | ‹service› must answer "‹answer›", for ‹fields›. It gives ‹gives› |
 
 ```yaml
 We check · user:
@@ -132,7 +133,7 @@ We check · user:
 **An action says what one successful run changes, announces and asks of others.**
 
 - **It answers:** What does a workflow do once its guards hold?
-- **Several together:** A workflow has one action. Its changes, its announcement and its requests commit together, or none does. What another domain does with a request happens later, in a run of its own.
+- **Several together:** A workflow has one action. Its changes, its announcement and its requests commit together, or none does. What another domain does with a request happens later, in a run of its own. An outside system, such as a mail server, does its work during the run and cannot take it back. So an action that asks one changes no record, and each answer it may give has a response.
 - **It always gives:** At least one effect, each on a line of its own. A run may also succeed without its action, such as forgetting somebody we never knew. Then a response says when, with `no such`.
 - **In the built domain:** `ST`, the event in `EV`, and requests in `RQ`.
 
@@ -146,6 +147,7 @@ We check · user:
 |  | ‹what› is erased |
 | `announced` | "‹event›" is announced[, with ‹fields›] |
 | `asked` | ‹service› is asked for[, with ‹fields›] |
+|  | ‹who› is asked to ‹to›[, with ‹fields›] |
 
 ```yaml
 Then, all or nothing:
@@ -173,8 +175,9 @@ Then, all or nothing:
 | `says` | they see "‹words›" |
 |  | when we keep no such ‹no such›, they see "‹words›" |
 |  | when ‹when›, they see "‹words›" |
+|  | when ‹who› gives "‹answer›", ‹so›, and they see "‹words›" |
 | `adds` | when ‹when›, they also see "‹words›" |
-| `sees` | they see the ‹card›[ of each ‹of each›][ that belongs to ‹belonging to›][, at ‹stages›][, at any stage but ‹any stage but›][, narrowed by the ‹narrowed by› they give][, ‹order›] |
+| `sees` | they see the ‹card›[ of each ‹of each›][ that belongs to ‹belonging to›][, at ‹stages›][, at any stage but ‹any stage but›][, narrowed by the ‹narrowed by› they give][, ‹order›][, and whether ‹and whether›] |
 | `answers` | the answer is "‹words›"[ when ‹when›] |
 |  | the answer is ‹value›[ when ‹when›] |
 
@@ -206,6 +209,9 @@ They see:
 | `stands for` | ‹word› stands for one ‹record›. Each other domain gets its own, and only we can tell which ‹record› it names |
 | `kept` | we keep each ‹record› under ‹under›, which we give and which never changes.[ It belongs to its ‹belongs to›.] It is at ‹stages›, and ‹final› is final |
 | `known` | ‹who› is ‹as›. We know ‹who› by ‹by› |
+| `reached` | ‹who› is ‹as›, which no domain runs. We reach it through ‹through›, and wait at most ‹wait› for an answer |
+| `comes from` | each ‹word› comes from ‹from›, and we keep none of it |
+| `reads` | ‹word› reads "‹text›", under the subject "‹subject›" |
 
 ```yaml
 Kind:
@@ -407,6 +413,9 @@ A child uses these headings:
 |  | text before the ‹mark› | No blank and no second mark right before it |
 |  | a ‹mark› after the ‹mark› with text on both sides | `dot` stands for `.` |
 |  | no blank inside | No space, tab or line break, except at either end |
+|  | only digits and no 0 at the start | A whole number from 1, written plainly |
+|  | only digits and no 0 at the start between any spaces | The same, and spaces at either end do not count |
+|  | an email address at the start | Text, an @ and text, before any blank or comma |
 | `condition`, in `true when` | only letter case or the spaces at either end differ | We keep the value in small letters, without those spaces |
 | `as`, in `known` | another domain | It proves its key |
 |  | a role | The owner assigns it and revokes it |
@@ -422,6 +431,12 @@ A child uses these headings:
 | `of`, in `may learn` | their own ‹record›, any ‹record› | Whose record they learn about |
 | `field`, `what` | a class of personal fields, such as names | Every field of that class |
 | `order`, in `sees` | the oldest first | In the order in which the records were made |
+|  | the newest first | As an outside system lists them |
+| `so`, in `says` | nothing had to change | The run succeeds, and announces nothing |
+|  | nothing was done | The run is refused |
+|  | nobody answered | The run ends without an answer |
+|  | nobody knows whether it was done | The same, and we never repeat the request by ourselves |
+| `fields`, in `asked` | words | The subject and the text of what somebody asked us to send, as `reads` fixes them |
 | `value`, in `answers` | whether the ‹record› is at ‹stages› | Yes or no, and nothing else |
 |  | the ‹record›'s ‹field› | One field |
 |  | the ‹record›'s ‹word›, if it is at ‹stages› | The word that stands for the record, such as a reference, or nothing |

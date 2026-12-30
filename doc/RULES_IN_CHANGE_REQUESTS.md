@@ -65,7 +65,7 @@ The owner reads the result and commits it once.
 
 **A later change stands on the ones before it.** Its folder holds only the files and rules that it changes. A rule under a heading that an earlier change used takes the place of that rule. So does a case under an earlier name, and a line of the bindings. A child that already exists names only its workflow at the top.
 
-web_contacts takes three steps: `CR_0`, then `CR_1` on top of it, then the switch.
+web_contacts took three steps: `CR_0`, then `CR_1` on top of it, then the switch. web_mail_client keeps no record, so an outside system does its work, and the generator also writes the component that asks it.
 
 | Check, in `tools/rules/checks/` | It shows |
 |---|---|

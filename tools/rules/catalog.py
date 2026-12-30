@@ -24,19 +24,21 @@ CHILD = {
     "Guard": ("RGUA", ("We check",), {
         "must be at": ["the {record} must be at {stages:quoted}", "the {record} must be at any stage but {any stage but:quoted}"],
         "must be": ["the {entry} must be {value}"],
-        "must exist": ["there must be such {record:a}, at {stages:quoted}"]}),
+        "must exist": ["there must be such {record:a}, at {stages:quoted}"],
+        "must answer": ['{service} must answer "{answer}", for {fields:the}.\nIt gives {gives:the}']}),
     "Action": ("RACT", ("Then, all or nothing",), {
         "saved": ['a new {record} is saved, at "{stage}"[, with {fields:the}]'],
         "moves": ['the {record} moves to "{stage}"[, and keeps {keeps:the}]', 'every {every} of the {of} moves to "{stage}"'],
         "becomes": ["the {record}'s {field} becomes {value}"],
         "erased": ["the {record}'s {fields:and} is erased", "{what} is erased"],
         "announced": ['"{event}" is announced[, with {fields:the}]'],
-        "asked": ["{service} is asked for[, with {fields:the}]"]}),
+        "asked": ["{service} is asked for[, with {fields:the}]", "{who} is asked to {to}[, with {fields:the}]"]}),
     "Response": ("RRSP", ("They see",), {
-        "says": ['they see "{words}"', 'when we keep no such {no such}, they see "{words}"', 'when {when}, they see "{words}"'],
+        "says": ['they see "{words}"', 'when we keep no such {no such}, they see "{words}"', 'when {when}, they see "{words}"',
+                 'when {who} gives "{answer}", {so}, and they see "{words}"'],
         "adds": ['when {when}, they also see "{words}"'],
         "sees": ["they see the {card}[ of each {of each}][ that belongs to {belonging to}][, at {stages:quoted}][, at any stage but {any stage but:quoted}]"
-                 "[, narrowed by the {narrowed by:and} they give][, {order}]"],
+                 "[, narrowed by the {narrowed by:and} they give][, {order}][, and whether {and whether}]"],
         "answers": ['the answer is "{words}"[ when {when}]', "the answer is {value}[ when {when}]"]}),
 }
 SHARED = {
@@ -49,7 +51,10 @@ SHARED = {
         "stands for": ["{word:a} stands for one {record}.\nEach other domain gets its own, and only we can tell which {record} it names"],
         "kept": ["we keep each {record} under {under:a}, which we give and which never changes.[ It belongs to its {belongs to}.]\nIt is at {stages:quoted}, and "
                  "{final:quoted} is final[{fields:hidden}]"],
-        "known": ["{who} is {as}.\nWe know {who} by {by}"]}),
+        "known": ["{who} is {as}.\nWe know {who} by {by}"],
+        "reached": ["{who} is {as}, which no domain runs.\nWe reach it through {through}, and wait at most {wait} for an answer"],
+        "comes from": ["each {word} comes from {from}, and we keep none of it[{fields:hidden}]"],
+        "reads": ['{word:a} reads "{text}", under the subject "{subject}"']}),
     "Constraint": ("RCON", (), {
         "unique": ["two {record}s must never hold the same {field:any}"],
         "never changed": ["we must never change {record:a}'s {field}"],
@@ -132,6 +137,10 @@ def fill(shape, fields):
     return text if text.endswith('."') else text + "."
 
 
+def one_line(sentences):
+    return " ".join(sentences).replace("\n", " ")
+
+
 def patterns_of(rule):
     """The patterns that a rule uses, each with its fields. An action may use several, any other rule one."""
     return {k: v for k, v in rule.items() if k in CATEGORIES[rule["category"]][2]}
@@ -191,6 +200,9 @@ TESTS = {  # by its words: the condition over an entry {x}, and the same test in
     r"an? (\S+) after the (\S+) with text on both sides": lambda dot, m: (
         f"{{x}}.matches('[{_mark(m)}].*[^{_mark(m)} ][{_mark(dot)}][^{_mark(m)} ]')",
         lambda t: any(b == _mark(dot) and not {a, c} & {" ", _mark(m)} for a, b, c in zip(*(t[t.find(_mark(m)) + 1:][i:] for i in range(3)))) and _mark(m) in t),
+    r"only digits and no 0 at the start": lambda: ("{x}.matches('^[1-9][0-9]*$')", lambda t: re.fullmatch("[1-9][0-9]*", t) is not None),
+    r"only digits and no 0 at the start between any spaces": lambda: ("{x}.matches('^ *[1-9][0-9]* *$')", lambda t: re.fullmatch(" *[1-9][0-9]* *", t) is not None),
+    r"an email address at the start": lambda: ("{x}.matches('^ *[^@ ,]+@[^@ ,]+')", lambda t: re.match(" *[^@ ,]+@[^@ ,]+", t) is not None),
     r"no blank inside": lambda: ("!blank_inside({x})", lambda t: not any(c.isspace() for c in t.strip())),
 }
 SAME = {"only letter case or the spaces at either end differ": ("lower_case_trimmed", lambda t: t.strip().lower())}  # how we keep a value, so that two compare
@@ -200,7 +212,11 @@ ANYONE, THEMSELVES_TOO = "anyone", "anyone, themselves included"  # for whom a r
 GIVEN, FREE = "given", "free"  # an entry that is there, and a value that no other record holds
 THEIRS, OF_ANY = "their own ", "any "  # whose record somebody learns about
 WHAT_THEY_GIVE, EVERYTHING = "what they give", "everything it holds"
-OLDEST_FIRST = "the oldest first"
+OLDEST_FIRST, NEWEST_FIRST = "the oldest first", "the newest first"
+THE_WORDS = "words"  # the subject and the text of what somebody asked us to send
+UNSURE = "nobody knows whether it was done"
+# what an answer of an outside system means, and the class of outcome that the platform gives it
+SO = {"nothing had to change": "accepted", "nothing was done": "refused", "nobody answered": "unavailable", UNSURE: "unavailable"}
 SECONDS = {"second": 1, "minute": 60, "hour": 3600, "day": 86400}
 
 

@@ -9,15 +9,15 @@ takes the address in small letters, such as register_contact_rdef_email_address.
 import hashlib
 import json
 
-from catalog import FREE, GIVEN, KINDS, SAME, THEIRS, THEMSELVES_TOO, Stop, address, an, answer, asked_of, bare, equals, rules, say, seconds, snake, tests
+from catalog import FREE, GIVEN, KINDS, SAME, THEIRS, THEMSELVES_TOO, Stop, address, an, answer, THE_WORDS, asked_of, bare, equals, one_line, rules, say, seconds, snake, tests
 from domain import listed
+from outside import Outside
 
 READ, CREATE, UPDATE, DELETE = (f"platform::PBSW_{v}_RECORD" for v in ("READ", "CREATE", "UPDATE", "DELETE"))
 CHECK, COMMAND, REFUSED = "platform::PBCS_CONDITION_EVALUATOR", "command", "refused"
 SUBJECTS = """domain_profile domain_constitution actor atomic_workflow transform side_effect domain_realization_binding domain_identification domain_evidence_obligation
   service_contract subdomain record_type relation_type""".split()
 end = lambda outcome: {"end": outcome}
-one_line = lambda sentences: " ".join(sentences).replace("\n", " ")
 unique = lambda items: list(dict.fromkeys(items))
 
 
@@ -38,8 +38,11 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
-class Writer:
-    def __init__(self, domain, bindings):
+class Writer(Outside):
+    routes = staticmethod(routes)
+
+    def __init__(self, domain, bindings, doors):
+        self.doors = doors
         self.d, self.b, self.ns, self.flows = domain, bindings, domain.name, list(domain.workflows.values())
         if odd := sorted(domain.workflows.keys() ^ bindings["workflows"].keys()):
             raise Stop(f"the bindings and the change request list different workflows: {', '.join(odd)}")
@@ -132,6 +135,8 @@ class Writer:
                 given = x["if left out"]
                 out["when_empty"] = {"yes": True, "no": False}.get(given, given) if out["holds"] == "yes_no" else "" if given == "nothing" else given
             yield e, snake(name), out, x.get("means") or (f"the {kind}'s {by}" if by else f"the {e}")
+        if THE_WORDS in (w.outside or {}).get("fields", []):
+            yield from ((x, x, {"holds": "text", "required": True}, f"the {x} of what we send") for x in ("subject", "text"))
 
     def conditions(self, w):
         """The checks on what somebody gives, in the order in which they refuse: what is missing first, then what is not valid."""
@@ -186,7 +191,9 @@ class Writer:
                 if "answer within" not in f:
                     raise Stop(f"{w.name}: {n}: it does not say by when {f['member']} gets an answer")
                 wire = self.bound("services", f["request"]).get("takes", {})
-                fills = [{"input": name, "field": snake(wire.get(x, x))} for x in f.get("fields", []) for e, name, _, _ in self.inputs(w) if x in (e, w.entries[e].get("by"))]
+                fills = [{"input": name, "field": snake(wire.get(x, x))} for x in f.get("fields", []) for e, name, _, _ in self.inputs(w) if x == e or e in w.entries and x == w.entries[e].get("by")]
+                if THE_WORDS in (w.outside or {}).get("fields", []):
+                    fills += [{"input": x, "value": self.d.letters[f["request"]][x]} for x in ("subject", "text")]
                 yield n, f"request_{snake(f['request'])}", {"service": {"contract": self.id("DBSC", f["request"]), "inputs": fills}}, {"from": self.id("DBAC", f["member"]), **grant}
             elif "service" in f:
                 service, member = asked_of(f["service"])
@@ -205,6 +212,8 @@ class Writer:
     # ---------- a workflow
 
     def workflow(self, w):
+        if w.outside:
+            return self.outside_workflow(w)
         d, done, made, (record, shown) = self.d, self.done(w), w.made, self.d.shown(w)
         if w.exists or any("when" in f for _, f, _ in w.says + w.answers) or len(w.adds) > 1:
             raise Stop(f"{w.name}: this generator cannot write a record that must exist, a second condition or a response under a condition yet")
@@ -404,7 +413,7 @@ class Writer:
                 [next((n, x) for n, x in d.shared.items() if x is rule)])
         for part, x in self.b["parts"].items():
             kept = [next((n, r) for n, r in d.shared.items() if r is d.records[k][1]) for k in x["keeps"]]
-            out |= self.artifact("DPSD", "subdomain", part, {"subdomain": part, "purpose": x["holds"]}, kept)
+            out |= self.artifact("DPSD", "subdomain", part, {"subdomain": part, "purpose": x["holds"]}, kept or self.came_from_front())
         return out
 
     # ---------- the shared law
@@ -460,9 +469,11 @@ class Writer:
             **({"conditions": tested} if tested else {}), "capabilities": {"required": [w.op for w in self.flows], "permitted": []}, **({"facts_needed": needs} if needs else {}),
             **({"separations": kept} if kept else {}), **({"disclosures": told} if told else {})}, list(d.shared.items()))
 
+    def came_from_front(self):
+        return [("front", {k: v for k, v in self.d.front.items() if k != "question"})]
+
     def profile(self):
-        front, owner, platform = self.d.front, self.owner, self.b["platform"]
-        came = [("front", {k: v for k, v in front.items() if k != "question"})]
+        front, owner, platform, came = self.d.front, self.owner, self.b["platform"], self.came_from_front()
         return self.artifact("DPNP", "domain_profile", self.ns, {
             "domain": self.ns, "change": "new", "subjects": front["why"], "authority_claim": {"authority": "claimed", "basis": owner["because"]},
             "federations": [] if front["federation"] == "none" else [self.bound("federations", front["federation"])], "kinds_proposed": [],

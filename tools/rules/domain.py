@@ -6,7 +6,7 @@ never the words of a sentence. A name that no rule declares stops it.
 """
 import re
 
-from catalog import (ANYONE, FREE, GIVEN, KINDS, OF_ANY, OLDEST_FIRST, SAME, TEXTS, THEIRS, THEMSELVES_TOO, WHAT_THEY_GIVE, EVERYTHING, Stop, an, answer, asked_of, bare, equals, its, pattern,
+from catalog import (ANYONE, FREE, GIVEN, KINDS, OF_ANY, OLDEST_FIRST, SAME, SO, TEXTS, THE_WORDS, THEIRS, THEMSELVES_TOO, WHAT_THEY_GIVE, EVERYTHING, Stop, an, answer, asked_of, bare, equals, its, pattern,
                      patterns_of, rules, say, seconds, show, tests)
 from change_request import GIVE
 
@@ -20,12 +20,20 @@ class Workflow:
         of = lambda p: [(n, r[p], r) for n, r in self.rules.items() if p in r]
         self.grants, self.learns, self.triggers = of("may"), of("may learn"), of("starts when")
         self.stages, self.values, self.exists = of("must be at"), of("must be"), of("must exist")
+        self.needs = of("must answer")
         self.says, self.adds, self.sees, self.answers = of("says"), of("adds"), of("sees"), of("answers")
         actions = [r for r in self.rules.values() if r["category"] == "Action"]
         if len(actions) != 1 or "announced" not in actions[0]:
             raise Stop(f"{self.name}: a workflow has one action, and the action announces one event")
         self.saved, self.moves, self.becomes, self.erased, self.announced, self.asked = (actions[0].get(p) for p in ("saved", "moves", "becomes", "erased", "announced", "asked"))
         self.action, self.event = actions[0], self.announced["event"]
+        self.outside = None
+        if "who" in (self.asked or {}):  # an outside system does the work
+            self.outside, self.asked = self.asked, None
+            if self.made:
+                raise Stop(f"{self.name}: it changes a record and asks {self.outside['who']}, and an outside system cannot take back what it did")
+        self.told = [(n, f, r) for n, f, r in self.says if "answer" in f]  # what each other answer of the outside system means
+        self.says = [(n, f, r) for n, f, r in self.says if "answer" not in f]
         self.replies = [(n, f, r) for n, f, r in self.triggers if "service" in f]
         self.members = [(n, f, r) for n, f, r in self.triggers if "member" in f]
         self.asks = bool(self.grants or self.members)  # somebody asks for it, and waits for a response
@@ -56,6 +64,9 @@ class Domain:
         of = lambda p: [(n, r[p], r) for n, r in self.shared.items() if p in r]
         self.words = {f["word"]: (n, f, r) for p in ("one of", "has") for n, f, r in of(p)}
         self.records = {f["record"]: ({"fields": {}, **f}, r) for _, f, r in of("kept")}
+        self.passing = {f["word"]: ({"under": None, **f}, r) for _, f, r in of("comes from")}  # what an outside system shows us, and we never keep
+        self.reached = {f["who"]: f for _, f, _ in of("reached")}
+        self.letters = {f["word"]: f for _, f, _ in of("reads")}
         self.cards = {f["card"]: f["fields"] for _, f, _ in of("shows")}
         self.acts = {f"{f['verb']} {an(f['record'])}": (f["record"], f["stage"]) for _, f, _ in of("means")}
         self.stand_ins = {f["word"]: f["record"] for _, f, _ in of("stands for")}
@@ -92,9 +103,10 @@ class Domain:
 
     def meant(self, where, record, items, under=False):
         """The fields that some words name: each word is a field, or a class of personal fields."""
-        rows, out = self.records[record][0]["fields"], []
+        known = {**self.records, **self.passing}[record][0]
+        rows, out = known["fields"], []
         for x in listed(items):
-            hit = [x] if x in rows or under and x == self.records[record][0]["under"] else [k for k, row in rows.items() if row.get("personal") == x]
+            hit = [x] if x in rows or under and x == known["under"] else [k for k, row in rows.items() if row.get("personal") == x]
             if not hit:
                 raise Stop(f'{where}: {an(record)} has no field and no class of personal fields called "{x}"')
             out += hit
@@ -123,7 +135,9 @@ class Domain:
         return KINDS[self.people[bare(who)][0]["as"]]
 
     def shown(self, w):
-        """The record and the fields that a workflow shows whoever asked."""
+        """The record and the fields that a workflow shows whoever asked. What an outside system shows is no record."""
+        if w.outside:
+            return None, []
         for n, f, _ in w.sees:
             record = f.get("of each") or next((bare(x["is"]) for x in w.entries.values() if bare(x["is"]) in self.records), None)
             if not record:
@@ -202,7 +216,7 @@ class Domain:
         """Whether a shared rule reaches a workflow by what it is about."""
         p, f = pattern(self.shared[name])
         kinds = {self.kind_of(w, e) for e in w.entries}
-        parties = {bare(x["who"]) for _, x, _ in w.grants + w.learns} | {x["member"] for _, x, _ in w.members} | {asked_of(x["service"])[1] for _, x, _ in w.replies}
+        parties = {asked_of(x["service"])[1] for _, x, _ in w.needs} | {bare(x["who"]) for _, x, _ in w.grants + w.learns} | {x["member"] for _, x, _ in w.members} | {asked_of(x["service"])[1] for _, x, _ in w.replies}
         fields = {f["record"]: listed(f["field"]) for f in [f] if "field" in f and "record" in f}
         return {"one of": lambda: f["word"] in kinds, "has": lambda: f["word"] in kinds, "true when": lambda: bare(f["thing"]) in kinds,
                 "shows": lambda: any(x["card"] == f["card"] for _, x, _ in w.sees), "means": lambda: f"{f['verb']} {an(f['record'])}" in self.acts_of(w),
@@ -212,7 +226,8 @@ class Domain:
                 "proved first": lambda: w.made == f["record"] and bool(set(fields[w.made]) & self.fills(w).keys()),
                 "list limit": lambda: any(x.get("of each") == f["record"] for _, x, _ in w.sees), "nobody may": lambda: bool(w.grants) and bool(self.acts_of(w) & set(f["acts"])),
                 "when": lambda: w.event == f["event"] or any(x.get("event") == f["event"] for _, x, _ in w.triggers) and f["action"] in self.acts_of(w) | {w.name},
-                "trust": lambda: False, "never deleted": lambda: True}.get(p, lambda: f["record"] in w.touches())()
+                "reached": lambda: (w.outside or {}).get("who") == f["who"], "comes from": lambda: any(set(self.cards.get(x["card"], [])) <= f["fields"].keys() for _, x, _ in w.sees if w.outside),
+                "reads": lambda: any(x["request"] == f["word"] for _, x, _ in w.members), "trust": lambda: False, "never deleted": lambda: True}.get(p, lambda: f["record"] in w.touches())()
 
     def uses(self, name, by):
         """Whether one shared rule uses a word that another declares."""
@@ -237,7 +252,7 @@ class Domain:
 
     def reaching(self, workflow):
         """The shared rules that limit one workflow, and those among them that limit every one."""
-        w, quiet = self.workflows[workflow], {"trust", "means", "kept", "known"}
+        w, quiet = self.workflows[workflow], {"trust", "means", "kept", "known", "comes from"}
         known = [n for n, r in self.shared.items() if not quiet & r.keys() and self.applies(n, w)]
         wide = [n for n in known if all(self.applies(n, x) for x in self.workflows.values())]
         return {n: self.shared[n] for n in known if n not in wide}, wide
@@ -254,7 +269,13 @@ class Domain:
         for n, r in self.shared.items():
             p, f = pattern(r)
             if p != "kept" and "record" in f:
-                tie(n, "record", f["record"], self.records)
+                tie(n, "record", f["record"], {**self.records, **(self.passing if p in ("list limit", "never announced") else {})})
+            if p == "reached":
+                seconds(f["wait"])
+            if p == "comes from":
+                tie(n, "outside system", f["from"], self.reached)
+                for k, x in f["fields"].items():
+                    tie(f"{n}, {k}", "kind of value", bare(x["is"]) if bare(x["is"]) not in TEXTS else "text", kinds)
             if p == "list limit" and not f["number"].isdigit():
                 raise Stop(f'{n}: this is no number: "{f["number"]}"')
             if p == "has":
@@ -401,7 +422,9 @@ class Domain:
             asked_of(w.asked["service"])
             for x in w.asked.get("fields", []):
                 tie(T, "word that stands for the record", x, {k for k, record in self.stand_ins.items() if record == made or self.pointing(made, record)})
-        for n, f, _ in w.sees:
+        if w.outside:
+            self.outside_names(w, at)
+        for n, f, _ in w.sees if not w.outside else ():
             tie(at(n), "card", f["card"], self.cards)
             record = self.shown(w)[0]
             tie(at(n), "record", record, self.records)
@@ -433,12 +456,43 @@ class Domain:
             if bare(w.entries[entry]["is"]) == "yes or no":
                 tie(at(n), "value", value, {"yes", "no"})
 
+    def outside_names(self, w, at):
+        """The names in a workflow whose work an outside system does."""
+        T, gives = at("Then, all or nothing"), {x for _, f, _ in w.needs for x in f["gives"]}
+        self.tie(T, "outside system", w.outside["who"], self.reached)
+        for x in w.outside.get("fields", []):
+            if x == THE_WORDS:
+                for n, f, _ in w.members:
+                    self.tie(at(n), "text of", f["request"], self.letters)
+            else:
+                self.tie(T, "entry or answer", x, {*w.entries, *gives})
+        for n, f, _ in w.needs:
+            self.tie(at(n), "domain", asked_of(f["service"])[1], {p for p in self.people if self.kind(p) == "member"})
+            for x in f["fields"]:
+                self.tie(at(n), "entry", x, w.entries)
+            if idle := [x for x in f["gives"] if x not in w.outside.get("fields", [])]:
+                raise Stop(f"{at(n)}: nobody uses the {idle[0]} that it gives")
+        for n, f, _ in w.told:
+            self.tie(at(n), "outside system", f["who"], {w.outside["who"]})
+            self.tie(at(n), "meaning of an answer", f["so"], SO)
+        if twice := [f["answer"] for i, (_, f, _) in enumerate(w.told) if f["answer"] in [w.event, *(g["answer"] for _, g, _ in w.told[:i])]]:
+            raise Stop(f'{w.name}: two rules say what "{twice[0]}" means')
+        for n, f, _ in w.sees:
+            self.tie(at(n), "card", f["card"], self.cards)
+            thing = next((t for t, (x, _) in self.passing.items() if x["from"] == w.outside["who"] and set(self.cards[f["card"]]) <= x["fields"].keys()), None)
+            if not thing or f.get("of each", thing) != thing:
+                raise Stop(f"{at(n)}: {w.outside['who']} shows nothing that the {f['card']} fits")
+            if "of each" in f and thing not in self.limits:
+                raise Stop(f"{at(n)}: no rule gives the longest list of {thing}s")
+
     # ---------- what the rules say together. A contradiction stops. What only the owner can judge becomes a concern
 
     def together(self, w):
         made, (record, shown) = w.made, self.shown(w)
         if not w.grants and not w.triggers:
             raise Stop(f"{w.name}: nobody and nothing can start it")
+        if not w.outside and (w.needs or w.told):
+            raise Stop(f"{w.name}: it takes an answer from outside, and asks no outside system to do anything")
         # exactly one main response reaches whoever asks
         main = [n for n, f, _ in w.says + w.sees + w.answers if not {"when", "no such"} & f.keys()]
         if len(main) != (1 if w.asks else 0) or not w.asks and w.says + w.adds:
@@ -451,7 +505,7 @@ class Domain:
             seen[about] = n
         # every entry serves something
         used = {*(x for s, x in self.fills(w).values() if s == "entry"), *(x for _, f, _ in w.sees for x in f.get("narrowed by", [])), *(e for _, f, _ in w.values for e in listed(f["entry"])),
-                (w.moves or {}).get("of")}
+                (w.moves or {}).get("of"), *(w.outside or {}).get("fields", []), *(x for _, f, _ in w.needs for x in f["fields"])}
         records = {made, record, *(f["record"] for _, f, _ in w.stages + w.exists)}
         for e, x in w.entries.items():
             if e not in used and bare(x["is"]) not in records:
@@ -472,9 +526,9 @@ class Domain:
                     raise Stop(f"{w.name}: {open_to[0]} could give {an(made)} {an(x)} that nobody proved, and {self.proved[made, x]} forbids it")
         # nobody hears or sees what a shared rule hides
         for x in w.announced.get("fields", []):
-            if name := self.unannounced.get((made, x)):
+            if name := self.unannounced.get((made, x)) or next((self.unannounced[t, x] for t in self.passing if w.outside and (t, x) in self.unannounced), None):
                 raise Stop(f"{w.name}: it announces {x}, and {name} forbids it")
-        listing = any("of each" in f for _, f, _ in w.sees)
+        listing = not w.outside and any("of each" in f for _, f, _ in w.sees)
         if bad := [x for x in [*shown, *([self.records[record][0]["under"]] if listing else [])] if (record, x) in self.unseen]:
             raise Stop(f"{w.name}: it shows {', '.join(bad)}, and {self.unseen[record, bad[0]]} forbids it")
         self.learned(w, record, shown)
@@ -523,7 +577,7 @@ class Domain:
                 raise Stop(f"{w.name}: {n}: " + (f"it lets {f['who']} act on their own {w.made}, and a ban forbids it" if banned else
                            f'no rule says whether {f["who"]} may act on their own {w.made}. Say "for: {THEMSELVES_TOO}", or ban it'))
         for _, f, _ in w.sees:
-            if "of each" not in f:
+            if "of each" not in f or w.outside:
                 continue
             rec, own = self.records[f["of each"]][0], "belonging to" in f
             wide = [x for _, x, _ in w.grants if x.get("for") != ANYONE]

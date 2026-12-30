@@ -26,7 +26,7 @@ LINE, WIDTH = "## Authoritative", 118
 BLOCKS = {"parent": ("Shared rules", "Where test cases start"), "child": ("Rules", "Test cases")}
 FRONT = {"parent": ("domain", "why", "owner", "federation", "trail read by"), "child": ("workflow", "why")}
 GIVE = "They give"
-ROWS = {GIVE: ({"is", "if left out"}, {"by", "means"}), "fields": ({"is", "always there"}, {"personal", "names"})}  # what each row holds, and what it may hold
+ROWS = {GIVE: ({"is", "if left out"}, {"by", "means"}), "fields": ({"is", "always there"}, {"personal", "names"}), "comes": ({"is"}, set())}  # what each row holds, and what it may hold
 
 
 # ---------- YAML as text
@@ -265,8 +265,8 @@ class ChangeRequest:
                 raise Stop(f"{f.name}: {name}: a guard says what people see when it fails")
             if r["category"] in ("Grant", "Trigger", "Ban", "Trust") and "because" not in r:
                 raise Stop(f"{f.name}: {name}: a {r['category'].lower()} gives its reason")
-        kept = [x["fields"] for r in rules(f.block).values() for x in patterns_of(r).values() if isinstance(x.get("fields"), dict)]
-        for kind, rows in [(GIVE, f.block.get(GIVE) or {}), *(("fields", x) for x in kept)]:
+        kept = [("comes" if p == "comes from" else "fields", x["fields"]) for r in rules(f.block).values() for p, x in patterns_of(r).items() if isinstance(x.get("fields"), dict)]
+        for kind, rows in [(GIVE, f.block.get(GIVE) or {}), *kept]:
             for k, row in rows.items():
                 need, may = ROWS[kind]
                 if not isinstance(row, dict) or need - row.keys() or row.keys() - need - may:

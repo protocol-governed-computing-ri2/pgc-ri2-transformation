@@ -18,7 +18,9 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import stores  # noqa: E402
+from realize import Unfit, realize  # noqa: E402
 
 
 class Refused(Exception):
@@ -52,7 +54,8 @@ def genesis(ri2, scratch):
 
 def seal(ri2, releases, scratch, store=None):
     """The folder of the last sealed, runnable snapshot, its identity and its cases. The releases go into `store`, which holds a
-    genesis, or into a new one in the scratch folder."""
+    genesis, or into a new one in the scratch folder. Before a binding seals, each component builds
+    and passes its check, and what realizes it joins the registry in the scratch folder."""
     cases, = (releases[-1] / "verification").glob("RUN_CASES_*.json")
     name = json.loads(cases.read_text())["domain"]
     store, domain = store or genesis(ri2, scratch), scratch / name
@@ -68,6 +71,13 @@ def seal(ri2, releases, scratch, store=None):
         # the new policy may refuse the old behavior. So the policy proposal removes it, and the next two bring the new
         gone = [f"{name}::{p.stem}" for p in before if p.parts[1] != "domain-policy" or not (domain / p).exists()]
         for part in ("policy", "behavior", "binding"):
+            if part == "binding" and (built / "implementation").is_dir():
+                shutil.rmtree(domain / "implementation", ignore_errors=True)
+                shutil.copytree(built / "implementation", domain / "implementation")
+                try:
+                    realize(ri2, domain / "implementation", store / f"snapshots/signed_federated.0/{name}/releases/{n}/behavior", cases, store / "evidence", domain / "registry")
+                except Unfit as e:
+                    raise Refused(str(e)) from None
             files = sorted(q for p in (domain / f"registry/domain-{part}").rglob("*.yaml") if (q := p.relative_to(domain)) not in before or part != "policy" or before[q] != p.read_bytes())
             proposal = f"construction_proposals/{name.upper()}_{n}_{part.upper()}.yaml"
             call([sys.executable, "-I", draft, "registry", f"{name.upper()}_{n}_{part.upper()}", "platform::PPNP_SIGNED_FEDERATED", "forward_deployed_business_architect",
@@ -131,7 +141,8 @@ def main(args):
         count, wrong = leaves(ri2, at, snapshot, cases)
         failed = [x[:600] for x in lines if x.startswith("FAIL")]
         print("\n".join([*failed, *lines[-1:]] if code else [f"release {n}: all {len(json.loads(cases.read_text())['run_cases'])} cases pass"]))
-        print("\n".join(x[:900] for x in wrong) or f"release {n}: all {count} stores hold what the rules leave")
+        if count:
+            print("\n".join(x[:900] for x in wrong) or f"release {n}: all {count} stores hold what the rules leave")
         bad = bad or code or wrong
     print(f"sealed {identity}")
     sys.exit(bool(bad))
