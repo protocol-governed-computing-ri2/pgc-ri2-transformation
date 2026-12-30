@@ -319,13 +319,10 @@ flowchart TB
     direction LR
     STP[["snapshot_to_package.py"]]:::tool
     PKGR[("release package")]:::made
-    PUB[["package_to_public_copy.py"]]:::tool
-    PUBC["public copy<br/>decision logs withheld"]:::leaf
     TAG[["package_to_tag.py"]]:::tool
     TAGO["signed tag<br/>release/DOMAIN/cr-n"]:::leaf
   end
-  SX & DERJ & RREC --> STP --> PKGR
-  PKGR --> PUB --> PUBC
+  SX & RREC --> STP --> PKGR
   PKGR --> TAG --> TAGO
   PKGR -. "the predecessor of CR_n+1" .-> DTL
 ```
@@ -339,7 +336,7 @@ flowchart TB
 | 4 · Seal | `registry_to_proposal.py` drafts the policy proposal, then the behavior proposal. Construction seals each on the snapshot before it. A change lists only the artifacts that differ, and removes what the ledger no longer gives | Construction's refusal, naming its rule |
 | 5 · Realize and bind | Cargo builds each component into `component_cache/`. `check-component` checks it against the sealed behavior, the run cases and its `INPUT_SETS.json`. Each passing check record lets `ledger_to_behavior.py --checks` write a realization binding. The binding proposal adds the identifications, and seals the executable snapshot | A failing component check |
 | 6 · Run and prove | `run-cases` runs every case end to end. `registry_to_derivation.py` regenerates every artifact, compares it with the registry, and writes the derivation record with its three measures. A change also builds its full ledger from scratch in a store of its own: the two executable snapshots may differ only in their chain (D57) | A failing run case; drift between a change and its build from scratch |
-| 7 · Release | `snapshot_to_package.py` packages the chain of seals, the dossier and its change requests, the run cases, the derivation record and the records. The next change names this package as its predecessor. A public copy and a signed tag branch off it | — |
+| 7 · Release | `snapshot_to_package.py` packages the chain of seals, the change requests with their rules, the cases and the records, for each release that `seal_and_run.py --package` seals. The next release names this package as its predecessor. A signed tag branches off it | — |
 
 **The leaves, and why each stays a leaf:**
 
@@ -392,12 +389,12 @@ one names the requirements of the standard it carries and the laws that plant it
 
 A law that judges answers outside the model view, such as result classes, bindings and messages,
 lives in `catalogs/DOMAIN_LEDGER_LAWS.md`, again as a condition. The ledger checker applies these
-too, and reports a breach under `laws`.
+too, and reports a breach under `laws`. The generator needs none of them: a rule holds its own words and its own result.
 
 The regression aims to exercise every law in `catalogs/COHERENCE_LAWS.md`
 at its declared stage. The case runners report their outcomes in fixture
 order. `tools/tests/measures.py` matches each report to the exact fixture
-and reports four measures (D121).
+and reports the measures (D121).
 
 - Law coverage counts explicit `law` references on defects refused as expected.
 - Defect detection counts expected refusals. Controls must succeed separately.
@@ -574,7 +571,6 @@ tools/
                            show_store.py           a domain's store → one JSON text
                            ri2_sloc.py             how much of RI-2 is declared behavior, and how much is code
     release/               snapshot_to_package.py  a chain of seals → a release package
-                           package_to_public_copy.py  a package → a copy with the decision logs withheld
                            package_to_tag.py       a package → a signed tag
                            rebase_on_genesis.sh    after a platform policy change: rebase every chain onto the new genesis
                            cut_instance.sh         cut instance N: the release commits, the tag and dev/N+1

@@ -31,7 +31,7 @@ transforms, `check_<what>.py` checks, and `draw_<what>.py` draws a view (D56).
 | `tools/proposal/` | The proposal draft tool |
 | `tools/evidence/` | The derivation record, the checks of execution chains, record shapes and parity, and the federation's cases |
 | `tools/lib/` | The libraries that other tools import |
-| `tools/release/` | The release package, the public copy that withholds decision logs, the signed tag command, and the build of the PyPI packages |
+| `tools/release/` | The release package, the signed tag command, and the build of the PyPI packages |
 | `tools/tests/` | The planted-defect tests for every tool |
 | `catalogs/` | The CR guidelines and templates, the short form of a translation, the three ledger templates, the capability and lane maps, the laws, and the rules of the model |
 | `proofs/` | The uniqueness proof, its premises, and two searched models. Its [README](proofs/README.md) says how to check them again |

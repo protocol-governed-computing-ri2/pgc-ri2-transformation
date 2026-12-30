@@ -437,69 +437,46 @@ python3 -I "$W/pgc-ri2-transformation/tools/build.py" federation "$W/pgc-ri2-con
 
 ## 8. Release a domain
 
-**Build and verify Contacts R0 and R1.** Set `RUN` to the scratch folder
-printed by a successful section 4 run. Its `contacts_release0/` holds a copy of the Contacts
-dossier with `CR_0` alone. The repository's own dossier holds `CR_1` too. Work on copies of both, so the
-repository keeps its files. Give the two packages one parent folder so
-verification can follow the predecessor chain.
+**Build and verify Contacts R0 and R1.** The generator builds each release from its change request. `seal_and_run.py`
+seals them one on the other in a new store, runs their cases, and packages them in one folder, so verification can follow
+the chain back.
 
 ```sh
 W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
-PL=$W/pgc-ri2-platforms/platforms/signed_federated
 X=$W/pgc-ri2-execution/target/release
 I=$W/pgc-ri2-snapshot/target/release/inspect
+DOSSIER=$W/pgc-ri2-conformance/web_contacts/dossier
 Q=$(mktemp -d)
-mkdir "$Q/first" "$Q/second"
-cp -R "$RUN/contacts_release0/web_contacts" "$Q/first/"
-cp -R "$W/pgc-ri2-conformance/web_contacts" "$Q/second/"
-D0=$Q/first/web_contacts
-D1=$Q/second/web_contacts
-mkdir "$Q/releases"
-python3 -I "$T/build.py" domain "$D0" --platform "$PL" --workspace "$W" --into "$Q/into" --package "$Q/releases" --log "$Q/commands.jsonl" > "$Q/0.log"
-R0=$Q/releases/$(awk '/^release /{print $2}' "$Q/0.log")
-"$I" --release "$R0"
-"$I" --release "$R0" --trace web_contacts::DBWF_REGISTER_CONTACT
-"$I" --release "$R0" --view web_contacts::DBWF_REGISTER_CONTACT
-"$X/run-cases" "$R0/snapshots/signed_federated.0/web_contacts/releases/0/binding" "$R0/verification/RUN_CASES_WEB_CONTACTS.json" --evidence "$Q/evidence" --fuel 1000000 --trust "$Q/into/data/keys/signed_federated.pub"
-python3 -I "$T/tests/release_cases.py" "$I" "$X/run-cases" "$R0" --fuel 1000000 --trust "$Q/into/data/keys/signed_federated.pub"
-python3 -I "$T/build.py" domain "$D1" --platform "$PL" --workspace "$W" --into "$Q/into" --package "$Q/releases" --change "$D1/dossier/CR_1_DIFF_WEB_CONTACTS.md" --predecessor "$R0" > "$Q/1.log"
-R1=$Q/releases/$(awk '/^release /{print $2}' "$Q/1.log")
-"$I" --release "$R1"
+for n in 0 1; do python3 -I "$T/rules/generate.py" build "$DOSSIER/change_requests/cr_$n" --ri2 "$W" --into "$Q/built_$n"; done
+python3 -I "$T/rules/checks/seal_and_run.py" "$W" "$Q/sealed" "$Q/built_0" "$Q/built_1" --package "$Q/releases" --dossier "$DOSSIER" | tee "$Q/log"
+R1=$Q/releases/$(awk '/^release [0-9a-f]+$/{r=$2} END{print r}' "$Q/log")
+KEY=$Q/sealed/store/data/keys/signed_federated.pub
+"$I" --release "$R1" --trust "$KEY"
+"$I" --release "$R1" --trace web_contacts::DBWF_REGISTER_CONTACT
+"$I" --release "$R1" --view web_contacts::DBWF_REGISTER_CONTACT
+python3 -I "$T/tests/release_cases.py" "$I" "$X/run-cases" "$R1" --fuel 1000000000 --trust "$KEY" --ri2 "$W"
 ```
 
-The package includes the seal chain, dossier, run cases, derivation and
-records. A public copy withholds decision logs and keeps their digests.
-Inspect it before sharing.
-
-```sh
-python3 -I "$T/release/package_to_public_copy.py" "$R0" --out "$Q/public"
-"$I" --release "$Q/public/$(basename "$R0")"
-```
+The package includes the seal chain, the change requests with their rules, the cases and the records.
 
 **Each system has one head.** A snapshot in a domain's chain has one successor in the store, and
 construction refuses a second: it reads the roots the names index lists, each naming its baseline. So while a change request is
 still being drafted, build it into a scratch store such as `$Q/into`. A store that already holds an
 earlier draft refuses the new one as a second head. Start that store again from empty.
 
-**A platform change re-identifies every snapshot.** A change request drafted before it then names a
-baseline that no longer exists, and the build refuses it. Point it at the rebuilt predecessor
-release:
+**A platform change re-identifies every snapshot.** A domain's change requests name no baseline, so its releases
+only seal again. A later version of the federation names the one before it: run
+`tools/release/rebase_on_genesis.sh`.
 
-```sh
-python3 -I $T/ledger/check_ledger.py rebase $D1/dossier/CR_1_DIFF_WEB_CONTACTS.md \
-  $D1/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_CONTACTS.md $R0
-```
-
-**A change request may remove an artifact.** When the ledger no longer implies an artifact, such as
-an event no operation announces, the build lists it under `removes` in the behavior proposal, and
-deletes its registry file after the seal. Construction refuses a removal that something still names.
+**A change request may remove an artifact.** When the rules no longer give an artifact, the behavior proposal lists it
+under `removes`. Construction refuses a removal that something still names.
 
 **Prepare a signed release tag.** The tool prints the command. The owner
 checks the repository commit and package identity before signing.
 
 ```sh
-python3 -I "$T/release/package_to_tag.py" "$R0" "$W/pgc-ri2-conformance"
+python3 -I "$T/release/package_to_tag.py" "$R1" "$W/pgc-ri2-conformance"
 ```
 
 ## 9. Step by step
@@ -514,7 +491,7 @@ what it does: `<from>_to_<to>.py` transforms, `check_<what>.py` checks, and `dra
 | `lanes/` | `seeds_to_platform_lanes`, `check_lane_map`; `ledger_to_models`, `ledger_to_policy`, `ledger_to_behavior`, `ledger_to_components`, `ledger_to_run_cases`; `check_lanes`, `check_models`, `check_rows`, `check_census`, `check_model_rules`, `check_proofs`, `check_premises`, `draw_reading_views` | 5, 9b, 9e |
 | `proposal/` | `registry_to_proposal`, then `construct` seals it | 9c, 9d, 9f |
 | `evidence/` | `registry_to_derivation`, `check_records`, `rejudge_records`, `check_chain`, `check_parity` | 9e |
-| `release/` | `snapshot_to_package`, `package_to_public_copy`, `package_to_tag` | 8 |
+| `release/` | `snapshot_to_package`, `package_to_tag` | 8 |
 
 `build.py` (section 3) runs every stage after the CR, in order. Run the tools by hand to see one
 step at a time, or to find why a step refuses. Each tool takes its content as arguments and holds
@@ -827,9 +804,9 @@ organization. RI-2 cites it by revision and never copies it.
 | `check-component` | A component exports the core-module interface, imports only what it declares, replies within its fuel with the same bytes each time, and gives every run case that reaches it the outcome the case expects. Its measuring runs give the binding's costs |
 | `run-cases` | Every run case ends, end to end through the runtime, in the outcome, result class, refusal, output and kept entry its case expects, and the runtime catches each planted component |
 | `run-scenario` | A domain's story, told in requests, reaches each outcome it expects, starts the runs it names, and exercises every operation |
-| `release_cases.py` | A release verifies, runs from an empty folder, and refuses each altered or missing member, down its chain |
+| `release_cases.py` | A release verifies, runs from an empty folder, traces every artifact to its rules, builds again from those rules, and refuses each altered or missing member, down its chain |
 | `head_cases.py` | Construction reseals the same successor, and refuses a second head |
-| `measures.py` | The four measures: law coverage, defect detection, mutation detection and escapes |
+| `measures.py` | The measures: law coverage, defect detection and escapes |
 
 ### Git
 

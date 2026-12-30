@@ -1,14 +1,18 @@
 """Seal a domain that the generator built, and run its cases on RI-2's engine.
 
     python3 -I seal_and_run.py <RI-2 workspace> <new scratch folder> <folder that the generator wrote>... [--store <folder>]
+        [--package <folder> --dossier <folder of the domain's change requests and their manifest>]
 
 Each folder is one release: the first stands on a genesis, and each other one on the release before it. The cases of each release run,
 and after each case the store must hold exactly what the rules leave there. It seals into a store in the scratch folder, with a fresh
 genesis and an operator key of its own, or into the store that --store names, which holds a genesis. There it also makes the domain's
 secret, unless the store has one.
+
+With `--package`, each release that passes becomes a release package in that folder, on the one before it (`tools/release/snapshot_to_package.py`).
 """
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -18,9 +22,10 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parents[2] / "release")]
 import stores  # noqa: E402
 from realize import Unfit, realize  # noqa: E402
+from snapshot_to_package import Unpacked, package  # noqa: E402
 
 
 class Refused(Exception):
@@ -52,10 +57,16 @@ def genesis(ri2, scratch):
     return store
 
 
-def seal(ri2, releases, scratch, store=None, amend=None):
+def recorded(said):
+    """The evidence that a program says it wrote."""
+    return re.findall(r"^record(?:ed)? ([0-9a-f]{64})$", said, re.M)
+
+
+def seal(ri2, releases, scratch, store=None, amend=None, wrote=None):
     """The folder of the last sealed, runnable snapshot, its identity and its cases. The releases go into `store`, which holds a
     genesis, or into a new one in the scratch folder. Before a binding seals, each component builds
-    and passes its check, and what realizes it joins the registry in the scratch folder. There `amend` may plant a fault."""
+    and passes its check, and what realizes it joins the registry in the scratch folder. There `amend` may plant a fault.
+    `wrote` takes each release's evidence: of its seals, and of the check of each component."""
     cases, = (releases[-1] / "verification").glob("RUN_CASES_*.json")
     name = json.loads(cases.read_text())["domain"]
     store, domain = store or genesis(ri2, scratch), scratch / name
@@ -65,6 +76,9 @@ def seal(ri2, releases, scratch, store=None, amend=None):
     head_of = lambda n: {e["name"]: e["identity"] for e in json.loads((store / "snapshots/names.json").read_text())}[n]
     head = head_of("signed_federated.0:binding")
     for n, built in enumerate(releases):
+        evidence = []
+        if wrote is not None:
+            wrote.append(evidence)
         before = {p.relative_to(domain): p.read_bytes() for p in (domain / "registry").rglob("*.yaml")}
         shutil.rmtree(domain / "registry", ignore_errors=True)
         shutil.copytree(built / "registry", domain / "registry")
@@ -75,7 +89,7 @@ def seal(ri2, releases, scratch, store=None, amend=None):
                 shutil.rmtree(domain / "implementation", ignore_errors=True)
                 shutil.copytree(built / "implementation", domain / "implementation")
                 try:
-                    realize(ri2, domain / "implementation", store / f"snapshots/signed_federated.0/{name}/releases/{n}/behavior", cases, store / "evidence", domain / "registry")
+                    evidence += realize(ri2, domain / "implementation", store / f"snapshots/signed_federated.0/{name}/releases/{n}/behavior", cases, store / "evidence", domain / "registry")
                 except Unfit as e:
                     raise Refused(str(e)) from None
                 if amend:
@@ -84,7 +98,7 @@ def seal(ri2, releases, scratch, store=None, amend=None):
             proposal = f"construction_proposals/{name.upper()}_{n}_{part.upper()}.yaml"
             call([sys.executable, "-I", draft, "registry", f"{name.upper()}_{n}_{part.upper()}", "platform::PPNP_SIGNED_FEDERATED", "forward_deployed_business_architect",
                   proposal, "--name", f"{name}.{n}@signed_federated.0", "--baseline", head, *files, *(["--removes", *sorted(gone)] if gone and part == "policy" else [])], domain)
-            call([construct, proposal, "--snapshots", store / "snapshots", *to], domain)
+            evidence += recorded(call([construct, proposal, "--snapshots", store / "snapshots", *to], domain))
             head = head_of(f"{name}.{n}@signed_federated.0:{part}")
     secret = store / f"data/platform/secrets/{name}.secret"
     if not secret.exists():
@@ -134,16 +148,25 @@ def leaves(ri2, scratch, snapshot, cases):
         return len(stories["store_cases"]), [b for bad in pool.map(one, enumerate(stories["store_cases"])) for b in bad]
 
 
+def option(args, name):
+    """Take an option and its folder out of the arguments."""
+    if name not in args:
+        return None
+    at = args.index(name)
+    value = Path(args[at + 1]).resolve()
+    del args[at:at + 2]
+    return value
+
+
 def main(args):
-    store = Path(args[args.index("--store") + 1]).resolve() if "--store" in args else None
-    if store:
-        del args[(k := args.index("--store")):k + 2]
+    store, packages, dossier = (option(args, name) for name in ("--store", "--package", "--dossier"))
     ri2, scratch, *releases = (Path(a).resolve() for a in args)
+    wrote = []
     try:
-        last, identity, _ = seal(ri2, releases, scratch, store)
+        last, identity, _ = seal(ri2, releases, scratch, store, wrote=wrote)
     except Refused as e:
         sys.exit(f"construction refused:\n{e}")
-    bad = False
+    bad, before, kept = False, None, store or scratch / "store"
     for n, built in enumerate(releases):
         snapshot, at, (cases,) = last.parents[1] / f"{n}/binding", scratch / f"release_{n}", (built / "verification").glob("RUN_CASES_*.json")
         code, lines = run(ri2, at, snapshot, cases)
@@ -153,6 +176,15 @@ def main(args):
         if count:
             print("\n".join(x[:900] for x in wrong) or f"release {n}: all {count} stores hold what the rules leave")
         bad = bad or code or wrong
+        if packages and not bad:
+            name = json.loads((snapshot / "root.json").read_text())["name"]
+            head = next(e["identity"] for e in json.loads((kept / "snapshots/names.json").read_text()) if e["name"] == name)
+            records = [*(kept / f"evidence/{r}.json" for r in wrote[n]), *(at / f"evidence/{r}.json" for r in recorded("\n".join(lines)))]
+            try:
+                before = package(dossier, cases.parent, head, kept / "snapshots", records, before, ri2 / "pgc-ri2-execution/target/release/run-cases", packages)
+            except Unpacked as e:
+                sys.exit(f"no package: {e}")
+            print(f"release {before.name}")
     print(f"sealed {identity}")
     sys.exit(bool(bad))
 

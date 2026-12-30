@@ -6,7 +6,7 @@ or leaves something in the store that the rules do not. A mistake that names a c
 It copies the change request, plants one mistake at a time, and writes only into the scratch folder. A mistake in a rule is planted
 with its sentences written again, so that only its meaning can give it away. An artifact may need another one beside it, which `with`
 gives by its path. `in` names an artifact, or gives the path of a component's source. A fault with `once bound` goes into a binding after
-its component has passed the check. Under `duties`, a fault makes one workflow fail in a story of cases. Its first case announces the event, and `says` holds what `duties.py` must then
+its component has passed the check, and `gone` takes the binding away. Under `duties`, a fault makes one workflow fail in a story of cases. Its first case announces the event, and `says` holds what `duties.py` must then
 report, counted from that event.
 """
 import re
@@ -36,6 +36,8 @@ missed = []
 
 
 def change(path, x):
+    if "gone" in x:
+        return path.unlink()
     text = path.read_text()
     if text.count(x["from"]) != 1 and not (x.get("every") and x["from"] in text):
         sys.exit(f"this check is out of date: {path.name} holds {text.count(x['from'])} of {x['from']!r}")
@@ -70,7 +72,7 @@ for n, (name, x) in enumerate(planted.get("rules", {}).items()):
     said = stop_at(at, x["says"])
     ok = x["says"] in said
     missed += [] if ok else [name]
-    print(f"{'ok  ' if ok else 'MISS'} {name}: {said[:230]}")
+    print(f"{'ok  ' if ok else 'MISS'} {name}: the generator refuses it: {said[:230]}")
 made, player = build(folder, ri2, trial=True)
 
 

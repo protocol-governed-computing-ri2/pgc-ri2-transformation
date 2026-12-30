@@ -1,7 +1,7 @@
 """Read the rules and the cases of a change request, and write each rule's sentence above it.
 
 A change request is a parent and a child for each workflow, in one folder. Above `## Authoritative` stand questions and answers,
-which this reader never changes. Below it stand blocks of YAML:
+which this reader never changes, and holds to their template (`template.py`). Below it stand blocks of YAML:
 
 | File | Its blocks |
 |---|---|
@@ -21,6 +21,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from catalog import CATEGORIES, CHILD, SECTIONS, SHARED, Stop, address, patterns_of, rules, say
+from template import fits, meant
 
 LINE, WIDTH = "## Authoritative", 118
 BLOCKS = {"parent": ("Shared rules", "Where test cases start"), "child": ("Rules", "Test cases")}
@@ -157,7 +158,7 @@ class File:
         above, below = self.text.split(f"\n{LINE}\n")
         if not (title := re.match(r"# CR_\d+ · (.+)\n", above)):
             raise Stop(f"{self.name}: its first line must give the change and its title")
-        self.title, self.answers = title[1], re.findall(r"`(Q\d+\.\d+)`", above)
+        self.above, self.title, self.answers = above, title[1], re.findall(r"`(Q\d+\.\d+)`", above)
         self.lists = re.findall(r"\| ([^|]+?) \| [^|]+ \| \[[^]]+\]\(([^)]+)\) \|", above)  # a parent's workflows, each with its file
         found = re.findall(r"### ([^\n]+)\n\n```yaml\n(.*?)```\n", below, re.S)
         if tuple(h for h, _ in found) != BLOCKS[self.kind] or re.sub(r"### [^\n]+\n\n```yaml\n.*?```\n", "", below, flags=re.S).strip():
@@ -221,6 +222,10 @@ class ChangeRequest:
                 if homes.setdefault(a, f) is not f:
                     raise Stop(f"{a} stands in {homes[a].name} and in {f.name}, and an answer stands in one file")
         self.answers = homes
+        for f in self.files:
+            for c, text in fits(f.name, f.kind, f.title, f.above, not self.before):
+                if (named := meant(text)) is None or (odd := [a for a in named if a not in homes]):
+                    raise Stop(f"{f.name}: {c}: no answer has the number {odd[0] if named else text}")
         for f, name, rule in self.rests():
             if odd := [a for a in rule.get("from", []) if a not in homes]:
                 raise Stop(f"{f.name}: {name}: it rests on {odd[0]}, and no answer has that number")

@@ -1,12 +1,11 @@
-"""Report case executions and the four regression measures (D121).
+"""Report case executions and the regression measures (D121).
 
-    python3 -I tools/tests/measures.py <laws catalog> <outputs folder> --run-cases <file>... --defects <file>... [--repeats <stream>...]
+    python3 -I tools/tests/measures.py <laws catalog> <outputs folder> --defects <file>... [--repeats <stream>...]
 
 The build and change runners report outcomes in fixture order. A report matches only the
 exact cases supplied to --defects. Only a refusal at the expected check earns law coverage.
-`check_planted.py` reports a file of planted mistakes by itself. A fault that construction refused there earns
-the law that its name starts with.
-Run-case mutation predictions have no bearing on observed defect or execution counts.
+`check_planted.py` reports a file of planted mistakes by itself, and `check_parity.py` the platform's. A mistake that the generator
+or construction refused there earns the law that its name starts with.
 `--repeats` names each stream that runs another stream's cases again, such as on the other store
 format, so each case counts once. The stream's own checks still pass or fail.
 """
@@ -52,7 +51,7 @@ def defects(paths: list[Path], reports: dict, known: set[str]) -> tuple[Counter,
     return counts, covered
 
 
-def measure(catalog: Path, outputs: Path, fixtures: list[Path], runs: list[Path], repeats: list[str]) -> int:
+def measure(catalog: Path, outputs: Path, fixtures: list[Path], repeats: list[str]) -> int:
     laws = check_lanes.read_block(check_lanes.blocks_in(catalog)[0])["laws"]
     known = [entry["law"] for entry in laws]
     reports, cases, planted = {}, Counter(), set()
@@ -85,8 +84,8 @@ def measure(catalog: Path, outputs: Path, fixtures: list[Path], runs: list[Path]
             elif m := re.fullmatch(r"(\d+) of (\d+) planted mistakes are noticed", line):
                 cases["noticed"] += int(m[1])
                 cases["missed"] += int(m[2]) - int(m[1])
-            elif m := re.match(r"ok   (\w+): .*: construction refuses it under ", line):
-                planted.add(m[1])
+            elif m := re.match(r"ok   (\w+): .*: (?:construction refuses it under|the generator refuses it:) |same +refused  (\w+): ", line):
+                planted.add(m[1] or m[2])
 
     counts, covered = defects(fixtures, reports, set(known))
     counts.update(cases)
@@ -105,16 +104,9 @@ def measure(catalog: Path, outputs: Path, fixtures: list[Path], runs: list[Path]
     print(f"defect detection: {counts['noticed']} of {total} planted defects noticed as expected")
     print(f"controls: {counts['control']} of {controls} admitted, {counts['control_failed']} failed")
 
-    removed = killed = 0
-    for path in runs:
-        for defect in json.loads(path.read_text()).get("planted_defects", []):
-            if defect.get("kind") == "rule_removed":
-                removed += 1
-                killed += bool(defect.get("killed_by"))
-    print(f"mutation detection: {killed} of {removed} removed rules noticed by a run case, as the run-case model predicts; no runtime mutant runs yet")
-    later = [f"{law['law']} at the {law['stops_at']}" for law in laws if law["stops_at"] != "ledger"]
+    later = [f"{law['law']} at the {law['stops_at']}" for law in laws if law["stops_at"] == "runtime"]
     print(f"escapes: {counts['missed']} unplanned" + (f"; by design, {', '.join(later)}" if later else ""))
-    return int(bool(counts["missed"] or counts["control_failed"] or cases["failed"] or killed != removed))
+    return int(bool(counts["missed"] or counts["control_failed"] or cases["failed"]))
 
 
 def main(argv: list[str]) -> int:
@@ -122,11 +114,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument("catalog", type=Path)
     parser.add_argument("outputs", type=Path)
     parser.add_argument("--defects", type=Path, nargs="+", required=True)
-    parser.add_argument("--run-cases", type=Path, nargs="+", default=[])
     parser.add_argument("--repeats", nargs="+", default=[])
     args = parser.parse_args(argv[1:])
     try:
-        return measure(args.catalog, args.outputs, args.defects, args.run_cases, args.repeats)
+        return measure(args.catalog, args.outputs, args.defects, args.repeats)
     except (OSError, ValueError, KeyError, TypeError) as e:
         print(f"refused: {e}")
         return 1

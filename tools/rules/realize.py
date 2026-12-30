@@ -59,8 +59,9 @@ def costs(runs):
 
 
 def realize(ri2, implementation, sealed, cases, evidence, into):
-    """Write a binding into the registry `into` for each component of a domain, and keep each component where construction finds it."""
-    kinds = layout.Kinds.from_registry(ri2 / "pgc-ri2-platforms/registry")
+    """Write a binding into the registry `into` for each component of a domain, and keep each component where construction finds it.
+    It gives the evidence of each check."""
+    kinds, wrote = layout.Kinds.from_registry(ri2 / "pgc-ri2-platforms/registry"), []
     for crate in sorted(p.parent for p in implementation.glob("*/REALIZES.json")):
         what = json.loads((crate / "REALIZES.json").read_text())
         module = compiled(crate)
@@ -75,7 +76,8 @@ def realize(ri2, implementation, sealed, cases, evidence, into):
             bound = (ri2 / f"pgc-ri2-platforms/platforms/signed_federated/registry/platform-binding/PLATFORM_REALIZATION_BINDING/PERB_{what['door'].split('::PBCS_')[1]}.md").read_text()
             door = ["--platform", what["door"], ri2 / f"component_cache/{re.search(r'digest: ([0-9a-f]{64})', bound)[1]}.wasm", "--inputs", crate / "INPUT_SETS.json"]
         said = call([ri2 / "pgc-ri2-execution/target/release/check-component", sealed, what["workflow"], what.get("side_effect") or what["transform"], module, cases, "--fuel", FUEL, "--evidence", evidence, *door], crate)
-        found = json.loads((evidence / f"{re.findall(r'^record ([0-9a-f]{64})', said, re.M)[-1]}.json").read_text())["determinative"]
+        wrote.append(re.findall(r"^record ([0-9a-f]{64})", said, re.M)[-1])
+        found = json.loads((evidence / f"{wrote[-1]}.json").read_text())["determinative"]
         runs = [json.loads((evidence / f"{ref}.json").read_text())["captured_input"] for ref in found["captured_inputs"]]
         (n, a), = what["binding"].items()
         a["declaration"] |= {"component": {"digest": digest}, "basis": {"check": ledger.digest(found)}, **costs([r for r in runs if "fuel" in r])}
@@ -83,3 +85,4 @@ def realize(ri2, implementation, sealed, cases, evidence, into):
         at = into / f"domain-binding/{e['kind'].upper()}/{n}.yaml"
         at.parent.mkdir(parents=True, exist_ok=True)
         at.write_text(layout.render(f"# {e['identity']}: generated from the rules of {e['identity'].split('::')[0]}. Nobody edits this file.", e, a["declaration"], kinds.envelope, kinds.of(e["kind"])))
+    return wrote

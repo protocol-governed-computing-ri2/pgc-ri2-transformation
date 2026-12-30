@@ -6,7 +6,7 @@
 >
 > ## Problem statement · [Workflow title]
 >
-> The [parent](CR_[n]_PARENT_[DOMAIN].md) answers what concerns the domain or several workflows.
+> The [parent](CR_[n]_PARENT_[DOMAIN].md) answers what concerns the domain or several workflows. Where this workflow adds nothing, write: None of its own.
 >
 > ---
 >

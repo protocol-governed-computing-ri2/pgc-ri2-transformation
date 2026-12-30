@@ -1,7 +1,7 @@
 """Build a platform, or a domain on its platform, with one command (M8).
 
     python3 -I tools/build.py platform <platform folder> --workspace <dir> [--into <dir>] [--through <stage>] [--log <file>]
-    python3 -I tools/build.py domain <domain folder> --platform <platform folder> --workspace <dir> [--into <dir>] [--fuel <units>] [--package <dir>]
+    python3 -I tools/build.py domain <domain folder> --platform <platform folder> --workspace <dir> [--into <dir>] [--fuel <units>]
         [--change <CR_n_DIFF file> --predecessor <release folder> [--scratch <dir>]] [--through <stage>] [--log <file>]
     python3 -I tools/build.py federation <federation folder> --workspace <dir> [--into <dir>] [--log <file>]
 
@@ -51,9 +51,6 @@ door (C14). Then it builds in seven stages:
    passing check records, then their proposal and seal, on the behavior. Every domain seals a
    binding, since no grant is in force before the platform can identify the domain's actors;
 7. run: the run cases against the executable snapshot, then the derivation record;
-8. with `--package <dir>`, the release package (`tools/release/snapshot_to_package.py`): the chain of seals,
-   the dossier, the run cases, the derivation record, and the record of each
-   seal, check and run, into `<dir>/<release identity>/`.
 
 **A change request builds on the release before it** (P5, `doc/DOSSIER_PROCESS.md` §6). With
 `--change dossier/CR_<n>_DIFF_<NAME>.md` and `--predecessor <release folder>`, the build applies the
@@ -65,9 +62,9 @@ the snapshot it builds on. A change to the policy may refuse the predecessor's b
 proposal that changes anything also removes every behavior and binding artifact of the domain, and
 the behavior proposal lists them all again. An artifact of the domain that the ledger no longer gives
 goes in the policy proposal's `removes` when it is policy, and in the behavior proposal's otherwise.
-A lane with nothing to change or remove seals nothing. The package names the predecessor release.
+A lane with nothing to change or remove seals nothing.
 
-**Every change equals a build from scratch** (D57). Before it packages a change, the build seals
+**Every change equals a build from scratch** (D57). At the end of a change, the build seals
 the change's full ledger from scratch, in a temporary store of its own, and compares the two
 executable snapshots. Their roots may differ only in `name` and `provenance`, which hold the chain.
 Any other difference refuses the change, naming each leaf that differs. `--scratch <dir>` builds
@@ -483,7 +480,7 @@ def changed_from(snapshot: Path, folder: Path, listed: list[str]) -> list[str]:
 leaf_file = snapshot_store.leaf_file
 
 
-def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str, package: Path | None = None,
+def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fuel: str,
            change: Path | None = None, predecessor: Path | None = None, full: Path | None = None,
            scratch: Path | None = None) -> str:
     """Build a domain, and give its executable snapshot. `full` names the full ledger to build from
@@ -499,7 +496,7 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     files(led, dec)
     start = genesis
     # the release this build seals (D42): its change request's number, 0 for the full ledger and n for
-    # CR_n, whether or not it packages. The platform stays at release 0 until a platform has releases.
+    # CR_n. The platform stays at release 0 until a platform has releases.
     number = 0
     if change is not None:
         # the change request applies to the full ledger before it, and builds on the predecessor's head;
@@ -741,14 +738,6 @@ def domain(folder: Path, platform_folder: Path, workspace: Path, into: Path, fue
     if change is not None:
         from_scratch(folder, platform_folder, workspace, into, fuel, led, where(snaps, b), scratch)
     done(7)
-    if package:
-        out = stage(8, "the release package", [sys.executable, "-I", TOOLS / "release" / "snapshot_to_package.py", folder, "--head", b,
-                                               "--snapshots", snaps, "--evidence", evidence,
-                                               "--records", *seal_records, *[c.stem for c in checks], run.stem,
-                                               "--template", template, "--predecessor", predecessor or "none", "--runtime", x / "run-cases",
-                                               "--out", package, *planted],
-                    folder, "generator")
-        print(next(line for line in out.splitlines() if line.startswith("release ")))
     print(f"\nexecutable snapshot {b}")
     return b
 
@@ -915,7 +904,7 @@ def federation(folder: Path, workspace: Path, into: Path) -> str:
 def main(argv: list[str]) -> int:
     a = list(argv[1:])
     flags = {}
-    for flag in ("--workspace", "--into", "--platform", "--fuel", "--package", "--change", "--predecessor", "--scratch", "--through", "--log"):
+    for flag in ("--workspace", "--into", "--platform", "--fuel", "--change", "--predecessor", "--scratch", "--through", "--log"):
         if flag in a:
             i = a.index(flag)
             if i + 1 >= len(a):
@@ -945,11 +934,10 @@ def main(argv: list[str]) -> int:
         if a[0] == "federation":
             federation(Path(a[1]).resolve(), workspace, into)
             return 0
-        package = Path(flags["--package"]).resolve() if "--package" in flags else None
         change = Path(flags["--change"]).resolve() if "--change" in flags else None
         predecessor = Path(flags["--predecessor"]).resolve() if "--predecessor" in flags else None
         scratch = Path(flags["--scratch"]).resolve() if "--scratch" in flags else None
-        domain(Path(a[1]).resolve(), Path(flags["--platform"]).resolve(), workspace, into, flags.get("--fuel", FUEL), package,
+        domain(Path(a[1]).resolve(), Path(flags["--platform"]).resolve(), workspace, into, flags.get("--fuel", FUEL),
                change, predecessor, scratch=scratch)
         return 0
     except Stopped as s:
