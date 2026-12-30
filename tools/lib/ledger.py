@@ -893,6 +893,13 @@ def check(template: Path, ledger: Path, decisions: Path, laws: list[Path] | None
                         found.append(("references", "O-1", f"{name!r} matches {i!r} to {fld!r}; it must be an input and a field of {thing!r}"))
                 if filters.get("same_when", "exactly") not in SAME_WHEN:
                     found.append(("references", "O-1", f"{name!r}: same_when is one of {', '.join(SAME_WHEN)}"))
+                else:
+                    # the engine compares a field in the form the record keeps it in, so the filter must say the same (D213)
+                    says = filters.get("same_when", "exactly")
+                    for fld in (filters.get("match") or {}).values():
+                        lower = bool((fields.get(fld) or {}).get("normalize"))
+                        if fld in fields and lower != (says != "exactly"):
+                            found.append(("references", "O-1", f"{name!r} compares {fld!r} {says}, and {thing!r} keeps it {'in lower case' if lower else 'as given'}; the filter and the field must agree"))
                 for s_ in filters.get("states") or []:
                     if s_ not in life:
                         found.append(("references", "O-1", f"{name!r} lists the state {s_!r}, which is no lifecycle state of {thing!r}"))

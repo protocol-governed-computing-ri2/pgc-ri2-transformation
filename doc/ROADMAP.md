@@ -171,6 +171,7 @@ Each question is answered when a slice reaches it.
 | Namespaces `<owner>.<domain>`, with an owner registry | Two members that share a domain name |
 | Runtime scaling: workers, runs routed to a partition by their key, leases as hints, queued runs, measures and a proof under load. The check at commit alone decides correctness | A use of RI-2 that needs throughput; the research needs none |
 | A store that notices an older copy of a file. The runtime refuses a store when something outside changed, emptied or removed one of its files (D211). An older copy, put in the file's place, still opens, because each file names only its own last commit | The next change of the store |
+| Uniqueness that compares as each field states. The store ignores letter case and outer spaces on every unique field. web_wallet and web_shop keep a contact reference "compared exactly", so a reference that differs only in letter case counts as taken. web_contacts gives every reference in one form, so none differs that way today | The next change of the platform's policy, because the field must state how it compares |
 | A mail that tells the old address about a changed email, and a time limit for an address that waits | web_contacts' owner asks for it |
 | Several workers for one domain, and members on different platforms | Runtime scaling |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |
