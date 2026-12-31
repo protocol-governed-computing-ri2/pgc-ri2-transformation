@@ -35,6 +35,19 @@ Each category has one name and one code. The words under *In full* explain the n
 - **A shared rule** stands in the parent, even when it reaches only one workflow today. It reaches each workflow by what it is about, so no list of workflows needs care.
 - **A workflow may tighten a shared rule.** It may never loosen one.
 
+**The parent states the information model first, and the other shared rules after it.** The pattern of a rule decides its block, and the build refuses a rule in the
+wrong one:
+
+| Block of the parent | Holds | Patterns |
+|---|---|---|
+| `### Information model` | Which values are valid | `has`, `one of`, `true when` |
+|  | What we keep, and how it may change | `subdomain`, `kept`, `means` |
+|  | What is always true of it | `unique`, `never changed`, `never deleted` |
+| `### Shared rules` | People, cards, limits, bans, duties and trust | Every other pattern of a shared rule |
+
+**One question decides what belongs in the model: does the domain remember it after the run?** If it does, the model holds it, even when one workflow uses it. If it
+does not, the workflow holds it.
+
 Every rule has the same lines, in this order, and leaves out the ones it does not need:
 
 | Line | Holds |
@@ -236,7 +249,7 @@ works as:
 | `computed` | ‹word› is worked out from ‹from›. It gives ‹gives›. It ends in one of these ways: ‹ends when›. The machine cannot read how, and the cases judge it: ‹how› |
 | `means` | to ‹verb› ‹record› is to bring it to "‹stage›" |
 | `stands for` | ‹word› stands for one ‹record›. Each other domain gets its own, and only we can tell which ‹record› it names |
-| `kept` | we keep each ‹record› under ‹under›, which we give and which never changes.[ It belongs to its ‹belongs to›.] It is at ‹stages›, and ‹final› is final |
+| `kept` | we keep each ‹record› under ‹under›, which we give and which never changes.[ It belongs to its ‹belongs to›.] It is at ‹stages›, and ‹final› is final. It starts at "‹starts at›"[, and may move ‹moves›] |
 | `known` | ‹who› is ‹as›. We know ‹who› by ‹by›. That lasts ‹lasts› |
 | `subdomain` | the ‹subdomain› subdomain keeps each ‹keeps›. It holds ‹holds› |
 |  | the ‹subdomain› subdomain keeps no record. It holds ‹holds› |
@@ -252,6 +265,32 @@ Kind:
     values: [ETH, BTC, USD]
   otherwise: "The kind is ETH, BTC or USD."
 ```
+
+**A record states its own moves, before any workflow makes one.** `starts at` gives its first stage. `moves` lists, for each stage, the stages that it may go to:
+
+```yaml
+Order:
+  category: Definition
+  kept:
+    record: order
+    under: order id
+    belongs to: customer
+    stages: [ordered, paid, picked, shipped, cancelled]
+    starts at: ordered
+    moves:
+      ordered: [paid, cancelled]
+      paid: [picked]
+      picked: [shipped]
+    fields:
+      unit: {is: a unit, always there: "yes"}
+      customer: {is: a customer, always there: "yes"}
+```
+
+- **The model says which moves are possible. A workflow says who makes one, and when.** The build stops at a workflow that makes a move the model lacks, and at a move
+  that no workflow makes.
+- **A stage that no move leaves is final.** The machine works this out, and its sentence says so. A record that never moves has no `moves` line.
+- **One row may speak for every other stage.** `any other stage: [forgotten]` lets a record be forgotten wherever it stands.
+- **A run that changes a record and leaves its stage makes no move,** so the model does not list it.
 
 **A definition may name something that a computation works out.** The rule says what goes in, what comes out and each way in which it can end. `how` says in plain words
 what the computation does, for the owner and for whoever writes it. No machine reads `how`, and the rule's sentence says so. The test cases judge the result, so
@@ -461,6 +500,7 @@ A child uses these headings:
 
 | Field | Its words | Their meaning |
 |---|---|---|
+| a row of `moves`, in `kept` | any other stage | Every stage but the one that the row leads to |
 | `tests`, in `has` | at most ‹number› characters | Counted as the entry was given |
 |  | none of ‹marks› | Each mark stands apart, as in `none of < > @` |
 |  | one ‹mark› | Exactly one |

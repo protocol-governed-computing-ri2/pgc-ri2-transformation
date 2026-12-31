@@ -4,6 +4,7 @@
 fields of a rule and the sentence that says them. {slot} holds a field, [ ] stands only when its fields do, and a pattern may have
 several shapes. No pattern names a business.
 """
+import json
 import re
 
 
@@ -53,7 +54,7 @@ SHARED = {
         "means": ['to {verb} {record:a} is to bring it to "{stage}"'],
         "stands for": ["{word:a} stands for one {record}.\nEach other domain gets its own, and only we can tell which {record} it names"],
         "kept": ["we keep each {record} under {under:a}, which we give and which never changes.[ It belongs to its {belongs to}.]\nIt is at {stages:quoted}, and "
-                 "{final:quoted} is final[{fields:hidden}]"],
+                 '{final:quoted} is final.\nIt starts at "{starts at}"[, and may move {moves:moves}][{fields:hidden}]'],
         "known": ["{who} is {as}.\nWe know {who} by {by}.\nThat lasts {lasts}"],
         "subdomain": ["the {subdomain} subdomain keeps each {keeps:and}.\nIt holds {holds}", "the {subdomain} subdomain keeps no record.\nIt holds {holds}"],
         "reached": ["{who} is {as}, which no domain runs.\nWe reach it through {through}[, and wait at most {wait} for an answer]"],
@@ -78,8 +79,13 @@ SHARED = {
         "trust": ["to know {to know:and}, we trust that {what}.\nWe look again when {moment}"]}),
 }
 CATEGORIES = {**CHILD, **SHARED}
-SECTIONS = {"Definition": "What words mean, what we keep, and who is who", "Constraint": "What is always true", "Ban": "What nobody may do or see", "Duty": "What must follow",
-            "Trust": "What we trust"}
+# where a shared rule stands in the parent: its block, its section, and the patterns or the category that belong there. The first that fits holds it
+MODEL, REST = "Information model", "Shared rules"
+SECTIONS = [(MODEL, "What values are valid", {"has", "one of", "true when"}), (MODEL, "What we keep, and how it may change", {"subdomain", "kept", "means"}),
+            (MODEL, "What is always true of it", {"unique", "never changed", "never deleted"}),
+            (REST, "What other words mean, and who is who", "Definition"), (REST, "What is always true", "Constraint"), (REST, "What nobody may do or see", "Ban"),
+            (REST, "What must follow", "Duty"), (REST, "What we trust", "Trust")]
+ANY_OTHER = "any other stage"  # the row of a record's moves that speaks for every stage but the one it leads to
 LINES = ("category", None, "otherwise", "question", "because", "examples", "from")  # the order of the lines in a rule. None stands for its pattern
 
 
@@ -97,6 +103,21 @@ def address(category, heading):
     part, dot, rest = heading.partition(" · ")
     name = snake(heading) if not starts else ("learn_" if part == "Who may learn" else "") + snake(rest) if dot else ""
     return f"{code}/{name}" if name else code
+
+
+# ---------- how a record may move
+
+
+def ways(kept):
+    """The stages that a record may move to, from each stage. One row may speak for any other stage."""
+    rows = dict(kept.get("moves", {}))
+    everywhere = rows.pop(ANY_OTHER, [])
+    return {s: [*rows.get(s, []), *(x for x in everywhere if x != s and x not in rows.get(s, []))] for s in kept["stages"]}
+
+
+def last(kept):
+    """The stages that no move leaves."""
+    return [s for s, to in ways(kept).items() if not to]
 
 
 # ---------- the sentence of a rule
@@ -122,7 +143,8 @@ def joined(items, last):
 def show(slot, value):
     items = list(value) if isinstance(value, (list, dict)) else [value]
     return {"": lambda: joined(items, "and"), "a": lambda: an(value), "the": lambda: joined([the(i) for i in items], "and"), "and": lambda: joined(items, "and"),
-            "list": lambda: ", ".join(items), "any": lambda: joined(items, "or"), "quoted": lambda: joined([f'"{i}"' for i in items], "or"), "hidden": lambda: ""}[slot]()
+            "list": lambda: ", ".join(items), "any": lambda: joined(items, "or"), "quoted": lambda: joined([f'"{i}"' for i in items], "or"), "hidden": lambda: "",
+            "moves": lambda: "; ".join(f"from {k if k == ANY_OTHER else json.dumps(k, ensure_ascii=False)} to {show('quoted', to)}" for k, to in value.items())}[slot]()
 
 
 def slots(shape):
@@ -152,6 +174,11 @@ def patterns_of(rule):
     return {k: v for k, v in rule.items() if k in CATEGORIES[rule["category"]][2]}
 
 
+def place(rule):
+    """The block and the section of the parent that hold a shared rule."""
+    return next((block, title) for block, title, holds in SECTIONS if rule["category"] == holds or not isinstance(holds, str) and holds & rule.keys())
+
+
 def pattern(rule):
     (p, fields), = patterns_of(rule).items()
     return p, fields
@@ -177,6 +204,12 @@ def say(heading, rule):
             raise Stop(f"{heading}: {p} holds no fields")
         if hollow := [k for k, v in fields.items() if not v]:
             raise Stop(f"{heading}: {hollow[0]} holds nothing")
+        if p == "kept":
+            if missing := {"stages", "starts at"} - fields.keys():
+                raise Stop(f"{heading}: {p} also says: {', '.join(sorted(missing))}")
+            if "final" in fields:
+                raise Stop(f"{heading}: no rule says which stage is final. It is one that no move leaves")
+            fields = {**fields, "final": last(fields) or ["no stage"]}
         said = [s for shape in known[p] if (s := fill(shape, fields))]
         if len(said) != 1:
             raise Stop(f"{heading}: {p} does not take exactly these lines: {', '.join(fields)}")

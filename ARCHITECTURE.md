@@ -55,11 +55,12 @@ platform's sealed genesis, and judges them by the policy sealed there.
 
 | File | Holds |
 |---|---|
-| The parent | The shared answers and rules, and where test cases start |
+| The parent | The shared answers, the information model, the other shared rules, and where test cases start |
 | One child for each workflow | The answers, rules and test cases of that workflow |
 | The bindings | What carries the rules out on the platform: names and doors |
 
 - **Each rule holds one decision,** in one of ten categories, each with a closed list of patterns (`catalogs/RULE_CATEGORIES.md`).
+- **The information model comes first** (D224). It states each record's moves, and the build refuses a workflow that makes another one.
 - **The machine writes each rule's sentence from its fields.** So what the owner reads and what the machine reads always agree.
 - **An open question stops the build.** So does a contradiction, a name that no rule declares, and a rule that changed after its
   approval.

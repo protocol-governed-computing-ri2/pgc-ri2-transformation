@@ -6,8 +6,8 @@ never the words of a sentence. A name that no rule declares stops it.
 """
 import re
 
-from catalog import (ALIKE, ALWAYS, ANYONE, EXCEPT, FREE, GIVEN, KINDS, OF_ANY, OLDEST_FIRST, PROOFS, RUNS_OUT, SAME, SIGNED_IN, SO, WITHOUT_GRANT, TEXTS, THE_WORDS, THEIRS, THEMSELVES_TOO, VALUES, WHAT_THEY_GIVE, EVERYTHING, Stop, an, answer, asked_of, bare, equals, its, pattern,
-                     patterns_of, rules, say, seconds, show, tests)
+from catalog import (ALIKE, ALWAYS, ANY_OTHER, ANYONE, EXCEPT, FREE, GIVEN, KINDS, OF_ANY, OLDEST_FIRST, PROOFS, RUNS_OUT, SAME, SIGNED_IN, SO, WITHOUT_GRANT, TEXTS, THE_WORDS, THEIRS, THEMSELVES_TOO, VALUES, WHAT_THEY_GIVE, EVERYTHING, Stop, an, answer, asked_of, bare, equals, its, last, pattern,
+                     patterns_of, rules, say, seconds, show, tests, ways)
 from change_request import GIVE, LIKE
 
 listed = lambda x: x if isinstance(x, list) else [x]
@@ -70,7 +70,7 @@ class Domain:
         self.name, self.concerns = self.front["domain"], []
         of = lambda p: [(n, r[p], r) for n, r in self.shared.items() if p in r]
         self.words = {f["word"]: (n, f, r) for p in ("one of", "has") for n, f, r in of(p)}
-        self.records = {f["record"]: ({"fields": {}, **f}, r) for _, f, r in of("kept")}
+        self.records = {f["record"]: ({"fields": {}, **f, "final": last(f)}, r) for _, f, r in of("kept")}
         self.passing = {f["word"]: ({"under": None, **f}, r) for _, f, r in of("comes from")}  # what an outside system shows us, and we never keep
         self.reached = {f["who"]: f for _, f, _ in of("reached")}
         self.letters = {f["word"]: f for _, f, _ in of("reads")}
@@ -261,6 +261,14 @@ class Domain:
         """Each move that a workflow makes with a record, from one stage to another."""
         return [(s, self.after(w, s)) for w in among or self.workflows.values() if w.made == record for s in ([None] if w.saved else self.before(w))]
 
+    def allowed(self, record):
+        """Each move that a record may make, from one stage to another. The first gives it its first stage."""
+        f = self.records[record][0]
+        return [(None, f["starts at"]), *((a, b) for a, to in ways(f).items() for b in to)]
+
+    def move(self, a, b):
+        return f'move from "{a}" to "{b}"' if a else f'start at "{b}"'
+
     def callers(self, w):
         """Who may ask for a workflow, and whether they reach only what is theirs."""
         return [(f["who"], "signed in with" in f or "as" in f) for _, f, _ in w.grants] + [(f["member"], False) for _, f, _ in w.members]
@@ -411,8 +419,10 @@ class Domain:
                             raise Stop(f"{n}, {k}: it names a person, and no class of personal fields protects it")
                 if "belongs to" in f:
                     tie(n, "field", f["belongs to"], f.get("fields", {}))
-                for s in f["final"]:
+                for s in [f["starts at"], *(s for k, to in f.get("moves", {}).items() for s in [*([] if k == ANY_OTHER else [k]), *to])]:
                     tie(n, "stage", s, f["stages"])
+                if lost := [s for s in f["stages"] if s != f["starts at"] and not any(s in to for to in ways(f).values())]:
+                    raise Stop(f'{n}: no move brings {an(f["record"])} to "{lost[0]}"')
             if p == "known":
                 tie(n, "kind of party", f["as"], KINDS)
                 if f["by"] not in PROOFS and not re.fullmatch(SIGNED_IN, f["by"]):
@@ -509,6 +519,8 @@ class Domain:
             rows = self.records[made][0]["fields"]
             if stage := (w.saved or w.moves or {}).get("stage"):
                 tie(T, "stage", stage, self.records[made][0]["stages"])
+                if odd := [(a, b) for a, b in self.moves(made, [w]) if a != b and (a, b) not in self.allowed(made)]:
+                    raise Stop(f"{T}: {an(made)} may not {self.move(*odd[0])}")
             for part in (w.saved, w.moves, w.becomes, w.erased):
                 if part and part.get("record", made) != made:
                     raise Stop(f"{T}: it changes {an(made)} and {an(part['record'])}, and an action changes one record")
@@ -774,13 +786,8 @@ class Domain:
                         raise Stop(f"{w.name}: {an(record)} always has {an(k)}, and they may leave out the {name}")
             if idle := [k for k in f["fields"] if not any(k in self.fills(w) for w in mine)]:
                 self.concerns.append(f"{record}: no workflow fills {show('and', idle)} yet")
-            reached = {b for _, b in self.moves(record)}
-            if missing := [s for s in f["stages"] if s not in reached]:
-                raise Stop(f'{record}: no workflow brings one to "{missing[0]}"')
-            if stuck := [s for s in f["stages"] if s not in f["final"] and not any(a == s and b != s for a, b in self.moves(record))]:
-                raise Stop(f'{record}: no workflow takes one from "{stuck[0]}", and no rule calls that final')
-            if dead := [s for s in f["final"] if any(a == s for a, _ in self.moves(record))]:
-                raise Stop(f'{record}: "{dead[0]}" is final, and a workflow takes one from it')
+            if idle := [(a, b) for a, b in self.allowed(record) if (a, b) not in self.moves(record)]:
+                raise Stop(f"{record}: it may {self.move(*idle[0])}, and no workflow does that")
         asked = {w.asked["service"] for w in self.workflows.values() if w.asked}
         if deaf := asked - {f["service"] for w in self.workflows.values() for _, f, _ in w.replies}:
             self.concerns.append(f"we ask for {sorted(deaf)[0]}, and no workflow takes the answer")

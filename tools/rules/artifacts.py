@@ -468,13 +468,13 @@ class Writer(Outside, Worked):
             shared, keys = [names for names in groups if len(names) > 1], [k for k in f["fields"] if (record, k) in d.fixed and any(k in names for names in groups)]
             if len(shared) > 1 or len(keys) > 1:
                 raise Stop(f"{record}: the platform takes one key and one group of fields that share their values")
-            moves = unique((a, b) for a, b in d.moves(record))
+            moves = [*d.allowed(record), *unique((a, b) for a, b in d.moves(record) if a == b)]  # a run may also change a record and leave its stage
             out |= self.artifact("DPRT", "record_type", record, {
                 "object": snake(record), "subdomain": self.id("DPSD", self.part_of[record]), "identified_by": self.b["records"]["identified by"], **({"key": snake(keys[0])} if keys else {}),
                 **({"reserves": [snake(x) for x in shared[0]]} if shared else {}), "fields": [*fields, {"name": "stage", "type": "text", "role": "lifecycle", "required": True}],
                 **({"object_owner": snake(f["belongs to"])} if "belongs to" in f else {}),
                 "lifecycle": {"states": [snake(s) for s in f["stages"]], "initial": unique(snake(b) for a, b in moves if a is None), "final": [snake(s) for s in f["final"]],
-                              "moves": [{**({"from": snake(a)} if a else {}), "to": snake(b)} for a, b in sorted(moves, key=lambda m: m[0] is not None)]}},
+                              "moves": [{**({"from": snake(a)} if a else {}), "to": snake(b)} for a, b in moves]}},
                 [next((n, x) for n, x in d.shared.items() if x is rule)])
         for part, (x, rule) in d.subdomains.items():
             kept = [next((n, r) for n, r in d.shared.items() if r is d.records[k][1]) for k in x["keeps"]]

@@ -5,7 +5,7 @@ which this reader never changes, and holds to their template (`template.py`). Be
 
 | File | Its blocks |
 |---|---|
-| Parent | `### Shared rules`, `### Where test cases start` |
+| Parent | `### Domain`, `### Information model`, `### Shared rules`, `### Where test cases start` |
 | Child | `### Rules`, `### Test cases` |
 
 Beside them may stand `CR_<n>_WORK_<WORD>.rs`, the source that somebody wrote for a computation of the parent.
@@ -26,11 +26,11 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
-from catalog import CATEGORIES, CHILD, SECTIONS, SHARED, Stop, address, an, patterns_of, rules, say
+from catalog import CATEGORIES, CHILD, MODEL, REST, SHARED, Stop, address, an, patterns_of, place, rules, say
 from template import fits, meant
 
 LINE, WIDTH = "## Authoritative", 118
-BLOCKS = {"parent": ("Shared rules", "Where test cases start"), "child": ("Rules", "Test cases")}
+BLOCKS = {"parent": ("Domain", MODEL, REST, "Where test cases start"), "child": ("Rules", "Test cases")}
 FRONT = {"parent": ("domain", "why", "owner", "owner decides because", "federation", "trail read by"), "child": ("workflow", "why")}
 GIVE, LIKE = "They give", "works as"
 ROWS = {GIVE: ({"is", "if left out"}, {"by", "means"}), "fields": ({"is", "always there"}, {"personal", "names"}), "comes": ({"is"}, set()), "gives": ({"is", "always there"}, set())}  # what each row holds, and what it may hold
@@ -171,19 +171,28 @@ class File:
         if tuple(h for h, _ in found) != BLOCKS[self.kind] or re.sub(r"### [^\n]+\n\n```yaml\n.*?```\n", "", below, flags=re.S).strip():
             raise Stop(f"{self.name}: below {LINE}, a {self.kind} holds {' and '.join(BLOCKS[self.kind])}, each as one block of YAML, and nothing else")
         try:
-            self.block, cases = (load(text) for _, text in found)
+            *blocks, cases = (load(text) for _, text in found)
         except Stop as e:
             raise Stop(f"{self.name}: {e}") from None
+        self.block, self.homes = {}, {}  # the names of every block but the last, and the block of each
+        for (heading, _), block in zip(found, blocks):
+            if twice := self.block.keys() & block.keys():
+                raise Stop(f'{self.name}: "{sorted(twice)[0]}" stands in two blocks')
+            self.block |= block
+            self.homes |= dict.fromkeys(block, heading)
         kind = "starts" if self.kind == "parent" else "cases"
         if cases.keys() != {kind}:
-            raise Stop(f"{self.name}: its second block holds {kind}")
+            raise Stop(f"{self.name}: its last block holds {kind}")
         self.cases = cases[kind] or {}
 
-    def rewritten(self, block):
-        """The file with another text for its rules."""
-        head = f"### {BLOCKS[self.kind][0]}\n\n```yaml\n"
-        before, rest = self.text.split(head)
-        return before + head + block + rest[rest.index("```\n"):]
+    def rewritten(self, blocks):
+        """The file with another text for each block of its rules."""
+        text = self.text
+        for heading, block in blocks.items():
+            head = f"### {heading}\n\n```yaml\n"
+            before, rest = text.split(head)
+            text = before + head + block + rest[rest.index("```\n"):]
+        return text
 
 
 def joined_file(old, new):
@@ -308,11 +317,15 @@ class ChangeRequest:
             raise Stop(f"{f.name}: {loose[0]}: a rule names its category")
         if LIKE in f.block and (f.kind == "parent" or not isinstance(f.block[LIKE], dict) or f.block[LIKE].keys() != {"workflow", "with", "in place of"}):
             raise Stop(f"{f.name}: {LIKE}: it stands in a child, and names the workflow, the value to take, and the one in whose place it stands")
+        if f.kind == "parent" and (odd := [k for k, v in f.block.items() if (isinstance(v, str)) != (f.homes[k] == BLOCKS["parent"][0])]):
+            raise Stop(f"{f.name}: {odd[0]}: the first block holds the lines about the domain, and the others hold rules")
         places, home = {}, SHARED if f.kind == "parent" else CHILD
         for name, r in rules(f.block).items():
             say(f"{f.name}: {name}", r)
             if r["category"] not in home:
                 raise Stop(f"{f.name}: {name}: a {r['category'].lower()} belongs in {'the parent' if r['category'] in SHARED else 'the child of one workflow'}")
+            if f.kind == "parent" and f.homes[name] != place(r)[0]:
+                raise Stop(f"{f.name}: {name}: it belongs under ### {place(r)[0]}")
             starts = CATEGORIES[r["category"]][1]
             if starts and name.split(" · ")[0] not in starts:
                 raise Stop(f"{f.name}: {name}: the heading of a {r['category'].lower()} starts with {' or '.join(starts)}")
@@ -347,9 +360,10 @@ class ChangeRequest:
         return {f: f.rewritten(self.dump(f, domain)) for f in self.files}
 
     def dump(self, f, domain):
-        """The rules of a file as text: their fields, and the comments that the machine writes from them."""
-        out, section = [], None
+        """The blocks of a file's rules as text: their fields, and the comments that the machine writes from them."""
+        blocks, section = {h: [] for h in BLOCKS[f.kind][:-1]}, None
         for name, value in f.block.items():
+            out = blocks[f.homes[name]]
             if isinstance(value, str):
                 out += write(name, value, 0)
             elif name == GIVE:
@@ -358,9 +372,9 @@ class ChangeRequest:
                 out += ["", f"# It works as {value['workflow']} does, with {value['with']} in place of {value['in place of']}:"]
                 out += [f"#   {l}" for n, r in domain.workflows[f.title].rules.items() if n not in f.block for s in say(n, r) for l in s.split("\n")] + write(name, value, 0)
             else:
-                if f.kind == "parent" and section != value["category"]:
-                    section = value["category"]
-                    out += ["", f"# ---- {SECTIONS[section]} ----"]
+                if f.kind == "parent" and section != place(value):
+                    section = place(value)
+                    out += ["", f"# ---- {section[1]} ----"]
                 out += ["", *(f"# {l}" for s in say(name, value) for l in s.split("\n"))]
                 out += [f"# {domain.moat(name)}"] if f.kind == "parent" else [f"# {s}" for s in domain.waiting(f.block["workflow"], name)] if "event" in value.get("starts when", {}) else []
                 out.append(f"{scalar(name)}:")
@@ -375,4 +389,4 @@ class ChangeRequest:
                 out += ["", "# ---- Workflows that work as this one does ----"] + [f"# {x.title}: {x.block[LIKE]['with']} in place of {x.block[LIKE]['in place of']}." for x in alike]
             out += ["", "# ---- Shared rules that also apply ----"] + [f"# {n}: {' '.join(say(n, r))}".replace("\n", " ") for n, r in reach.items()]
             out += [f"# With every workflow: {' · '.join(wide)}."] if wide else []
-        return "\n".join(out) + "\n"
+        return {h: "\n".join(out).lstrip("\n") + "\n" if out else "" for h, out in blocks.items()}
