@@ -26,7 +26,7 @@ verifier and the runtime check each signature against it, and refuse the package
 
 **An evidence record's observational part may change (RP6).** One more copy changes a record's time, and the verifier must still accept it.
 
-**Every artifact of the domain traces to its ledger (P4)**, which is the rules in its change requests. The tool asks
+**Every artifact of the domain traces to its rules (P4).** The tool asks
 `inspect --release <package> --trace <identity>...` for the domain's artifacts in the head, in one call. The packaged change requests
 must hold each rule that an artifact names, at its address and with its digest, and somebody must have approved it.
 

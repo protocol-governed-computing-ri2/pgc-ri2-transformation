@@ -4,8 +4,6 @@
 
 > [Why this change matters, in one short paragraph.]
 >
-> Diagrams: [workflow map](diagrams/workflow_map.md) · [lifecycles](diagrams/lifecycles.md) · [records](diagrams/records.md) · [rules](diagrams/rules.md) · [run cases](diagrams/run_cases.md). The machine draws them from this change with `draw_diagrams.py`, and `check_cr.py` proves they match it.
->
 > ## Problem statement · `[domain]`
 >
 > | Domain | Change | Owner | Answered by | Confirmed by |

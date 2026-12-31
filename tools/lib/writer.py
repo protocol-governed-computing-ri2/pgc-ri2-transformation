@@ -215,7 +215,7 @@ class Kinds:
 
     @classmethod
     def from_baseline(cls, baseline) -> "Kinds":
-        """A domain's generators read the platform only from its sealed genesis (`lib/baseline.py`)."""
+        """The federation's generator reads the platform only from its sealed genesis (`lib/baseline.py`)."""
         return cls(baseline.declaration)
 
     @classmethod
@@ -237,14 +237,3 @@ class Kinds:
 
         codes.update({e["code"]: e["kind"] for e in read(VOCABULARY)["vocabulary"] if "code" in e})
         return cls(read)
-
-
-def rewrite(text: str, kinds: Kinds) -> str:
-    """A generated artifact's text, laid out again by the writer and fitted to its kind definition."""
-    lines = text.splitlines()
-    body = ledger.read_yaml("\n".join(lines[1:]))
-    if sorted(body) != ["declaration", "envelope"]:
-        raise Refused(f"{lines[0]} holds {sorted(body)}, not an envelope and a declaration")
-    kind = body["envelope"]["kind"]
-    return render(lines[0], body["envelope"], body["declaration"], kinds.envelope, kinds.of(kind))
-

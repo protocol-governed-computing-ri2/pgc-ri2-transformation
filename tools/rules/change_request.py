@@ -246,8 +246,10 @@ class ChangeRequest:
                     raise Stop(f"{f.name}: {places[at]} and {name} share the address {at}")
 
     def check(self, f, again=False):
-        """What a pattern cannot see: a front that lacks a line, a rule in the wrong home, or under the wrong heading. A front that states
-        again what an earlier change said may leave lines out."""
+        """What a pattern cannot see: a front that lacks a line, a rule in the wrong home, or under the wrong heading, and an identity that a
+        machine builds. A front that states again what an earlier change said may leave lines out."""
+        if built := re.search(r"\w*::[A-Z]{4}_\w+|\b[DPF][PBE][A-Z]{2}_\w+", json.dumps([f.block, f.cases], ensure_ascii=False)):
+            raise Stop(f"{f.name}: it names {built[0]}, an identity that a machine builds. A rule speaks in the words of the business")
         front = {k for k, v in f.block.items() if isinstance(v, str)}
         if odd := ({*FRONT[f.kind][:1]} - front | front - {*FRONT[f.kind], "question"} if again else {*FRONT[f.kind]} ^ (front - {"question"})):
             raise Stop(f"{f.name}: its front must hold {', '.join(FRONT[f.kind])}. Look at: {', '.join(sorted(odd))}")

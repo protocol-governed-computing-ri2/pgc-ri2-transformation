@@ -24,12 +24,12 @@ Store readiness and activation decide which release may use the records a store 
 - A record type changes only in ways that every stored record already meets (S14).
 - A published release's change requests never fold (D150). Every new requirement goes into a later
   change, so a store upgrades along the chain that built it.
-- A platform change reseals genesis, so each domain's later diffs are rebased onto it, even when
-  the business rules stay the same.
+- A platform change reseals genesis, so every domain release seals again, and the federation's later diffs are rebased onto it.
+  The rules stay the same, and so do their approvals.
 - Each seal has a root digest. A later seal may reuse leaves from the seals before it, so a kept
   release keeps its whole chain.
-- `conform.sh --clean` rebuilds every numbered release from its dossier, and proves each later
-  release equals a build from scratch.
+- `conform.sh --clean` rebuilds every numbered release from its dossier, and compares every generated file with its committed
+  bytes.
 
 ## What the tools leave open
 

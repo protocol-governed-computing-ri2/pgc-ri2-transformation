@@ -33,8 +33,7 @@ and one web interface now serves every domain release (D122).
 
 ### Slice 2 — contracts and the web federation
 
-The slice is closed. Every member is specified by contract CRs: a parent, one child contract per
-workflow and a translation, with a permanent name on every binding clause. Each start path of a
+The slice is closed. Every member is specified by its change requests. Each start path of a
 workflow has one grant (D206). Four members, `web_contacts`, `web_mail_client`, `web_wallet` and
 `web_shop`, run under four authorities in the federation `web`. `web_fun` runs standalone. A published release's change requests
 never fold (D150). See [Releases](RELEASES.md) for the numbering rules.
@@ -135,8 +134,7 @@ measures and its own releases.
 1. **A workflow holds everything that belongs to it alone** (D206). Done: a new operation adds one artifact,
    where it added five.
 2. **The platform declares the format of its stores,** JSON files by default (D207). Done.
-3. **People write less for each operation** (D208). Done: a translation says each thing once, in about a third
-   of the lines. A rule or a group of people that several operations share has one source.
+3. **People write less for each operation.** Done: the next slice gave each rule one place (D214).
 4. **The defects of the domains and the platform get their fixes.** The owner decides each change to what a
    domain does.
    - web_contacts: a person proves a new address before it counts (D209). Done.
@@ -147,8 +145,11 @@ measures and its own releases.
    every workflow holds by its codes, and an operation that reaches an outside system adds three artifacts,
    where it added four.
 
-RI-2 changes only for this work. A rule that fails stops it until the owner decides. Any other idea waits
-in section 4.
+### Rules in the change request
+
+The slice is closed (D214 to D216). An owner answers questions in plain words, and approves the rules below them. A generator builds
+each of the five domains from its rules alone, and a player works out every test case beside the engine. `WRITING_A_DOMAIN.md` gives
+the process, and `catalogs/RULE_CATEGORIES.md` the ten categories.
 
 ## 3. Open questions
 
@@ -158,7 +159,6 @@ Each question is answered when a slice reaches it.
 |---|---|---|
 | Whether `registry` becomes a store class, for records that keep every revision apart from logs | Here | A member that needs one |
 | What a caller receives for a run the platform queued and has not finished | Here | Queued runs |
-| Whether an intent needs a plain statement of the capability's purpose, with a ledger question that answers it | Here | The next review of the domain ledger's questions |
 | Whether a subdomain's terms replace the domain's terms or add to them | Here | A domain whose subdomains share a word |
 | Where a system declares its subsystems and the capabilities expected of each | Here | The NHC-OS case |
 | Synchronous queries, consent bounds, the owner registry, nested federations, contract mappings and members on different platforms | Here | The NHC-OS case |
@@ -172,6 +172,9 @@ Each question is answered when a slice reaches it.
 | Runtime scaling: workers, runs routed to a partition by their key, leases as hints, queued runs, measures and a proof under load. The check at commit alone decides correctness | A use of RI-2 that needs throughput; the research needs none |
 | A store that notices an older copy of a file. The runtime refuses a store when something outside changed, emptied or removed one of its files (D211). An older copy, put in the file's place, still opens, because each file names only its own last commit | The next change of the store |
 | Uniqueness that compares as each field states. The store ignores letter case and outer spaces on every unique field. web_wallet and web_shop keep a contact reference "compared exactly", so a reference that differs only in letter case counts as taken. web_contacts gives every reference in one form, so none differs that way today | The next change of the platform's policy, because the field must state how it compares |
+| Who began a run, and its correlation, across members. A run that another member's request or reply starts announces its event with both fields empty, though the platform's envelope requires them. `check_envelopes.py` counts these events | The next change of the engine |
+| A check on the place that a component's binding names. When it names the wrong one, every case passes and the entries go to another file | The next change of the generator |
+| A later change that takes a rule away | A domain that needs it |
 | A mail that tells the old address about a changed email, and a time limit for an address that waits | web_contacts' owner asks for it |
 | Several workers for one domain, and members on different platforms | Runtime scaling |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |

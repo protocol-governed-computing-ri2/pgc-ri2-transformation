@@ -2,8 +2,8 @@
 
     python3 -I pgc-ri2-transformation/tools/evidence/ri2_sloc.py
 
-**Behavior** is the YAML machine block of every lane artifact: a `.md` in a `registry/` folder whose
-block opens with `envelope:`. The tool counts the artifacts, and the block's lines without blanks
+**Behavior** is the YAML machine block of every lane artifact in a `registry/` folder: the block of a `.md` that
+a person wrote, and the whole of a `.yaml` that a tool wrote. The tool counts the artifacts, and the block's lines without blanks
 and comments.
 
 **Implementation** is code, counted without blank lines and comments:
@@ -16,10 +16,10 @@ and comments.
 - `py_test`: the Python tools that plant defects and compare readers (`*_cases.py`, `check_parity.py`).
   Docstrings do not count.
 
-The rest is counted apart: `dossier` (ledgers, decision logs, change requests and seeds, non-blank
+The rest is counted apart: `dossier` (change requests, ledgers, decision logs and seeds, non-blank
 lines), `proposals` (proposal YAML), `cases_json` (planted defects and run cases, non-blank lines)
 and `design_md` (the documents in `doc/`, non-blank lines). Machine output is left out: `target/`,
-`views/`, derivation records, snapshots and evidence. Rust counts are close, not exact: the tool
+`views/`, snapshots and evidence. Rust counts are close, not exact: the tool
 finds the end of a test module by counting braces.
 
 A last table counts every source file in every repository by its type: Rust, Python, Markdown,
@@ -117,7 +117,7 @@ def measure(root: Path) -> dict[str, int]:
         dirnames[:] = [d for d in dirnames if d not in SKIP]
         for name in filenames:
             path = Path(dirpath) / name
-            parts = path.relative_to(root).parts
+            parts = path.relative_to(W).parts
             if name.endswith(".rs"):
                 code, tests = rs_sloc(path.read_text(errors="ignore"))
                 if "tests" in parts:
@@ -141,11 +141,14 @@ def measure(root: Path) -> dict[str, int]:
                     out["design_md"] += nonblank(text)
             elif name.endswith((".yaml", ".yml")):
                 text = path.read_text(errors="ignore")
-                if "dossier" in parts:
+                if "registry" in parts:
+                    out["artifacts"] += 1
+                    out["yaml_artifact"] += yaml_sloc(text)
+                elif "dossier" in parts:
                     out["dossier"] += yaml_sloc(text)
-                elif "proposals" in parts:
+                elif "construction_proposals" in parts:
                     out["proposals"] += yaml_sloc(text)
-            elif name.endswith(".json") and "verification" in parts and not name.startswith("DERIVATION_"):
+            elif name.endswith(".json") and "verification" in parts:
                 out["cases_json"] += nonblank(path.read_text(errors="ignore"))
     return out
 
@@ -177,13 +180,13 @@ def by_type(roots: list[Path]) -> dict[str, list[int]]:
 
 def systems(repo: str) -> list[tuple[str, Path]]:
     base = W / repo
-    return [(f"{repo.removeprefix('pgc-ri2-')}/{d}", base / d) for d in sorted(os.listdir(base))
+    return [(f"{base.name.removeprefix('pgc-ri2-')}/{d}", base / d) for d in sorted(os.listdir(base))
             if (base / d / "dossier").is_dir()]
 
 
 def main() -> int:
-    platforms = systems("pgc-ri2-platforms")
-    domains = [(n, p) for n, p in systems("pgc-ri2-conformance") if p.name != "conformance"]
+    platforms = [("platforms/shared", W / "pgc-ri2-platforms/registry")] + systems("pgc-ri2-platforms/platforms")
+    domains = systems("pgc-ri2-conformance")
     rows = [(r.removeprefix("pgc-ri2-"), measure(W / r)) for r in ["pgc-ri2-transformation", *MACHINES]]
     rows += [(name, measure(path)) for name, path in platforms + domains]
     rows.append((".github", measure(W / ".github")))

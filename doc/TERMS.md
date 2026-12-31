@@ -14,7 +14,7 @@ documents. The tag `instance-9` keeps them, in `design/`, and the standard now s
 |---|---|
 | **System** | The whole that stakeholders care about, such as a national health care system or an online services system. It states the outcomes the whole must provide |
 | **Federation** | A governed arrangement among domains that retain their own authority. Its manifest names each member's sealed release and every permitted crossing. Its constitution states the duties the members owe together. A domain may belong to several federations |
-| **Governed unit** | A platform, a domain or a federation. Each has one dossier, one ledger and one snapshot chain, and answers to one authority |
+| **Governed unit** | A platform, a domain or a federation. Each has one dossier and one snapshot chain, and answers to one authority |
 | **Lane** | One track of one road, such as the domain behavior lane. RI-2 has seven. Folders and tools carry the lane's name |
 | **Level** | How far a thing stands from a running system. Level 3 is the language that defines kinds, level 2 the kinds, level 1 the declarations of one governed unit, and level 0 what runs produce |
 | **Authority** | The party that decides changes to a governed unit's rules. A platform names its authorities (`PPAU`). A domain may be an authority of its own (`DPAU`) |
@@ -105,9 +105,12 @@ ACID property keeps its own name, **atomicity**.
 | **Category** | What a kind may refer to, and what it may do. There are seven: definitional, normative, contractual, operational, participatory, binding and evidential. Each track admits only some of them |
 | **Kind code** | A stable identifier for a kind. RI-2 uses four letters: two for the lane, then two for the kind. For example, `DBWF` identifies an atomic workflow. The kind vocabulary (`PPKV`) lists every code |
 | **Dossier index** | The file that lists every file of a dossier the tools read (`MANIFEST_<UNIT>.yaml`) |
-| **Ledger** | The questions a governed unit answers, with each answer the designer confirmed |
+| **Ledger** | The questions a platform or a federation answers, with each answer the designer confirmed |
 | **Decision log** | The record of each decision behind a ledger answer |
-| **Change request** | A signed change to a ledger, numbered `CR_<n>`. `CR_0` gives every answer, and a later one gives the answers that change |
+| **Change request** | One approved change to a governed unit, numbered `CR_<n>`. `CR_0` holds everything, and a later one holds only what changes. A domain's is a parent and one child for each workflow. A platform's or a federation's is its ledger, or a diff of it |
+| **Rule** | The smallest decision about a domain that its owner can change by itself. It stands in a change request, in one of ten categories (`catalogs/RULE_CATEGORIES.md`) |
+| **Bindings file** | What carries a domain's rules out on the platform, beside the change request (`CR_<n>_BINDINGS_<DOMAIN>.yaml`). It holds no business policy |
+| **Player** | The tool that works out each test case from the rules alone. The engine must reach the same result |
 | **Profile** | The artifact that says what a governed unit is and what it claims: platform (`PPNP`), domain (`DPNP`) or federation (`FPNP`) |
 | **Constitution** | A policy artifact whose rows state the rules a governed unit enforces (`PPCN`, `DPCN`, `FPCN`). A domain's constitution also lists its capabilities, separations and disclosures. A federation's lists its duties |
 | **Separation** | A row of a constitution that keeps acts apart: two roles nobody holds together, or an operation a role's holder may not take on their own record |
@@ -135,7 +138,7 @@ ACID property keeps its own name, **atomicity**.
 | Term | Meaning |
 |---|---|
 | **Designer** | The person who decides a ledger's answers |
-| **Owner** | The person who accepts a governed unit's changes |
+| **Owner** | The person who accepts a governed unit's changes, and decides a domain's rules |
 | **Steward** | The person who maintains a federation's ledger |
 | **Operator** | The person who holds a signed platform's key |
 
@@ -143,7 +146,7 @@ ACID property keeps its own name, **atomicity**.
 
 | Term | Meaning |
 |---|---|
-| **Authored set** | Declarations for which a person or authority supplies and approves the meaning, including ledger decisions and policies |
+| **Authored set** | Declarations for which a person or authority supplies and approves the meaning, including a domain's rules, ledger decisions and policies |
 | **Implementation** | The component source people write under the authored set's declarations |
 | **Produced set** | Outputs derived from approved inputs under declared rules, including generated artifacts, snapshots and evidence. A derived output must remain traceable to its inputs |
 

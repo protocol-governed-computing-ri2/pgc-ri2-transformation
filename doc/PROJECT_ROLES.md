@@ -32,8 +32,8 @@ PGC groups roles by what they do and records each kind in a different place.
 
 | Kind | What the role does | Where PGC records it |
 | --- | --- | --- |
-| Governance | Holds an authority over an artifact and proposes or accepts it. | An artifact's `proposed_by` and `accepted_by`, and the domain's authority (ledger B-1, B-2) |
-| Delivery | Answers questions in a change request. Estimates and plans the work. | The decision log names who confirmed each answer. Delivery roles accept no artifact |
+| Governance | Holds an authority over an artifact and proposes or accepts it. | An artifact's `proposed_by` and `accepted_by`, and the domain's authority (`DPAU`) |
+| Delivery | Answers questions in a change request. Estimates and plans the work. | A change request's problem table names who answered and who confirmed. Delivery roles accept no artifact |
 | Runtime | Calls a domain's operations when the release runs. | One `DBAC_` actor per role in each domain that serves it (the change request's actors) |
 
 **A role is a responsibility, not a headcount.** One person can hold several roles.
@@ -53,7 +53,7 @@ them.
 | Platform architect | `platform_architect` |
 | Federation steward | `federation_steward` |
 | Forward-deployed business architect | `forward_deployed_business_architect`. The forward-deployed business architect proposes every generated domain artifact |
-| Domain owner | `<domain>_domain_owner`, such as `web_contacts_domain_owner`. The generators always write this role word, even when ledger B-1 names the owner differently |
+| Domain owner | `<domain>_domain_owner`, such as `web_contacts_domain_owner`. The bindings file names it, under `owners` |
 
 ## 2. Who owns the business plan?
 
@@ -147,8 +147,8 @@ admits it only when that acceptor is `<domain>_domain_owner` (rule CA-13).
 
 | Role | Responsibility |
 | --- | --- |
-| Domain owner (`AC_DOMAIN_OWNER`) | Sets policy for one domain. Decides who may do what, what the domain keeps and what it promises. Answers ledger B-1 as the domain's owner and claims the domain's authority in B-2. Confirms each change request and approves its package. Accepts the domain's artifacts and each federation that may compose the domain (B-8). |
-| Platform architect (`AC_PLATFORM_ARCHITECT`) | Stewards one platform. Maintains its ledger, its policy and the templates every domain answers. Proposes and accepts the platform's artifacts. Decides what the platform offers all domains, including access to outside systems and rules for retention and confidentiality. |
+| Domain owner (`AC_DOMAIN_OWNER`) | Sets policy for one domain. Decides who may do what, what the domain keeps and what it promises. Confirms each change request and approves its rules. Accepts the domain's artifacts and each federation that may compose the domain. |
+| Platform architect (`AC_PLATFORM_ARCHITECT`) | Stewards one platform. Maintains its ledger, its policy and the templates of every change request. Proposes and accepts the platform's artifacts. Decides what the platform offers all domains, including access to outside systems and rules for retention and confidentiality. |
 | Federation steward (`AC_FEDERATION_STEWARD`) | Decides which domain releases compose one federation and which events cross domain boundaries. Specifies which services one domain may ask of another. Proposes and accepts each manifest version. Each member keeps authority over its own policy. |
 
 Only the domain owner approves a change request. Other roles help answer
@@ -198,7 +198,7 @@ roles on a small system, and each role keeps its own name.
 
 | Role | Responsibility |
 | --- | --- |
-| Change request worker (`AC_CR_WORKER`) | Drafts the contracts with the owner, and proposes each clause's permanent name. Records each answer only after the responsible role confirms it. Writes the translation of the approved clauses and runs the checks ([Change requests](CHANGE_REQUESTS.md)). Leaves all decisions to the responsible roles. A person or an AI agent may act as the worker. |
+| Change request worker (`AC_CR_WORKER`) | Asks the questions of the change request, and records each answer only after the responsible role confirms it. Drafts the rules, the test cases and the bindings, and runs the checks ([Writing a domain](WRITING_A_DOMAIN.md)). Leaves all decisions to the responsible roles. A person or an AI agent may act as the worker. |
 
 ### Who protects personal data?
 
@@ -259,10 +259,9 @@ owner of the Coverage domain, the insurer keeps authority over that domain's
 policy and releases. Each organization in NHC-OS governs its own domains.
 
 Each domain team records the changes in a
-[change request](../catalogs/CR_AUTHORING_GUIDELINES.md). The lead for each part consults
-the roles in the table below. The domain owner confirms the whole request.
-[Change requests](CHANGE_REQUESTS.md) explains how the team turns the
-request into a specification.
+[change request](WRITING_A_DOMAIN.md). The lead for each part consults
+the roles in the table below. The domain owner confirms the whole request,
+and approves its rules.
 
 | Change request part | Leads | Consulted | Confirms |
 | --- | --- | --- | --- |

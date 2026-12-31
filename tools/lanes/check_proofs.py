@@ -30,7 +30,6 @@ SUITES = {
     "baseline": [f"{DEFECTS}/BASELINE_CASES.json"],
     "component check": ["pgc-ri2-execution/crates/checks/src/main.rs"],
     "construction": [f"{TESTS}/construction_cases.py"],
-    "contract": [f"{TESTS}/contract_cases.py"],
     "coverage": [f"{TESTS}/refusal_coverage.py"],
     "format": ["pgc-ri2-snapshot/crates/format/src/*.rs"],
     "inspector": [f"{TESTS}/inspector_cases.py"],

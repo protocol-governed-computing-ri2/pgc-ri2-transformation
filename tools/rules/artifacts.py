@@ -67,9 +67,9 @@ class Writer(Outside, Worked):
 
     def artifact(self, code, kind, name, declaration, from_rules, governance=None):
         about = {"authority": self.id("DPAU", self.ns), "governed_by": [self.id("DPNP", self.ns)], "proposed_by": self.b["built by"], "accepted_by": [self.owner["role"]]}
-        came = [{"question": address(r["category"], n) if "category" in r else n, "digest": digest(r)} for n, r in from_rules]
+        came = [{"rule": address(r["category"], n) if "category" in r else n, "digest": digest(r)} for n, r in from_rules]
         return {f"{code}_{snake(name).upper()}": {"envelope": {"identity": self.id(code, name), "kind": kind, "governance": {**about, **(governance or {})}},
-                                                  "declaration": {**declaration, "provenance": {"ledger": self.id("RULES", self.ns), "answers": came}}}}
+                                                  "declaration": {**declaration, "provenance": {"rules": self.id("RULES", self.ns), "from": came}}}}
 
     def artifacts(self):
         out = {}
@@ -498,7 +498,7 @@ class Writer(Outside, Worked):
             if w.grants:
                 needs.append({"operation": w.op, "facts": sorted({x for _, f, _ in w.grants for x in self.bound("proofs", d.people[bare(f["who"])][0]["by"])["proves"]})})
         return self.artifact("DPCN", "domain_constitution", self.ns, {
-            "restates": {"ledger": self.id("RULES", self.ns), "digest": digest([f.block for f in (d.change.whole_parent, *d.change.whole)])}, "applies_to": ["domain_behavior"], "enforcement": rows,
+            "restates": {"rules": self.id("RULES", self.ns), "digest": digest([f.block for f in (d.change.whole_parent, *d.change.whole)])}, "applies_to": ["domain_behavior"], "enforcement": rows,
             **({"conditions": tested} if tested else {}), "capabilities": {"required": [w.op for w in self.flows], "permitted": []}, **({"facts_needed": needs} if needs else {}),
             **({"separations": kept} if kept else {}), **({"disclosures": told} if told else {})}, list(d.shared.items()))
 
