@@ -173,7 +173,7 @@ class Player:
 
     def turn(self, name, w, c, state, by=None):
         """One run of a workflow, and the path that starts it. When nobody asks, a trigger starts it: an event or a deadline."""
-        d, x, row, dbwf = self.d, self.x, self.x.row, self.x.id("DBWF", w.op)
+        d, x, dbwf = self.d, self.x, self.x.id("DBWF", w.op)
         member, address = self.caller(name, c) if not by else (None, "")
         use = lambda heading, shared=False: self.used.add(("" if shared else w.op, heading))
         stranger = x.refusal(w)
@@ -203,7 +203,7 @@ class Player:
             if "holds the role" in c:
                 return Result("refused", NO_GRANT, f"{dbwf}#GS/command/role", f"You do not hold the role {as_role}."), path
         give, artifact = self.given(name, w, c), x.workflow(w)[f"DBWF_{w.op.upper()}"]["declaration"]
-        step = lambda: f"{dbwf}#GD/{artifact['GD'][0]['step']}"
+        step = lambda: f"{dbwf}#GD/{next(g['step'] for g in artifact['GD'] if 'any_of' in g)}"
         own = lambda has: next((g for g in grants if "signed in with" not in g[1] or has(g[1]["signed in with"]) == address), None)
         # which record they are, when they may act only as one
         account = None
@@ -217,7 +217,7 @@ class Player:
         for n, _, r in d.bans if grants and "as" in c else ():
             if d.applies(n, w) and self.about_them(w, give, state, {address, c.get("known as")}):
                 use(n, True)
-                return Result("refused", n, f"{x.id('DPCN', d.name)}#{row(w, 'Ban', n)}", r["otherwise"]), path
+                return Result("refused", n, f"{x.id('DPCN', d.name)}#{x.row(n, r)}", r["otherwise"]), path
         # whose record it is
         about = w.made or d.shown(w)[0]
         entry = w.naming(about) if about else None
@@ -245,10 +245,10 @@ class Player:
                     return Result("refused", grants[0][0], step(), stranger), path
                 use(own(record["fields"].get)[0])
         # what they give
-        for category, n, _, r in x.checks[w.op]:
+        for n, r, _, _ in x.checks[w.op]:
             if not self.holds(w, n, r, give):
                 use(n, n in d.shared)
-                return Result("refused", n, f"{x.id('DPCN', d.name)}#{row(w, category, n)}", r["otherwise"]), path
+                return Result("refused", n, x.refuses(w, n), r["otherwise"]), path
         if w.outside:
             for n, _, _ in grants[:1]:
                 use(n)

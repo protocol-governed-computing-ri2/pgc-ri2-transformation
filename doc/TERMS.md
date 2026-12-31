@@ -32,7 +32,7 @@ documents. The tag `instance-9` keeps them, in `design/`, and the standard now s
 | **State operation** | One of the eight operations of the platform (`PBSW`) that alone read and change records and record types. Four manage record types during releases. Four access records within the calling run's transaction. A table under State lists both groups |
 | **Operation** | A named action a caller may request. An atomic workflow carries it out. "State operation" always keeps its first word |
 | **Intent** | The atomic workflow’s declaration of its business operation, inputs, reads and permitted changes. The declaration identifies any required record key |
-| **Check** | The step that runs the rules of the constitution that name its operation. The platform's condition evaluator realizes it |
+| **Check** | The step that tests what the caller gives. It runs the workflow's own guards and the tests its domain shares, in the order the workflow's `GD` gives. The platform's condition evaluator realizes it |
 | **Transform** | A pure computation that a workflow's step calls (`DBCT`). Its result depends on its inputs alone |
 | **Side effect** | An action outside the run that a workflow's step calls, such as sending mail (`DBCS`). It says whether it observes or changes the outside system. Only state operations change stored records |
 | **Component contract** | The interface of a transform or a side effect: its inputs, and each outcome with its outputs. The artifact holds it in `CC`, and what the component may do behind it in `BH`. A workflow's step rests on `CC` alone |
@@ -83,7 +83,7 @@ ACID property keeps its own name, **atomicity**.
 | **Event** | The one fact a committed run announces. The workflow's `EV` gives the name, the meaning and the carried values. Delivery follows the commit, and each receiver needs a grant of its own to act |
 | **Start path** | One way an atomic workflow starts, listed in its `TI`: a name, one trigger and how it fills the inputs |
 | **Grant** | Who or what may take a start path, and why: the actors or roles it admits, the facts it needs about them, and the owner's reason. The workflow's `GS` holds one for each start path, under the path's name |
-| **Guard** | What a step tests before it acts on a record: the caller, a field of the record against the caller, or the record's state. The workflow's `GD` holds it under the step's name |
+| **Guard** | What a step tests before it acts on a record: the caller, a field of the record against the caller, or the record's state. The workflow's `GD` holds it under the step's name. A check step's entry in `GD` lists tests on what the caller gives |
 | **Outcomes and returns** | What each outcome of an atomic workflow means, what the caller reads, and the outputs a run returns. The workflow's `TE` and `returns` hold them |
 | **Fragment** | A part of one artifact that serves it alone, under a reserved code, such as `TI` or `EV`. An address names the artifact, the code and what stands in the fragment, such as `web_shop::DBWF_PAY_ORDER#EV/order_paid`. "The codes inside an artifact", below, lists the codes |
 | **Identification** | How the platform establishes who an actor or a reader is: the method, the facts it proves, how long it lasts and what it takes on trust (`DEID`, `PEID`) |

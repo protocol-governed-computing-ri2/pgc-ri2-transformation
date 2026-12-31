@@ -66,13 +66,14 @@ platform's sealed genesis, and judges them by the policy sealed there.
 - **A player works out every test case from the rules alone.** The engine then runs the same case on the sealed domain, and
   both must agree.
 
-**One tool turns rules into artifacts.** `tools/rules/generate.py` writes them:
+**One tool turns rules into artifacts.** `tools/rules/generate.py` writes them. Each rule of a child goes into its workflow, and each
+rule of the parent goes into the constitution once. So a new workflow adds no row to the constitution (D217).
 
 | Rules | The machine generates |
 |---|---|
-| Grant, Trigger, Guard, Action, Response, and what the caller gives | One `DBWF` for each workflow: its start paths and grants, its guards, steps, outcomes, words and event |
-| Definition | `DPRT` for each record that the domain keeps, `DBAC` and `DEID` for who acts, and the meaning of each word |
-| Constraint, Ban, Trust | The rows of the domain's `DPCN`, and the conditions of the workflows they reach |
+| Grant, Trigger, Guard, Action, Response, and what the caller gives | One `DBWF` for each workflow: its start paths and grants, its guards, the shared tests it runs, its steps, outcomes, words and event |
+| Definition | `DPRT` for each record that the domain keeps, `DBAC` and `DEID` for who acts, and the meaning of each word. A word with a test gives one row and one condition of the `DPCN` |
+| Constraint, Ban, Trust | One row of the domain's `DPCN` for each rule, with the workflows it reaches |
 | Duty | A row of the `DPCN`, and the report `duties.py` gives on a running domain |
 | A request to another member, or its answer | `DBSC`, and the crossing in each `DBWF` |
 | Work done by an outside system, or worked out as a sequence | `DBCT` or `DBCS`, its component in Rust, and its `DERB` |

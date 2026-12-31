@@ -187,7 +187,7 @@ class Outside:
         shown = [{"output": k, "to": f"the {k.replace('_', ' ')}"} for k in outputs]
         body = {"subdomain": self.id("DPSD", self.only_part(w)), "intent": {"operation": w.op, "inputs": {name: shape for _, name, shape, _ in self.inputs(w)}},
                 "operation_identity": self.b["workflows"][w.name], "refuses_with": self.refusal(w), **({"returns": shown} if shown else {}), "TI": start, "GS": grant, "ST": steps,
-                "TE": [*ends, {"outcome": "refused", "result_class": "refused"}],
+                **({"GD": self.check(w)} if self.checks[w.op] else {}), "TE": [*ends, {"outcome": "refused", "result_class": "refused"}],
                 "EV": {"event": self.done(w), "meaning": one_line(say(w.name, {"category": "Action", "asked": w.outside})), "carries": {}}}
         did = [{"outcome": snake(o), "failure": c != "accepted", "outputs": outputs if o == w.event else {}} for o, c in means.items()]
         changes = door["serves"] == "mutate_external"

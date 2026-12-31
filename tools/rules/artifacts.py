@@ -50,7 +50,7 @@ class Writer(Outside, Worked):
         if odd := sorted(domain.records.keys() ^ {r for x in bindings["parts"].values() for r in x["keeps"]}):
             raise Stop(f"the bindings and the change request list different records: {', '.join(odd)}")
         self.owner, self.part_of = self.bound("owners", domain.front["owner"]), {r: p for p, x in bindings["parts"].items() for r in x["keeps"]}
-        self.checks = {w.op: list(self.conditions(w)) for w in self.flows}
+        self.checks = {w.op: list(self.tests_of(w)) for w in self.flows}
         self.rows, self.numbers = {}, {}
         self.law = self.constitution()
 
@@ -147,33 +147,51 @@ class Writer(Outside, Worked):
             if not out["required"]:
                 given = x["if left out"]
                 out["when_empty"] = {"yes": True, "no": False}.get(given, given) if out["holds"] == "yes_no" else "" if given == "nothing" else given
+            if kind in self.d.words:
+                n, _, r = self.d.words[kind]
+                out["word"] = self.row(n, r)
             yield e, snake(name), out, x.get("means") or (f"the {kind}'s {by}" if by else f"the {e}")
         if THE_WORDS in (w.outside or {}).get("fields", []):
             yield from ((x, x, {"holds": "text", "required": True}, f"the {x} of what we send") for x in ("subject", "text"))
 
-    def conditions(self, w):
-        """The checks on what somebody gives, in the order in which they refuse: what is missing first, then what is not valid."""
+    def tests_of(self, w):
+        """The tests of what somebody gives, in the order in which they refuse: what is missing first, then what is not valid. Each is a guard of the
+        workflow's own, with its check, or the test of a shared word, with the entries that take it."""
         for n, f, r in w.values:
             if f["value"] == GIVEN:
-                yield r["category"], n, " && ".join(f"{snake(e)} != ''" for e in listed(f["entry"])), r
+                yield n, r, " && ".join(f"{snake(e)} != ''" for e in listed(f["entry"])), None
         for word, (n, f, r) in self.d.words.items():
-            if entries := [e for e, x in w.entries.items() if bare(x["is"]) == word]:
+            if entries := [snake(e) for e, x in w.entries.items() if bare(x["is"]) == word]:
                 if "otherwise" not in r:
                     raise Stop(f"{n}: no line says what they see when it is another one")
-                yield r["category"], n, " && ".join(self.test(w, e, f) for e in entries), r
+                yield n, r, None, entries
         for n, f, r in w.values:
             if f["value"] not in (GIVEN, FREE):
-                yield r["category"], n, " && ".join(f"{snake(e)} == {literal(f['value'])}" for e in listed(f["entry"])), r
+                yield n, r, " && ".join(f"{snake(e)} == {literal(f['value'])}" for e in listed(f["entry"])), None
 
-    def test(self, w, entry, f):
-        """The condition that makes an entry one of the values of a word, or gives it the word's tests. Nothing passes when they may leave it out."""
-        x, optional = snake(entry), w.entries[entry]["if left out"] == "nothing"
+    def refuses(self, w, heading):
+        """The address of the test that refuses: the workflow's own guard, or the row that the workflows share."""
+        if heading in self.d.shared:
+            return f"{self.id('DPCN', self.ns)}#{self.row(heading, self.d.shared[heading])}"
+        return f"{self.id('DBWF', w.op)}#GD/check_{w.op}/{self.guard(w, heading)}"
+
+    def guard(self, w, heading):
+        """The name of a guard of the workflow's own: that of its rule."""
+        return self.letters(w.name, heading, address("Guard", heading).split("/", 1)[1])
+
+    def check(self, w):
+        """The guard of the step that tests what somebody gives."""
+        law, tests = self.id("DPCN", self.ns), []
+        for n, r, check, entries in self.checks[w.op]:
+            tests.append({"guard": self.row(n, r), "constitution": law, "entries": entries} if entries else {"guard": self.guard(w, n), "check": check, "says": r["otherwise"]})
+        return [{"step": f"check_{w.op}", "tests": tests}] if tests else []
+
+    @staticmethod
+    def test(f):
+        """The condition over a value that makes it one of the values of a word, or gives it the word's tests."""
         if "values" in f:
-            every = [f"{x} == {literal(v)}" for v in ([""] if optional else []) + f["values"]]
-            return " || ".join(every) if len(w.entries) == 1 else f"({' || '.join(every)})"
-        found = [tests(t) for t in f["tests"]]
-        text = " && ".join(condition.format(x=x) for condition, _ in found)
-        return text if not optional or all(holds("") for _, holds in found) else f"({x} == '' || {text})"
+            return " || ".join(f"value == {literal(v)}" for v in f["values"])
+        return " && ".join(tests(t)[0].format(x="value") for t in f["tests"])
 
     def alternatives(self, w):
         """What a step on a record tests, when somebody reaches only a record that is theirs."""
@@ -235,7 +253,7 @@ class Writer(Outside, Worked):
             raise Stop(f"{w.name}: this generator cannot write a record that must exist at a stage, a second condition or a response under a condition yet")
         about, whose, whether = made or record, self.alternatives(w), self.answers_whether(w)
         dprt, step_on = (lambda r: self.id("DPRT", r)), (lambda r: {"record_type": dprt(r)})
-        steps, reads, affects, guards, intent, returns, ends, more = [], [], [], [], {}, None, {}, []
+        steps, reads, affects, guards, intent, returns, ends, more = [], [], [], self.check(w), {}, None, {}, []
         guard = d.guard(w, about) if about else None
         nobody = done if any("no such" in f for _, f, _ in w.says) else REFUSED  # where a run ends that names a record nobody keeps
         if nobody == REFUSED and about and (there := d.known(w, about)):
@@ -402,7 +420,7 @@ class Writer(Outside, Worked):
         for n, f, r in w.members:
             out |= self.artifact("DBSC", "service_contract", f["request"], {
                 "service": snake(f["request"]), "delivery": self.bound("services", f["request"])["delivery"], "reply_within": seconds(f["answer within"]),
-                "rule": {"constitution": self.id("DPCN", self.ns), "requirement": self.row(w, "Trigger", n)}, "takes": {snake(self.bound("services", f["request"]).get("takes", {}).get(x, x)): {"holds": "text", "required": True} for x in f.get("fields", [])},
+                "takes": {snake(self.bound("services", f["request"]).get("takes", {}).get(x, x)): {"holds": "text", "required": True} for x in f.get("fields", [])},
                 "replies": [{"outcome": o["outcome"], "gives": gives if o["result_class"] == "accepted" else {}} for o in body["TE"]]}, [(n, r)])
         return out
 
@@ -447,59 +465,61 @@ class Writer(Outside, Worked):
 
     # ---------- the shared law
 
-    def row(self, w, category, heading):
-        """The name of a row: the workflow that it limits, and the address of its rule."""
-        name = f"{w.op}_{address(category, heading).replace('/', '_').lower()}"
+    @staticmethod
+    def letters(where, heading, name):
         if not all(part.isascii() and part.isalpha() for part in name.split("_")):
-            raise Stop(f'{w.name}: the platform names a row by letters alone, and the heading "{heading}" gives {name}')
+            raise Stop(f'{where}: the platform names a rule by letters alone, and the heading "{heading}" gives {name}')
         return name
 
-    def constitution(self):
-        d, rows, tested, kept, told, needs = self.d, [], [], [], [], []
+    def row(self, heading, rule, w=None):
+        """The name of a row: the address of its rule, and before it the workflow, when the rule belongs to one."""
+        return self.letters(w.name if w else self.ns, heading, (f"{w.op}_" if w else "") + address(rule["category"], heading).replace("/", "_").lower())
 
-        def add(w, category, heading, rule, checked="execution", **more):
-            name = self.row(w, category, heading)
+    def constitution(self):
+        """What the workflows share: each rule once, however many workflows it reaches. What belongs to one workflow stands there. Two things about one
+        workflow stand here, because policy must judge it by them: who may learn a protected value, and who may act on their own record."""
+        d, rows, tested, kept, told, needs = self.d, [], [], [], [], {}
+
+        def add(heading, rule, w=None, checked="execution", **more):
+            name = self.row(heading, rule, w)
             rows.append({"requirement": name, "checked": checked, **more, "evidence": "observational", "title": one_line(say(heading, rule)), **({"reason": rule["because"]} if "because" in rule else {})})
             return name
+        used = {n for tests in self.checks.values() for n, _, _, entries in tests if entries}
+        for n, f, r in d.words.values():
+            if n in used:
+                name = add(n, r, refuses_when=self.row(n, r))
+                tested.append({"condition": name, "over": "value", "check": self.test(f), "says": literal(r["otherwise"])})
+        for n, f, r in d.bans:
+            if reached := [w.op for w in self.flows if d.applies(n, w)]:
+                if "otherwise" not in r:
+                    raise Stop(f"{n}: no line says what they see when this refuses them")
+                kept.append({"requirement": add(n, r), "operations": reached, "own_record": "refused", "says": r["otherwise"]})
         for w in self.flows:
-            for category, n, check, r in self.checks[w.op]:
-                name = add(w, category, n, r, refuses_when=self.row(w, category, n))
-                tested.append({"condition": name, "over": "request", "operation": w.op, "check": check, "says": literal(r["otherwise"])})
-        for w in self.flows:
-            for n, f, r in w.members:
-                add(w, "Trigger", n, r)
-        for w in self.flows:
-            for n, f, r in d.bans:
-                if d.applies(n, w):
-                    if "otherwise" not in r:
-                        raise Stop(f"{n}: no line says what they see when this refuses them")
-                    kept.append({"requirement": add(w, "Ban", n, r), "operations": [w.op], "own_record": "refused", "says": r["otherwise"]})
             for n, f, r in w.grants:
                 if f.get("for") == THEMSELVES_TOO:
-                    kept.append({"requirement": add(w, "Grant", n, r), "operations": [w.op], "own_record": "allowed"})
+                    kept.append({"requirement": add(n, r, w), "operations": [w.op], "own_record": "allowed"})
         for n, f, r in d.apart:
-            name = address("Ban", n).replace("/", "_").lower()
-            rows.append({"requirement": name, "checked": "execution", "evidence": "observational", "title": one_line(say(n, r)), "reason": r["because"]})
-            kept.append({"requirement": name, "roles": [snake(x) for x in f["roles"]]})
+            kept.append({"requirement": add(n, r), "roles": [snake(x) for x in f["roles"]]})
         seen = set()
         for w in self.flows:
             for n, f, r in w.learns:
                 who = snake(bare(f["who"]))
                 if "same" in f:
                     about = "themselves" if d.kind(f["who"]) == "person" else "anyone"
-                    told.append({"requirement": add(w, "Grant", n, r, "construction.composition"), "operation": w.op, "outcome": self.not_free(w)[0], "to": who, "about": about})
+                    told.append({"requirement": add(n, r, w, "construction.composition"), "operation": w.op, "outcome": self.not_free(w)[0], "to": who, "about": about})
                     continue
                 record = d.shown(w)[0]
                 classes = unique(snake(d.row(record, x)["personal"]) for x in d.meant(n, record, f["what"]))
                 about = "themselves" if f["of"].startswith(THEIRS) else "anyone"
                 if (who, about, tuple(classes)) not in seen:  # the platform opens a class to a party once, for every workflow
                     seen.add((who, about, tuple(classes)))
-                    told.append({"requirement": add(w, "Grant", n, r, "construction.composition"), "classes": classes, "to": who, "about": about})
+                    told.append({"requirement": add(n, r, w, "construction.composition"), "classes": classes, "to": who, "about": about})
             if w.grants:
-                needs.append({"operation": w.op, "facts": sorted({x for _, f, _ in w.grants for x in self.bound("proofs", d.people[bare(f["who"])][0]["by"])["proves"]})})
+                needs.setdefault(tuple(sorted({x for _, f, _ in w.grants for x in self.bound("proofs", d.people[bare(f["who"])][0]["by"])["proves"]})), []).append(w.op)
         return self.artifact("DPCN", "domain_constitution", self.ns, {
-            "restates": {"rules": self.id("RULES", self.ns), "digest": digest([f.block for f in (d.change.whole_parent, *d.change.whole)])}, "applies_to": ["domain_behavior"], "enforcement": rows,
-            **({"conditions": tested} if tested else {}), "capabilities": {"required": [w.op for w in self.flows], "permitted": []}, **({"facts_needed": needs} if needs else {}),
+            "restates": {"rules": self.id("RULES", self.ns), "digest": digest(d.change.whole_parent.block)}, "applies_to": ["domain_behavior"], "enforcement": rows,
+            **({"conditions": tested} if tested else {}), "capabilities": {"required": [w.op for w in self.flows], "permitted": []},
+            **({"facts_needed": [{"facts": list(facts), "operations": ops} for facts, ops in needs.items()]} if needs else {}),
             **({"separations": kept} if kept else {}), **({"disclosures": told} if told else {})}, list(d.shared.items()))
 
     def came_from_front(self):

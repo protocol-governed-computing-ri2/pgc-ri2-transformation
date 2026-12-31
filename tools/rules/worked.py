@@ -188,7 +188,7 @@ class Worked:
         shown = list(dict.fromkeys(k for x in ends for k in gives(x))) + [NOTE]
         body = {"subdomain": self.id("DPSD", self.only_part(w)), "intent": {"operation": w.op, "inputs": {name: shape for _, name, shape, _ in self.inputs(w)}},
                 "operation_identity": self.b["workflows"][w.name], "refuses_with": self.refusal(w), "returns": [{"output": k, "to": f"the {k.replace('_', ' ')}"} for k in dict.fromkeys(shown)], "TI": start, "GS": grant, "ST": steps,
-                "TE": [*({"outcome": o, "result_class": "accepted", **({"says": words} if words and not varies else {})} for _, o, words, varies, _ in sorted(ends.values(), key=lambda e: e[1] != self.done(w))), {"outcome": "refused", "result_class": "refused"}],
+                "GD": self.check(w), "TE": [*({"outcome": o, "result_class": "accepted", **({"says": words} if words and not varies else {})} for _, o, words, varies, _ in sorted(ends.values(), key=lambda e: e[1] != self.done(w))), {"outcome": "refused", "result_class": "refused"}],
                 "EV": {"event": self.done(w), "meaning": one_line(say(w.name, {"category": "Action", "worked out": w.worked})), "carries": {}}}
         action = [(n, r) for n, r in w.rules.items() if r["category"] == "Action"]
         worked = [(n, r) for n, r in d.shared.items() if {"turns", "grows", "is"} & r.keys() and d.applies(n, w) or r.get("true when", {}).get("word") in {y for kind, y in kinds.values() if kind == "over"}]
