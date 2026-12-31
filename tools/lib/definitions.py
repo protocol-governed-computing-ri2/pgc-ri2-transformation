@@ -9,15 +9,15 @@ it in place of each `trust_decision`.
 
 **A reference says how many sources may reach one target,** in `reached_by`. `references` lists each
 reference field of a definition with its path, and `follow` gives the values a declaration holds there.
-`miscounts` compares the counts with the artifacts of one composition, and with the members each
-aggregate of the vocabulary declares.
+`miscounts` compares the counts with the artifacts of one composition, with what stands beside what
+in the fragments of each artifact, and with the members each aggregate of the vocabulary declares.
 
 Uses only the Python standard library.
 """
 from __future__ import annotations
 
 # The order in which a governed unit's parts seal. A proposal is judged on the relations whose source
-# sits in its own track or an earlier one: a workflow gets its grant set only in the binding part.
+# sits in its own track or an earlier one: a component gets its realization only in the binding part.
 RANK = {"policy": 0, "behavior": 1, "binding": 2}
 LIMITS = {"any": (0, None), "one": (1, 1), "exactly_one": (1, 1), "at_most_one": (0, 1), "one_or_more": (1, None), "two_or_more": (2, None)}
 
@@ -106,8 +106,9 @@ def _words(limit: str) -> str:
 
 
 def miscounts(admitted: dict, vocab: dict, judged: int = 2) -> list:
-    """Each artifact that the wrong number of others reach, and each aggregate with the wrong number of
-    members, as (identity, detail). `judged` is the rank of the last track in the composition."""
+    """Each artifact that the wrong number of others reach, each whose fragments stand in the wrong number,
+    and each aggregate with the wrong number of members, as (identity, detail). `judged` is the rank of the
+    last track in the composition."""
     entries = {e["kind"]: e for e in vocab["vocabulary"]}
     defined = {e["kind"]: e["definition"] for e in vocab["registry"]}
     of_kind: dict[str, list] = {}
@@ -131,6 +132,17 @@ def miscounts(admitted: dict, vocab: dict, judged: int = 2) -> list:
                 if _wrong(len(got), limit):
                     names = f": {', '.join(got)}" if got else ""
                     out.append((t, f"{len(got)} {kind} artifacts name it in {path}, and the kind definition asks for {_words(limit)}{names}"))
+        table = {f["fragment"]: f for f in admitted[defined[kind]]["declaration"].get("fragments") or []}
+        for f in table.values():
+            if f.get("for_each") not in table:
+                continue
+            code, beside = f["fragment"], f["for_each"]
+            for i in of_kind.get(kind, []):
+                mine, theirs = (follow(admitted[i].get("declaration"), f"{c}.{table[c].get('named_by', '')}") for c in (code, beside))
+                alone = [f"{code}/{n} and no {beside}/{n}" for n in mine if n not in theirs]
+                alone += [f"{beside}/{n} and no {code}/{n}" for n in theirs if n not in mine and f["count"] == "exactly_one"]
+                if alone:
+                    out.append((i, f"it holds {', '.join(alone)}, and the kind definition asks for {_words(f['count'])} {code} for each {beside}"))
     for a in vocab.get("aggregates") or []:
         if entries.get(a["root"], {}).get("track") is None:
             continue
@@ -162,14 +174,16 @@ def loose_members(vocab: dict, definition_of) -> list:
             fields = (definition_of(holder) or {}).get("fields") or {}
             found = dict(references(fields)).get(path)
             if found is None:
-                if not _held(fields, path):
+                if not holds_field(fields, path):
                     out.append(f"{a['aggregate']} reaches {m['kind']} through {through}, which no kind definition declares")
                 continue
             # a relation that joins the member and the root says the count itself: the root takes one
-            # target or several, or `reached_by` counts the members that name one root
+            # target or several, or `reached_by` counts the members that name one root. A field inside a
+            # list, or inside a field that may be missing, occurs any number of times
             to = found["to_kind"] if isinstance(found.get("to_kind"), list) else [found.get("to_kind")]
             if holder == a["root"] and m["kind"] in to:
-                says = "one" if found.get("required") or (found.get("holds") == "list" and found.get("reached_by") == "exactly_one") else "any"
+                once = found.get("required") or (found.get("holds") == "list" and found.get("reached_by") == "exactly_one")
+                says = "one" if once and _always(fields, path) else "any"
             elif holder == m["kind"] and a["root"] in to:
                 says = {"exactly_one": "one"}.get(found.get("reached_by"), found.get("reached_by"))
             else:
@@ -179,7 +193,16 @@ def loose_members(vocab: dict, definition_of) -> list:
     return out
 
 
-def _held(fields: dict, path: str) -> bool:
+def _always(fields: dict, path: str) -> bool:
+    """Whether each field on the way to `path` is there once: a required mapping, and no list."""
+    head, dot, rest = path.partition(".")
+    if not dot:
+        return True
+    d = fields.get(head)
+    return isinstance(d, dict) and d.get("holds") == "mapping" and bool(d.get("required")) and _always(d.get("fields") or {}, rest)
+
+
+def holds_field(fields: dict, path: str) -> bool:
     """Whether a definition declares a field at `path`, a reference or not."""
     head, _, rest = path.partition(".")
     d = fields.get(head)
@@ -188,4 +211,4 @@ def _held(fields: dict, path: str) -> bool:
     if not rest:
         return True
     subs = [d] + [o for o in d.get("options") or [] if isinstance(o, dict)]
-    return any(isinstance(s.get("fields"), dict) and _held(s["fields"], rest) for s in subs)
+    return any(isinstance(s.get("fields"), dict) and holds_field(s["fields"], rest) for s in subs)

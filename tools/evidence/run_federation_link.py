@@ -123,7 +123,7 @@ class Pair:
         return codes
 
     def state(self) -> tuple:
-        files = [f for m in self.members for f in sorted((self.data(m) / m).glob("*.db"))] + [self.data(m) / "platform" / "intents_and_receipts" for m in self.members]
+        files = [f for m in self.members for f in stores.files(self.data(m) / m)] + [self.data(m) / "platform" / "intents_and_receipts" for m in self.members]
         return tuple((f.stat().st_size, f.stat().st_mtime_ns) if f.is_file() else None for f in files)
 
     def quiet(self, until=None) -> None:

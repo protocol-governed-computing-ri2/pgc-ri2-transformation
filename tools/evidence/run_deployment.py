@@ -229,7 +229,7 @@ def main(argv: list[str]) -> int:
             run.open(pinned(snaps, run.dep["manifest"]), story)
             n = run.play(story)
             run.close()
-            if not all((same / m / "domain.db").is_file() for m in run.home):
+            if not all(stores.files(same / m) for m in run.home):
                 raise Missed(f"{same} holds no store of every member")
             held = 0
             for m in sorted(run.home):

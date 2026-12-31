@@ -1,5 +1,5 @@
 """Check that every record a domain's store keeps carries its record envelope (`pgc-ri2-execution/ARCHITECTURE.md` §4),
-and every event its log announces carries the envelope the platform declares (`pgc-ri2-execution/ARCHITECTURE.md` §6).
+and every event its trails announce carries the envelope the platform declares (`pgc-ri2-execution/ARCHITECTURE.md` §6).
 
     python3 -I tools/evidence/check_envelopes.py <domain folder> <namespace> <snapshot identity> <evidence store .yaml>
 
@@ -11,21 +11,23 @@ the same type and identifier. The check holds when:
   `workflow`, a workflow of the namespace, and the `run`, the run's identity; and `snapshot`;
 - each envelope names the snapshot given, the one every run of the store executed under;
 - no record holds an envelope field among its own fields;
-- each event a log entry announces holds exactly the fields the evidence store policy declares in
+- each event an entry of a trail announces, the domain's own or a subdomain's, holds exactly the fields the evidence store policy declares in
   `event_envelope`, and its `carries`. Each field fits its definition. The event and its workflow
   belong to the namespace, and it names the snapshot given;
 - a command's event names the entry's request as its cause, and its run as its correlation;
 - an event whose run an event started names that event, the entry's `event`, as its cause, and keeps
   its initiating actor and its correlation;
+- an event whose run another member's request or reply started names that as its cause. The runtime
+  leaves its initiating actor and correlation empty, and the check counts these events;
 - an event whose run a deadline started names the time event, the entry's `event`, as its cause and
   its correlation, and `scheduler` as its actor;
 - each time event the scheduler raised sits in an entry of its own, with its `at`. Its identity is the
   digest of its record type, of the namespace, its record, state, entry time and seconds;
 - no two events share an `event_id`;
 - the listener's part (`3g` §7) names only events the log holds and workflows of the
-  namespace, each delivery's outcome is one the listener writes, and each cursor stands within the log.
+  namespace, each delivery's outcome is one the listener writes, and each cursor stands within a trail.
 
-It prints one line per problem and `<n> records, <m> problems`, and exits 1 when any problem shows.
+It prints one line per problem and `<n> records, <e> events, <m> problems`, and exits 1 when any problem shows.
 Uses only the Python standard library.
 """
 
@@ -96,12 +98,16 @@ def main(argv: list[str]) -> int:
             leaked = ENVELOPE & set(fields)
             if leaked:
                 problems.append(f"{name}: its fields hold {sorted(leaked)}")
-    events, seen, by_id, by_time = 0, set(), {}, {}
-    for i, entry in enumerate(store.get("log") or []):
+    trails = stores.trails(Path(argv[1]))
+    entries = [(place, i, entry) for place, log in trails for i, entry in enumerate(log)]
+    by_id = {ev.get("event_id"): ev for _, _, entry in entries for ev in entry.get("announced") or []}
+    by_time = {entry["time_event"].get("event_id"): entry["time_event"] for _, _, entry in entries if entry.get("time_event")}
+    events, unnamed, seen = 0, 0, set()
+    for place, i, entry in entries:
         te = entry.get("time_event")
         if te is not None:
             events += 1
-            name = f"log entry {i + 1}, a time event"
+            name = f"{place}, log entry {i + 1}, a time event"
             facts = {k: te.get(k) for k in ("after", "entered_at", "record", "record_type", "state")}
             if set(entry) != {"at", "time_event"} or set(te) != set(facts) | {"event_id"}:
                 problems.append(f"{name}: the entry holds {sorted(entry)} and the event {sorted(te)}, not a time event alone")
@@ -112,25 +118,30 @@ def main(argv: list[str]) -> int:
             if te.get("event_id") in seen:
                 problems.append(f"{name}: event_id {te.get('event_id')} is not unique")
             seen.add(te.get("event_id"))
-            by_time[te.get("event_id")] = te
         for ev in entry.get("announced") or []:
             events += 1
-            name = f"log entry {i + 1}, {ev.get('event')}"
+            name = f"{place}, log entry {i + 1}, {ev.get('event')}"
             if set(ev) != set(declared) | {"carries"}:
                 problems.append(f"{name}: holds {sorted(ev)}, not the declared envelope and carries")
                 continue
+            crossed = ev["trigger"] == "event" and entry.get("event") not in by_id
+            unnamed += crossed
             for field, d in declared.items():
+                if crossed and field in ("correlation_id", "initiating_actor_id") and ev[field] == "":
+                    continue
                 if not fits(ev[field], d):
                     problems.append(f"{name}: {field} {ev[field]!r} does not fit {d['holds']}")
-            if not str(ev["event"]).startswith(f"{ns}::DBEV_") or not str(ev["workflow"]).startswith(f"{ns}::DBWF_"):
-                problems.append(f"{name}: names {ev['event']} and {ev['workflow']}, not an event and a workflow of {ns}")
+            if not str(ev["workflow"]).startswith(f"{ns}::DBWF_") or not str(ev["event"]).startswith(f"{ev['workflow']}#EV/"):
+                problems.append(f"{name}: names {ev['event']} and {ev['workflow']}, not a workflow of {ns} and its own event")
             if ev["snapshot"] != snapshot:
                 problems.append(f"{name}: announced under {ev['snapshot']}, not {snapshot}")
             if ev["trigger"] == "command" and (ev["causation_id"] != entry.get("request") or ev["correlation_id"] != ev["run"]):
                 problems.append(f"{name}: a command's event names its request as the cause and its run as the correlation")
-            if ev["trigger"] == "event":
-                cause = by_id.get(entry.get("event"))
-                if cause is None or ev["causation_id"] != cause["event_id"] or ev["initiating_actor_id"] != cause["initiating_actor_id"] \
+            if crossed and ev["causation_id"] != entry.get("event"):
+                problems.append(f"{name}: names {ev['causation_id']} as its cause, not the request or reply that started its run")
+            if ev["trigger"] == "event" and not crossed:
+                cause = by_id[entry["event"]]
+                if ev["causation_id"] != cause["event_id"] or ev["initiating_actor_id"] != cause["initiating_actor_id"] \
                         or ev["correlation_id"] != cause["correlation_id"]:
                     problems.append(f"{name}: an event's event names the event before it as the cause, and keeps its actor and correlation")
             if ev["trigger"] == "deadline":
@@ -141,22 +152,25 @@ def main(argv: list[str]) -> int:
             if ev["event_id"] in seen:
                 problems.append(f"{name}: event_id {ev['event_id']} is not unique")
             seen.add(ev["event_id"])
-            by_id[ev["event_id"]] = ev
             if not isinstance(ev["carries"], list):
                 problems.append(f"{name}: carries is no list")
-    listener = store.get("listener") or {}
     outcomes = {"completed", "not_taken", "stopped", "parked", "released", "repeat_dropped"}
-    for d in listener.get("deliveries") or []:
-        if d.get("event_id") not in seen or not str(d.get("workflow", "")).startswith(f"{ns}::DBWF_") or d.get("outcome") not in outcomes:
-            problems.append(f"delivery {d}: names an event the log lacks, a workflow of no {ns}, or an outcome the listener never writes")
-    for p_ in listener.get("parked") or []:
-        if p_.get("event_id") not in seen or any(h not in seen for h in p_.get("holds") or []):
-            problems.append(f"parked {p_.get('event_id')}: names an event the log lacks")
-    for k, c in (listener.get("cursors") or {}).items():
-        if not isinstance(c, int) or not 0 <= c <= len(store.get("log") or []):
-            problems.append(f"cursor {k}: {c!r} stands outside the log")
+    longest = max(len(log) for _, log in trails)
+    for place, part in [("domain", store), *(store.get("subdomains") or {}).items()]:
+        listener = part.get("listener") or {}
+        for d in listener.get("deliveries") or []:
+            if d.get("event_id") not in seen or not str(d.get("workflow", "")).startswith(f"{ns}::DBWF_") or d.get("outcome") not in outcomes:
+                problems.append(f"{place}: delivery {d}: names an event the log lacks, a workflow of no {ns}, or an outcome the listener never writes")
+        for p_ in listener.get("parked") or []:
+            if p_.get("event_id") not in seen or any(h not in seen for h in p_.get("holds") or []):
+                problems.append(f"{place}: parked {p_.get('event_id')}: names an event the log lacks")
+        for k, c in (listener.get("cursors") or {}).items():
+            if not isinstance(c, int) or not 0 <= c <= longest:
+                problems.append(f"{place}: cursor {k}: {c!r} stands outside the log")
     for p in problems:
         print(p)
+    if unnamed:
+        print(f"{unnamed} events of runs that another member's request or reply started. The runtime leaves out who began them and their correlation")
     print(f"{n} records, {events} events, {len(problems)} problems")
     return 1 if problems else 0
 

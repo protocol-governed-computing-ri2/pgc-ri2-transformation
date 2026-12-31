@@ -22,9 +22,9 @@ PLATFORM = "signed_federated"
 MEMBERS = ("web_contacts", "web_mail_client", "web_wallet", "web_shop")
 LANES = ("POLICY", "BEHAVIOR", "BINDING")
 # every seal after the genesis, in order: the folder under pgc-ri2-conformance, then its proposals
-SEALS = [(folder, [f"{name.upper()}_{lane}" for lane in LANES]) for folder, name in (
-    ("earlier/web_contacts", "web_contacts"), ("web_contacts", "web_contacts"), ("web_mail_client", "web_mail_client"),
-    ("web_wallet", "web_wallet"), ("web_shop", "web_shop"), ("web_fun", "web_fun"))]
+SEALS = [(folder, [f"{release.upper()}_{lane}" for lane in LANES]) for folder, release in (
+    ("earlier/web_contacts", "web_contacts_0"), ("web_contacts", "web_contacts_1"), ("web_mail_client", "web_mail_client_0"),
+    ("web_wallet", "web_wallet_0"), ("web_shop", "web_shop_0"), ("web_fun", "web_fun_0"))]
 SEALS += [("earlier/web", ["WEB"]), ("web", ["WEB"])]
 
 

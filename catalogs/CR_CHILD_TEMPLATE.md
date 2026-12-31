@@ -4,51 +4,161 @@
 
 > [One short story explaining why someone uses this workflow.]
 >
-> Copy once per workflow, as `CR_[n]_[WORKFLOW].md`, where `[WORKFLOW]` is the idea of its
-> `workflow.[idea]` row in the parent, in capitals. Replace every bracketed prompt. Give every
-> binding row and paragraph a permanent name (see `CR_AUTHORING_GUIDELINES.md`). Refer to parent
-> decisions and to rules by name, never by position. Add rows as needed. Omit the decision table
-> for a single unconditional result. Everything below the next heading binds.
+> ## Problem statement · [Workflow title]
+>
+> The [parent](CR_[n]_PARENT_[DOMAIN].md) answers what concerns the domain or several workflows. Where this workflow adds nothing, write: None of its own.
+>
+> ---
+>
+> ### Q3 · Who takes part?
+>
+> | Who | What they do | What they must never be able to do |
+> | --- | --- | --- |
+> | `Q3.1` [Person, role or member] | [What they do here] | [What they must never do or learn] |
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C3.1 | [What the worker asked about the lines above] | Q3.1 |
+>
+> ### Q4 · How does the interaction start and end?
+>
+> 1. `Q4.1` [How it starts, what we check, what happens, and the exact words people see.]
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C4.1 | [What the worker asked about the lines above] | Q4.1 |
+>
+> ### Q5 · When are two the same?
+>
+> `Q5.1` [When a repeated request, or two records, count as the same here.]
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C5.1 | [What the worker asked about the lines above] | Q5.1 |
+>
+> ### Q6 · What does the service keep, and what must stay private?
+>
+> 1. `Q6.1` [What this workflow keeps or changes, and who must never see it.]
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C6.1 | [What the worker asked about the lines above] | Q6.1 |
+>
+> ### Q7 · Who should hear about it, and what comes next?
+>
+> `Q7.1` [What it announces, who hears it, and what comes next.]
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C7.1 | [What the worker asked about the lines above] | Q7.1 |
+>
+> ### Q8 · What does the business call this workflow, the request, what happened, and the people?
+>
+> | What | Its name |
+> | --- | --- |
+> | `Q8.1` Workflow | [Name] |
+> | `Q8.2` What happened | [Name] |
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C8.1 | [What the worker asked about the lines above] | Q8.1 |
+>
+> ### Q10 · Can you give examples?
+>
+> | Given | Request, with values | What happens |
+> | --- | --- | --- |
+> | `Q10.1` [What is there before] | [Who asks for what, with real values] | [What they see, in exact words, and what changes] |
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C10.1 | [What the worker asked about the lines above] | Q10.1 |
+>
+> ### Q11 · Would you like to add any other information about this problem?
+>
+> `Q11.1` [Anything else, or None.]
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C11.1 | [What the worker asked about the lines above] | Q11.1 |
 
 ## Authoritative
 
-### What the caller does
+### Rules
 
-1. `input.start` · [Where does the caller start, what do they submit and where do they see the answer?]
-2. `input.prepare` · [How are entries prepared before checks? Define blank, spaces and case where relevant.]
+```yaml
+workflow: ‹Workflow title›
+why: ‹Why someone uses it, in one sentence.›
 
-| Field | Label | Kind | Required | If missing | If blank |
-| --- | --- | --- | --- | --- | --- |
-| `[field]` | [Label] | [Kind] | [Yes or no] | [Default, omit or `rule.[idea]`] | [Default, keep or `rule.[idea]`] |
+Who may · ‹who›:
+  category: Grant
+  may:
+    who: ‹the role›
+    workflow: ‹workflow title›
+  because: ‹why they may›
+  from: [Q3.1]
 
-### Refusals, checked in row order
+On its own · ‹event›:
+  category: Trigger
+  starts when:
+    event: ‹event›
+  because: ‹why this event starts it›
+  from: [Q4.1]
 
-| Name | Refuse if | Exact message |
-| --- | --- | --- |
-| `rule.permission` | [Who may not start this workflow, as the parent says] | “[Message]” |
-| `rule.[idea]` | [First workflow-specific failure] | “[Message]” |
+They give:
+  ‹entry›: {is: ‹text or a record›, if left out: we refuse}
 
-### What happens after the checks pass
+We check · ‹what it tests, such as active user›:
+  category: Guard
+  must be at:
+    record: ‹record›
+    stages: [‹stage›]
+  otherwise: "‹What people see when the guard fails.›"
+  from: [Q4.1]
 
-1. `step.[idea]` · [State the initial values and action. For repeated work, define one step, the limit and when to stop.]
+Then, all or nothing:
+  category: Action
+  saved:
+    record: ‹record›
+    stage: ‹stage›
+    fields: [‹field›]
+  announced:
+    event: ‹event›
+    fields: [‹record›]
+  from: [Q4.1, Q7.1]
 
-| Name | When, first matching row wins | What to do next |
-| --- | --- | --- |
-| `branch.[idea]` | [First matching condition] | [Action, then the next row or `end.[idea]`] |
-| `branch.otherwise` | Otherwise | [Action, then the next row or `end.[idea]`] |
-
-| Name | Outcome | What the caller sees | What changes |
-| --- | --- | --- | --- |
-| `end.[idea]` | [Result] | [Exact feedback and values shown] | [Effect or nothing] |
+They see:
+  category: Response
+  says:
+    words: "‹What people see at the end.›"
+  from: [Q4.1]
+```
 
 ### Test cases
 
-1. `testing.defaults` · [Each case starts independently with which state, caller and ordinary inputs? Setup and entries below override them.]
-2. `testing.notation` · A dash (`–`) omits an entry. `""` is empty text. Quoted text keeps its spaces. A rule name expects that refusal and its exact message. A refusal changes nothing.
-
-| Name | Setup or earlier requests | Entries | Expected result and visible effects |
-| --- | --- | --- | --- |
-| `case.[ordinary]` | [Ordinary request] | [Values] | [`end.[idea]`, concrete output and changes] |
-| `case.[at_limit]` | [At a limit] | [Values] | [Exact result at the boundary] |
-| `case.[past_limit]` | [Just beyond it] | [Values] | [`rule.[idea]` or `end.[idea]`, and changes] |
-| `case.[two_failures]` | [Two failures at once] | [Values] | [The `rule.[idea]` that wins] |
+```yaml
+cases:
+  case.‹ordinary›:
+    title: ‹A short sentence›
+    caller: ‹a person of the cast, another domain, nobody, or time when a deadline passes›
+    as: ‹the role they act in›
+    start: ‹a situation from the parent›
+    request: {‹entry›: ‹value›}
+    then: ‹the event that is announced›
+    keeps: {stage: ‹stage›, ‹field›: ‹value›}
+    shows: ‹The words they see.›
+    learns: ‹the answer they get, a card, or the records of a list›
+    follows: [‹the events of the runs that this one starts›]
+    because: ‹why this is right›
+    from: [Q10.1]
+  case.‹refused›:
+    title: ‹A short sentence›
+    caller: ‹a person of the cast›
+    signed in with: ‹an address that is not the one in the cast›
+    known as: ‹the reference by which another domain names them, when it signs our people in›
+    holds the role: ‹never, or no longer, when they act in a role that they do not hold›
+    after: [‹workflow›/case.‹idea›, ‹workflow›/case.‹idea›]
+    request: {‹entry›: the ‹record› of ‹workflow›/case.‹idea›}
+    refused by: ‹the heading of the rule that refuses, no grant, or no such ‹record››
+    because: ‹why this is right›
+    from: [Q10.1]
+```

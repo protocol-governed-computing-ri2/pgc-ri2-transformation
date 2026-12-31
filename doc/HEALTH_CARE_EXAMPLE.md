@@ -58,20 +58,20 @@ What the trace shows:
 - Step 8 is a service request across domains, which the manifest permits.
 - When Oak Pediatrics leaves, step 7 runs again, and the record domain keeps every fact.
 
-A person can start step 6 by command, and an event can start it too. Its ingress holds both paths:
+A person can start step 6 by command, and an event can start it too. The workflow holds both paths:
 
 ```yaml
 declaration:
-  paths:
+  operation_identity: coverage.enroll_dependent
+  TI:
     - path: command
       command:
-        operation_identity: coverage.enroll_dependent
         normalization:
           - {input: dependent, from: "the dependent's person id"}
           - {input: guardian, from: "the guardian's person id"}
     - path: event_guardianship_established
       event:
-        event: nhc.identity::DBEV_GUARDIANSHIP_ESTABLISHED
+        event: "nhc.identity::DBWF_ESTABLISH_GUARDIANSHIP#EV/guardianship_established"
         inputs:
           - {input: dependent, carried: child}
           - {input: guardian, carried: guardian}

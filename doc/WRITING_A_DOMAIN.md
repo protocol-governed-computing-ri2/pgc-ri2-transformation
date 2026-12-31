@@ -1,0 +1,185 @@
+# Writing a domain
+
+**A domain is written as rules, in its change requests.** The owner answers questions in plain words. A worker turns the
+answers into rules. A machine builds the domain from the rules, and the owner approves them.
+
+This document takes you from the first question to a running domain. The five domains in `pgc-ri2-conformance` are its
+examples. `web_fun` is the smallest, and `web_contacts` the one that other domains rely on.
+
+## 1. What you write
+
+| File, in the domain's `dossier/change_requests/cr_<n>/` | Holds |
+|---|---|
+| `CR_<n>_PARENT_<DOMAIN>.md` | What concerns the domain or several workflows: the shared answers, the shared rules, and where test cases start |
+| `CR_<n>_<WORKFLOW>.md`, one for each workflow | What concerns that workflow alone: its answers, its rules and its test cases |
+| `CR_<n>_BINDINGS_<DOMAIN>.yaml` | What carries the rules out on the platform. It holds no business policy |
+
+The parent and each child start as a copy of `catalogs/CR_PARENT_TEMPLATE.md` or `catalogs/CR_CHILD_TEMPLATE.md`.
+
+**One line divides each parent and child.** Above `## Authoritative` stand questions and answers, for people. Below it stand
+the rules and cases, which bind. The machine builds only from what stands below the line.
+
+`dossier/MANIFEST_<DOMAIN>.yaml` lists the changes of the domain, and keeps the owner's approval of each.
+
+## 2. Who does what
+
+| Role | Does |
+|---|---|
+| **Owner** | Decides every answer, and approves the rules |
+| **Worker**, a person or a model | Asks, writes the answers down, drafts the rules, the cases and the bindings, and asks about each gap |
+| **Machine** | Writes each rule's sentence, checks that the rules fit together, plays every case, and builds the domain |
+
+**The owner decides.** The worker brings each open point with a proposed answer and its reason.
+
+## 3. Ask the questions
+
+The parent asks 11 questions. A child asks eight of them again, about its own workflow.
+
+- **Q1, Q2 and Q9 stand only in the parent:** the name, the purpose, and what stays out. Every first change holds them. A later
+  change leaves out Q1.
+- **The parent holds another question only when several workflows share the answer.** An answer about one workflow stands in its
+  child.
+- **A child answers all eight.** Where it adds nothing, it says `None of its own.`, so a reader sees that nobody forgot it.
+- **Each answer has a number,** such as `Q4.2`, and a rule names the answers it rests on. A number belongs to one file in a
+  change.
+- **A `Clarify` table records what the worker asked,** and which answer settled it.
+
+The build holds each file to its template: the questions, their words and their order.
+
+## 4. Write the rules
+
+**A rule is the smallest decision that its owner can change by itself.** Each belongs to one of ten categories.
+`catalogs/RULE_CATEGORIES.md` defines them, with every pattern a rule may take.
+
+| In a child | In the parent |
+|---|---|
+| Grant, Trigger, Guard, Action, Response | Definition, Constraint, Ban, Duty, Trust |
+
+```yaml
+# The contact must be at "registered".
+We check · registered:
+  category: Guard
+  must be at:
+    record: contact
+    stages: [registered]
+  otherwise: "You cannot change your email at this stage."
+  from: [Q4.21, Q4.39]
+```
+
+- **You write the fields, and the machine writes the sentence above them.** The build stops when the two disagree.
+- **A heading is permanent.** The owner may change what a rule says and keep its heading. A new heading makes a new rule.
+- **A rule speaks in the words of the business.** The build refuses one that names an identity a machine builds.
+- **What the owner has not decided stays visible.** A `question` line under a rule says what is open and what the worker proposes.
+  The build refuses a domain with an open question.
+
+## 5. Write the test cases
+
+**A case tells one request and what must come of it.** It stands with the workflow it tests. Its people come from the shared cast,
+`pgc-ri2-conformance/cast/CAST.json`.
+
+**Each case runs twice.** A player works it out from the rules alone, and RI-2's engine runs it on the sealed domain. Both must agree
+on the outcome, the words, the event, the answer, and every record that is left. The build names each rule that no case meets.
+
+## 6. Write the bindings
+
+The bindings say what no business rule says:
+
+| Entry | Says |
+|---|---|
+| `workflows` | The name that a caller uses for each workflow |
+| `parts` | Which part of the domain keeps each record. No part reads what another one hides |
+| `records` | How the store gives each record its identifier |
+| `proofs` | How the platform checks who somebody is |
+| `services`, `needs` | How another domain's requests and answers travel |
+| `outside`, `asks` | The system outside, the platform's door to it, and what each answer of the door is called in the rules |
+| `owners`, `platform`, `federations` | The owner's role and address, the platform, and the federations it may join |
+
+A worker proposes them, and the builder answers for them. The owner's approval covers them too, so none of them changes unseen.
+
+## 7. Build, seal and approve
+
+```sh
+W=~/protocol-governed-computing-ri2
+R=$W/pgc-ri2-transformation/tools/rules
+CR=$W/pgc-ri2-conformance/web_contacts/dossier/change_requests/cr_0
+Q=$(mktemp -d)
+python3 -I $R/generate.py say $CR
+python3 -I $R/generate.py build $CR --ri2 $W --into $Q/built --trial
+python3 -I $R/checks/seal_and_run.py $W $Q/sealed $Q/built
+```
+
+1. `say` writes the sentence above each rule.
+2. `build` checks the rules, plays every case, and writes the domain's artifacts, components and cases. With `--trial` it needs no
+   approval, and takes the proposed answer to each open question.
+3. `seal_and_run.py` seals the result in a new store, and runs every case on the engine.
+4. The owner reads the rules and approves them:
+
+```sh
+python3 -I $R/generate.py approve $CR --ri2 $W --by "the web_contacts owner"
+```
+
+**The approval covers what the machine reads:** the rules, the cases, where cases start, and the bindings. It names their digest. The
+build refuses a rule that changed after its approval. An answer above the line may gain a clearer word and move no approval.
+
+**People write no code for a domain.** The generator writes each component from the rules: a call to an outside system, or a sequence
+that the rules work out.
+
+## 8. Plant mistakes
+
+**A check counts only when it notices a mistake.** `verification/defects/` holds mistakes in the rules and in the artifacts. Each
+one must stop the build, make construction refuse, fail a case, or show in the store.
+
+```sh
+python3 -I $R/checks/check_planted.py $CR $W/pgc-ri2-conformance/web_contacts/verification/defects/RULE_DEFECTS_CR_0.yaml --ri2 $W --scratch $Q/planted
+```
+
+## 9. Change a domain
+
+**Until an instance publishes a release, change its rules in place,** and approve them again. After that, every new requirement goes
+into a later change (D150), so a store that ran the release can upgrade.
+
+**A later change holds only what it changes.** Its folder stands beside the earlier ones.
+
+- A rule under an earlier heading takes the place of that rule. So does a case under an earlier name, and a line of the bindings.
+- A child that already exists names only its workflow at the top.
+- Everything that the change does not name stays as it was. A later change cannot take a rule away yet.
+
+The generator builds each release from every change up to it. The second release of `web_contacts` shows this, in `cr_1`.
+
+## 10. After it runs
+
+**Every artifact names the rules it came from,** by address and digest. So the inspector shows, for each artifact of a release, the rule
+and the change request behind it. The runbook gives the commands (`RUNBOOK.md` §6 and §8).
+
+**A duty stays owed until somebody meets it.** `tools/rules/duties.py` reads a running domain's data, and names what is still owed, since
+when, and who answers for it.
+
+## 11. Where each fact of a domain stands
+
+| Fact | Asked in | Stated by |
+|---|---|---|
+| The domain's name, and whether it is new | Q1, the problem table | `domain`, and the folder `cr_<n>` |
+| What it is for | Q2 | `why` |
+| What it leaves out, and what waits | Q9 | Nothing. It belongs to a later change |
+| Who decides | The problem table | `owner`, and the approval in the manifest |
+| The federations it may join | Q2 | `federation` |
+| Who may call, and how we know them | Q3 | Definition `known`. The bindings give the proof |
+| Who may start each workflow | Q3, Q4 | Grant `may` |
+| The domains it relies on | Q3 | Guard `must answer`, Trust |
+| Acts and roles kept apart | Q3 | Ban `nobody may`, `nobody may hold` |
+| What a workflow does | Q4 | Action |
+| What a request must meet | Q4, Q5 | Guard, Constraint |
+| What an event, a request, an answer or time starts | Q4, Q7 | Trigger |
+| What people see at the end | Q4 | Response |
+| What it works out | Q4 | Action `worked out`, Definition `turns`, `grows`, `is` |
+| What it keeps, and how records point at each other | Q6 | Definition `kept` |
+| What it asks of a system outside | Q4, Q6 | Definition `reached`, `comes from`; Action `asked`; one Response for each answer |
+| Who may learn a protected value, and who never may | Q6 | Grant `may learn`, Ban `nobody may see` |
+| Who reads the activity trail | Q3 | `trail read by`. The platform keeps the trail for every domain |
+| What it announces | Q7 | Action `announced` |
+| What must follow, and by when | Q7 | Duty |
+| What it answers to other domains | Q3, Q4 | Trigger with `answer within`, Response `answers` |
+| Its words, and the values each may take | Q8 | Definition |
+| Examples | Q10 | `### Test cases` |
+| What the owner has not decided | Q9 | `question` under a rule |
+| What no question asked for | Q11 | Nothing, until the owner makes it a rule |

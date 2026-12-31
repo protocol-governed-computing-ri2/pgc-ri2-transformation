@@ -40,11 +40,11 @@ much fuel each component's runs used against the fuel each run earned.
 A door is one operation the platform offers to components. A domain declares its own transforms and side
 effects. The eight state operations, not a door, reach a domain's records (D104), so the mutable record
 class implies no door. An external effect implies a door to the outside world, and keyed hashing the door
-to the domain's secret. Component contracts imply the condition evaluator, which realizes every check.
+to the domain's secret. Rule checks imply the condition evaluator, which realizes every check step.
 
 | When | Implies | Needs |
 |---|---|---|
-| A-27 · component contract | `platform::PBCS_CONDITION_EVALUATOR` | — |
+| A-27 · rule check | `platform::PBCS_CONDITION_EVALUATOR` | — |
 | A-8 · days: a number | `platform::PBCS_EVIDENCE_EXPIRY_DUE` | — |
 | A-8 · days: a number | `platform::PBCS_EXPIRE_EVIDENCE` | — |
 | C4-1 · yes | `platform::PBCS_RECORD_ATTEMPT` | B-8 · crash-recovery or crash-recovery with partitions |

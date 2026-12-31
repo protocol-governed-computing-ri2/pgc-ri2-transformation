@@ -14,7 +14,7 @@ documents. The tag `instance-9` keeps them, in `design/`, and the standard now s
 |---|---|
 | **System** | The whole that stakeholders care about, such as a national health care system or an online services system. It states the outcomes the whole must provide |
 | **Federation** | A governed arrangement among domains that retain their own authority. Its manifest names each member's sealed release and every permitted crossing. Its constitution states the duties the members owe together. A domain may belong to several federations |
-| **Governed unit** | A platform, a domain or a federation. Each has one dossier, one ledger and one snapshot chain, and answers to one authority |
+| **Governed unit** | A platform, a domain or a federation. Each has one dossier and one snapshot chain, and answers to one authority |
 | **Lane** | One track of one road, such as the domain behavior lane. RI-2 has seven. Folders and tools carry the lane's name |
 | **Level** | How far a thing stands from a running system. Level 3 is the language that defines kinds, level 2 the kinds, level 1 the declarations of one governed unit, and level 0 what runs produce |
 | **Authority** | The party that decides changes to a governed unit's rules. A platform names its authorities (`PPAU`). A domain may be an authority of its own (`DPAU`) |
@@ -32,10 +32,10 @@ documents. The tag `instance-9` keeps them, in `design/`, and the standard now s
 | **State operation** | One of the eight operations of the platform (`PBSW`) that alone read and change records and record types. Four manage record types during releases. Four access records within the calling run's transaction. A table under State lists both groups |
 | **Operation** | A named action a caller may request. An atomic workflow carries it out. "State operation" always keeps its first word |
 | **Intent** | The atomic workflow’s declaration of its business operation, inputs, reads and permitted changes. The declaration identifies any required record key |
-| **Component contract** | One step's inputs, outputs and outcomes, and its form: a check, a transform or a side effect (`DBCC`) |
-| **Check** | The form of component contract that the platform's condition evaluator realizes. It runs the rules of the constitution that name its operation |
-| **Transform** | A pure computation that realizes a component contract (`DBCT`). Its result depends on its inputs alone |
-| **Side effect** | An action outside the run that realizes a component contract, such as sending mail (`DBCS`). It says whether it observes or changes the outside system. Only state operations change stored records |
+| **Check** | The step that runs the rules of the constitution that name its operation. The platform's condition evaluator realizes it |
+| **Transform** | A pure computation that a workflow's step calls (`DBCT`). Its result depends on its inputs alone |
+| **Side effect** | An action outside the run that a workflow's step calls, such as sending mail (`DBCS`). It says whether it observes or changes the outside system. Only state operations change stored records |
+| **Component contract** | The interface of a transform or a side effect: its inputs, and each outcome with its outputs. The artifact holds it in `CC`, and what the component may do behind it in `BH`. A workflow's step rests on `CC` alone |
 | **Door** | An operation the platform offers to components (`PBCS`). It is pure, or it observes or changes an outside system |
 | **Outside system** | A system beyond the platform that holds state of its own, such as a mail server (`PPOS`). Its declaration says what its answers are trusted for |
 | **Actor** | A person, a role or a member that may start a run when a grant admits it (`DBAC`) |
@@ -55,7 +55,7 @@ documents. The tag `instance-9` keeps them, in `design/`, and the standard now s
 | **Selection** | An authorized, bounded set of records that `READ_RECORD` returns. Its step names the fields it shows and the most records it returns |
 | **View** | A file the platform writes beside a domain's store after each commit, for people to read, such as `contacts.json`. It keys each record by the field its record type names as `key`, or by the record's identifier when the type names none. A person reads a view only through an operation that lists its records and finds no caller's account. The store stays the truth |
 | **Reservation** | A set of fields of one record type that share their values: a value held in any of them is unavailable to every other record, in any of them |
-| **Public response** | The outputs a run returns to its caller: those its egress names, taken from the step that ended the run |
+| **Public response** | The outputs a run returns to its caller: those its workflow's `returns` names, taken from the step that ended the run |
 | **Migration** | The change a new revision of a record type makes to every existing record. The platform makes only safe changes: it adds a new type or an optional field with its empty value. Construction refuses any other change |
 | **Store class** | How a subdomain's records are kept: `mutable_record` keeps the current revision, and `append_only_log` keeps every revision |
 | **Effect journal** | The platform's log of what each side effect asked the outside world to do, and the receipt it got |
@@ -80,10 +80,12 @@ ACID property keeps its own name, **atomicity**.
 | Term | Meaning |
 |---|---|
 | **Command** | An actor's request to run an operation |
-| **Event** | The one fact a committed run announces (`DBEV`). Its declaration gives the name, the meaning and the carried values. Delivery follows the commit, and each receiver needs a grant of its own to act |
-| **Ingress** | Each start path of an atomic workflow: its trigger, how it fills the inputs, and its guard (`DBTI`). Each atomic workflow has one |
-| **Egress** | What each outcome returns to the caller (`DBTE`). Each atomic workflow has one |
-| **Grant set** | Every grant of one atomic workflow, one per start path (`DEGS`). It stands outside the workflow's own members |
+| **Event** | The one fact a committed run announces. The workflow's `EV` gives the name, the meaning and the carried values. Delivery follows the commit, and each receiver needs a grant of its own to act |
+| **Start path** | One way an atomic workflow starts, listed in its `TI`: a name, one trigger and how it fills the inputs |
+| **Grant** | Who or what may take a start path, and why: the actors or roles it admits, the facts it needs about them, and the owner's reason. The workflow's `GS` holds one for each start path, under the path's name |
+| **Guard** | What a step tests before it acts on a record: the caller, a field of the record against the caller, or the record's state. The workflow's `GD` holds it under the step's name |
+| **Outcomes and returns** | What each outcome of an atomic workflow means, what the caller reads, and the outputs a run returns. The workflow's `TE` and `returns` hold them |
+| **Fragment** | A part of one artifact that serves it alone, under a reserved code, such as `TI` or `EV`. An address names the artifact, the code and what stands in the fragment, such as `web_shop::DBWF_PAY_ORDER#EV/order_paid`. "The codes inside an artifact", below, lists the codes |
 | **Identification** | How the platform establishes who an actor or a reader is: the method, the facts it proves, how long it lasts and what it takes on trust (`DEID`, `PEID`) |
 | **Boundary** | The protocols that reach the platform, the methods by which it knows a caller, and who can reach it (`PEIB`) |
 | **Listener** | The part of the runtime that carries out the delivery declaration (`PBDY`): it takes each new event, request and reply to the workflows that wait for it |
@@ -99,13 +101,16 @@ ACID property keeps its own name, **atomicity**.
 | Term | Meaning |
 |---|---|
 | **Part** | A sealed group of one member's leaves in a snapshot, with its own digest: policy, behavior or binding, or a federation's manifest. Each lane's artifacts seal into the part its lane names, and a component's bytes seal into its member's binding part. Parts seal in order: policy, behavior, binding |
-| **Kind** | A category of declaration, such as atomic workflow, record type or grant set. Its kind definition states its fields, its relations and its rules (`PPKD`) |
+| **Kind** | A category of declaration, such as atomic workflow, record type or realization binding. Its kind definition states its fields, its relations and its rules (`PPKD`) |
 | **Category** | What a kind may refer to, and what it may do. There are seven: definitional, normative, contractual, operational, participatory, binding and evidential. Each track admits only some of them |
 | **Kind code** | A stable identifier for a kind. RI-2 uses four letters: two for the lane, then two for the kind. For example, `DBWF` identifies an atomic workflow. The kind vocabulary (`PPKV`) lists every code |
 | **Dossier index** | The file that lists every file of a dossier the tools read (`MANIFEST_<UNIT>.yaml`) |
-| **Ledger** | The questions a governed unit answers, with each answer the designer confirmed |
+| **Ledger** | The questions a platform or a federation answers, with each answer the designer confirmed |
 | **Decision log** | The record of each decision behind a ledger answer |
-| **Change request** | A signed change to a ledger, numbered `CR_<n>`. `CR_0` gives every answer, and a later one gives the answers that change |
+| **Change request** | One approved change to a governed unit, numbered `CR_<n>`. `CR_0` holds everything, and a later one holds only what changes. A domain's is a parent and one child for each workflow. A platform's or a federation's is its ledger, or a diff of it |
+| **Rule** | The smallest decision about a domain that its owner can change by itself. It stands in a change request, in one of ten categories (`catalogs/RULE_CATEGORIES.md`) |
+| **Bindings file** | What carries a domain's rules out on the platform, beside the change request (`CR_<n>_BINDINGS_<DOMAIN>.yaml`). It holds no business policy |
+| **Player** | The tool that works out each test case from the rules alone. The engine must reach the same result |
 | **Profile** | The artifact that says what a governed unit is and what it claims: platform (`PPNP`), domain (`DPNP`) or federation (`FPNP`) |
 | **Constitution** | A policy artifact whose rows state the rules a governed unit enforces (`PPCN`, `DPCN`, `FPCN`). A domain's constitution also lists its capabilities, separations and disclosures. A federation's lists its duties |
 | **Separation** | A row of a constitution that keeps acts apart: two roles nobody holds together, or an operation a role's holder may not take on their own record |
@@ -133,7 +138,7 @@ ACID property keeps its own name, **atomicity**.
 | Term | Meaning |
 |---|---|
 | **Designer** | The person who decides a ledger's answers |
-| **Owner** | The person who accepts a governed unit's changes |
+| **Owner** | The person who accepts a governed unit's changes, and decides a domain's rules |
 | **Steward** | The person who maintains a federation's ledger |
 | **Operator** | The person who holds a signed platform's key |
 
@@ -141,7 +146,7 @@ ACID property keeps its own name, **atomicity**.
 
 | Term | Meaning |
 |---|---|
-| **Authored set** | Declarations for which a person or authority supplies and approves the meaning, including ledger decisions and policies |
+| **Authored set** | Declarations for which a person or authority supplies and approves the meaning, including a domain's rules, ledger decisions and policies |
 | **Implementation** | The component source people write under the authored set's declarations |
 | **Produced set** | Outputs derived from approved inputs under declared rules, including generated artifacts, snapshots and evidence. A derived output must remain traceable to its inputs |
 
@@ -179,12 +184,25 @@ artifact's name, as in `web_shop::DBWF_PLACE_ORDER`.
 | Platform behavior | `PB` | `PBSW` state operation · `PBPL` placement · `PBSH` scheduling · `PBST` storage · `PBRC` recovery · `PBCS` door · `PBEF` external effects · `PBDY` delivery · `PBED` evidence store · `PBDL` debug log · `PBRO` read operation · `PBAC` reader · `PBBG` budget · `PBCV` change and versioning |
 | Platform binding | `PE` | `PEIB` boundary · `PEID` identification · `PERB` realization binding · `PEEO` evidence obligation |
 | Domain policy | `DP` | `DPNP` domain profile · `DPAU` authority · `DPCN` constitution · `DPSD` subdomain · `DPRT` record type · `DPRL` relation type |
-| Domain behavior | `DB` | `DBAC` actor · `DBWF` atomic workflow · `DBCC` component contract · `DBCT` transform · `DBCS` side effect · `DBEV` event · `DBSC` service contract · `DBTI` ingress · `DBTE` egress |
-| Domain binding | `DE` | `DEID` identification · `DEGS` grant set · `DERB` realization binding · `DEEO` evidence obligation |
+| Domain behavior | `DB` | `DBAC` actor · `DBWF` atomic workflow · `DBCT` transform · `DBCS` side effect · `DBSC` service contract |
+| Domain binding | `DE` | `DEID` identification · `DERB` realization binding · `DEEO` evidence obligation |
 | Federation policy | `FP` | `FPNP` federation profile · `FPMF` manifest · `FPCN` constitution |
 
 Runs produce seven more kinds, at level 0, with no code and no lane: records, event occurrences, and
 execution, determination, read, role change and operator records.
+
+### The codes inside an artifact
+
+Three kinds lay their artifacts out in fragments, each under a reserved code of two capital letters. The code
+heads the fragment in the file, and stands in the address of everything inside it. The kind definition lists
+the codes, and construction refuses an artifact that breaks the list. An artifact holds each code at most once.
+
+| Kind | Holds each of | May hold |
+|---|---|---|
+| Atomic workflow | `TI` start paths · `GS` grants · `ST` steps · `TE` outcomes · `EV` event | `GD` guards · `RQ` requests to other members |
+| Transform, side effect | `CC` component contract · `BH` behavior | |
+
+`TI`, `TE`, `EV`, `GS` and `CC` keep the last two letters of the kinds they were, as "Retired names" shows.
 
 The platform codes are closed. **A concept earns its own kind only through a separate owner, a
 separate rhythm of change, or reuse across artifacts.** The trust root and the read policy pass none
@@ -242,7 +260,12 @@ tool reads a lane or an authority from a code.
 | `PBSC`, the old code of scheduling | `PBSH` |
 | Listener as a kind, `PBLS` | Delivery, `PBDY` |
 | `PBUP`, the old code of change and versioning | `PBCV` |
-| Security binding, `DESB` | Grant set, `DEGS` |
+| Ingress, `DBTI` | Start paths, in `TI` of their `DBWF` |
+| Egress, `DBTE` | Outcomes, in `TE` of their `DBWF`, and its `returns` |
+| Event as a kind, `DBEV` | Event, in `EV` of its `DBWF` |
+| Grant set, `DEGS`; security binding, `DESB` | Grants, in `GS` of their `DBWF` |
+| Component contract as a kind, `DBCC` | Component contract, in `CC` of its `DBCT` or `DBCS` |
+| Check contract, `DBCC_CHECK_<WORKFLOW>` | Check step |
 | Runtime binding | Realization binding |
 | Interaction binding | Boundary |
 | Platform actor | Reader |

@@ -10,7 +10,7 @@ copies `signer/`, `data/` or `evidence/`. Then it adds what Git leaves out:
 
 1. the Rust programs, compiled again without this machine's folder names, and the licences of the crates inside them;
 2. each built component the registries name, from `component_cache/`;
-3. release 0 of `web_contacts` and version 0 of `web`, in `earlier/`, generated from their dossiers as the regression does.
+3. release 0 of `web_contacts` and version 0 of `web`, in `earlier/`, generated as the regression does.
 
 `python -m build` writes the packages into `<new folder>/dist/`. The three Rust packages are wheels only, because two of them
 build from the source of a third. The environment that runs this script needs `build`. The script uploads nothing.
@@ -166,25 +166,13 @@ def earlier(projects: dict[str, Path], scratch: Path) -> None:
     """Generate release 0 of web_contacts and version 0 of web, whose artifacts the later ones replaced."""
     out = projects["pgc-ri2-conformance"] / "earlier"
     source = projects["pgc-ri2-conformance"]
-    copy, into = scratch / "web_contacts", scratch / "into"
-    shutil.copytree(source / "web_contacts", copy)
-    changes = copy / "dossier" / "change_requests"
-    for d in [d for d in changes.iterdir() if d.name != "cr_0"]:
-        shutil.rmtree(d) if d.is_dir() else d.unlink()
-    for f in copy.glob("dossier/CR_[1-9]*"):
-        f.unlink()
-    for name in ("registry", "construction_proposals"):
-        shutil.rmtree(copy / name)
-        (copy / name).mkdir()
-    m = copy / "dossier" / "MANIFEST_WEB_CONTACTS.yaml"
-    m.write_text(re.split(r"^  - cr: 1$", m.read_text(), flags=re.M)[0])
     py, built = [sys.executable, "-I"], {"PGC_MACHINES_BUILT": "1"}
-    call([*py, T / "change_request/package_to_ledger.py", changes / "cr_0/CR_0_PARENT_WEB_CONTACTS.md", W / "pgc-ri2-transformation"])
-    platform = scratch / "pgc-ri2-platforms"
-    shutil.copytree(projects["pgc-ri2-platforms"], platform)
-    call([*py, T / "build.py", "domain", copy, "--platform", platform / "platforms" / PLATFORM, "--workspace", W, "--into", into], env=built)
+    made, sealed, into = scratch / "made", scratch / "sealed", scratch / "into"
+    call([*py, T / "build.py", "platform", W / "pgc-ri2-platforms" / "platforms" / PLATFORM, "--workspace", W, "--into", into], env=built)
+    call([*py, T / "rules/generate.py", "build", source / "web_contacts/dossier/change_requests/cr_0", "--ri2", W, "--into", made])
+    call([*py, T / "rules/checks/seal_and_run.py", W, sealed, made, "--store", into], env=built)
     for name in ("registry", "construction_proposals"):
-        shutil.copytree(copy / name, out / "web_contacts" / name)
+        shutil.copytree(sealed / "web_contacts" / name, out / "web_contacts" / name)
 
     web, store = out / "web", W / "snapshots"
     shutil.copytree(source / "web" / "dossier", web / "dossier")

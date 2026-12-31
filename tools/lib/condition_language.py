@@ -120,24 +120,44 @@ def matches(text, p) -> bool:
     return any(_match_at(items, 0, text, s, anchored_end) for s in starts)
 
 
+# what Unicode's property `White_Space` holds, as the engine's reader knows it
+BLANKS = "\t\n\x0b\x0c\r \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
+
+
+def blank_inside(text) -> bool:
+    """Whether white space stands between two other characters of a text."""
+    if not isinstance(text, str):
+        raise Fault(f"blank_inside() needs text, found {text_of(text)[:40]}")
+    return any(c in BLANKS for c in text.strip(BLANKS))
+
+
 # ---------- reading an expression ----------
 
-TOKEN = re.compile(r"""\s*(?:(?P<num>\d+)|(?P<str>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(?P<name>[A-Za-z_]\w*)|(?P<op>&&|\|\||==|!=|<=|>=|[-+*/%<>!?:.,()\[\]{}]))""")
+TOKEN = re.compile(r"""\s*(?:(?P<num>\d+)|(?P<str>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(?P<name>[A-Za-z_]\w*)|(?P<op>&&|\|\||==|!=|<=|>=|[-+*/%<>!?:.,()\[\]{}]))""", re.ASCII | re.DOTALL)
+ESCAPE = {"n": "\n", "t": "\t", "r": "\r"}
+
+
+def unescaped(raw: str) -> str:
+    """The text between a string's quotes, as the engine reads it: `\\n`, `\\t` and `\\r` are a new line, a
+    tab and a return, and any other character after a backslash stands for itself."""
+    return re.sub(r"\\(.)", lambda m: ESCAPE.get(m.group(1), m.group(1)), raw, flags=re.DOTALL)
 
 
 def tokens(text: str) -> list:
     out, i = [], 0
     while i < len(text):
-        if text[i:].strip() == "":
+        if text[i:].strip(" \t\n\r\x0b\x0c") == "":
             break
         m = TOKEN.match(text, i)
         if not m:
             raise Fault(f"cannot read {text[i:i + 20]!r}")
         i = m.end()
         if m.group("num"):
+            if int(m.group("num")) > 2**63 - 1:
+                raise Fault(f"cannot read {m.group('num')}")
             out.append(("num", int(m.group("num"))))
         elif m.group("str"):
-            out.append(("str", bytes(m.group("str")[1:-1], "utf-8").decode("unicode_escape")))
+            out.append(("str", unescaped(m.group("str")[1:-1])))
         elif m.group("name"):
             out.append(("name", m.group("name")))
         else:
@@ -266,9 +286,90 @@ def parse(text: str):
     return _parsed[text]
 
 
-# ---------- evaluating an expression ----------
+# ---------- what an expression asks for, before anything evaluates it ----------
 
 MACROS = ("all", "exists", "filter", "map")
+# the values each function takes. `has` takes a field selection, and a comprehension takes a list, a name
+# and an expression
+TAKES = {"artifacts": 1, "as_list": 1, "blank_inside": 1, "count": 2, "distinct": 1, "duplicates": 1, "flatten": 1, "get": 2,
+         "identity_name": 1, "identity_namespace": 1, "join": 2, "keys": 1, "lookup": 4, "matches": 2, "names_in": 1, "reachable": 2,
+         "readable": 1, "references": 2, "size": 1, "sorted": 1, "starts_with": 2, "string": 1, "upper": 1, "values": 1}
+
+
+def _binds(node) -> str | None:
+    """The name a comprehension gives each item of its list."""
+    return node[2][1][1] if node[0] == "call" and node[1] in MACROS and len(node[2]) == 3 and node[2][1][0] == "var" else None
+
+
+def _within(node) -> list:
+    """The expressions a node holds, in order. The name a comprehension binds is none of them."""
+    op = node[0]
+    if op in ("lit", "var"):
+        return []
+    if op == "list":
+        return node[1]
+    if op == "map":
+        return [x for pair in node[1] for x in pair]
+    if op == "get":
+        return [node[1]]
+    if op == "call":
+        return [node[2][0], node[2][2]] if _binds(node) else node[2]
+    return list(node[1:])
+
+
+def check(node) -> None:
+    """Fault on an expression no evaluation could run, whatever its names hold: a function nobody defines,
+    one with too few or too many values, or a pattern outside the subset."""
+    if node[0] == "call":
+        name, args = node[1], node[2]
+        if name == "has":
+            if len(args) != 1 or args[0][0] != "get":
+                raise Fault("has() takes a field selection")
+        elif name in MACROS:
+            if not _binds(node):
+                raise Fault(f"{name}() takes a list, a name and an expression")
+        elif name not in TAKES:
+            raise Fault(f"unknown function {name}")
+        elif len(args) != TAKES[name]:
+            raise Fault(f"{name}() takes {TAKES[name]} values, and gets {len(args)}")
+        elif name == "matches" and args[1][0] == "lit" and isinstance(args[1][1], str):
+            pattern(args[1][1])
+    for x in _within(node):
+        check(x)
+
+
+def _names(node, bound: frozenset, found: set) -> None:
+    if node[0] == "var" and node[1] not in bound:
+        found.add(node[1])
+    if _binds(node):
+        _names(node[2][0], bound, found)
+        _names(node[2][2], bound | {_binds(node)}, found)
+        return
+    for x in _within(node):
+        _names(x, bound, found)
+
+
+def readable(text) -> bool:
+    """Whether the evaluator can run a text as an expression."""
+    if not isinstance(text, str):
+        raise Fault(f"readable() needs text, found {text_of(text)[:40]}")
+    try:
+        check(parse(text))
+    except Fault:
+        return False
+    return True
+
+
+def names_in(text) -> list:
+    """The names an expression takes from outside, each one once."""
+    if not isinstance(text, str):
+        raise Fault(f"names_in() needs text, found {text_of(text)[:40]}")
+    found: set = set()
+    _names(parse(text), frozenset(), found)
+    return sorted(found)
+
+
+# ---------- evaluating an expression ----------
 
 
 def get(value, path: str):
@@ -346,6 +447,9 @@ def helpers(env: dict) -> dict:
         "flatten": lambda items: [x for v in items for x in (v if isinstance(v, list) else [v])],
         "upper": lambda s: s.upper(),
         "starts_with": lambda s, p: isinstance(s, str) and s.startswith(p),
+        "blank_inside": blank_inside,
+        "readable": readable,
+        "names_in": names_in,
         "matches": matches,
         "identity_name": lambda i: i.split("::", 1)[1].split("_", 1)[1],
         "identity_namespace": lambda i: i[:i.index("::")],

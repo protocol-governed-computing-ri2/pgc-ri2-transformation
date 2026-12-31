@@ -33,13 +33,10 @@ def main(argv: list[str]) -> int:
         return 1
     root = json.loads(data)
     system = root["system"]
-    derivation = json.loads((pkg / "verification" / f"DERIVATION_{system.upper()}.json").read_text())
-    m = re.match(r"CR_(\d+)_", derivation["ledger"]["file"])
-    if not m:
-        print(f"refused: the derivation record names no change request in {derivation['ledger']['file']}")
-        return 1
-    tag = f"release/{system}/cr-{m.group(1)}"
-    message = f"{system} release {identity}, change request {m.group(1)}, after {root['predecessor']}"
+    # a release carries the number of the change request that it builds, as web_contacts.1@signed_federated.0 does
+    n = re.fullmatch(rf"{system}\.(\d+)@.+", root["name"])[1]
+    tag = f"release/{system}/cr-{n}"
+    message = f"{system} release {identity}, change request {n}, after {root['predecessor']}"
     print(f'git -C {repo} tag -s {tag} -m "{message}"')
     return 0
 

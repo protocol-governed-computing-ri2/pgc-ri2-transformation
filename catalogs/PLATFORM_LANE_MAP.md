@@ -173,7 +173,7 @@ artifacts:
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
-    items: [C2-2, C3-1, C3-2, C3-3, C13-1, C13-2]
+    items: [C2-2, C3-1, C3-2, C3-3, C3-4, C13-1, C13-2]
     fields:
       store_classes: {chosen: C3-1}
       stores:
@@ -185,6 +185,7 @@ artifacts:
       writers: {one: C3-2}
       write_order_unit: {one: C2-2}
       commit: {one: C3-3}
+      format: {one: C3-4, values: [[JSON files, json], [SQLite databases, sqlite]]}
   - name: PBRC_{P}
     kind: recovery
     lane: platform-behavior
@@ -448,7 +449,7 @@ artifacts:
       reads: {value: [platform::PPDV_KIND_INDEX, platform::PPDV_CANONICAL_FORM]}
       evidence: {value: true}
       inputs: {value: {system: {required: true, holds: word}}}
-      answer: {value: {steps: {required: true, holds: list, of: mapping, fields: {workflow: {required: true, holds: identity}, step: {required: true, holds: identity}, component: {required: true, holds: identity}, base: {required: true, holds: number}, per_record: {required: true, holds: number}, per_byte: {required: true, holds: number}, runs: {required: true, holds: number}, median: {required: true, holds: number}, p95: {required: true, holds: number}, max: {required: true, holds: number}, peak_percent: {required: true, holds: number}}}}}
+      answer: {value: {steps: {required: true, holds: list, of: mapping, fields: {workflow: {required: true, holds: identity}, step: {required: true, holds: word}, component: {required: true, holds: identity}, base: {required: true, holds: number}, per_record: {required: true, holds: number}, per_byte: {required: true, holds: number}, runs: {required: true, holds: number}, median: {required: true, holds: number}, p95: {required: true, holds: number}, max: {required: true, holds: number}, peak_percent: {required: true, holds: number}}}}}
   - name: PBRO_SNAPSHOT_SELF
     kind: read_operation
     lane: platform-behavior

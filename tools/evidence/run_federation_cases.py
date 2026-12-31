@@ -37,7 +37,8 @@
     members until this step. The step moves the case to the head manifest, and activates each
     member whose release changed.
   - `check`: `stage` names a record by `domain`, `type` and `id`, and the stage it must stand in;
-    `sends` is how many sends the platform's mail door has begun in the case; `requests` is how many
+    `sends` is how many sends the platform's mail door has begun in the case; `sent` lists each letter the
+    mail server took, by who it goes `to` and its `subject`; `requests` is how many
     service requests a member's trail holds; `restored` names a `domain` and how many execution
     records its chain holds that a start restored, each for a run no other record in the chain
     names; `log_holds_no` lists values the platform's intents and receipts log must not hold;
@@ -146,7 +147,7 @@ def main(argv: list[str]) -> int:
         mailbox = work / str(n) / "mailbox.json"
         mailbox.write_text(json.dumps(case.get("mailbox", {"inbox": []})))
         secrets_file = data / "web_mail_client" / "mailbox.secrets"
-        stand_in = subprocess.Popen([str(bin_ / "stand-in"), str(mailbox), "--secrets", str(secrets_file)],
+        stand_in = subprocess.Popen([str(bin_ / "stand-in"), str(mailbox), "--secrets", str(secrets_file), "--sent", str(data / "sent.json")],
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         kept: dict[str, str] = {}
         on = starts.get(case.get("starts_on"))
@@ -348,6 +349,16 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
             sends = sum(1 for line in (log.read_text().splitlines() if log.is_file() else []) if json.loads(line).get("record") == "intent")
             if sends != c["sends"]:
                 raise Missed(f"the mail door began {sends} sends, and the case expects {c['sends']}")
+        if "sent" in c:
+            # the stand-in writes each letter a moment after it took it
+            for _ in range(30):
+                at = data / "sent.json"
+                letters = json.loads(at.read_text() or "[]") if at.is_file() else []
+                if len(letters) >= len(c["sent"]):
+                    break
+                time.sleep(0.1)
+            if len(letters) != len(c["sent"]) or any(want["to"] not in got["to"] or want["subject"] != got["subject"] for want, got in zip(c["sent"], letters)):
+                raise Missed(f"the mail server took {[(x['to'], x['subject']) for x in letters]}, and the case expects {c['sent']}")
         if "requests" in c:
             log = stores.trail(data / c["requests"]["domain"])
             made = sum(len(e["requested"]) for e in log if "requested" in e)

@@ -33,9 +33,8 @@ and one web interface now serves every domain release (D122).
 
 ### Slice 2 — contracts and the web federation
 
-The slice is closed. Every member is specified by contract CRs: a parent, one child contract per
-workflow and a translation, with a permanent name on every binding clause. Each workflow has one
-grant set (D149). Four members, `web_contacts`, `web_mail_client`, `web_wallet` and
+The slice is closed. Every member is specified by its change requests. Each start path of a
+workflow has one grant (D206). Four members, `web_contacts`, `web_mail_client`, `web_wallet` and
 `web_shop`, run under four authorities in the federation `web`. `web_fun` runs standalone. A published release's change requests
 never fold (D150). See [Releases](RELEASES.md) for the numbering rules.
 
@@ -54,13 +53,13 @@ every role they hold. A grant names roles, never people. Each domain keeps its r
 governed records, and one page assigns and revokes them. `2e` §3.8
 states the rules.
 
-**Part B, stores per subdomain.** Each subdomain keeps its own SQLite database: its records, its
-trail, its revision check and its chain of execution records. A run writes only its subdomain's
-database (D157). The rest of runtime scaling, workers, leases, queued runs and measures, changes
-only the execution engine, and the owner closed it as outside the research.
+**Part B, stores per subdomain.** Each subdomain keeps its own store: its records, its trail, its
+revision check and its chain of execution records. A run writes only its subdomain's store (D157).
+The rest of runtime scaling, workers, leases, queued runs and measures, changes only the execution
+engine, and the owner closed it as outside the research.
 
 **Done when** every execution record names a principal and a role, each subdomain keeps its own
-database and chain, and instance 9 is published.
+store and chain, and instance 9 is published.
 
 ### The rebaseline
 
@@ -123,11 +122,35 @@ federation's story ends with the same records. The regression runs both nodes on
    seven repositories.
 5. Instance 12 adds the PyPI packages (`doc/PYPI_PACKAGES.md`). They are built from its tag, and the owner uploads them.
 6. The site omnibachi.org then presents RI-2.
+7. Instance 13 writes every domain as rules. It has no PyPI packages: the owner publishes them again from a later instance.
 
 **RI-2 follows `v2`** (D205). RI-2 made the changes its final text asks for, with one genesis seal and one clean regression.
 
-RI-2 changes only for this work. A rule that fails stops it until the owner decides. Any other idea waits
-in section 4.
+### Domains that are cheap to grow
+
+The owner opened this slice on 2026-12-28, because a domain was too hard to scale. A domain grows with every
+operation, and the platform grows with new kinds and capabilities. So each keeps its own artifacts, its own
+measures and its own releases.
+
+1. **A workflow holds everything that belongs to it alone** (D206). Done: a new operation adds one artifact,
+   where it added five.
+2. **The platform declares the format of its stores,** JSON files by default (D207). Done.
+3. **People write less for each operation.** Done: the next slice gave each rule one place (D214).
+4. **The defects of the domains and the platform get their fixes.** The owner decides each change to what a
+   domain does.
+   - web_contacts: a person proves a new address before it counts (D209). Done.
+   - The platform: whose record it is comes before the entries, a blank entry counts as left out, a new store
+     takes its first requests side by side, and construction refuses a condition the engine cannot evaluate
+     (D210). Done.
+5. **Reserved codes lay out a workflow, and each component has one artifact** (D212). Done: a reader sees what
+   every workflow holds by its codes, and an operation that reaches an outside system adds three artifacts,
+   where it added four.
+
+### Rules in the change request
+
+The slice is closed (D214 to D216). An owner answers questions in plain words, and approves the rules below them. A generator builds
+each of the five domains from its rules alone, and a player works out every test case beside the engine. `WRITING_A_DOMAIN.md` gives
+the process, and `catalogs/RULE_CATEGORIES.md` the ten categories.
 
 ## 3. Open questions
 
@@ -137,7 +160,6 @@ Each question is answered when a slice reaches it.
 |---|---|---|
 | Whether `registry` becomes a store class, for records that keep every revision apart from logs | Here | A member that needs one |
 | What a caller receives for a run the platform queued and has not finished | Here | Queued runs |
-| Whether an intent needs a plain statement of the capability's purpose, with a ledger question that answers it | Here | The next review of the domain ledger's questions |
 | Whether a subdomain's terms replace the domain's terms or add to them | Here | A domain whose subdomains share a word |
 | Where a system declares its subsystems and the capabilities expected of each | Here | The NHC-OS case |
 | Synchronous queries, consent bounds, the owner registry, nested federations, contract mappings and members on different platforms | Here | The NHC-OS case |
@@ -149,7 +171,12 @@ Each question is answered when a slice reaches it.
 | Consent: a consent domain, consent projections and the stale-consent policy | An event that must carry a person's name or address |
 | Namespaces `<owner>.<domain>`, with an owner registry | Two members that share a domain name |
 | Runtime scaling: workers, runs routed to a partition by their key, leases as hints, queued runs, measures and a proof under load. The check at commit alone decides correctness | A use of RI-2 that needs throughput; the research needs none |
-| A changed email waits until the new address confirms it, so the answer never says whether that address is registered | Many people use web_contacts, or its owner asks for it |
+| A store that notices an older copy of a file. The runtime refuses a store when something outside changed, emptied or removed one of its files (D211). An older copy, put in the file's place, still opens, because each file names only its own last commit | The next change of the store |
+| Uniqueness that compares as each field states. The store ignores letter case and outer spaces on every unique field. web_wallet and web_shop keep a contact reference "compared exactly", so a reference that differs only in letter case counts as taken. web_contacts gives every reference in one form, so none differs that way today | The next change of the platform's policy, because the field must state how it compares |
+| Who began a run, and its correlation, across members. A run that another member's request or reply starts announces its event with both fields empty, though the platform's envelope requires them. `check_envelopes.py` counts these events | The next change of the engine |
+| A check on the place that a component's binding names. When it names the wrong one, every case passes and the entries go to another file | The next change of the generator |
+| A later change that takes a rule away | A domain that needs it |
+| A mail that tells the old address about a changed email, and a time limit for an address that waits | web_contacts' owner asks for it |
 | Several workers for one domain, and members on different platforms | Runtime scaling |
 | `web_mail_server`: a mail server for omnibachi.org, such as a self-hosted Stalwart, which gives cast members such as gomer.adams@omnibachi.org working mailboxes, and later encrypted mail | A slice after slice 2 |
 | The operator's stop of one workflow, with its record (R8, `3c` §7.2) | RI-2 is public |

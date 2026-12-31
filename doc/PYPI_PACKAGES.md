@@ -30,7 +30,7 @@ pgc-ri2 demo
 | `pgc-ri2-snapshot` | The program `inspect` | `pgc-ri2-inspect` |
 | `pgc-ri2-execution` | The programs `serve`, `run`, `ready`, `activate`, `roles`, `stand-in` and `run-federation-scenario` | one each, such as `pgc-ri2-serve` |
 
-All seven names are free on PyPI. `pgc-ri2` lives in `pgc-ri2-transformation/install/`, so RI-2 needs no new repository.
+RI-2 holds all seven names on PyPI. `pgc-ri2` lives in `pgc-ri2-transformation/install/`, so RI-2 needs no new repository.
 
 **RI-1 stays as it is.** `protocol-governed-computing` keeps installing RI-1. If RI-2 took that name, an upgrade would replace a
 person's RI-1 without asking them.
@@ -41,7 +41,8 @@ person's RI-1 without asking them.
 - One version covers all seven packages, and `pgc-ri2` pins each package to it.
 - The licence, the author and the links to the site, the repository and the standard's DOI follow RI-1's.
 
-The version is the instance number: instance 12 publishes `12.0.0`. A package can then be traced to its tag.
+The version is the instance number: instance 12 publishes `12.0.0`. A package can then be traced to its tag. An instance may go
+without packages, as instance 13 does. Its files still carry its own version, so no trial build repeats a published one.
 
 ## 4. What differs, because of Rust
 
@@ -85,8 +86,8 @@ Linux has not been tested.
 
 ## 7. Steps
 
-1. Commit the packaging files, run the clean regression, and cut instance 12.
-2. Build the packages with `--instance 12`, and upload them to TestPyPI. Install from there and check again.
+1. Set the version in the seven `pyproject.toml` files, run the clean regression, and cut instance `<N>`.
+2. Build the packages with `--instance <N>`, and upload them to TestPyPI. Install from there and check again.
 3. The owner uploads the same files to PyPI. PyPI never accepts the same file name twice, so a mistake needs a new version.
 
 Linux follows in a later release, after the regression passes there.

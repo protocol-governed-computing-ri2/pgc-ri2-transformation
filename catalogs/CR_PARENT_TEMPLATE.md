@@ -1,71 +1,210 @@
-# CR_[n] Contract · [domain]
+# CR_[n] · [domain]
 
 ## Non-authoritative
 
-> [Why this change matters. Optional background, links and the reason for the delivery order.]
+> [Why this change matters, in one short paragraph.]
 >
-> Copy once per change, as `CR_[n]_PARENT_[DOMAIN].md`. Replace every bracketed prompt. Give
-> every binding row and paragraph a permanent name (see `CR_AUTHORING_GUIDELINES.md`). Add rows as
-> needed. Where a whole table does not apply, replace it with a named statement such as
-> “We keep no records.” Keep explanations here. Everything below the next heading binds.
+> ## Problem statement · `[domain]`
 >
-> Diagrams: [workflow map](diagrams/workflow_map.md) · [lifecycles](diagrams/lifecycles.md) · [records](diagrams/records.md) · [rules](diagrams/rules.md) · [run cases](diagrams/run_cases.md). The machine draws them from this change with `draw_diagrams.py`, and `check_cr.py` proves they match it.
+> | Domain | Change | Owner | Answered by | Confirmed by |
+> | --- | --- | --- | --- | --- |
+> | `[domain]` | `CR_[n]`: [what it brings] | [Who decides every rule here] | [Who] | [Who, and when] |
+>
+> | Workflow | Why it exists | Its change request |
+> | --- | --- | --- |
+> | [Workflow title] | [One sentence] | [CR_[n]_[WORKFLOW].md](CR_[n]_[WORKFLOW].md) |
+>
+> ---
+>
+> ### Q1 · What is the domain name?
+>
+> `Q1.1` `[domain]`
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C1.1 | [What the worker asked about the lines above] | Q1.1 |
+>
+> ### Q2 · What is the domain for?
+>
+> `Q2.1` [What it does for whom, in plain words.]
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C2.1 | [What the worker asked about the lines above] | Q2.1 |
+>
+> ### Q3 · Who takes part?
+>
+> | Who | What they do | What they must never be able to do |
+> | --- | --- | --- |
+> | `Q3.1` [Person, role or member] | [What they do in several workflows] | [What they must never do or learn] |
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C3.1 | [What the worker asked about the lines above] | Q3.1 |
+>
+> ### Q4 · How does the interaction start and end?
+>
+> 1. `Q4.1` [What holds each time, in several workflows.]
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C4.1 | [What the worker asked about the lines above] | Q4.1 |
+>
+> ### Q5 · When are two the same?
+>
+> `Q5.1` [Which two records, requests or values count as the same.]
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C5.1 | [What the worker asked about the lines above] | Q5.1 |
+>
+> ### Q6 · What does the service keep, and what must stay private?
+>
+> 1. `Q6.1` [A record that several workflows use: what it holds, its stages, and who must never see it.]
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C6.1 | [What the worker asked about the lines above] | Q6.1 |
+>
+> ### Q7 · Who should hear about it, and what comes next?
+>
+> `Q7.1` [What several workflows announce, who hears it, and what must follow.]
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C7.1 | [What the worker asked about the lines above] | Q7.1 |
+>
+> ### Q8 · What does the business call this workflow, the request, what happened, and the people?
+>
+> | What | Its name |
+> | --- | --- |
+> | `Q8.1` [A record, a role or a word that several workflows use] | [Name] |
+> | `Q8.2` [Another] | [Name] |
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C8.1 | [What the worker asked about the lines above] | Q8.1 |
+>
+> ### Q9 · What is out of scope, and what is not decided yet?
+>
+> - `Q9.1` [What this change leaves out, and where it belongs.]
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C9.1 | [What the worker asked about the lines above] | Q9.1 |
+>
+> ### Q10 · Can you give examples?
+>
+> | Given | Request, with values | What happens |
+> | --- | --- | --- |
+> | `Q10.1` [What is there before] | [Who asks for what, with real values] | [What they see, in exact words, and what changes] |
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C10.1 | [What the worker asked about the lines above] | Q10.1 |
+>
+> ### Q11 · Would you like to add any other information about this problem?
+>
+> `Q11.1` [Anything else, or None.]
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C11.1 | [What the worker asked about the lines above] | Q11.1 |
 
 ## Authoritative
 
-### Purpose and scope
+### Shared rules
 
-1. `scope.owner` · CR_[n] for `[domain]`. [Owner] decides every rule here.
-2. `purpose.[idea]` · [Who needs what result? State the defining rule or algorithm in plain words.]
-3. `scope.subdomain` · [Name each subdomain and what it holds.]
-4. `scope.later` · [What is outside this change? Name any other domains involved and what they supply, or say standalone.]
+```yaml
+domain: ‹domain›
+why: ‹What the domain does, in one sentence.›
+owner: ‹the domain owner›
+federation: ‹federation, or none›
+trail read by: ‹the role that reads the activity trail›
 
-### Terms
+# ---- What words mean, what we keep, and who is who ----
 
-| Name | Meaning | Not to be confused with |
-| --- | --- | --- |
-| `term.[idea]` | [A word every child uses, defined once] | [A word a reader could take for it] |
+‹Word›:
+  category: Definition
+  one of:
+    word: ‹word›
+    values: [‹value›, ‹value›]
+  otherwise: "‹What people see when it is another one.›"
+  from: [Q8.1]
 
-### Actors
+‹Record›:
+  category: Definition
+  kept:
+    record: ‹record›
+    under: ‹identifier›
+    stages: [‹first stage›, ‹last stage›]
+    final: [‹last stage›]
+    fields:
+      ‹field›: {is: text, always there: "yes"}
+  from: [Q6.1]
 
-| Name | How we recognize them | What they do | What they may never do |
-| --- | --- | --- | --- |
-| `actor.[idea]` | [Identity source, trust and matching rule. Name the cast member who plays them in cases] | [Workflows they start] | [Restriction or none] |
+‹Role›:
+  category: Definition
+  known:
+    who: ‹the role›
+    as: a role
+    by: ‹how we recognize them›
+  from: [Q3.1]
 
-### Workflows in delivery order
+# ---- What is always true ----
 
-| Name | Public name | Who may start it | What it does |
-| --- | --- | --- | --- |
-| `workflow.[idea]` | `[operation]` | [`actor.[idea]` and access limits] | [Business result] |
+‹What is always true›:
+  category: Constraint
+  unique:
+    record: ‹record›
+    field: ‹field›
+  otherwise: "‹What people see when it would break.›"
+  because: ‹why it must hold›
+  from: [Q5.1]
 
-| Name | Raised by | When and how often | What it carries | Who receives it |
-| --- | --- | --- | --- | --- |
-| `event.[idea]` | `workflow.[idea]` | [Trigger and count] | [Fields or nothing] | [Recipients or nobody yet] |
+# ---- What nobody may do or see ----
 
-### What we keep
+‹What nobody may do›:
+  category: Ban
+  nobody may:
+    acts: [‹act›]
+    for: themselves
+  otherwise: "‹What people see when they try.›"
+  because: ‹why nobody may›
+  from: [Q3.1]
 
-1. `policy.[idea]` · [What does the service keep, and in which subdomain? What does it start with?]
+# ---- What must follow ----
 
-| Record or log | Field | What it holds | How we store and compare it | Who may change it |
-| --- | --- | --- | --- | --- |
-| `record.[idea]` | `[field]` | [Meaning and kind] | [Format, key or uniqueness rule] | [`workflow.[idea]` or nobody] |
+‹What must follow›:
+  category: Duty
+  when:
+    event: ‹event›
+    who: we
+    action: ‹act›
+    time: ‹how long, counted from the event›
+  otherwise: ‹who answers when it is missed›
+  because: ‹why it must follow›
+  from: [Q7.1]
 
-| Name | Setting | Current value |
-| --- | --- | --- |
-| `setting.[idea]` | [A value the business may change without changing the rules] | [Value] |
+# ---- What we trust ----
 
-### Lifecycle and privacy
+‹What we trust›:
+  category: Trust
+  trust:
+    to know: ‹the role›
+    what: ‹what we cannot check›
+    moment: ‹what makes us look again›
+  because: ‹why we may trust it today›
+  from: [Q3.1]
+```
 
-| Name | Record or log | From | Workflow | To |
-| --- | --- | --- | --- | --- |
-| `transition.[idea]` | `record.[idea]` | [Starting state or nothing] | `workflow.[idea]` | [Resulting state or removed] |
+### Where test cases start
 
-1. `privacy.[idea]` · [Who may see each record or output? What expires, is erased or can be reused?]
-2. `privacy.[idea]` · [Which requests leave a trail? What does it include, what must stay private and who can read it?]
-
-### Rules for every workflow
-
-1. `policy.check_order` · [In what order do we check the caller, input kinds, unexpected fields and the child's refusals? Which failure is shown?]
-2. `policy.retries` · [How are new requests, identical retries and conflicting retries recognized and handled? Give any exact shared refusal.]
-3. `policy.on_refusal` · [What changes, stays unchanged or is announced on refusal or partial failure?]
-4. `testing.cast` · [Which cast do the cases draw their people from? How does a case show a mistake?]
+```yaml
+starts:
+  ‹nothing yet›:
+    given: ‹what is there, in words›
+  ‹situation›:
+    after: [‹workflow›/case.‹idea›]
+    given: ‹what those cases leave behind, in words›
+```
