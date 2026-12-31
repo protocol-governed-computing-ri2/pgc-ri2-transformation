@@ -52,7 +52,7 @@ class Player:
         self.x, self.d, self.used = writer, writer.d, set()
         self.cast = {" ".join(p[k] for k in ("first_name", "middle_name", "last_name") if p[k]): p for p in cast["people"]}
         self.starts = self.d.change.whole_parent.cases
-        self.through = any("signs_in_through" in writer.bound("proofs", f["by"]) for f, _ in self.d.people.values())  # another domain signs our people in
+        self.through = any("signs_in_through" in writer.proof(who) for who in self.d.people)  # another domain signs our people in
         self.cases = {f"{f.op}/{n}": (self.d.workflows[f.title], c) for f in self.d.change.whole for n, c in f.cases.items()}
         for n, (_, c) in self.cases.items():
             if c.get("holds the role", NEVER) not in (NEVER, NO_LONGER) or "holds the role" in c and "as" not in c:
@@ -188,6 +188,7 @@ class Player:
             if "asks for" in c:
                 paths = [p for p in paths if p[1].get("request") == c["asks for"]]
             if not paths and not {"answer", "asks for"} & c.keys():
+                use(d.stranger[0], shared=True)
                 return Result("refused", NO_GRANT, f"{dbwf}#GS/command/role", stranger), None
             if len(paths) != 1:
                 raise Stop(f"{name}: {len(paths)} triggers fit {member}. Say which answer it gives")
@@ -199,6 +200,7 @@ class Player:
             path = None
             if not grants:
                 proves = not address and w.grants  # the platform asks what a caller proves first, and then looks for a role
+                use(d.stranger[0], shared=True)
                 return Result("refused", NO_GRANT, f"{dbwf}#GS/command/{'needs' if proves else 'role'}", stranger), path
             if "holds the role" in c:
                 return Result("refused", NO_GRANT, f"{dbwf}#GS/command/role", f"You do not hold the role {as_role}."), path
@@ -687,4 +689,4 @@ class Player:
         for w in self.d.workflows.values():
             checked = [n for n, r in w.rules.items() if r["category"] != "Action" and "may learn" not in r]
             yield from (f"{w.name}: {n}" for n in checked if (w.op, n) not in self.used)
-        yield from (n for n, r in self.d.shared.items() if {"has", "one of", "unique", "nobody may"} & r.keys() and "otherwise" in r and ("", n) not in self.used)
+        yield from (n for n, r in self.d.shared.items() if {"has", "one of", "unique", "nobody may", "nobody may ask"} & r.keys() and "otherwise" in r and ("", n) not in self.used)

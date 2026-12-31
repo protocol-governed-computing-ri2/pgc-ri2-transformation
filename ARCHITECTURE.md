@@ -57,7 +57,7 @@ platform's sealed genesis, and judges them by the policy sealed there.
 |---|---|
 | The parent | The shared answers and rules, and where test cases start |
 | One child for each workflow | The answers, rules and test cases of that workflow |
-| The bindings | What carries the rules out on the platform: names, parts, proofs and doors |
+| The bindings | What carries the rules out on the platform: names and doors |
 
 - **Each rule holds one decision,** in one of ten categories, each with a closed list of patterns (`catalogs/RULE_CATEGORIES.md`).
 - **The machine writes each rule's sentence from its fields.** So what the owner reads and what the machine reads always agree.
@@ -77,7 +77,8 @@ rule of the parent goes into the constitution once. So a new workflow adds no ro
 | Duty | A row of the `DPCN`, and the report `duties.py` gives on a running domain |
 | A request to another member, or its answer | `DBSC`, and the crossing in each `DBWF` |
 | Work done by an outside system, or worked out as a sequence | `DBCT` or `DBCS`, its component in Rust, and its `DERB` |
-| The front of the parent, and the bindings | `DPNP`, `DPAU` and `DPSD` |
+| Definition `subdomain` | `DPSD` |
+| The front of the parent | `DPNP` and `DPAU` |
 
 ### A platform or a federation is a ledger
 

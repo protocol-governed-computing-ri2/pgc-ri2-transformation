@@ -8,14 +8,15 @@ takes the address in small letters, such as register_contact_rdef_email_address.
 """
 import hashlib
 import json
+import re
 
-from catalog import FREE, GIVEN, KINDS, THEIRS, THEMSELVES_TOO, Stop, address, an, answer, THE_WORDS, asked_of, bare, equals, one_line, rules, say, seconds, snake, tests
+from catalog import FREE, GIVEN, KINDS, MEANWHILE, PROOFS, SIGNED_IN, THEIRS, THEMSELVES_TOO, Stop, address, an, answer, THE_WORDS, asked_of, bare, equals, one_line, rules, say, seconds, snake, tests
 from domain import listed
 from outside import Outside
 from worked import Worked
 
 READ, CREATE, UPDATE, DELETE = (f"platform::PBSW_{v}_RECORD" for v in ("READ", "CREATE", "UPDATE", "DELETE"))
-CHECK, COMMAND, REFUSED = "platform::PBCS_CONDITION_EVALUATOR", "command", "refused"
+CHECK, COMMAND, REFUSED, DOMAINS = "platform::PBCS_CONDITION_EVALUATOR", "command", "refused", "platform::PPAU_DOMAINS"
 SUBJECTS = """domain_profile domain_constitution actor atomic_workflow transform side_effect domain_realization_binding domain_identification domain_evidence_obligation
   service_contract subdomain record_type relation_type""".split()
 end = lambda outcome: {"end": outcome}
@@ -42,14 +43,13 @@ def digest(value):
 class Writer(Outside, Worked):
     routes = staticmethod(routes)
 
-    def __init__(self, domain, bindings, doors):
-        self.doors = doors
+    def __init__(self, domain, bindings, platform):
+        self.platform, self.doors = platform, platform["doors"]
         self.d, self.b, self.ns, self.flows = domain, bindings, domain.name, list(domain.workflows.values())
         if odd := sorted(domain.workflows.keys() ^ bindings["workflows"].keys()):
             raise Stop(f"the bindings and the change request list different workflows: {', '.join(odd)}")
-        if odd := sorted(domain.records.keys() ^ {r for x in bindings["parts"].values() for r in x["keeps"]}):
-            raise Stop(f"the bindings and the change request list different records: {', '.join(odd)}")
-        self.owner, self.part_of = self.bound("owners", domain.front["owner"]), {r: p for p, x in bindings["parts"].items() for r in x["keeps"]}
+        self.owner = {"address": bindings["owner's address"], "role": f"{self.ns}_domain_owner"}
+        self.part_of = {r: p for p, (x, _) in domain.subdomains.items() for r in x["keeps"]}
         self.checks = {w.op: list(self.tests_of(w)) for w in self.flows}
         self.rows, self.numbers = {}, {}
         self.law = self.constitution()
@@ -62,11 +62,27 @@ class Writer(Outside, Worked):
             raise Stop(f'the bindings say nothing about "{name}" under {part}')
         return self.b[part][name]
 
+    def takes(self, request):
+        """The name under which another domain's request carries each field, when it is not our own."""
+        return self.b.get("services", {}).get(request, {}).get("takes", {})
+
+    def proof(self, who):
+        """How the platform checks who somebody is, and how long that lasts. The platform's boundary says what each way proves."""
+        f, _ = self.d.people[who]
+        if member := re.fullmatch(SIGNED_IN, f["by"]):
+            way, more = {"method": "sign_in_through_member"}, {"signs_in_through": f"{member[1]}::DBSC_{snake(self.bound('signs in through', member[1])).upper()}"}
+        else:
+            way, more = {"method": "verified_credential", "credential": PROOFS[f["by"]]}, {}
+        known = [x for x in self.platform["identifies_by"] if {k: v for k, v in x.items() if k != "proves"} == way]
+        if len(known) != 1:
+            raise Stop(f"{who}: the platform's boundary knows nobody by {f['by']}")
+        return {**way, **more, "proves": known[0]["proves"], "lasts": f["lasts"]}
+
     def id(self, code, name):
         return f"{self.ns}::{code}_{snake(name).upper()}"
 
     def artifact(self, code, kind, name, declaration, from_rules, governance=None):
-        about = {"authority": self.id("DPAU", self.ns), "governed_by": [self.id("DPNP", self.ns)], "proposed_by": self.b["built by"], "accepted_by": [self.owner["role"]]}
+        about = {"authority": self.id("DPAU", self.ns), "governed_by": [self.id("DPNP", self.ns)], "proposed_by": self.platform["proposer"], "accepted_by": [self.owner["role"]]}
         came = [{"rule": address(r["category"], n) if "category" in r else n, "digest": digest(r)} for n, r in from_rules]
         return {f"{code}_{snake(name).upper()}": {"envelope": {"identity": self.id(code, name), "kind": kind, "governance": {**about, **(governance or {})}},
                                                   "declaration": {**declaration, "provenance": {"rules": self.id("RULES", self.ns), "from": came}}}}
@@ -115,7 +131,7 @@ class Writer(Outside, Worked):
         words = unique(r["otherwise"] for _, _, r in w.grants if "otherwise" in r)
         if len(words) > 1 or words and any("otherwise" not in r for _, _, r in w.grants):
             raise Stop(f"{w.name}: its grants refuse with different words, and a stranger reads one sentence")
-        return words[0] if words else self.b["platform"]["not allowed"]
+        return words[0] if words else self.d.stranger[2]["otherwise"]
 
     # ---------- the parts of a workflow
 
@@ -224,7 +240,9 @@ class Writer(Outside, Worked):
             elif "member" in f:
                 if "answer within" not in f:
                     raise Stop(f"{w.name}: {n}: it does not say by when {f['member']} gets an answer")
-                wire = self.bound("services", f["request"]).get("takes", {})
+                if f["the asker"] not in MEANWHILE:
+                    raise Stop(f"{w.name}: {n}: while we answer, the asker {' or '.join(MEANWHILE)}, and not: {f['the asker']}")
+                wire = self.takes(f["request"])
                 fills = [{"input": name, "field": snake(wire.get(x, x))} for x in f.get("fields", []) for e, name, _, _ in self.inputs(w) if x == e or e in w.entries and x == w.entries[e].get("by")]
                 if THE_WORDS in (w.outside or {}).get("fields", []):
                     fills += [{"input": x, "value": self.d.letters[f["request"]][x]} for x in ("subject", "text")]
@@ -363,7 +381,7 @@ class Writer(Outside, Worked):
         """The start paths of a workflow, and the grant of each."""
         start, grant = [], []
         if w.grants:
-            parties, proofs = [bare(f["who"]) for _, f, _ in w.grants], [self.bound("proofs", self.d.people[bare(f["who"])][0]["by"]) for _, f, _ in w.grants]
+            parties, proofs = [bare(f["who"]) for _, f, _ in w.grants], [self.proof(bare(f["who"])) for _, f, _ in w.grants]
             own = next((f for _, f, _ in w.grants if "as" in f), None)
             account = {}
             if own:
@@ -419,8 +437,8 @@ class Writer(Outside, Worked):
                 gives = {body["returns"][-1]["output"]: {"holds": "yes_no" if (self.answers_whether(w) or [False])[-1] else "text", "required": True}}
         for n, f, r in w.members:
             out |= self.artifact("DBSC", "service_contract", f["request"], {
-                "service": snake(f["request"]), "delivery": self.bound("services", f["request"])["delivery"], "reply_within": seconds(f["answer within"]),
-                "takes": {snake(self.bound("services", f["request"]).get("takes", {}).get(x, x)): {"holds": "text", "required": True} for x in f.get("fields", [])},
+                "service": snake(f["request"]), "delivery": MEANWHILE[f["the asker"]], "reply_within": seconds(f["answer within"]),
+                "takes": {snake(self.takes(f["request"]).get(x, x)): {"holds": "text", "required": True} for x in f.get("fields", [])},
                 "replies": [{"outcome": o["outcome"], "gives": gives if o["result_class"] == "accepted" else {}} for o in body["TE"]]}, [(n, r)])
         return out
 
@@ -432,7 +450,7 @@ class Writer(Outside, Worked):
             heading, trust, why = self.d.trusts[who]
             known = next((n, x) for n, x in self.d.shared.items() if x is r)
             out |= self.artifact("DBAC", "actor", who, {"actor": snake(who), "declared_as": who, "kind": KINDS[f["as"]]}, [known])
-            out |= self.artifact("DEID", "domain_identification", who, {"identifies": self.id("DBAC", who), **self.bound("proofs", f["by"]), "trusts": {
+            out |= self.artifact("DEID", "domain_identification", who, {"identifies": self.id("DBAC", who), **self.proof(who), "trusts": {
                 "covers": trust["what"], "looked_at": why["because"], "look_again": f"when {trust['moment']}"}}, [known, (heading, why)])
         return out
 
@@ -458,9 +476,9 @@ class Writer(Outside, Worked):
                 "lifecycle": {"states": [snake(s) for s in f["stages"]], "initial": unique(snake(b) for a, b in moves if a is None), "final": [snake(s) for s in f["final"]],
                               "moves": [{**({"from": snake(a)} if a else {}), "to": snake(b)} for a, b in sorted(moves, key=lambda m: m[0] is not None)]}},
                 [next((n, x) for n, x in d.shared.items() if x is rule)])
-        for part, x in self.b["parts"].items():
+        for part, (x, rule) in d.subdomains.items():
             kept = [next((n, r) for n, r in d.shared.items() if r is d.records[k][1]) for k in x["keeps"]]
-            out |= self.artifact("DPSD", "subdomain", part, {"subdomain": part, "purpose": x["holds"]}, kept or self.came_from_front())
+            out |= self.artifact("DPSD", "subdomain", part, {"subdomain": snake(part), "purpose": x["holds"]}, [rule, *kept])
         return out
 
     # ---------- the shared law
@@ -515,7 +533,7 @@ class Writer(Outside, Worked):
                     seen.add((who, about, tuple(classes)))
                     told.append({"requirement": add(n, r, w, "construction.composition"), "classes": classes, "to": who, "about": about})
             if w.grants:
-                needs.setdefault(tuple(sorted({x for _, f, _ in w.grants for x in self.bound("proofs", d.people[bare(f["who"])][0]["by"])["proves"]})), []).append(w.op)
+                needs.setdefault(tuple(sorted({x for _, f, _ in w.grants for x in self.proof(bare(f["who"]))["proves"]})), []).append(w.op)
         return self.artifact("DPCN", "domain_constitution", self.ns, {
             "restates": {"rules": self.id("RULES", self.ns), "digest": digest(d.change.whole_parent.block)}, "applies_to": ["domain_behavior"], "enforcement": rows,
             **({"conditions": tested} if tested else {}), "capabilities": {"required": [w.op for w in self.flows], "permitted": []},
@@ -526,11 +544,11 @@ class Writer(Outside, Worked):
         return [("front", {k: v for k, v in self.d.front.items() if k != "question"})]
 
     def profile(self):
-        front, owner, platform, came = self.d.front, self.owner, self.b["platform"], self.came_from_front()
+        front, owner, profile, came = self.d.front, self.owner, self.platform["profile"], self.came_from_front()
         return self.artifact("DPNP", "domain_profile", self.ns, {
-            "domain": self.ns, "change": "new", "subjects": front["why"], "authority_claim": {"authority": "claimed", "basis": owner["because"]},
-            "federations": [] if front["federation"] == "none" else [self.bound("federations", front["federation"])], "kinds_proposed": [],
-            "request_log": {"reviewed_by": snake(bare(front["trail read by"])), "removed_by": "nobody; the trail keeps every entry"}}, came, {"governed_by": [platform["profile"]]}) | self.artifact(
+            "domain": self.ns, "change": "new", "subjects": front["why"], "authority_claim": {"authority": "claimed", "basis": front["owner decides because"]},
+            "federations": [] if front["federation"] == "none" else [f"{front['federation']}::FPNP_{front['federation'].upper()}"], "kinds_proposed": [],
+            "request_log": {"reviewed_by": snake(bare(front["trail read by"])), "removed_by": "nobody; the trail keeps every entry"}}, came, {"governed_by": [profile]}) | self.artifact(
                 "DPAU", "domain_authority", self.ns, {
-                    "who": self.ns, "constituted_by": platform["domains"], "jurisdiction": {"subjects": SUBJECTS, "decisions": ["accept_domain_policy_change", "accept_domain_behavior_change", "accept_federation"]},
-                    "owner": owner["address"]}, came, {"authority": platform["domains"], "governed_by": [platform["profile"]]})
+                    "who": self.ns, "constituted_by": DOMAINS, "jurisdiction": {"subjects": SUBJECTS, "decisions": ["accept_domain_policy_change", "accept_domain_behavior_change", "accept_federation"]},
+                    "owner": owner["address"]}, came, {"authority": DOMAINS, "governed_by": [profile]})

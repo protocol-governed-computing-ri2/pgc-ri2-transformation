@@ -6,9 +6,9 @@ never the words of a sentence. A name that no rule declares stops it.
 """
 import re
 
-from catalog import (A_NUMBER, ALIKE, ANYONE, ENDINGS, FREE, GIVEN, KINDS, LARGEST_NUMBER, OF_ANY, OLDEST_FIRST, OVER, PICKS, SAME, SO, STEPS, TEXTS, THE_WORDS, THEIRS, THEMSELVES_TOO, WHAT_THEY_GIVE, EVERYTHING, Stop, an, answer, asked_of, bare, equals, its, pattern,
+from catalog import (A_NUMBER, ALIKE, ANYONE, ENDINGS, FREE, GIVEN, KINDS, LARGEST_NUMBER, OF_ANY, OLDEST_FIRST, OVER, PICKS, PROOFS, SAME, SIGNED_IN, SO, WITHOUT_GRANT, STEPS, TEXTS, THE_WORDS, THEIRS, THEMSELVES_TOO, WHAT_THEY_GIVE, EVERYTHING, Stop, an, answer, asked_of, bare, equals, its, pattern,
                      patterns_of, phrase, rules, say, seconds, show, tests)
-from change_request import GIVE
+from change_request import GIVE, LIKE
 
 listed = lambda x: x if isinstance(x, list) else [x]
 
@@ -86,7 +86,17 @@ class Domain:
         self.fixed = {(f["record"], f["field"]) for _, f, _ in of("never changed")}
         self.limits = {f["record"]: f["number"] for _, f, _ in of("list limit")}
         self.bans, self.apart, self.duties, self.lasting = of("nobody may"), of("nobody may hold"), of("when"), [n for n, f, _ in of("never deleted") if f["what"] == "a record"]
+        self.subdomains = {f["subdomain"]: ({"keeps": [], **f}, (n, r)) for n, f, r in of("subdomain")}
+        homes = [x for f, _ in self.subdomains.values() for x in f["keeps"]]
+        if odd := sorted(x for x in {*homes, *self.records} if homes.count(x) != 1):
+            raise Stop(f"{homes.count(odd[0])} subdomains keep each {odd[0]}, and one must")
+        if len(asks := of("nobody may ask")) != 1:
+            raise Stop(f"{len(asks)} rules say what a caller reads when no grant lets them start a workflow, and one must")
+        self.stranger = asks[0]
         self.workflows = {f.block["workflow"]: Workflow(f) for f in change.whole}
+        for f in change.stated:  # a workflow that works as another one stands for another value of one word
+            if (x := f.block.get(LIKE)) and not any({x["with"], x["in place of"]} <= set(w.get("values", [])) and x["with"] != x["in place of"] for _, w, _ in self.words.values()):
+                raise Stop(f"{f.name}: {LIKE}: {x['with']} and {x['in place of']} are not two values of one word")
         self.events = {w.event: w for w in self.workflows.values()}
         if len(self.events) < len(self.workflows):
             raise Stop("two workflows announce one event")
@@ -289,7 +299,7 @@ class Domain:
                 "one of": lambda: f["word"] in kinds, "has": lambda: f["word"] in kinds, "true when": lambda: f["thing"] == A_NUMBER and f"{A_NUMBER} is {f['word']}" in grown.get("ends when", []) or bare(f["thing"]) in kinds or bare(f["thing"]) in self.alike and bare(f["thing"]) in self.fills(w),
                 "shows": lambda: any(x["card"] == f["card"] for _, x, _ in w.sees), "means": lambda: f"{f['verb']} {an(f['record'])}" in self.acts_of(w),
                 "stands for": lambda: f["word"] in {*(w.asked or {}).get("fields", []), *(x.get("by") for x in w.entries.values())},
-                "kept": lambda: f["record"] in w.touches(), "known": lambda: bare(f["who"]) in parties,
+                "kept": lambda: f["record"] in w.touches(), "known": lambda: bare(f["who"]) in parties, "nobody may ask": lambda: True, "subdomain": lambda: "keeps" not in f or bool(set(f["keeps"]) & w.touches()),
                 "unique": lambda: w.made == f["record"] and (bool(set(fields[w.made]) & self.fills(w).keys()) or "while at" in f and "stage" in (w.moves or {})),
                 "proved first": lambda: w.made == f["record"] and bool(set(fields[w.made]) & self.fills(w).keys()),
                 "list limit": lambda: any(x.get("of each") == f["record"] for _, x, _ in w.sees), "nobody may hold": lambda: bool(set(f["roles"]) & parties), "nobody may": lambda: bool(w.grants) and bool(self.acts_of(w) & set(f["acts"])),
@@ -331,7 +341,7 @@ class Domain:
 
     def reaching(self, workflow):
         """The shared rules that limit one workflow, and those among them that limit every one."""
-        w, quiet = self.workflows[workflow], {"trust", "means", "kept", "known", "comes from"}
+        w, quiet = self.workflows[workflow], {"trust", "means", "kept", "known", "comes from", "subdomain"}
         known = [n for n, r in self.shared.items() if not quiet & r.keys() and self.applies(n, w)]
         wide = [n for n in known if all(self.applies(n, x) for x in self.workflows.values())]
         return {n: self.shared[n] for n in known if n not in wide}, wide
@@ -410,8 +420,15 @@ class Domain:
                     tie(n, "stage", s, f["stages"])
             if p == "known":
                 tie(n, "kind of party", f["as"], KINDS)
+                if f["by"] not in PROOFS and not re.fullmatch(SIGNED_IN, f["by"]):
+                    raise Stop(f"{n}: the platform cannot know somebody by {f['by']}")
                 if bare(f["who"]) not in self.trusts:
                     raise Stop(f"{n}: we know {f['who']} by {f['by']}, and no rule says what we trust there")
+            if p == "nobody may ask" and f != WITHOUT_GRANT:
+                raise Stop(f"{n}: the machine can forbid one thing here: {say(n, {**r, p: WITHOUT_GRANT})[0]}")
+            if p == "subdomain":
+                for x in f.get("keeps", []):
+                    tie(n, "record", x, self.records)
             if p == "never deleted":
                 tie(n, "thing", f["what"], {"a record", *(f"an entry of {who}" for who in self.reached)})
             if p == "nobody may":

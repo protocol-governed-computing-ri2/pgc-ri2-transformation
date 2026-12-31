@@ -18,7 +18,7 @@ CHILD = {
         "may learn": ["{who} may learn that another {another} holds the same {same:any}", "{who} may learn the {what:and} of {of}"]}),
     "Trigger": ("RTRG", ("On its own",), {
         "starts when": ['it starts when "{event}" is announced',
-                        'it starts when {member} asks for "{request}"[, giving {fields:the}][, and we answer within {answer within}]',
+                        'it starts when {member} asks for "{request}"[, giving {fields:the}][, and we answer within {answer within}, while the asker {the asker}]',
                         'it starts when the answer to {service} is "{answer}"',
                         'it starts when {record:a} has stood at "{stage}" for {time}']}),
     "Guard": ("RGUA", ("We check",), {
@@ -55,7 +55,8 @@ SHARED = {
         "stands for": ["{word:a} stands for one {record}.\nEach other domain gets its own, and only we can tell which {record} it names"],
         "kept": ["we keep each {record} under {under:a}, which we give and which never changes.[ It belongs to its {belongs to}.]\nIt is at {stages:quoted}, and "
                  "{final:quoted} is final[{fields:hidden}]"],
-        "known": ["{who} is {as}.\nWe know {who} by {by}"],
+        "known": ["{who} is {as}.\nWe know {who} by {by}.\nThat lasts {lasts}"],
+        "subdomain": ["the {subdomain} subdomain keeps each {keeps:and}.\nIt holds {holds}", "the {subdomain} subdomain keeps no record.\nIt holds {holds}"],
         "reached": ["{who} is {as}, which no domain runs.\nWe reach it through {through}[, and wait at most {wait} for an answer]"],
         "comes from": ["each {word} comes from {from}, and we keep none of it[{fields:hidden}]"],
         "reads": ['{word:a} reads "{text}", under the subject "{subject}"']}),
@@ -68,6 +69,7 @@ SHARED = {
         "never deleted": ["we must never delete {what}"]}),
     "Ban": ("RBAN", (), {
         "nobody may": ["nobody may {acts:any} for {for}"],
+        "nobody may ask": ["nobody may ask for {what} unless {unless}"],
         "nobody may see": ["nobody may see {record:a}'s {field:any}"],
         "nobody may hold": ["nobody may hold the roles {roles:and} together"]}),
     "Duty": ("RDTY", (), {
@@ -225,6 +227,10 @@ A_NUMBER, OVER = "a number", r"it is more than (\d+)"  # the thing that has a li
 PICKS = {"largest": max}
 LARGEST_NUMBER = 2 ** 53 - 1  # the largest number that the platform carries
 KINDS = {"another domain": "member", "a role": "role", "somebody who signed in": "person"}  # who a party is
+PROOFS = {"the email address they prove": "mailed_link", "its key": "member_key"}  # how we know somebody, and the credential that the platform checks
+SIGNED_IN = r"the reference that (\w+) gives"  # another domain signs them in
+MEANWHILE = {"waits": "interactive", "goes on": "queued"}  # what a domain does while we answer it, and how its request travels
+WITHOUT_GRANT = {"what": "a workflow", "unless": "a grant lets them"}  # the one thing that nobody may ask for
 TEXTS = ("text", "yes or no")  # text is kept and compared exactly
 ANYONE, THEMSELVES_TOO = "anyone", "anyone, themselves included"  # for whom a role may act
 GIVEN, FREE = "given", "free"  # an entry that is there, and a value that no other record holds

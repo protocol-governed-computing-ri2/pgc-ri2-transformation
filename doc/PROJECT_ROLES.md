@@ -53,7 +53,7 @@ them.
 | Platform architect | `platform_architect` |
 | Federation steward | `federation_steward` |
 | Forward-deployed business architect | `forward_deployed_business_architect`. The forward-deployed business architect proposes every generated domain artifact |
-| Domain owner | `<domain>_domain_owner`, such as `web_contacts_domain_owner`. The bindings file names it, under `owners` |
+| Domain owner | `<domain>_domain_owner`, such as `web_contacts_domain_owner`. The generator names it after the domain |
 
 ## 2. Who owns the business plan?
 

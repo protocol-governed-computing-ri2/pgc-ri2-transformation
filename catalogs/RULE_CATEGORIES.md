@@ -90,7 +90,7 @@ Who may · wallet operator:
 | Pattern | The sentence it makes |
 |---|---|
 | `starts when` | it starts when "‹event›" is announced |
-|  | it starts when ‹member› asks for "‹request›"[, giving ‹fields›][, and we answer within ‹answer within›] |
+|  | it starts when ‹member› asks for "‹request›"[, giving ‹fields›][, and we answer within ‹answer within›, while the asker ‹the asker›] |
 |  | it starts when the answer to ‹service› is "‹answer›" |
 |  | it starts when ‹record› has stood at "‹stage›" for ‹time› |
 
@@ -194,11 +194,33 @@ They see:
     words: "The ETH wallet is open."
 ```
 
+### 3.6 A workflow that works as another one
+
+**Workflows that differ in one value share one text.** One child holds the rules, and each other child names that child and its own value:
+
+```yaml
+workflow: Open ETH wallet
+why: Every enrolled user needs an ETH wallet, and nobody has to ask for it.
+
+works as:
+  workflow: Open USD wallet
+  with: ETH
+  in place of: USD
+```
+
+- **The two values change places** in every rule and every test case, and in the title. Both must be values of one word that the parent defines.
+- **Each child keeps its own questions and answers.** A rule rests on the answer that stands in the same place in the child's own file, so both
+  files answer each question the same number of times.
+- **The machine writes out what follows.** The sentences of the rules stand above `works as`, with the child's own value.
+- **A child may add a rule or a case.** One under a heading that the other child uses takes its place.
+- **Only a child with rules of its own can be followed.** A change of it reaches every child that works as it does, and its file lists them.
+- **`works as` is no rule and has no code.** Each rule keeps an address in each workflow, as in `web_wallet::DBWF_OPEN_ETH_WALLET#RGUA/kind`.
+
 ## 4. The shared rules
 
 ### 4.1 Definition · `RDEF`
 
-**A definition fixes one word that rules use: a value, a verb, a card, a record with its stages, or a party and how we recognize it.**
+**A definition fixes one word that rules use: a value, a verb, a card, a record with its stages, or a party and how we recognize it, or a subdomain and the records it keeps.**
 
 - **It answers:** What does a word mean?
 - **Several together:** A word has one definition. When it has exceptions, it says which one wins, and the build stops at two that could disagree. The order of the fields in a rule never matters.
@@ -217,7 +239,9 @@ They see:
 | `means` | to ‹verb› ‹record› is to bring it to "‹stage›" |
 | `stands for` | ‹word› stands for one ‹record›. Each other domain gets its own, and only we can tell which ‹record› it names |
 | `kept` | we keep each ‹record› under ‹under›, which we give and which never changes.[ It belongs to its ‹belongs to›.] It is at ‹stages›, and ‹final› is final |
-| `known` | ‹who› is ‹as›. We know ‹who› by ‹by› |
+| `known` | ‹who› is ‹as›. We know ‹who› by ‹by›. That lasts ‹lasts› |
+| `subdomain` | the ‹subdomain› subdomain keeps each ‹keeps›. It holds ‹holds› |
+|  | the ‹subdomain› subdomain keeps no record. It holds ‹holds› |
 | `reached` | ‹who› is ‹as›, which no domain runs. We reach it through ‹through›[, and wait at most ‹wait› for an answer] |
 | `comes from` | each ‹word› comes from ‹from›, and we keep none of it |
 | `reads` | ‹word› reads "‹text›", under the subject "‹subject›" |
@@ -279,7 +303,7 @@ One user for each person:
 
 ### 4.3 Ban · `RBAN`
 
-**A ban forbids an act or a sight to everybody, whatever role they hold.**
+**A ban forbids an act or a sight to everybody, whatever role they hold.** Every domain has one `nobody may ask`. Its `otherwise` is what a stranger reads.
 
 - **It answers:** What may nobody do or see?
 - **Several together:** One ban is enough to refuse, and it beats every grant.
@@ -289,6 +313,7 @@ One user for each person:
 | Pattern | The sentence it makes |
 |---|---|
 | `nobody may` | nobody may ‹acts› for ‹for› |
+| `nobody may ask` | nobody may ask for ‹what› unless ‹unless› |
 | `nobody may see` | nobody may see ‹record›'s ‹field› |
 | `nobody may hold` | nobody may hold the roles ‹roles› together |
 
@@ -457,6 +482,12 @@ A child uses these headings:
 | `as`, in `known` | another domain | It proves its key |
 |  | a role | The owner assigns it and revokes it |
 |  | somebody who signed in | They prove who they are |
+| `by`, in `known` | the email address they prove | A link mailed to that address signs them in |
+|  | its key | The key that another domain signs with |
+|  | the reference that ‹domain› gives | That domain signs our people in |
+| `the asker`, in `starts when` | waits | The answer reaches the run that asked, and nothing keeps it |
+|  | goes on | The request waits in a queue, and the answer comes back later |
+| `what` and `unless`, in `nobody may ask` | a workflow, a grant lets them | The only words this ban takes |
 | `workflow`, in `may` | the title of its workflow | With an article where English wants one, and *their own* for *my* |
 | `for`, in `may` | anyone | Whoever the record is about |
 |  | anyone, themselves included | They may also act on a record about themselves |

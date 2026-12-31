@@ -27,7 +27,7 @@ from cases import Player  # noqa: E402
 from catalog import Stop  # noqa: E402
 from change_request import ChangeRequest, load  # noqa: E402
 from domain import Domain  # noqa: E402
-from outside import doors  # noqa: E402
+from outside import platform  # noqa: E402
 
 LANES = {"DP": "domain-policy", "DB": "domain-behavior", "DE": "domain-binding"}
 
@@ -35,7 +35,10 @@ LANES = {"DP": "domain-policy", "DB": "domain-behavior", "DE": "domain-binding"}
 def read(folder, ri2):
     """The rules of a change request, and what carries them out."""
     domain = Domain(ChangeRequest(folder))
-    return Writer(domain, bindings(domain.change), doors(Path(ri2) / "pgc-ri2-platforms"))
+    bound = bindings(domain.change)
+    if bound["domain"] != domain.name:
+        raise Stop(f"{domain.change.folder}: the bindings carry out {bound['domain']}, and the rules are those of {domain.name}")
+    return Writer(domain, bound, platform(Path(ri2) / "pgc-ri2-platforms", bound["platform"]))
 
 
 def bindings(change):

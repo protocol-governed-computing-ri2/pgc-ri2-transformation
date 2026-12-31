@@ -12,7 +12,7 @@ examples. `web_fun` is the smallest, and `web_contacts` the one that other domai
 |---|---|
 | `CR_<n>_PARENT_<DOMAIN>.md` | What concerns the domain or several workflows: the shared answers, the shared rules, and where test cases start |
 | `CR_<n>_<WORKFLOW>.md`, one for each workflow | What concerns that workflow alone: its answers, its rules and its test cases |
-| `CR_<n>_BINDINGS_<DOMAIN>.yaml` | What carries the rules out on the platform. It holds no business policy |
+| `CR_<n>_BINDINGS_<DOMAIN>.yaml` | What carries the rules out on the platform. It decides nothing that the owner decides |
 
 The parent and each child start as a copy of `catalogs/CR_PARENT_TEMPLATE.md` or `catalogs/CR_CHILD_TEMPLATE.md`.
 
@@ -69,6 +69,8 @@ We check · registered:
 - **You write the fields, and the machine writes the sentence above them.** The build stops when the two disagree.
 - **A heading is permanent.** The owner may change what a rule says and keep its heading. A new heading makes a new rule.
 - **A rule speaks in the words of the business.** The build refuses one that names an identity a machine builds.
+- **Workflows that differ in one value share one text.** One child holds the rules. Another says `works as`, and names that child and its own value, as
+  *Open ETH wallet* does with *Open USD wallet*. `RULE_CATEGORIES.md` §3.6 gives the form.
 - **What the owner has not decided stays visible.** A `question` line under a rule says what is open and what the worker proposes.
   The build refuses a domain with an open question.
 
@@ -82,17 +84,16 @@ on the outcome, the words, the event, the answer, and every record that is left.
 
 ## 6. Write the bindings
 
-The bindings say what no business rule says:
+**The bindings give names and doors.** What the owner decides stands in the rules, and what the platform decides stands in the platform:
 
 | Entry | Says |
 |---|---|
+| `platform`, `owner's address` | The platform that runs the domain, and where it reaches the owner |
 | `workflows` | The name that a caller uses for each workflow |
-| `parts` | Which part of the domain keeps each record. No part reads what another one hides |
 | `records` | How the store gives each record its identifier |
-| `proofs` | How the platform checks who somebody is |
-| `services`, `needs` | How another domain's requests and answers travel |
+| `signs in through` | The service of another member that signs a person in |
+| `services`, `needs` | The words that another domain's requests carry, and the other answers it may give |
 | `outside`, `asks` | The system outside, the platform's door to it, and what each answer of the door is called in the rules |
-| `owners`, `platform`, `federations` | The owner's role and address, the platform, and the federations it may join |
 
 A worker proposes them, and the builder answers for them. The owner's approval covers them too, so none of them changes unseen.
 
@@ -161,9 +162,11 @@ when, and who answers for it.
 | The domain's name, and whether it is new | Q1, the problem table | `domain`, and the folder `cr_<n>` |
 | What it is for | Q2 | `why` |
 | What it leaves out, and what waits | Q9 | Nothing. It belongs to a later change |
-| Who decides | The problem table | `owner`, and the approval in the manifest |
+| Who decides, and why | The problem table, Q2 | `owner`, `owner decides because`, and the approval in the manifest |
 | The federations it may join | Q2 | `federation` |
-| Who may call, and how we know them | Q3 | Definition `known`. The bindings give the proof |
+| Who may call, how we know them, and how long that lasts | Q3 | Definition `known`. The platform's boundary says what each proof shows |
+| What a stranger reads | Q4 | Ban `nobody may ask` |
+| Which subdomain keeps which record | Q6 | Definition `subdomain` |
 | Who may start each workflow | Q3, Q4 | Grant `may` |
 | The domains it relies on | Q3 | Guard `must answer`, Trust |
 | Acts and roles kept apart | Q3 | Ban `nobody may`, `nobody may hold` |
@@ -178,7 +181,7 @@ when, and who answers for it.
 | Who reads the activity trail | Q3 | `trail read by`. The platform keeps the trail for every domain |
 | What it announces | Q7 | Action `announced` |
 | What must follow, and by when | Q7 | Duty |
-| What it answers to other domains | Q3, Q4 | Trigger with `answer within`, Response `answers` |
+| What it answers to other domains, by when, and whether they wait | Q3, Q4 | Trigger with `answer within` and `the asker`, Response `answers` |
 | Its words, and the values each may take | Q8 | Definition |
 | Examples | Q10 | `### Test cases` |
 | What the owner has not decided | Q9 | `question` under a rule |

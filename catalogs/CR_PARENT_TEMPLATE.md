@@ -119,6 +119,7 @@
 domain: ‹domain›
 why: ‹What the domain does, in one sentence.›
 owner: ‹the domain owner›
+owner decides because: ‹why this domain is an authority of its own›
 federation: ‹federation, or none›
 trail read by: ‹the role that reads the activity trail›
 
@@ -149,7 +150,16 @@ trail read by: ‹the role that reads the activity trail›
     who: ‹the role›
     as: a role
     by: ‹how we recognize them›
+    lasts: ‹until when, or for how much›
   from: [Q3.1]
+
+‹Name› subdomain:
+  category: Definition
+  subdomain:
+    subdomain: ‹name›
+    keeps: [‹record›]
+    holds: ‹what its records are, in words›
+  from: [Q6.1]
 
 # ---- What is always true ----
 
@@ -172,6 +182,15 @@ trail read by: ‹the role that reads the activity trail›
   otherwise: "‹What people see when they try.›"
   because: ‹why nobody may›
   from: [Q3.1]
+
+Nobody starts a workflow without a grant:
+  category: Ban
+  nobody may ask:
+    what: a workflow
+    unless: a grant lets them
+  otherwise: "‹What a stranger reads.›"
+  because: ‹why a stranger learns no more›
+  from: [Q4.1]
 
 # ---- What must follow ----
 

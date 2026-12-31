@@ -1,7 +1,7 @@
 """Check that every record a domain's store keeps carries its record envelope (`pgc-ri2-execution/ARCHITECTURE.md` §4),
 and every event its trails announce carries the envelope the platform declares (`pgc-ri2-execution/ARCHITECTURE.md` §6).
 
-    python3 -I tools/evidence/check_envelopes.py <domain folder> <namespace> <snapshot identity> <evidence store .yaml>
+    python3 -I tools/evidence/check_envelopes.py <domain folder> <namespace> <snapshot identity>[,<another>] <evidence store .yaml>
 
 The runtime keeps each record's fields in `records` and its envelope beside them in `envelopes`, by
 the same type and identifier. The check holds when:
@@ -9,25 +9,26 @@ the same type and identifier. The check holds when:
 - every record has an envelope, and every envelope has its record;
 - each envelope holds `revision`, a whole number from 1; `state`, a word; `written_by`, with the
   `workflow`, a workflow of the namespace, and the `run`, the run's identity; and `snapshot`;
-- each envelope names the snapshot given, the one every run of the store executed under;
+- each envelope names a snapshot given: the ones that the runs of the store executed under;
 - no record holds an envelope field among its own fields;
 - each event an entry of a trail announces, the domain's own or a subdomain's, holds exactly the fields the evidence store policy declares in
   `event_envelope`, and its `carries`. Each field fits its definition. The event and its workflow
-  belong to the namespace, and it names the snapshot given;
+  belong to the namespace, and it names a snapshot given;
 - a command's event names the entry's request as its cause, and its run as its correlation;
 - an event whose run an event started names that event, the entry's `event`, as its cause, and keeps
   its initiating actor and its correlation;
-- an event whose run another member's request or reply started names that as its cause. The runtime
-  leaves its initiating actor and correlation empty, and the check counts these events;
+- an event whose run another member's request started names that request as its cause and its
+  correlation, and the member as its actor. After a reply, it names the reply as its cause, and keeps the
+  actor and the correlation of the run that asked;
 - an event whose run a deadline started names the time event, the entry's `event`, as its cause and
   its correlation, and `scheduler` as its actor;
 - each time event the scheduler raised sits in an entry of its own, with its `at`. Its identity is the
   digest of its record type, of the namespace, its record, state, entry time and seconds;
 - no two events share an `event_id`;
-- the listener's part (`3g` §7) names only events the log holds and workflows of the
+- the listener's part (`3g` §7) names only events, requests and replies the log holds and workflows of the
   namespace, each delivery's outcome is one the listener writes, and each cursor stands within a trail.
 
-It prints one line per problem and `<n> records, <e> events, <m> problems`, and exits 1 when any problem shows.
+It prints one line per problem and `<n> records, <e> events, <m> problems` and how many runs another member started, and exits 1 when any problem shows.
 Uses only the Python standard library.
 """
 
@@ -66,7 +67,7 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     store = stores.read(Path(argv[1])) or {}
-    ns, snapshot = argv[2], argv[3]
+    ns, snapshots = argv[2], argv[3].split(",")
     declared = check_lanes.read_block(check_lanes.blocks_in(Path(argv[4]))[0])["declaration"]["event_envelope"]
     records, envelopes = store.get("records", {}), store.get("envelopes", {})
     problems, n = [], 0
@@ -93,8 +94,8 @@ def main(argv: list[str]) -> int:
                 problems.append(f"{name}: written by {by.get('workflow')!r}, no workflow of {ns}")
             if not DIGEST.match(str(by.get("run", ""))):
                 problems.append(f"{name}: run {by.get('run')!r} is no run identity")
-            if env["snapshot"] != snapshot:
-                problems.append(f"{name}: written under {env['snapshot']}, not {snapshot}")
+            if env["snapshot"] not in snapshots:
+                problems.append(f"{name}: written under {env['snapshot']}, not {' or '.join(snapshots)}")
             leaked = ENVELOPE & set(fields)
             if leaked:
                 problems.append(f"{name}: its fields hold {sorted(leaked)}")
@@ -102,7 +103,10 @@ def main(argv: list[str]) -> int:
     entries = [(place, i, entry) for place, log in trails for i, entry in enumerate(log)]
     by_id = {ev.get("event_id"): ev for _, _, entry in entries for ev in entry.get("announced") or []}
     by_time = {entry["time_event"].get("event_id"): entry["time_event"] for _, _, entry in entries if entry.get("time_event")}
-    events, unnamed, seen = 0, 0, set()
+    asked = {entry["relayed_request"]["event_id"]: entry["relayed_request"]["from"] for _, _, entry in entries if entry.get("relayed_request")}
+    replied = {entry["relayed_reply"]["event_id"]: entry["relayed_reply"]["reply_to"] for _, _, entry in entries if entry.get("relayed_reply")}
+    asking = {r["request_id"]: entry["announced"][0] for _, _, entry in entries for r in entry.get("requested") or []}
+    events, crossings, seen = 0, 0, {*asked, *replied}
     for place, i, entry in entries:
         te = entry.get("time_event")
         if te is not None:
@@ -125,20 +129,24 @@ def main(argv: list[str]) -> int:
                 problems.append(f"{name}: holds {sorted(ev)}, not the declared envelope and carries")
                 continue
             crossed = ev["trigger"] == "event" and entry.get("event") not in by_id
-            unnamed += crossed
+            crossings += crossed
             for field, d in declared.items():
-                if crossed and field in ("correlation_id", "initiating_actor_id") and ev[field] == "":
-                    continue
                 if not fits(ev[field], d):
                     problems.append(f"{name}: {field} {ev[field]!r} does not fit {d['holds']}")
             if not str(ev["workflow"]).startswith(f"{ns}::DBWF_") or not str(ev["event"]).startswith(f"{ev['workflow']}#EV/"):
                 problems.append(f"{name}: names {ev['event']} and {ev['workflow']}, not a workflow of {ns} and its own event")
-            if ev["snapshot"] != snapshot:
-                problems.append(f"{name}: announced under {ev['snapshot']}, not {snapshot}")
+            if ev["snapshot"] not in snapshots:
+                problems.append(f"{name}: announced under {ev['snapshot']}, not {' or '.join(snapshots)}")
             if ev["trigger"] == "command" and (ev["causation_id"] != entry.get("request") or ev["correlation_id"] != ev["run"]):
                 problems.append(f"{name}: a command's event names its request as the cause and its run as the correlation")
             if crossed and ev["causation_id"] != entry.get("event"):
                 problems.append(f"{name}: names {ev['causation_id']} as its cause, not the request or reply that started its run")
+            if crossed:
+                cause = entry.get("event")
+                first = asking.get(replied.get(cause), {})
+                actor, chain = (first["initiating_actor_id"], first["correlation_id"]) if first else (asked.get(cause, ev["initiating_actor_id"]), cause)
+                if (ev["initiating_actor_id"], ev["correlation_id"]) != (actor, chain):
+                    problems.append(f"{name}: names {ev['initiating_actor_id']!r} and the correlation {ev['correlation_id']!r}, and {actor!r} began its run under {chain!r}")
             if ev["trigger"] == "event" and not crossed:
                 cause = by_id[entry["event"]]
                 if ev["causation_id"] != cause["event_id"] or ev["initiating_actor_id"] != cause["initiating_actor_id"] \
@@ -169,9 +177,7 @@ def main(argv: list[str]) -> int:
                 problems.append(f"{place}: cursor {k}: {c!r} stands outside the log")
     for p in problems:
         print(p)
-    if unnamed:
-        print(f"{unnamed} events of runs that another member's request or reply started. The runtime leaves out who began them and their correlation")
-    print(f"{n} records, {events} events, {len(problems)} problems")
+    print(f"{n} records, {events} events, {len(problems)} problems. Another member's request or reply started {crossings} of the runs")
     return 1 if problems else 0
 
 

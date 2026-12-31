@@ -92,10 +92,19 @@ BODY = {"observe_external": r'''{
     }'''}
 
 
-def doors(platforms):
+def platform(platforms, name):
+    """What a platform says that a domain rests on: its profile, who proposes a domain's change, how it knows people, and its doors."""
+    registry = platforms / "platforms" / name / "registry"
+    read = lambda at, code: ledger.read_yaml((registry / at / f"{code}_{name.upper()}.yaml").read_text().split("\n", 1)[1])  # below the line that says who wrote it
+    profile = read("platform-policy/PLATFORM_PROFILE", "PPNP")
+    return {"profile": profile["envelope"]["identity"], "proposer": profile["declaration"]["proposers"]["domain"][0],
+            "identifies_by": read("platform-binding/BOUNDARY", "PEIB")["declaration"]["identifies_by"], "doors": doors(registry)}
+
+
+def doors(registry):
     """Each door of the platform by its identity, and each thing that a door lets a domain ask: its request, its outputs, and the door."""
     out = {}
-    for path in sorted((platforms / "platforms/signed_federated/registry/platform-behavior/DOOR").glob("PBCS_*.md")):
+    for path in sorted((registry / "platform-behavior/DOOR").glob("PBCS_*.md")):
         artifact = ledger.read_yaml(path.read_text().split("```yaml\n")[1].split("```")[0])
         door = artifact["declaration"]
         out[artifact["envelope"]["identity"]] = {"door": artifact["envelope"]["identity"], "serves": door.get("serves"), "signals": [o["outcome"] for o in door["outcomes"]], "reaches": door.get("reaches", [])}
@@ -202,9 +211,9 @@ class Outside:
         return f"no_{snake(heading.split(' · ')[1])}"
 
     def only_part(self, w):
-        if len(self.b["parts"]) != 1:
-            raise Stop(f"{w.name}: it keeps no record, so the bindings must say which part of the domain it belongs to")
-        return next(iter(self.b["parts"]))
+        if len(self.d.subdomains) != 1:
+            raise Stop(f"{w.name}: it keeps no record, so the domain must have one subdomain")
+        return next(iter(self.d.subdomains))
 
     # ---------- the component
 

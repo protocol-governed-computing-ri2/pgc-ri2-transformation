@@ -109,7 +109,7 @@ ACID property keeps its own name, **atomicity**.
 | **Decision log** | The record of each decision behind a ledger answer |
 | **Change request** | One approved change to a governed unit, numbered `CR_<n>`. `CR_0` holds everything, and a later one holds only what changes. A domain's is a parent and one child for each workflow. A platform's or a federation's is its ledger, or a diff of it |
 | **Rule** | The smallest decision about a domain that its owner can change by itself. It stands in a change request, in one of ten categories (`catalogs/RULE_CATEGORIES.md`) |
-| **Bindings file** | What carries a domain's rules out on the platform, beside the change request (`CR_<n>_BINDINGS_<DOMAIN>.yaml`). It holds no business policy |
+| **Bindings file** | What carries a domain's rules out on the platform, beside the change request (`CR_<n>_BINDINGS_<DOMAIN>.yaml`). It gives names and doors, and decides nothing that the owner decides |
 | **Player** | The tool that works out each test case from the rules alone. The engine must reach the same result |
 | **Profile** | The artifact that says what a governed unit is and what it claims: platform (`PPNP`), domain (`DPNP`) or federation (`FPNP`) |
 | **Constitution** | A policy artifact whose rows state the rules a governed unit enforces (`PPCN`, `DPCN`, `FPCN`). A domain's constitution also lists its capabilities, separations and disclosures. A federation's lists its duties |
