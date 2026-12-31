@@ -1,4 +1,4 @@
-"""Build each component that the generator wrote, check it, and write what realizes it.
+"""Build each component of a domain, check it, and write what realizes it.
 
 `realize` runs between the seal of a domain's behavior and the seal of its binding: the check reads the sealed declaration, and the
 binding names the component and the check that it passed.
@@ -32,7 +32,7 @@ def call(argv, cwd, env=None):
 
 def compiled(crate):
     """A crate as one WebAssembly module. The same source gives the same bytes on every machine, so a source builds once."""
-    sources = [crate / "Cargo.toml", crate / "rust-toolchain.toml", crate / "src/lib.rs"]
+    sources = [crate / "Cargo.toml", crate / "rust-toolchain.toml", *sorted((crate / "src").glob("*.rs"))]
     at = CACHE / hashlib.sha256(b"\0".join(p.read_bytes() for p in sources)).hexdigest()
     at.mkdir(parents=True, exist_ok=True)
     with open(at / "lock", "w") as lock:

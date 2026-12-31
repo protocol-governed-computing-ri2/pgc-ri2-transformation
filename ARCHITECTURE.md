@@ -76,7 +76,8 @@ rule of the parent goes into the constitution once. So a new workflow adds no ro
 | Constraint, Ban, Trust | One row of the domain's `DPCN` for each rule, with the workflows it reaches |
 | Duty | A row of the `DPCN`, and the report `duties.py` gives on a running domain |
 | A request to another member, or its answer | `DBSC`, and the crossing in each `DBWF` |
-| Work done by an outside system, or worked out as a sequence | `DBCT` or `DBCS`, its component in Rust, and its `DERB` |
+| Work done by an outside system | `DBCS`, its component in Rust, and its `DERB` |
+| Definition `computed` | `DBCT`, the shell of its component, and its `DERB`. Somebody writes the algorithm inside, beside the change request |
 | Definition `subdomain` | `DPSD` |
 | The front of the parent | `DPNP` and `DPAU` |
 
@@ -393,7 +394,7 @@ tools/
     rules/                 generate.py             a change request → its sentences, its approval, the domain and its cases
                            catalog.py, template.py the patterns of each category, and the questions of each template
                            change_request.py, domain.py  the files of a change, on the ones before it → one checked domain
-                           cases.py, outside.py, worked.py  the player, its stand-in for an outside system, and sequences
+                           cases.py, outside.py, worked.py  the player, work that an outside system does, and computations
                            artifacts.py, realize.py  a checked domain → its artifacts and components
                            approval.py             the owner's approval, by digest
                            duties.py               the rules and a running domain's data → each duty it still owes

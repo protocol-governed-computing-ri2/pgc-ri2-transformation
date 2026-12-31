@@ -6,8 +6,8 @@ never the words of a sentence. A name that no rule declares stops it.
 """
 import re
 
-from catalog import (A_NUMBER, ALIKE, ANYONE, ENDINGS, FREE, GIVEN, KINDS, LARGEST_NUMBER, OF_ANY, OLDEST_FIRST, OVER, PICKS, PROOFS, SAME, SIGNED_IN, SO, WITHOUT_GRANT, STEPS, TEXTS, THE_WORDS, THEIRS, THEMSELVES_TOO, WHAT_THEY_GIVE, EVERYTHING, Stop, an, answer, asked_of, bare, equals, its, pattern,
-                     patterns_of, phrase, rules, say, seconds, show, tests)
+from catalog import (ALIKE, ALWAYS, ANYONE, EXCEPT, FREE, GIVEN, KINDS, OF_ANY, OLDEST_FIRST, PROOFS, RUNS_OUT, SAME, SIGNED_IN, SO, WITHOUT_GRANT, TEXTS, THE_WORDS, THEIRS, THEMSELVES_TOO, VALUES, WHAT_THEY_GIVE, EVERYTHING, Stop, an, answer, asked_of, bare, equals, its, pattern,
+                     patterns_of, rules, say, seconds, show, tests)
 from change_request import GIVE, LIKE
 
 listed = lambda x: x if isinstance(x, list) else [x]
@@ -77,9 +77,11 @@ class Domain:
         self.cards = {f["card"]: f["fields"] for _, f, _ in of("shows")}
         self.acts = {f"{f['verb']} {an(f['record'])}": (f["record"], f["stage"]) for _, f, _ in of("means")}
         self.stand_ins = {f["word"]: f["record"] for _, f, _ in of("stands for")}
-        self.turns, self.grown, self.picked = ({f["word"]: f for _, f, _ in of(p)} for p in ("turns", "grows", "is"))
-        self.over = {f["word"]: f["condition"] for _, f, _ in of("true when") if f["thing"] == A_NUMBER}
-        self.results = {c: ({"under": None, "fields": {x: {} for x in fields}}, None) for c, fields in self.cards.items() if self.grown.keys() & set(fields)}  # a card of what we work out, and keep in no record
+        self.computed = {f["word"]: (f, (n, r)) for n, f, r in of("computed")}
+        given = {x for f, _ in self.computed.values() for x in f["gives"]}
+        self.results = {c: ({"under": None, "fields": {x: {} for x in fields}}, None) for c, fields in self.cards.items() if given & set(fields)}  # a card of what we work out, and keep in no record
+        if odd := sorted(change.written.keys() ^ {re.sub(r"\W+", "_", x) for x in self.computed}):
+            raise Stop(f"{odd[0]}: " + ("somebody wrote source for it, and no rule says that it is computed" if odd[0] in change.written else f"nobody wrote its source, CR_{change.number}_WORK_{odd[0].upper()}.rs"))
         self.people = {bare(f["who"]): (f, r) for _, f, r in of("known")}
         self.trusts = {bare(who): (n, f, r) for n, f, r in of("trust") for who in listed(f["to know"])}
         self.unique = [(n, f["record"], listed(f["field"]), r) for n, f, r in of("unique")]
@@ -178,14 +180,15 @@ class Domain:
             out[w.becomes["field"]] = ("field", other) if other else ("entry", w.becomes["field"])
         return out
 
-    def growth(self, w):
-        """How a workflow works out its sequence: the rule, the step for an even and an odd number, and each ending in order."""
-        f = self.grown[w.worked["what"]]
-        return f, dict(phrase(STEPS, x) for x in self.turns[f["by"]]["numbers"]), {x: phrase(ENDINGS, x) for x in f["ends when"]}
+    def computation(self, w):
+        """What a workflow has worked out: the rule, and the entry that limits its steps, or nothing."""
+        f = self.computed[w.worked["what"]][0]
+        return f, next((m[1] for x in f["ends when"] if (m := re.fullmatch(RUNS_OUT, x)) and m[1] in f["from"]), None)
 
-    def limit(self, word):
-        """The number above which a number is too large."""
-        return int(re.fullmatch(OVER, self.over[word])[1])
+    @staticmethod
+    def there(row, ending):
+        """Whether a computation gives a value when it ends in one way."""
+        return row["always there"] == ALWAYS or re.fullmatch(EXCEPT, row["always there"])[1] != ending
 
     def from_caller(self, w):
         """The fields of a new record that the platform fills with whoever asks: the reference that they signed in with, or the record that they are."""
@@ -293,10 +296,9 @@ class Domain:
         kinds = {self.kind_of(w, e) for e in w.entries}
         parties = {asked_of(x["service"])[1] for _, x, _ in w.needs} | {bare(x["who"]) for _, x, _ in w.grants + w.learns} | {x["member"] for _, x, _ in w.members} | {asked_of(x["service"])[1] for _, x, _ in w.replies}
         fields = {f["record"]: listed(f["field"]) for f in [f] if "field" in f and "record" in f}
-        grown = self.grown.get((w.worked or {}).get("what"), {})
-        return {"turns": lambda: f["word"] == grown.get("by"), "grows": lambda: f["word"] == grown.get("word"), "is": lambda: f["of"] == grown.get("word"),
+        return {"computed": lambda: f["word"] == (w.worked or {}).get("what"),
                 "never announced": lambda: f["record"] in w.touches(), "never deleted": lambda: f["what"] == "a record" or f["what"] == f"an entry of {(w.outside or {}).get('who')}",
-                "one of": lambda: f["word"] in kinds, "has": lambda: f["word"] in kinds, "true when": lambda: f["thing"] == A_NUMBER and f"{A_NUMBER} is {f['word']}" in grown.get("ends when", []) or bare(f["thing"]) in kinds or bare(f["thing"]) in self.alike and bare(f["thing"]) in self.fills(w),
+                "one of": lambda: f["word"] in kinds, "has": lambda: f["word"] in kinds, "true when": lambda: bare(f["thing"]) in kinds or bare(f["thing"]) in self.alike and bare(f["thing"]) in self.fills(w),
                 "shows": lambda: any(x["card"] == f["card"] for _, x, _ in w.sees), "means": lambda: f"{f['verb']} {an(f['record'])}" in self.acts_of(w),
                 "stands for": lambda: f["word"] in {*(w.asked or {}).get("fields", []), *(x.get("by") for x in w.entries.values())},
                 "kept": lambda: f["record"] in w.touches(), "known": lambda: bare(f["who"]) in parties, "nobody may ask": lambda: True, "subdomain": lambda: "keeps" not in f or bool(set(f["keeps"]) & w.touches()),
@@ -312,10 +314,6 @@ class Domain:
         p, f = pattern(self.shared[name])
         q, g = pattern(self.shared[by])
         fields = [bare(x["is"]) for x in g["fields"].values()] if q == "kept" else []
-        if p in ("turns", "grows"):
-            return f["word"] == g.get("by" if p == "turns" else "of")
-        if p == "true when" and f["thing"] == A_NUMBER:
-            return f"{A_NUMBER} is {f['word']}" in g.get("ends when", [])
         if p in ("one of", "has"):
             return g.get("for each") == f["word"] or f["word"] in fields
         if p == "true when":
@@ -361,13 +359,14 @@ class Domain:
                 tie(n, "record", f["record"], {**self.records, **(self.passing if p in ("list limit", "never announced") else {}), **(self.results if p == "never announced" else {})})
             if p == "reached" and "wait" in f:
                 seconds(f["wait"])
-            if p == "turns" and sorted(phrase(STEPS, x)[0] for x in f["numbers"]) != ["even", "odd"]:
-                raise Stop(f"{n}: it must say once what becomes of an even number, and once of an odd one")
-            if p == "grows":
-                self.ends_well(n, f)
-            if p == "is":
-                tie(n, "sequence", f["of"], self.grown)
-                tie(n, "way to pick a number", f["the"], PICKS)
+            if p == "computed":
+                if twice := [x for x in f["ends when"] if f["ends when"].count(x) > 1]:
+                    raise Stop(f"{n}: it names one ending twice: {twice[0]}")
+                for x, row in f["gives"].items():
+                    tie(f"{n}, {x}", "kind of value", row["is"], VALUES)
+                    if row["always there"] != ALWAYS:
+                        m = re.fullmatch(EXCEPT, row["always there"])
+                        tie(f"{n}, {x}, always there", "ending", m[1] if m else row["always there"], f["ends when"])
             if p == "comes from":
                 tie(n, "outside system", f["from"], self.reached)
                 for k, x in f["fields"].items():
@@ -378,10 +377,6 @@ class Domain:
                 for x in f["tests"]:
                     tests(x)
             if p == "true when":
-                if f["thing"] == A_NUMBER:
-                    if not re.fullmatch(OVER, f["condition"]):
-                        raise Stop(f'{n}: the machine cannot tell when this holds: "{f["condition"]}"')
-                    continue
                 if f["condition"] in ALIKE:
                     tie(n, "field that no two records share", bare(f["thing"]), {x for _, _, fields, _ in self.unique for x in fields})
                 else:
@@ -450,20 +445,6 @@ class Domain:
                     raise Stop(f"{n} never answers, because {m} checks the same {show('and', [x for x in fields if x in first])} first")
         if len(self.trusts) < sum(len(listed(f["to know"])) for _, f, _ in of("trust")):
             raise Stop("two rules say what we trust to know one party")
-
-    def ends_well(self, name, f):
-        """A sequence always ends, and holds no number that the platform cannot carry."""
-        self.tie(name, "step", f["by"], self.turns)
-        found = dict(phrase(ENDINGS, x) for x in f["ends when"])
-        if len(found) < len(f["ends when"]):
-            raise Stop(f"{name}: two of its endings are of one kind")
-        if "over" not in found:
-            raise Stop(f"{name}: no ending says when a number is too large, and the platform carries none above {LARGEST_NUMBER}")
-        self.tie(name, "word for a number that is too large", found["over"], self.over)
-        if self.limit(found["over"]) > LARGEST_NUMBER:
-            raise Stop(f"{name}: a number may grow to {self.limit(found['over'])}, and the platform carries none above {LARGEST_NUMBER}")
-        if not found.keys() & {"twice", "budget"}:
-            raise Stop(f"{name}: a sequence could go on forever. It must end when a number comes twice, or when a budget runs out")
 
     def own_names(self, w):
         """The names in the rules of one workflow."""
@@ -593,7 +574,7 @@ class Domain:
 
     def outside_names(self, w, at):
         """The names in a workflow whose work an outside system does."""
-        T, gives = at("Then, all or nothing"), {x for _, f, _ in w.needs for x in f["gives"]} | self.numbers(w)
+        T, gives = at("Then, all or nothing"), {x for _, f, _ in w.needs for x in f["gives"]} | set(self.values(w))
         self.tie(T, "outside system", w.outside["who"], self.reached)
         for x in w.outside.get("fields", []):
             if x == THE_WORDS:
@@ -620,36 +601,38 @@ class Domain:
             if "of each" in f and thing not in self.limits:
                 raise Stop(f"{at(n)}: no rule gives the longest list of {thing}s")
 
-    def numbers(self, w):
-        """The words for what a workflow works out: its sequence, and each number that a rule picks from it."""
-        what = (w.worked or {}).get("what")
-        return {what, *(k for k, f in self.picked.items() if f["of"] == what)} if what else set()
+    def values(self, w):
+        """What the computation of a workflow gives."""
+        return self.computed[w.worked["what"]][0]["gives"] if (w.worked or {}).get("what") in self.computed else {}
 
     def worked_names(self, w, at):
-        """The names in a workflow that works out a sequence. Each way in which the sequence ends has one response."""
-        T = at("Then, all or nothing")
-        self.tie(T, "sequence", w.worked["what"], self.grown)
-        f, _, ends = self.growth(w)
-        for x in (f["from"], *(y for kind, y in ends.values() if kind == "budget")):
+        """The names in a workflow that has something computed. Each way in which the computation ends has one response."""
+        T, what = at("Then, all or nothing"), w.worked["what"]
+        self.tie(T, "computation", what, self.computed)
+        f, ends = self.computed[what][0], self.computed[what][0]["ends when"]
+        for x in f["from"]:
             self.tie(T, "entry", x, w.entries)
             if "0 at the start" not in " ".join(self.words.get(bare(w.entries[x]["is"]), (0, {}))[1].get("tests", [])):
-                raise Stop(f"{T}: the {w.worked['what']} needs a whole number from 1 as the {x}")
+                raise Stop(f"{T}: the {what} needs a whole number from 1 as the {x}")
         said = [w.worked["when"], *(s["when"] for _, s, _ in w.stops)]
         for x in said:
-            self.tie(T, f"ending of the {w.worked['what']}", x, ends)
+            self.tie(T, f"ending of the {what}", x, ends)
         if odd := [x for x in ends if said.count(x) != 1]:
-            raise Stop(f"{w.name}: the {w.worked['what']} may end because {odd[0]}, and {said.count(odd[0]) or 'no'} rules say what they see then")
+            raise Stop(f"{w.name}: the {what} may end because {odd[0]}, and {said.count(odd[0]) or 'no'} rules say what they see then")
         for n, s, _ in w.stops + w.sees:
             if "card" in s:
                 self.tie(at(n), "card", s["card"], self.results)
                 for x in self.cards[s["card"]]:
-                    self.tie(at(n), "entry or number", x, {*w.entries, *self.numbers(w)})
+                    self.tie(at(n), "entry or value", x, {*w.entries, *f["gives"]})
         for n, s, _ in w.stops:
             for x in re.findall(r"\{(.+?)\}", s["words"]):
                 self.tie(at(n), "entry in the words", x, w.entries)
         for n, s, _ in w.notes:
             self.tie(at(n), "outside system", s["who"], {w.outside["who"]})
             self.tie(at(n), "meaning of an answer", s["so"], SO)
+        for x in w.outside["fields"]:
+            if x in f["gives"] and not self.there(f["gives"][x], w.worked["when"]):
+                raise Stop(f"{T}: {w.outside['who']} gets the {x}, and the {what} gives none when {w.worked['when']}")
         if idle := [x for n, s, _ in w.sees for x in self.cards[s["card"]] if x not in w.outside["fields"]]:
             raise Stop(f"{T}: they see the {idle[0]}, and {w.outside['who']} never gets it, so the platform has lost it by then")
 
@@ -673,7 +656,7 @@ class Domain:
             seen[about] = n
         # every entry serves something
         used = {*(x for s, x in self.fills(w).values() if s == "entry"), *(x for _, f, _ in w.sees for x in f.get("narrowed by", [])), *(e for _, f, _ in w.values for e in listed(f["entry"])),
-                (w.moves or {}).get("of"), *(w.outside or {}).get("fields", []), *(x for _, f, _ in w.needs for x in f["fields"]), *([self.grown[w.worked["what"]]["from"]] if w.worked else [])}
+                (w.moves or {}).get("of"), *(w.outside or {}).get("fields", []), *(x for _, f, _ in w.needs for x in f["fields"]), *(self.computed[w.worked["what"]][0]["from"] if w.worked else [])}
         records = {made, record, *(f["record"] for _, f, _ in w.stages + w.exists)}
         for e, x in w.entries.items():
             if e not in used and bare(x["is"]) not in records:

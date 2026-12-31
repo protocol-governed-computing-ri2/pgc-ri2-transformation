@@ -137,7 +137,7 @@ We check · active user:
 - **It answers:** What does a workflow do once its guards hold?
 - **Several together:** A workflow has one action. Its changes, its announcement and its requests commit together, or none does. What another domain does with a request happens later, in a run of its own. An outside system, such as a mail server, does its work during the run and cannot take it back. So an action that asks one changes no record, and each answer it may give has a response.
 - **It always gives:** At least one effect, each on a line of its own. A run may also succeed without its action, such as forgetting somebody we never knew. Then a response says when, with `no such`.
-- **What a run works out comes first.** `worked out` names a sequence that a definition describes, and the ending under which the rest happens. Each other ending gets a response of its own, and the run then succeeds and announces nothing.
+- **What a run works out comes first.** `worked out` names a computation that a definition describes, and the ending under which the rest happens. Each other ending gets a response of its own, and the run then succeeds and announces nothing.
 - **In the built domain:** `ST`, the event in `EV`, and requests in `RQ`.
 
 | Pattern | The sentence it makes |
@@ -225,7 +225,7 @@ works as:
 - **It answers:** What does a word mean?
 - **Several together:** A word has one definition. When it has exceptions, it says which one wins, and the build stops at two that could disagree. The order of the fields in a rule never matters.
 - **It always gives:** The word itself. Nobody can break a definition, so its sentence says *is*, never *must*.
-- **In the built domain:** The record type, the actor and its identification, and each place that uses the word. For a sequence, also the component that works it out.
+- **In the built domain:** The record type, the actor and its identification, and each place that uses the word. For a computation, also the contract and the shell of its component.
 
 | Pattern | The sentence it makes |
 |---|---|
@@ -233,9 +233,7 @@ works as:
 | `true when` | ‹thing› is ‹word› when ‹condition› |
 | `has` | ‹word› has ‹tests› |
 | `shows` | the ‹card› shows: ‹fields› |
-| `turns` | ‹word› turns ‹numbers› |
-| `grows` | ‹word› begins with the ‹from›, and each ‹by› adds the next number. It ends at the first of these: ‹ends when› |
-| `is` | the ‹word› is the ‹the› number in the ‹of› |
+| `computed` | ‹word› is worked out from ‹from›. It gives ‹gives›. It ends in one of these ways: ‹ends when›. The machine cannot read how, and the cases judge it: ‹how› |
 | `means` | to ‹verb› ‹record› is to bring it to "‹stage›" |
 | `stands for` | ‹word› stands for one ‹record›. Each other domain gets its own, and only we can tell which ‹record› it names |
 | `kept` | we keep each ‹record› under ‹under›, which we give and which never changes.[ It belongs to its ‹belongs to›.] It is at ‹stages›, and ‹final› is final |
@@ -255,23 +253,26 @@ Kind:
   otherwise: "The kind is ETH, BTC or USD."
 ```
 
-**A definition may say how numbers follow one another.** `turns` gives one step, and `grows` the sequence that repeats it. The order of its endings counts: the first one that holds ends the sequence. The build stops at a sequence that could go on forever, or that could hold a number which the platform cannot carry.
+**A definition may name something that a computation works out.** The rule says what goes in, what comes out and each way in which it can end. `how` says in plain words
+what the computation does, for the owner and for whoever writes it. No machine reads `how`, and the rule's sentence says so. The test cases judge the result, so
+each case that reaches the computation states every value and the ending.
 
 ```yaml
-Collatz step:
-  category: Definition
-  turns:
-    word: Collatz step
-    numbers: [an even number into half of it, an odd number into 3 times it plus 1]
-
 Sequence:
   category: Definition
-  grows:
+  computed:
     word: sequence
-    from: start
-    by: Collatz step
-    ends when: [it reaches 1, a number comes twice, the step budget runs out, a number is too large]
+    from: [start, step budget]
+    gives:
+      sequence: {is: a list of whole numbers, always there: "yes"}
+      largest value: {is: a whole number, always there: except when a number is too large}
+    ends when: [it reaches 1, the step budget runs out, a number is too large]
+    how: it begins with the start. An even number is followed by half of it, and an odd number by 3 times it plus 1
 ```
+
+**Somebody writes the computation,** in Rust. Its source stands beside the change request, in `CR_<n>_WORK_<WORD>.rs`, and the owner's approval covers it. It holds one
+function, `work`, which takes each entry of `from` as a whole number and gives the ending and the values. The generator writes the shell around it. The build
+stops at a computation without source, and at source without a computation.
 
 ### 4.2 Constraint · `RCON`
 
@@ -471,14 +472,13 @@ A child uses these headings:
 |  | an email address at the start | Text, an @ and text, before any blank or comma |
 | `condition`, in `true when` | only letter case or the spaces at either end differ | We keep the value in small letters, without those spaces |
 |  | only letter case or the spaces at either end differ, and we keep each as given | A field compares so, and shows what they gave |
-|  | it is more than ‹number› | For the thing `a number`: the largest one that still counts |
-| `numbers`, in `turns` | an even number into half of it | One line for even numbers, and one for odd ones |
-|  | an odd number into ‹number› times it plus ‹number› | `plus` may stay out |
-| `ends when`, in `grows` | it reaches ‹number› | This number is the last one |
-|  | a number comes twice | The last number was there before |
-|  | the ‹entry› runs out | The sequence took as many steps as this entry says |
-|  | a number is ‹word› | The next number is, so it stays out |
-| `the`, in `is` | largest | The largest number of the sequence |
+| `from`, in `computed` | an entry | A guard lets only whole numbers from 1 through |
+| `gives`, in `computed`: `is` | a whole number | At most 9007199254740991, the largest that the platform carries |
+|  | a list of whole numbers | The same for each one |
+| `gives`, in `computed`: `always there` | yes | At every ending |
+|  | except when ‹ending› | At that ending it may be missing |
+| `ends when`, in `computed` | the ‹entry› runs out | This entry limits the steps of the computation |
+|  | any other words | A name for the ending, which one response answers |
 | `as`, in `known` | another domain | It proves its key |
 |  | a role | The owner assigns it and revokes it |
 |  | somebody who signed in | They prove who they are |

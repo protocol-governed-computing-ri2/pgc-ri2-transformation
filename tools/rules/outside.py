@@ -93,12 +93,14 @@ BODY = {"observe_external": r'''{
 
 
 def platform(platforms, name):
-    """What a platform says that a domain rests on: its profile, who proposes a domain's change, how it knows people, and its doors."""
+    """What a platform says that a domain rests on: its profile, who proposes a domain's change, how it knows people, its doors, and what stands in
+    for an outside system when a case runs."""
     registry = platforms / "platforms" / name / "registry"
     read = lambda at, code: ledger.read_yaml((registry / at / f"{code}_{name.upper()}.yaml").read_text().split("\n", 1)[1])  # below the line that says who wrote it
     profile = read("platform-policy/PLATFORM_PROFILE", "PPNP")
     return {"profile": profile["envelope"]["identity"], "proposer": profile["declaration"]["proposers"]["domain"][0],
-            "identifies_by": read("platform-binding/BOUNDARY", "PEIB")["declaration"]["identifies_by"], "doors": doors(registry)}
+            "identifies_by": read("platform-binding/BOUNDARY", "PEIB")["declaration"]["identifies_by"], "doors": doors(registry),
+            "stand_ins": {x["stands_in_for"]: x for p in sorted((registry.parent / "verification/stand_ins").glob("*.json")) for x in [json.loads(p.read_text())]}}
 
 
 def doors(registry):
@@ -134,6 +136,13 @@ class Outside:
         if door["serves"] == "mutate_external" and unsure != [b["answers"].get("unknown")] or door["serves"] == "observe_external" and unsure:
             raise Stop(f'{w.name}: exactly the answer that the door calls unknown says that {UNSURE}')
         return b, system, door, means
+
+    def stand_in(self, w):
+        """What stands in for the outside system of a workflow: what it holds, how each thing is named, and what a run may change."""
+        system = self.bound("outside", w.outside["who"])["system"]
+        if system not in self.platform["stand_ins"]:
+            raise Stop(f"{w.name}: nothing stands in for {system}, so no case can run")
+        return self.platform["stand_ins"][system]
 
     def wire(self, name):
         """The platform's name for a field that the outside system shows."""

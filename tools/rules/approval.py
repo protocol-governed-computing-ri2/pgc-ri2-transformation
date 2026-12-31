@@ -10,7 +10,8 @@ It stands in the dossier's manifest, `MANIFEST_<DOMAIN>.yaml`, outside the text 
           by: the web_mail owner
           rules: <digest>
 
-The digest covers what the machine reads: each rule, each case, where cases start, and the bindings, together with the changes before
+The digest covers what the machine reads: each rule, each case, where cases start, the bindings, and the source that somebody wrote for a
+computation, together with the changes before
 this one. The questions and the sentences stay outside it: the rules decide, and the generator holds each sentence to its rule.
 """
 import json
@@ -25,7 +26,7 @@ def rules_of(change):
     """The digest of a change request's rules, on the ones before it."""
     # as text, so that the order in which the rules stand counts too
     return digest(json.dumps([change.before and rules_of(change.before), {f.name: [f.block, f.cases] for f in change.files},
-                              {p.name: load(p.read_text()) for p in sorted(change.folder.glob("CR_*_BINDINGS_*.yaml"))}]))
+                              {p.name: load(p.read_text()) for p in sorted(change.folder.glob("CR_*_BINDINGS_*.yaml"))}, *([change.works] if change.works else [])]))
 
 
 def manifest(change):

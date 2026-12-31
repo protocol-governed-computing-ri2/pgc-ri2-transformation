@@ -48,9 +48,8 @@ SHARED = {
         "true when": ["{thing} is {word} when {condition}"],
         "has": ["{word:a} has {tests:and}"],
         "shows": ["the {card} shows: {fields:list}"],
-        "turns": ["{word:a} turns {numbers:and}"],
-        "grows": ["{word:a} begins with the {from}, and each {by} adds the next number.\nIt ends at the first of these: {ends when:list}"],
-        "is": ["the {word} is the {the} number in the {of}"],
+        "computed": ["{word:the} is worked out from {from:the}.\nIt gives {gives:the}.\nIt ends in one of these ways: {ends when:list}.\n"
+                     "The machine cannot read how, and the cases judge it: {how}"],
         "means": ['to {verb} {record:a} is to bring it to "{stage}"'],
         "stands for": ["{word:a} stands for one {record}.\nEach other domain gets its own, and only we can tell which {record} it names"],
         "kept": ["we keep each {record} under {under:a}, which we give and which never changes.[ It belongs to its {belongs to}.]\nIt is at {stages:quoted}, and "
@@ -121,7 +120,7 @@ def joined(items, last):
 
 
 def show(slot, value):
-    items = value if isinstance(value, list) else [value]
+    items = list(value) if isinstance(value, (list, dict)) else [value]
     return {"": lambda: joined(items, "and"), "a": lambda: an(value), "the": lambda: joined([the(i) for i in items], "and"), "and": lambda: joined(items, "and"),
             "list": lambda: ", ".join(items), "any": lambda: joined(items, "or"), "quoted": lambda: joined([f'"{i}"' for i in items], "or"), "hidden": lambda: ""}[slot]()
 
@@ -207,6 +206,7 @@ TESTS = {  # by its words: the condition over an entry {x}, and the same test in
     r"an? (\S+) after the (\S+) with text on both sides": lambda dot, m: (
         f"{{x}}.matches('[{_mark(m)}].*[^{_mark(m)} ][{_mark(dot)}][^{_mark(m)} ]')",
         lambda t: any(b == _mark(dot) and not {a, c} & {" ", _mark(m)} for a, b, c in zip(*(t[t.find(_mark(m)) + 1:][i:] for i in range(3)))) and _mark(m) in t),
+    # an entry that passes one of the next two is a whole number from 1
     r"only digits and no 0 at the start": lambda: ("{x}.matches('^[1-9][0-9]*$')", lambda t: re.fullmatch("[1-9][0-9]*", t) is not None),
     r"only digits and no 0 at the start between any spaces": lambda: ("{x}.matches('^ *[1-9][0-9]* *$')", lambda t: re.fullmatch(" *[1-9][0-9]* *", t) is not None),
     r"an email address at the start": lambda: ("{x}.matches('^ *[^@ ,]+@[^@ ,]+')", lambda t: re.match(" *[^@ ,]+@[^@ ,]+", t) is not None),
@@ -214,17 +214,9 @@ TESTS = {  # by its words: the condition over an entry {x}, and the same test in
 }
 SAME = {"only letter case or the spaces at either end differ": ("lower_case_trimmed", lambda t: t.strip().lower())}  # how we keep a value, so that two compare
 ALIKE = {"only letter case or the spaces at either end differ, and we keep each as given": SAME["only letter case or the spaces at either end differ"][1]}  # how we compare a field that keeps what they gave
-# what a sequence of numbers does. Each phrase gives what the generated component and the player both need
-STEPS = {
-    r"an (even|odd) number into half of it": lambda which: (which, None),
-    r"an (even|odd) number into (\d+) times it(?: plus (\d+))?": lambda which, times, plus: (which, (int(times), int(plus or 0)))}
-ENDINGS = {
-    r"it reaches (\d+)": lambda n: ("reaches", int(n)),
-    r"a number comes twice": lambda: ("twice", None),
-    r"the (.+) runs out": lambda entry: ("budget", entry),
-    r"a number is (.+)": lambda word: ("over", word)}
-A_NUMBER, OVER = "a number", r"it is more than (\d+)"  # the thing that has a limit, and the condition that gives it
-PICKS = {"largest": max}
+RUNS_OUT = r"the (.+) runs out"  # an ending of a computation that takes no more steps than an entry says
+VALUES = {"a whole number": {"holds": "number"}, "a list of whole numbers": {"holds": "list", "of": "number"}}  # what a computation gives
+ALWAYS, EXCEPT = "yes", r"except when (.+)"  # whether a value is there, however the computation ends
 LARGEST_NUMBER = 2 ** 53 - 1  # the largest number that the platform carries
 KINDS = {"another domain": "member", "a role": "role", "somebody who signed in": "person"}  # who a party is
 PROOFS = {"the email address they prove": "mailed_link", "its key": "member_key"}  # how we know somebody, and the credential that the platform checks
@@ -250,14 +242,6 @@ def tests(phrase):
         if m := re.fullmatch(shape, phrase):
             return make(*m.groups())
     raise Stop(f'the machine knows no test called "{phrase}"')
-
-
-def phrase(among, text):
-    """What one of the machine's phrases means."""
-    for shape, make in among.items():
-        if m := re.fullmatch(shape, text):
-            return make(*m.groups())
-    raise Stop(f'the machine knows no phrase "{text}"')
 
 
 def seconds(time):

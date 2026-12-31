@@ -8,6 +8,8 @@ which this reader never changes, and holds to their template (`template.py`). Be
 | Parent | `### Shared rules`, `### Where test cases start` |
 | Child | `### Rules`, `### Test cases` |
 
+Beside them may stand `CR_<n>_WORK_<WORD>.rs`, the source that somebody wrote for a computation of the parent.
+
 **A child may work as another one does.** `works as` names the other workflow, and the two values that change places in all of its rules and
 cases. The child adds only what is its own. A rule or a case under a name that the other one uses takes its place. Each of its rules
 rests on the answer that stands in the same place in its own file.
@@ -31,7 +33,7 @@ LINE, WIDTH = "## Authoritative", 118
 BLOCKS = {"parent": ("Shared rules", "Where test cases start"), "child": ("Rules", "Test cases")}
 FRONT = {"parent": ("domain", "why", "owner", "owner decides because", "federation", "trail read by"), "child": ("workflow", "why")}
 GIVE, LIKE = "They give", "works as"
-ROWS = {GIVE: ({"is", "if left out"}, {"by", "means"}), "fields": ({"is", "always there"}, {"personal", "names"}), "comes": ({"is"}, set())}  # what each row holds, and what it may hold
+ROWS = {GIVE: ({"is", "if left out"}, {"by", "means"}), "fields": ({"is", "always there"}, {"personal", "names"}), "comes": ({"is"}, set()), "gives": ({"is", "always there"}, set())}  # what each row holds, and what it may hold
 
 
 # ---------- YAML as text
@@ -268,6 +270,7 @@ class ChangeRequest:
                 if homes.setdefault(a, f) is not f:
                     raise Stop(f"{a} stands in {homes[a].name} and in {f.name}, and an answer stands in one file")
         self.answers = homes
+        self.works = {re.sub(r"^CR_\d+_WORK_|\.rs$", "", p.name).lower(): p.read_text() for p in sorted(folder.glob("CR_*_WORK_*.rs"))}  # the source that somebody wrote for a computation
         for f in self.files:
             for c, text in fits(f.name, f.kind, f.title, f.above, not self.before):
                 if (named := meant(text)) is None or (odd := [a for a in named if a not in homes]):
@@ -286,6 +289,7 @@ class ChangeRequest:
         self.stated = [joined_file(c, new[c.op]) if c.op in new else c for c in (old.stated if old else [])]
         self.stated += [joined_file(None, f) for op, f in new.items() if op not in {c.op for c in self.stated}]
         self.whole = [followed(f, self.stated) for f in self.stated]
+        self.written = {**(old.written if old else {}), **self.works}
         for f in (self.whole_parent, *self.whole):
             places = {}
             for name, r in rules(f.block).items():
@@ -321,7 +325,7 @@ class ChangeRequest:
                 raise Stop(f"{f.name}: {name}: a guard says what people see when it fails")
             if r["category"] in ("Grant", "Trigger", "Ban", "Trust") and "because" not in r:
                 raise Stop(f"{f.name}: {name}: a {r['category'].lower()} gives its reason")
-        kept = [("comes" if p == "comes from" else "fields", x["fields"]) for r in rules(f.block).values() for p, x in patterns_of(r).items() if isinstance(x.get("fields"), dict)]
+        kept = [("comes" if p == "comes from" else at, x[at]) for r in rules(f.block).values() for p, x in patterns_of(r).items() for at in ("fields", "gives") if isinstance(x.get(at), dict)]
         for kind, rows in [(GIVE, f.block.get(GIVE) or {}), *kept]:
             for k, row in rows.items():
                 need, may = ROWS[kind]
@@ -361,8 +365,8 @@ class ChangeRequest:
                 out += [f"# {domain.moat(name)}"] if f.kind == "parent" else [f"# {s}" for s in domain.waiting(f.block["workflow"], name)] if "event" in value.get("starts when", {}) else []
                 out.append(f"{scalar(name)}:")
                 for k, v in value.items():
-                    if k in patterns_of(value) and isinstance(v.get("fields"), dict):
-                        out += write(k, {a: b for a, b in v.items() if a != "fields"}, 1) + table("fields", v["fields"], 2)
+                    if k in patterns_of(value):
+                        out += [f"  {scalar(k)}:", *(l for a, b in v.items() for l in (table(a, b, 2) if isinstance(b, dict) else write(a, b, 2, a == "words")))]
                     else:
                         out += write(k, v, 1, k == "otherwise" and value["category"] != "Duty")
         if f.kind == "child":

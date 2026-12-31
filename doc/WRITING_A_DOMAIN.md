@@ -13,6 +13,7 @@ examples. `web_fun` is the smallest, and `web_contacts` the one that other domai
 | `CR_<n>_PARENT_<DOMAIN>.md` | What concerns the domain or several workflows: the shared answers, the shared rules, and where test cases start |
 | `CR_<n>_<WORKFLOW>.md`, one for each workflow | What concerns that workflow alone: its answers, its rules and its test cases |
 | `CR_<n>_BINDINGS_<DOMAIN>.yaml` | What carries the rules out on the platform. It decides nothing that the owner decides |
+| `CR_<n>_WORK_<WORD>.rs`, one for each computation | The algorithm, in Rust, when a rule has something computed. Most domains have none |
 
 The parent and each child start as a copy of `catalogs/CR_PARENT_TEMPLATE.md` or `catalogs/CR_CHILD_TEMPLATE.md`.
 
@@ -119,11 +120,12 @@ python3 -I $R/checks/seal_and_run.py $W $Q/sealed $Q/built
 python3 -I $R/generate.py approve $CR --ri2 $W --by "the web_contacts owner"
 ```
 
-**The approval covers what the machine reads:** the rules, the cases, where cases start, and the bindings. It names their digest. The
+**The approval covers what the machine reads:** the rules, the cases, where cases start, the bindings, and the source of each computation. It names their digest. The
 build refuses a rule that changed after its approval. An answer above the line may gain a clearer word and move no approval.
 
-**People write no code for a domain.** The generator writes each component from the rules: a call to an outside system, or a sequence
-that the rules work out.
+**People write no code for a workflow.** The generator writes each component that calls an outside system. **An algorithm is code, and
+somebody writes it:** a Definition says what it takes, what it gives and how it can end (`RULE_CATEGORIES.md` §4.1), and
+`CR_<n>_WORK_<WORD>.rs` does the work. The test cases judge it, so choose cases that a wrong algorithm would fail.
 
 ## 8. Plant mistakes
 
@@ -174,7 +176,7 @@ when, and who answers for it.
 | What a request must meet | Q4, Q5 | Guard, Constraint |
 | What an event, a request, an answer or time starts | Q4, Q7 | Trigger |
 | What people see at the end | Q4 | Response |
-| What it works out | Q4 | Action `worked out`, Definition `turns`, `grows`, `is` |
+| What it works out | Q4 | Action `worked out`, Definition `computed`, and its source |
 | What it keeps, and how records point at each other | Q6 | Definition `kept` |
 | What it asks of a system outside | Q4, Q6 | Definition `reached`, `comes from`; Action `asked`; one Response for each answer |
 | Who may learn a protected value, and who never may | Q6 | Grant `may learn`, Ban `nobody may see` |

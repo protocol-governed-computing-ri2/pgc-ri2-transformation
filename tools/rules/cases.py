@@ -26,7 +26,7 @@ import re
 
 from catalog import FREE, GIVEN, SO, UNSURE, Stop, answer, asked_of, bare, equals, seconds, snake, tests
 from domain import listed
-from worked import NOTE, result as shown_by, sequence
+from worked import NOTE, told
 
 LINES = {"title", "caller", "as", "holds the role", "signed in with", "known as", "answer", "start", "after", "request", "then", "refused by", "keeps", "shows", "learns", "asks for", "answers", "leaves", "follows", "because", "from"}
 NEED = {"title", "caller", "request", "because"}
@@ -377,20 +377,26 @@ class Player:
         return done
 
     def work_out(self, name, w, c, give, use):
-        """The end of a run that works out a sequence and hands the result to an outside system, which takes it unless the case says otherwise."""
+        """The end of a run that has something computed and hands the result to an outside system, which takes it unless the case says otherwise. The case says
+        how the computation ends and what it gives."""
         d, x, said = self.d, self.x, c.get("answers", {})
-        end, numbers = sequence(d, w, give)
-        n, outcome, words, varies, card = x.endings(w)[end]
+        ends = x.endings(w)
+        end = next((k for k, e in ends.items() if c.get("then") == (w.event if k == w.worked["when"] else e[0].split(" · ")[-1])), None)
+        if not end:
+            raise Stop(f"{name}: no rule refuses it, so it says how the {w.worked['what']} ends: {w.event}, or a response of its own")
+        n, outcome, words, varies, card = ends[end]
+        gives = told(name, w, d.computation(w)[0], end, c)
+        shown = {k: gives[k] if k in gives else give[k].strip() for k in d.cards[card] if k in gives or k not in d.values(w)}
         use(n)
         full = re.sub(r"\{(.+?)\}", lambda m: give[m[1]].strip(), words) if words else None
         done = Result(outcome, None, None, full)
-        done.varies, done.learns = varies, {"card": shown_by(d, w, card, give, numbers)} if card else None
+        done.varies, done.learns = varies, {"card": shown}
         if odd := said.keys() - ({w.outside["who"]} if end == w.worked["when"] else set()):
             raise Stop(f"{name}: nobody asks {sorted(odd)[0]} anything here")
         if end != w.worked["when"]:
             done.answer = n.split(" · ")[1]
             return done
-        done.event, done.takes = w.event, shown_by(d, w, card, give, numbers)
+        done.event, done.takes = w.event, shown
         if w.outside["who"] in said:
             note = next(((n, f) for n, f, _ in w.notes if f["answer"] == said[w.outside["who"]]), None)
             if not note:
@@ -402,11 +408,11 @@ class Player:
     def seen(self, name, w, done, give):
         """The card of what the outside system holds: of the one that they name, or of each, the newest first."""
         f, d = w.sees[0][1], self.d
-        rows, inbox = d.cards[f["card"]], self.held(name).get("inbox") or {}
-        thing = next(x for x, _ in d.passing.values() if set(rows) <= x["fields"].keys())["fields"]
-        key = next(k for k in thing if k not in {y for m in inbox.values() for y in m} and k in rows and k.endswith(" id")) if inbox else None
-        fill = lambda k, m, i: i if k == key else "yes" if k == "has text" and m.get("text") else m.get(k, "no" if thing[k]["is"] == "yes or no" else "")
-        cards = {i: {k: fill(k, m, i) for k in rows} for i, m in inbox.items()}
+        x = self.x.stand_in(w)
+        rows, holds = d.cards[f["card"]], self.held(name).get(x["holds"]) or {}
+        thing = next(t for t, _ in d.passing.values() if set(rows) <= t["fields"].keys())["fields"]
+        fill = lambda k, m, i: i if self.x.wire(k) == x["named_by"] else "yes" if m.get(x["worked_out"].get(self.x.wire(k))) else m.get(k, "no" if thing[k]["is"] == "yes or no" else "")
+        cards = {i: {k: fill(k, m, i) for k in rows} for i, m in holds.items()}
         if "of each" not in f:
             entry = next(iter(give.values()))
             if entry not in cards:
@@ -417,7 +423,7 @@ class Player:
             raise Stop(f"{name}: no guard refuses this, and it says no page: {next(iter(give.values()))}")
         size, page = int(d.limits[f["of each"]]), int(next(iter(give.values())))
         every = [cards[i] for i in sorted(cards, key=int, reverse=True)]
-        done.learns = {"cards": [(None, x) for x in every[(page - 1) * size:page * size]]}
+        done.learns = {"cards": [(None, y) for y in every[(page - 1) * size:page * size]]}
         done.more = len(every) > page * size
 
     def holds(self, w, heading, rule, give):
@@ -592,17 +598,17 @@ class Player:
         """What an outside system holds, in the platform's names. A yes or no becomes true or false."""
         return {self.x.wire(k): {"yes": True, "no": False}.get(v, v) for k, v in m.items()}
 
-    def mailbox(self, name, result):
+    def around(self, name, result):
         """What the stand-in for the outside system holds before a case, and after it. When nobody can tell whether the work was done, no case can either."""
         w, c = self.cases[name]
-        held, leaves = self.held(name), c.get("leaves", {})
-        before = {"inbox": [self.wired(m) for _, m in sorted((held.get("inbox") or {}).items(), key=lambda i: int(i[0]))], **({"server": held["server"]} if "server" in held else {})}
-        marks = [{"message": str(i), "seen": m.get("seen", False), "flagged": m.get("flagged", False)} for i, m in enumerate(before["inbox"], 1)]
+        held, leaves, x = self.held(name), c.get("leaves", {}), self.x.stand_in(w)
+        before = {x["holds"]: [self.wired(m) for _, m in sorted((held.get(x["holds"]) or {}).items(), key=lambda i: int(i[0]))], **{k: v for k, v in held.items() if k == x["behaves_by"]}}
+        marks = [{x["named_by"]: str(i), **{k: m.get(k, False) for k in x["marks"]}} for i, m in enumerate(before[x["holds"]], 1)]
         for i, change in leaves.items():
-            if i != "sent":
+            if i != x["counts"]:
                 marks[int(i) - 1] |= self.wired(change)
         unsure = any(f["answer"] == result.answer and f["so"] == UNSURE for _, f, _ in w.told)
-        return {"given": before, **({} if unsure else {"after": {"inbox": marks, "sent": int(leaves.get("sent", "0"))}})}
+        return {"given": before, **({} if unsure else {"after": {x["holds"]: marks, x["counts"]: int(leaves.get(x["counts"], "0"))}})}
 
     def outside_case(self, number, name, result):
         """A case as the engine runs it against a stand-in for the outside system."""
@@ -610,15 +616,17 @@ class Player:
         gives = {}
         if result.learns:
             (kind, found), = result.learns.items()
-            gives = {"gives": self.wired(found) if kind == "card" else {"messages": [self.wired(x) for _, x in found], "more": result.more}}
+            outputs = self.x.carries(w)[2]["outputs"]
+            many, more = (next((k for k, v in outputs.items() if v["holds"] == h), None) for h in ("list", "yes_no"))
+            gives = {"gives": self.wired(found) if kind == "card" else {many: [self.wired(y) for _, y in found], more: result.more}}
         return {"case": number, "name": name, "title": c["title"], "workflow": self.x.id("DBWF", w.op), "from": c.get("from", []), **self.request(name, result.path), "given": None, "stops_at": result.stops,
-                "mailbox": {"place": self.x.bound("outside", w.outside["who"])["place"], **self.mailbox(name, result)},
+                self.x.stand_in(w)["called"]: {"place": self.x.bound("outside", w.outside["who"])["place"], **self.around(name, result)},
                 "expect": {"outcome": result.outcome, "result_class": result.kind, "shows": {"message": result.shows} if result.shows else None,
                            "announces": [f"{self.x.id('DBWF', w.op)}#EV/{snake(result.event)}"] if result.event else [], **gives}}
 
     def wire_result(self, w, card):
-        """A card of what a workflow worked out, as the engine holds it."""
-        return {snake(k): [int(n) for n in v] if isinstance(v, list) else int(v) if k in self.d.picked or k == self.d.growth(w)[0]["from"] else v for k, v in card.items()}
+        """A card of what a workflow had computed, as the engine holds it."""
+        return {snake(k): [int(n) for n in v] if isinstance(v, list) else int(v) if k in self.d.values(w) else v for k, v in card.items()}
 
     def worked_case(self, number, name, result):
         """A case as the engine runs it. What the page shows, the last step gives, and the log then holds one entry more or as many as before."""
@@ -642,8 +650,8 @@ class Player:
             return {"component": self.x.id("DBCS", w.op), "input_sets": sets}
         for name, (v, c) in self.cases.items():
             if v is w and (result := self.check(name)[0]).takes is not None:
-                held = self.mailbox(name, result)
-                sets.append({"name": c["title"], "inputs": result.takes, "mailbox": held.pop("given"), "expect": result.outcome, **held})
+                held = self.around(name, result)
+                sets.append({"name": c["title"], "inputs": result.takes, self.x.stand_in(w)["called"]: held.pop("given"), "expect": result.outcome, **held})
         return {"component": self.x.id("DBCS", w.op), "input_sets": sets}
 
     def played(self, names):
