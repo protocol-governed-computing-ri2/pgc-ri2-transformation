@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pgc-ri2-transformation"
-version = "12.0.0"
+version = "13.0.0"
 description = "RI-2 tools and catalogs: check a dossier, generate its artifacts and draft its proposals"
 readme = "README.md"
 requires-python = ">=3.10"

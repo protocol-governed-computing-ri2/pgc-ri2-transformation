@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pgc-ri2"
-version = "12.0.0"
+version = "13.0.0"
 description = "RI-2, a reference realization of the Open Protocol-Governed Computing Standard: installs every part, verifies it and runs the demo"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,12 +20,12 @@ classifiers = [
   "Operating System :: OS Independent",
 ]
 dependencies = [
-  "pgc-ri2-transformation==12.0.0",
-  "pgc-ri2-platforms==12.0.0",
-  "pgc-ri2-conformance==12.0.0",
-  "pgc-ri2-construction==12.0.0",
-  "pgc-ri2-snapshot==12.0.0",
-  "pgc-ri2-execution==12.0.0",
+  "pgc-ri2-transformation==13.0.0",
+  "pgc-ri2-platforms==13.0.0",
+  "pgc-ri2-conformance==13.0.0",
+  "pgc-ri2-construction==13.0.0",
+  "pgc-ri2-snapshot==13.0.0",
+  "pgc-ri2-execution==13.0.0",
 ]
 
 [project.scripts]
