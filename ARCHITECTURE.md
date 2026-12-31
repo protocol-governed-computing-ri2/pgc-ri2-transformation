@@ -410,6 +410,7 @@ tools/
                            check_rows.py           a constitution's rows against the standard
                            check_census.py         the standard's requirements, each in one place
                            check_model_rules.py    the model's rules, and what proves each one
+                           check_explained.py      the platform's conditions, against their plain explanations
                            check_proofs.py         each test a constitution cites, against the tests that exist
                            check_premises.py       each premise of a proof, against the laws and the tests
                            draw_reading_views.py   a proposal → reading views

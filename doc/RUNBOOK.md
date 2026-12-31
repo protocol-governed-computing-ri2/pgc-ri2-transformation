@@ -255,10 +255,10 @@ store, such as `data/web_contacts/contacts.json`, hold the records alone.
 
 ```sh
 W=~/protocol-governed-computing-ri2
-"$W/pgc-ri2-snapshot/target/release/inspect" "$W/snapshots" --evidence "$W/evidence" --token "$W/data/platform/operator.token" --serve --open
+"$W/pgc-ri2-snapshot/target/release/inspect" "$W/snapshots" --evidence "$W/evidence" --token "$W/data/platform/operator.token" --explain "$W/pgc-ri2-platforms/CONDITIONS.md" --serve --open
 ```
 
-On macOS, `--open` opens the authenticated page in your default browser.
+`--explain` puts a plain sentence and an example beside each condition of the platform. On macOS, `--open` opens the authenticated page in your default browser.
 Without `--open`, use the entire private URL printed by this process, including
 `?token=…`. The token identifies the operator. The browser sends it on the
 first request and then uses a cookie. Allow cookies and stay on `127.0.0.1`
@@ -489,7 +489,7 @@ what it does: `<from>_to_<to>.py` transforms, `check_<what>.py` checks, and `dra
 | --- | --- | --- |
 | `rules/` | `generate`, then `checks/seal_and_run` and `checks/check_planted`; `duties` | 9a |
 | `ledger/` | `check_ledger`, `diff_to_ledger`, `ledger_to_seeds`, `check_capabilities` | 9b |
-| `lanes/` | `seeds_to_platform_lanes`, `check_lane_map`; `ledger_to_federation`; `check_lanes`, `check_rows`, `check_census`, `check_model_rules`, `check_proofs`, `check_premises`, `draw_reading_views` | 5, 9b |
+| `lanes/` | `seeds_to_platform_lanes`, `check_lane_map`; `ledger_to_federation`; `check_lanes`, `check_rows`, `check_census`, `check_model_rules`, `check_explained`, `check_proofs`, `check_premises`, `draw_reading_views` | 5, 9b |
 | `proposal/` | `registry_to_proposal`, then `construct` seals it | 9c, 9d |
 | `evidence/` | `check_records`, `check_envelopes`, `check_chain`, `rejudge_records`, `check_parity` | 5, 6 |
 | `release/` | `snapshot_to_package`, `package_to_tag` | 8 |
@@ -716,6 +716,7 @@ organization. RI-2 cites it by revision and never copies it.
 | `change_cases.py` | Construction refuses each planted defect in a domain's change against its sealed baseline, such as a step input that resolves to nothing (EX-7) |
 | `check_records.py` | Every evidence record holds only the fields the evidence content rule lists, in the shape `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` defines |
 | `check_model_rules.py` | Every row and every law belongs to one rule of the model, and each rule names what proves it or what it waits for |
+| `check_explained.py` | One plain sentence and one refused example in `CONDITIONS.md` explain each condition of the platform as it stands. After a condition changes, correct its entry and run the tool with `--stamp` |
 | `check_proofs.py` | Each test a constitution cites exists |
 | `check_premises.py` | Each premise of a proof stands on a law or a test, and Lean checked the proof as it is |
 | `rejudge_records.py` | Each recorded decision follows again from its record and the sealed snapshot |
