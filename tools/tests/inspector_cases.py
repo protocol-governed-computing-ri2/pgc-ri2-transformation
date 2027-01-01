@@ -37,7 +37,7 @@ def tree(folder: Path) -> dict[str, str]:
 def rules_page(binary: str, seal: Path, evidence: Path, token: Path, *explain: str, page: str = "rules") -> str:
     """One page of one seal, the rules page unless named, as a browser gets it."""
     server = subprocess.Popen([binary, str(seal), "--evidence", str(evidence), "--token", str(token), *explain, "--serve", "--port", "0"],
-                              stdout=subprocess.PIPE, text=True)
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     try:
         base, key = server.stdout.readline().split(" at ")[1].strip().split("?")
         with urllib.request.urlopen(f"{base}{page}?{key}") as got:
@@ -74,12 +74,17 @@ def concerns(binary: str, seal: Path, t: Path, evidence: Path, file: Path, held:
     kind = next(k for k, ids in held.items() if k == "storage" and ids)
     (t / "short.md").write_text(text.replace(f", {kind}]", "]", 1))
     short = page("--concerns", str(t / "short.md"))
+    # the store of every release has a menu of its own
+    store, given = next(p for p in seal.parents if (p / "names.json").is_file()), ("--concerns", str(file))
+    home, every = (html.unescape(rules_page(binary, store, evidence, t / "token", *given, page=p)) for p in ("", "all/latest/concerns"))
+    missing = sorted({i for ids in held.values() for i in ids} - set(re.findall(r'href="/s/\w+/artifact/(platform::\w+)"', every)))
     (t / "broken.md").write_text(text.replace("    asks: ", "    says: ", 1))
     broken = subprocess.run([binary, str(seal), "--evidence", str(evidence), "--token", str(t / "token"), "--concerns", str(t / "broken.md"), "--serve", "--port", "0"],
                             capture_output=True, text=True, timeout=30)
     return [("the page of concerns links every artifact of the platform", len(links) > 100 and not absent and apart not in whole, "; ".join(absent[:3]) or "it disagrees"),
             ("a kind that the catalog leaves out is named on the page", apart in short and f"the kind {kind} has no home" in short, "it stays silent"),
             ("a server without the catalog offers no page of concerns", 'href="./concerns"' not in page() and 'href="./concerns"' in whole, "it offers one"),
+            ("the menu and the page of all systems offer the concerns too", 'href="./concerns"' in home and not missing and apart not in every, "; ".join(missing[:3]) or "no entry"),
             ("a catalog in another layout stops the start", broken.returncode == 1 and "no catalog of concerns holds the line" in broken.stdout, broken.stdout[:200])]
 
 
