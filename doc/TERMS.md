@@ -19,6 +19,7 @@ documents. The tag `instance-9` keeps them, in `design/`, and the standard now s
 | **Level** | How far a thing stands from a running system. Level 3 is the language that defines kinds, level 2 the kinds, level 1 the declarations of one governed unit, and level 0 what runs produce |
 | **Authority** | The party that decides changes to a governed unit's rules. A platform names its authorities (`PPAU`). A domain may be an authority of its own (`DPAU`) |
 | **Concern** | A domain that answers to another authority instead of being one |
+| **Platform concern** | One of the seven questions that organize a platform: trigger, execution, persistence, reach, evidence, audience and change. A frame of language, authority, promise and rules serves all seven. `catalogs/PLATFORM_CONCERNS.md` gives each platform kind one home. A platform concern grants nothing |
 | **Canonical vocabulary** | The concepts, kinds and categories of the language. The kind vocabulary (`PPKV`), the kind definitions (`PPKD`) and this glossary hold it together |
 | **Rules** | Layer 2, what must hold. The language can express a constraint, and a rule imposes it |
 
