@@ -16,7 +16,7 @@ Each question has a heading, one line of facts, its options or fields, and its a
 ````text
 ### A-7 · What does a checker trust when it verifies the platform's evidence?
 `one` · seeds `PPNP` · traces `6a` §7, EV-10
-options: none: the platform vouches for its own evidence · one operator key · quorum of keys
+options: none: the platform vouches for its own evidence · one operator key
 ```yaml
 "none: the platform vouches for its own evidence"
 ```
@@ -100,8 +100,8 @@ options: succeeded · refused · not applicable · failed
 ```
 
 ### A-4 · Which result classes does the interaction boundary return?
-`many` · seeds `PPNP` · traces `6a` §7, `5a`
-options: accepted · refused · invalid · unavailable
+`many` · seeds `PPNP` · requires A-1 · when `!("interaction boundary" in as_list(answer["A-1"])) || size(as_list(answer["A-4"])) == 3` · traces `6a` §7, `5a`
+options: accepted · refused · unavailable
 ```yaml
 ~
 ```
@@ -113,23 +113,23 @@ options: canonical form · kind index · identity index · store index · addres
 ~
 ```
 
-### A-6 · What form do names take, and does the profile list every namespace?
+### A-6 · What form do names take, and which namespaces exist?
 `one` · seeds `PPNP` · traces `6a` §7, ID-12
-options: <namespace>::<IDENTITY>, closed set · <namespace>::<IDENTITY>, open set
+options: <namespace>::<IDENTITY>, closed set
 ```yaml
 ~
 ```
 
 ### A-7 · What does a checker trust when it verifies the platform's evidence?
 `one` · seeds `PPNP` · traces `6a` §7, EV-10
-options: none: the platform vouches for its own evidence · one operator key · separate builder and operator keys · quorum of keys · hardware-backed key
+options: none: the platform vouches for its own evidence · one operator key
 ```yaml
 ~
 ```
 
 ### A-8 · How long does the platform keep evidence?
-`value` · seeds `PPNP` · traces `6a` §7
-fields: `days`
+`one` · seeds `PPNP` · traces `6a` §7
+options: indefinitely
 ```yaml
 ~
 ```
@@ -143,7 +143,7 @@ options: operator only · named caller classes · all callers
 
 ### A-10 · Does the platform record who made each read?
 `one` · seeds `PPNP` · traces `6a` §7
-options: yes · no
+options: yes
 ```yaml
 ~
 ```
@@ -156,28 +156,28 @@ options: not applicable · declared local port · declared inspection binding ·
 ```
 
 ### A-12 · Which conditions must hold before construction builds the platform?
-`many` · seeds `PPNP` · traces `6a` §7, `4d`
+`many` · seeds `PPNP` · when `size(as_list(answer["A-12"])) == 5` · traces `6a` §7, `4d`
 options: every outcome routed · every workflow reaches a terminal state · every reference closed · every side effect names its state · every effect ordering declared
 ```yaml
 ~
 ```
 
 ### A-13 · Does the platform govern each interaction form as an artifact?
-`one` · seeds `PPNP` · traces `6a` §7, `5a`
-options: yes · no · not applicable
+`one` · seeds `PPNP` · requires A-1 · when `("interaction boundary" in as_list(answer["A-1"])) == (answer["A-13"] == "yes")` · traces `6a` §7, `5a`
+options: yes · not applicable
 ```yaml
 ~
 ```
 
 ### A-14 · Does the platform govern each protocol binding as an artifact?
-`one` · seeds `PPNP` · traces `6a` §7, `5a`
-options: yes · no · not applicable
+`one` · seeds `PPNP` · requires A-1 · when `("interaction boundary" in as_list(answer["A-1"])) == (answer["A-14"] == "yes")` · traces `6a` §7, `5a`
+options: yes · not applicable
 ```yaml
 ~
 ```
 
 ### A-15 · What proves the genesis claim?
-`many` · seeds `PPNP` · traces `6a` §7, `7b` §9
+`many` · seeds `PPNP` · requires A-7 · when `("every node verifies a signed manifest" in as_list(answer["A-15"])) == (answer["A-7"] != "none: the platform vouches for its own evidence")` · traces `6a` §7, `7b` §9
 options: every node verifies a signed manifest · independent rebuild reproduces the identity · checker re-derives the closure · acceptance recomputes integrity from every artifact's bytes · composition conformance rules pass
 ```yaml
 ~
@@ -220,7 +220,7 @@ options: the default admissibility table · extension
 
 ### A-21 · What does the platform do when a change fails partway?
 `one` · seeds `PPNP` · traces SM-7a
-options: refuse the run, never resume · resume from a declared state
+options: refuse the run, never resume
 ```yaml
 ~
 ```
@@ -247,7 +247,7 @@ options: the platform architect for the platform, a forward-deployed business ar
 ```
 
 ### A-26 · Which caller classes may read the platform?
-`many` · seeds `PPNP`, `PBAC` · requires A-9 · traces `5b` §11, CA-13
+`many` · seeds `PPNP`, `PBAC` · requires A-9 · when `(answer["A-9"] == "operator only") == (as_list(answer["A-26"]) == ["operator"]) && (answer["A-9"] == "all callers") == ("every caller" in as_list(answer["A-26"]))` · traces `5b` §11, CA-13
 options: operator · client · checker · every caller
 ```yaml
 ~

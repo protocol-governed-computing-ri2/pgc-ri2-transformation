@@ -66,16 +66,16 @@ artifacts:
       outcomes: {chosen: A-3}
       call_forms: {chosen: A-27}
       result_classes: {chosen: A-4}
-      interaction_forms_governed: {one: A-13, values: [["yes", yes_governed], ["no", not_governed], ["not applicable", not_applicable]]}
-      protocol_bindings_governed: {one: A-14, values: [["yes", yes_governed], ["no", not_governed], ["not applicable", not_applicable]]}
+      interaction_forms_governed: {one: A-13, values: [["yes", yes_governed], ["not applicable", not_applicable]]}
+      protocol_bindings_governed: {one: A-14, values: [["yes", yes_governed], ["not applicable", not_applicable]]}
       projections: {chosen: A-5}
       namespaces:
         form: {value: "<namespace>::<IDENTITY>"}
         closed: {has: [A-6, "<namespace>::<IDENTITY>, closed set"]}
-      evidence_retention: {key: A-8, at: days}
+      evidence_retention: {one: A-8, values: [["indefinitely", indefinite]]}
       sufficiency: {chosen: A-12}
-      partial_application: {one: A-21, values: [["refuse the run, never resume", never_resumed], ["resume from a declared state", resumed_from_declared_state]]}
-      trust_root: {one: A-7, values: [["none: the platform vouches for its own evidence", none], ["one operator key", one_operator_key], ["separate builder and operator keys", separate_builder_and_operator_keys], ["quorum of keys", quorum_of_keys], ["hardware-backed key", hardware_backed_key]]}
+      partial_application: {one: A-21, values: [["refuse the run, never resume", never_resumed]]}
+      trust_root: {one: A-7, values: [["none: the platform vouches for its own evidence", none], ["one operator key", one_operator_key]]}
       read_surface:
         openness: {one: A-9}
         reads_attributed: {has: [A-10, "yes"]}

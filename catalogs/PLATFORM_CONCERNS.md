@@ -81,6 +81,7 @@ gaps:
   - {concern: Reach, in: code, what: "A mail call ends after 30 seconds", because: "The environment profile promises the same number, and the code holds its own copy"}
   - {concern: Evidence, in: nowhere, what: "Measures of a running platform, beyond the debug log", because: "No use needs them yet"}
   - {concern: Evidence, in: nowhere, what: "Signed checkpoints on the chain of evidence, and a debug log that the platform's readers may see", because: "No code does either. Each becomes an option with its code and its test"}
+  - {concern: Evidence, in: nowhere, what: "Evidence that expires, a quorum of keys, and a key held in hardware", because: "No code does any of them. Each becomes an option with its code and its test"}
   - {concern: Change, in: code, what: "A node stops, the operator activates the release, and the node starts on it", because: "The runtime offers one way, and the architecture of `pgc-ri2-execution` describes it"}
   - {concern: Change, in: code, what: "Which public key a node trusts", because: "The key stands outside the snapshot on purpose, because a snapshot never vouches for itself"}
   - {concern: Change, in: nowhere, what: "The replacement of a key, a member's exit, and the deletion of an old release", because: "CO-15 and SU-12 are pending, and no requirement names the key"}
