@@ -1,12 +1,13 @@
 """Ask a sealed snapshot what it declares, and check that the inspector answers that and nothing else.
 
-    python3 -I tools/tests/inspector_cases.py <inspect> <domain's executable snapshot> <the platform's CONDITIONS.md>
+    python3 -I tools/tests/inspector_cases.py <inspect> <domain's executable snapshot> <the platform's CONDITIONS.md> <PLATFORM_CONCERNS.md>
 
 The tool copies the snapshot's store to a temporary folder, with a token and an evidence folder of
 its own. It asks every read the snapshot declares, about the domain's first record type, then asks
 what the inspector must refuse. It forges three stores: one with a changed leaf, one whose snapshot
 lacks a projection, and a folder nobody sealed. It opens the web page on the genesis too, where each
-explanation of a condition must stand beside that condition, and nowhere else.
+explanation of a condition must stand beside that condition, and nowhere else. The page of the platform's
+concerns must link every artifact of the platform, and name whatever its catalog leaves out.
 
 It prints one line per case and `<n> cases, <failed> failed`. Uses only the Python standard library.
 """
@@ -33,14 +34,14 @@ def tree(folder: Path) -> dict[str, str]:
     return {str(f.relative_to(folder)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(folder.rglob("*")) if f.is_file()}
 
 
-def rules_page(binary: str, seal: Path, evidence: Path, token: Path, *explain: str) -> str:
-    """The rules page of one seal, as a browser gets it."""
+def rules_page(binary: str, seal: Path, evidence: Path, token: Path, *explain: str, page: str = "rules") -> str:
+    """One page of one seal, the rules page unless named, as a browser gets it."""
     server = subprocess.Popen([binary, str(seal), "--evidence", str(evidence), "--token", str(token), *explain, "--serve", "--port", "0"],
                               stdout=subprocess.PIPE, text=True)
     try:
         base, key = server.stdout.readline().split(" at ")[1].strip().split("?")
-        with urllib.request.urlopen(f"{base}rules?{key}") as page:
-            return page.read().decode()
+        with urllib.request.urlopen(f"{base}{page}?{key}") as got:
+            return got.read().decode()
     finally:
         server.terminate()
         server.wait()
@@ -61,7 +62,28 @@ def explanations(binary: str, seal: Path, t: Path, evidence: Path, file: Path) -
             ("an explanation of a condition that changed never shows", "A sentence that went stale." not in stale and "An explanation from outside the seal" in stale, "it shows")]
 
 
-def main(binary: str, snapshot: Path, conditions: Path) -> int:
+def concerns(binary: str, seal: Path, t: Path, evidence: Path, file: Path, held: dict[str, list[str]]) -> list[tuple[str, bool, str]]:
+    """The page of concerns: it links all that the platform holds, and it says where its catalog falls short."""
+    def page(*given: str) -> str:
+        return html.unescape(rules_page(binary, seal, evidence, t / "token", *given, page="concerns" if given else ""))
+
+    text, apart = file.read_text(), "The catalog and this seal disagree"
+    whole = page("--concerns", str(file))
+    links = re.findall(r'href="./artifact/(platform::\w+)"', whole)
+    absent = sorted({i for ids in held.values() for i in ids} - set(links))
+    kind = next(k for k, ids in held.items() if k == "storage" and ids)
+    (t / "short.md").write_text(text.replace(f", {kind}]", "]", 1))
+    short = page("--concerns", str(t / "short.md"))
+    (t / "broken.md").write_text(text.replace("    asks: ", "    says: ", 1))
+    broken = subprocess.run([binary, str(seal), "--evidence", str(evidence), "--token", str(t / "token"), "--concerns", str(t / "broken.md"), "--serve", "--port", "0"],
+                            capture_output=True, text=True, timeout=30)
+    return [("the page of concerns links every artifact of the platform", len(links) > 100 and not absent and apart not in whole, "; ".join(absent[:3]) or "it disagrees"),
+            ("a kind that the catalog leaves out is named on the page", apart in short and f"the kind {kind} has no home" in short, "it stays silent"),
+            ("a server without the catalog offers no page of concerns", 'href="./concerns"' not in page() and 'href="./concerns"' in whole, "it offers one"),
+            ("a catalog in another layout stops the start", broken.returncode == 1 and "no catalog of concerns holds the line" in broken.stdout, broken.stdout[:200])]
+
+
+def main(binary: str, snapshot: Path, conditions: Path, catalog: Path) -> int:
     binary, snapshot = str(Path(binary).resolve()), snapshot.resolve()
     results: list[tuple[str, bool, str]] = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -129,6 +151,9 @@ def main(binary: str, snapshot: Path, conditions: Path) -> int:
         found = [r["subject_ref"] for r in json.loads(said)["records"]] if code == 0 else []
         results.append(("a read about an artifact that a role change names still answers", found == [about], said[:200]))
         results += explanations(binary, genesis, t, evidence, conditions)
+        vocabulary = json.loads(ask(f"{READS}ARTIFACT_BY_IDENTITY", "identity=platform::PPKV", at=genesis)[1])["declaration"]["vocabulary"]
+        held = {v["kind"]: json.loads(ask(by_kind, f"kind={v['kind']}", at=genesis)[1])["identities"] for v in vocabulary if v["road"] == "platform" and v.get("track")}
+        results += concerns(binary, genesis, t, evidence, catalog, held)
         results.append(("every declared read leaves the snapshot as it was", tree(clean) == untouched, "the store changed"))
 
         # nothing answers from what nobody sealed. The inspector stops before it knows the platform's
@@ -160,7 +185,7 @@ def main(binary: str, snapshot: Path, conditions: Path) -> int:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    if len(sys.argv) != 5:
         print(__doc__)
         sys.exit(2)
-    sys.exit(main(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])))
+    sys.exit(main(sys.argv[1], *map(Path, sys.argv[2:])))

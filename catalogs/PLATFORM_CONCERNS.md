@@ -5,6 +5,7 @@ executes, it leaves state, it reaches outside, it leaves evidence, somebody read
 day the platform itself changes. Each crossing is one concern. A frame of four parts serves all seven.
 
 `tools/lanes/draw_platform_map.py` reads this catalog and draws `pgc-ri2-platforms/PLATFORM_MAP.md`.
+The inspector reads it too: `inspect --concerns` shows a sealed release by the same concerns.
 
 - **Each platform kind and each constitution has one home here.** The tool refuses a kind without a home, and a home
   for a kind that the vocabulary lacks.

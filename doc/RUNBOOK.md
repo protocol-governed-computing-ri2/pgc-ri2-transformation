@@ -255,10 +255,10 @@ store, such as `data/web_contacts/contacts.json`, hold the records alone.
 
 ```sh
 W=~/protocol-governed-computing-ri2
-"$W/pgc-ri2-snapshot/target/release/inspect" "$W/snapshots" --evidence "$W/evidence" --token "$W/data/platform/operator.token" --explain "$W/pgc-ri2-platforms/CONDITIONS.md" --serve --open
+"$W/pgc-ri2-snapshot/target/release/inspect" "$W/snapshots" --evidence "$W/evidence" --token "$W/data/platform/operator.token" --explain "$W/pgc-ri2-platforms/CONDITIONS.md" --concerns "$W/pgc-ri2-transformation/catalogs/PLATFORM_CONCERNS.md" --serve --open
 ```
 
-`--explain` puts a plain sentence and an example beside each condition of the platform. On macOS, `--open` opens the authenticated page in your default browser.
+`--explain` puts a plain sentence and an example beside each condition of the platform. `--concerns` adds the page that shows the platform by its concerns. On macOS, `--open` opens the authenticated page in your default browser.
 Without `--open`, use the entire private URL printed by this process, including
 `?token=…`. The token identifies the operator. The browser sends it on the
 first request and then uses a cookie. Allow cookies and stay on `127.0.0.1`
