@@ -307,7 +307,7 @@ A="--evidence $W/evidence --token $W/data/platform/operator.token"   # who reads
 $I $S ${=A} --reads                                                      # the questions this snapshot declares
 $I $S ${=A} platform::PBRO_ARTIFACTS_BY_KIND kind=platform_authority     # identities of one kind
 $I $S ${=A} platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
-$I $S ${=A} platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_SIGNED_FEDERATED
+$I $S ${=A} platform::PBRO_GOVERNANCE_OF identity=platform::PBOM_SIGNED_FEDERATED
 $I $S ${=A} platform::PBRO_SNAPSHOT_SELF
 $I $W/snapshots/signed_federated.0/web_wallet/releases/0/binding ${=A} platform::PBRO_OPERATIONS system=web_wallet   # each workflow whole, by subdomain
 $I $S ${=A} platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_SIGNED_FEDERATED

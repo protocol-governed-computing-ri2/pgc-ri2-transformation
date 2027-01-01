@@ -5,7 +5,7 @@ the same template questions with the same options, so one map serves every platf
 `tools/lanes/seeds_to_platform_lanes.py` applies it. The tool holds no content. Every value it writes
 comes from a seed answer or from this map.
 
-The map covers the artifacts that belong to one platform: 12 named after it, the read operations,
+The map covers the artifacts that belong to one platform: 5 named after it, the read operations,
 which each name the platform's profile, one reader for each reader class the platform chose (A-26), with its identification,
 and one outside system for each kind of system an effect may reach (C6-3). The capability map decides which read operations
 a platform's genesis lists. The artifacts every platform shares sit in `pgc-ri2-platforms/registry/`.
@@ -148,68 +148,74 @@ artifacts:
       system: {value: "a mail server on which a domain has an account"}
       domains_may: {value: observe_and_change}
       answers: {one: C6-7, values: [["its own word about what it did and what it holds", {covers: "whether the server accepted a message, and what the mailbox holds. It says nothing about who read a message", looked_at: "how the platform treats a missing answer: it ends as unknown, and the platform looks for the message before it sends again", look_again: "when a domain relies on an answer to decide who someone is"}], ["nothing", {covers: "nothing", looked_at: "nothing, because no rule relies on an answer", look_again: "when a rule first relies on one"}]]}
-  - name: PBPL_{P}
-    kind: placement
+  - name: PBOM_{P}
+    kind: operating_model
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
     seed: behavior
-    items: [C1-1, C1-2, C1-3, C1-4]
+    items:
+      delivery: [C15-1, C15-2, C15-3, C15-4]
+      placement: [C1-1, C1-4]
+      scheduling: [C2-1]
+      budget: [C10-1]
+      external_effects: [C6-5]
+      evidence_store: [C9-2]
+      debug_log: [C12-1, C12-2, C12-3, C12-4]
     fields:
-      roles: {chosen: C1-1}
-      acceptance_location: {one: C1-2, values: [["every node accepts", every_node], ["the coordinator accepts", the_coordinator]]}
-      assignment: {one: C1-3}
-      isolation: {one: C1-4}
-  - name: PBSH_{P}
-    kind: scheduling
-    lane: platform-behavior
-    governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
-    seed: behavior
-    items: [C2-1, C2-3]
-    fields:
-      schedule: {one: C2-1, values: [["serial, one worker", serial_one_worker], ["serial in each domain, one worker for each domain", serial_in_each_domain], ["parallel, several workers", parallel_several_workers]]}
-      independent_steps: {one: C2-3}
+      delivery:
+        partitions: {one: C15-1, values: [["one", 1]]}
+        attempts: {one: C15-2, values: [["once", 1], ["three times", 3], ["five times", 5]]}
+        released_by: {one: C15-3, values: [["the operator", operator]]}
+        identity_lasts: {one: C15-4, values: [["one day", 86400], ["seven days", 604800], ["thirty days", 2592000]]}
+      placement:
+        roles: {chosen: C1-1}
+        isolation: {one: C1-4}
+      scheduling:
+        schedule: {one: C2-1, values: [["serial, one worker", serial_one_worker], ["serial in each domain, one worker for each domain", serial_in_each_domain]]}
+      budget:
+        budgets: {one: C10-1, values: [["yes, with a routable BUDGET_EXHAUSTED outcome", deterministic_with_routable_exhaustion]]}
+      external_effects:
+        answers_in_evidence: {one: C6-5, values: [["identifiers and outcomes only", identifiers_and_outcomes]]}
+      evidence_store:
+        protection: {one: C9-2}
+        event_envelope:
+          value:
+            event_id: {holds: digest, required: true}
+            event: {holds: identity, required: true}
+            occurred_at: {holds: text, required: true}
+            workflow: {holds: identity, required: true}
+            run: {holds: digest, required: true}
+            snapshot: {holds: digest, required: true}
+            trigger: {holds: one_of, values: [command, event, deadline], required: true}
+            causation_id: {holds: digest, required: true}
+            initiating_actor_id: {holds: text, required: true}
+            correlation_id: {holds: digest, required: true}
+            content_digest: {holds: digest, required: true}
+      debug_log:
+        kept:
+          when: [C12-1, "no"]
+          then: {value: not_kept}
+          otherwise:
+            lines_at: {one: C12-1, values: [["yes, a line when each run starts and one when it ends", [run_start, run_end]]]}
+            line_holds: {value: [time, public_operation, outcome, result_class, error]}
+            keeps_lines: {key: C12-2, at: lines}
+            time: {one: C12-3, values: [["UTC, ISO 8601, to the millisecond", utc_iso8601_milliseconds]]}
+            readers: {one: C12-4, values: [["the operator only", operator_only]]}
+            evidence: {value: never}
   - name: PBST_{P}
     kind: storage
     lane: platform-behavior
     governed_by: [platform::PPNP_{P}]
     seed: behavior
-    items: [C2-2, C3-1, C3-2, C3-3, C3-4, C13-1, C13-2]
+    items: [C3-1, C3-4, C13-1, C13-2]
     fields:
-      store_classes: {chosen: C3-1}
       stores:
         each:
           - {when: [C6-2, "intent, receipt and reconcile"], item: {store: intents_and_receipts, class: append_only_log}}
           - {when: [C3-1, mutable record], item: {store: domain_records, class: mutable_record}}
           - {when: [C13-2, "with the run's changes, in one transaction"], item: {store: request_log, class: append_only_log, commits_with: domain_records}}
           - {when: [C13-2, on its own], item: {store: request_log, class: append_only_log}}
-      writers: {one: C3-2}
-      write_order_unit: {one: C2-2}
-      commit: {one: C3-3}
       format: {one: C3-4, values: [[JSON files, json], [SQLite databases, sqlite]]}
-  - name: PBRC_{P}
-    kind: recovery
-    lane: platform-behavior
-    governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
-    seed: behavior
-    items: [C4-1, C4-2]
-    fields:
-      attempts: {when: [C4-1, "yes"], then: {on_restart: {one: C4-2, values: [[resume, resume], [discard, discard]]}}, otherwise: {value: not_recorded}}
-  - name: PBEF_{P}
-    kind: external_effects
-    lane: platform-behavior
-    governed_by: [platform::PPNP_{P}]
-    seed: behavior
-    items: [C6-1, C6-2, C6-4, C6-5, C6-6]
-    fields:
-      effects:
-        when: [C6-1, none]
-        then: {value: none}
-        otherwise:
-          observing: {has: [C6-1, observing]}
-          mutating: {one: C6-2, values: [["not allowed", null], ["intent, receipt and reconcile", intent_receipt_and_reconcile]]}
-      credentials: {one: C6-4, values: [["no credentials", none], ["a local secrets file", local_secrets_file]]}
-      answers_in_evidence: {one: C6-5, values: [["the whole answer", whole_answer], ["identifiers and outcomes only", identifiers_and_outcomes]]}
-      run_cases_reach: {one: C6-6, values: [["the live system", live_system], ["a local stand-in", local_stand_in], ["not applicable", not_applicable]]}
   - name: PEIB_{P}
     kind: boundary
     lane: platform-binding
@@ -228,73 +234,6 @@ artifacts:
           - {when: [C7-2, "a sign-in through a member"], item: {method: sign_in_through_member, proves: [controls_the_address]}}
           - {when: [C7-2, "a name the caller gives"], item: {method: declared_name, proves: []}}
       reach: {one: C7-3}
-  - name: PBED_{P}
-    kind: evidence_store
-    lane: platform-behavior
-    governed_by: [platform::PPNP_{P}, platform::PPEP_{P}]
-    seed: behavior
-    items: [C9-1, C9-2]
-    fields:
-      location: {one: C9-1, values: [["per node", per_node], ["a shared store that no executing node holds", shared_store_held_by_no_executing_node]]}
-      protection: {one: C9-2}
-      event_envelope:
-        value:
-          event_id: {holds: digest, required: true}
-          event: {holds: identity, required: true}
-          occurred_at: {holds: text, required: true}
-          workflow: {holds: identity, required: true}
-          run: {holds: digest, required: true}
-          snapshot: {holds: digest, required: true}
-          trigger: {holds: one_of, values: [command, event, deadline], required: true}
-          causation_id: {holds: digest, required: true}
-          initiating_actor_id: {holds: text, required: true}
-          correlation_id: {holds: digest, required: true}
-          content_digest: {holds: digest, required: true}
-  - name: PBBG_{P}
-    kind: budget
-    lane: platform-behavior
-    governed_by: [platform::PPNP_{P}]
-    seed: behavior
-    items: [C10-1]
-    fields:
-      budgets: {one: C10-1, values: [["no", none], ["yes, with a routable BUDGET_EXHAUSTED outcome", deterministic_with_routable_exhaustion]]}
-  - name: PBDY_{P}
-    kind: delivery
-    lane: platform-behavior
-    governed_by: [platform::PPNP_{P}]
-    seed: behavior
-    items: [C15-1, C15-2, C15-3, C15-4]
-    fields:
-      partitions: {one: C15-1, values: [["one", 1]]}
-      attempts: {one: C15-2, values: [["once", 1], ["three times", 3], ["five times", 5]]}
-      released_by: {one: C15-3, values: [["the operator", operator]]}
-      identity_lasts: {one: C15-4, values: [["one day", 86400], ["seven days", 604800], ["thirty days", 2592000]]}
-  - name: PBCV_{P}
-    kind: change_and_versioning
-    lane: platform-behavior
-    governed_by: [platform::PPNP_{P}]
-    seed: behavior
-    items: [C11-1, C11-2]
-    fields:
-      switch: {one: C11-1, values: [["stop and switch", stop_and_switch], ["each node accepts and switches on its own", each_node_accepts_and_switches]]}
-      schema_change: {one: C11-2, values: [["no schema changes allowed", not_allowed], ["the platform makes the safe changes, and refuses any other", safe_changes_only], ["the transformation declares a migration", migration_declared_by_transformation]]}
-  - name: PBDL_{P}
-    kind: debug_log
-    lane: platform-behavior
-    governed_by: [platform::PPNP_{P}]
-    seed: behavior
-    items: [C12-1, C12-2, C12-3, C12-4]
-    fields:
-      kept:
-        when: [C12-1, "no"]
-        then: {value: not_kept}
-        otherwise:
-          lines_at: {one: C12-1, values: [["yes, a line when each run starts and one when it ends", [run_start, run_end]]]}
-          line_holds: {value: [time, public_operation, outcome, result_class, error]}
-          keeps_lines: {key: C12-2, at: lines}
-          time: {one: C12-3, values: [["UTC, ISO 8601, to the millisecond", utc_iso8601_milliseconds]]}
-          readers: {one: C12-4, values: [["the operator only", operator_only], ["the callers the platform admits as readers (A-9)", platform_readers]]}
-          evidence: {value: never}
   - name: PBAC_OPERATOR
     kind: reader
     lane: platform-behavior

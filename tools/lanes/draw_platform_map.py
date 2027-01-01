@@ -7,8 +7,11 @@ platform kind and each constitution its home, and holds the gaps with their reas
 artifact comes from the artifact: the ledger answers in its `provenance`, or the shared registry it stands
 in. The capability map gives each door that another answer would bring.
 
-It refuses, and writes nothing, when a platform kind or a constitution has no home or two, when a home names
-one the platform lacks, or when a kind without artifacts has no reason. `--check` writes nothing: it compares
+One kind may serve several concerns with a section for each. The catalog names it in `in_sections`, and gives
+each section a home. The map lists the sections and counts the artifact once.
+
+It refuses, and writes nothing, when a platform kind, a section or a constitution has no home or two, when a
+home names one the platform lacks, or when a kind without artifacts has no reason. `--check` writes nothing: it compares
 the map with what it would write. Uses only the Python standard library.
 """
 from __future__ import annotations
@@ -43,7 +46,7 @@ def inventory(proposal: Path) -> dict[str, tuple[dict, Path]]:
 def homes(places: list[dict], field: str, known: set[str]) -> tuple[dict[str, str], list[str]]:
     at, wrong = {}, []
     for p in places:
-        for name in p[field]:
+        for name in p.get(field) or []:
             if name in at:
                 wrong.append(f"{name} has two homes, {at[name]} and {p['name']}")
             at[name] = p["name"]
@@ -77,7 +80,12 @@ def draw(concerns: Path, capability_map: Path, proposal: Path) -> tuple[str, lis
     for i, (b, _) in sorted(held.items()):
         of[b["envelope"]["kind"]].append(i)
     laws = {name(i).removeprefix("PPCN_"): held[i] for i in of["platform_constitution"]}
-    _, wrong = homes(places, "kinds", set(kinds))
+    split = catalog["in_sections"]
+    parts = {k: v for k, v in held[of[split][0]][0]["declaration"].items() if k != "provenance"}
+    sources = held[of[split][0]][0]["declaration"]["provenance"]["items"]
+    _, wrong = homes(places, "kinds", set(kinds) - {split})
+    _, cut = homes(places, "sections", set(parts))
+    wrong += cut
     _, more = homes(places, "constitutions", set(laws))
     reasons = {e["kind"]: e["because"] for e in catalog["empty_kinds"]}
     wrong += more + [f"{k} has no artifact, and no reason says why" for k in kinds if not of[k] and k not in reasons]
@@ -89,6 +97,9 @@ def draw(concerns: Path, capability_map: Path, proposal: Path) -> tuple[str, lis
 
     vocabulary_file = next(f for b, f in held.values() if b["envelope"]["kind"] == "kind_vocabulary")
     covers = dict(re.findall(r"^\| `(\w+)` \| `\w{4}` \| [^|]+ \| [^|]+ \| (.+?) \|$", vocabulary_file.read_text(), re.M))
+
+    registry = {r["kind"]: r["definition"] for r in next(b for b, _ in held.values() if b["envelope"]["kind"] == "kind_vocabulary")["declaration"]["registry"]}
+    about = dict(re.findall(r"^\| `(\w+)` \| ([^|]+) \| The platform profile[^|]*\|$", held[registry[split]][1].read_text(), re.M))
 
     def words(i: str) -> str:
         return name(i).split("_", 1)[1].replace("_", " ").lower()
@@ -122,8 +133,10 @@ def draw(concerns: Path, capability_map: Path, proposal: Path) -> tuple[str, lis
             cells = []
             for lane in LANES:
                 here = [k for k in p["kinds"] if kinds[k]["track"] == lane]
+                inside = (p.get("sections") or []) if kinds[split]["track"] == lane else []
                 total += sum(len(of[k]) for k in here)
-                cells.append("<br>".join(f"`{kinds[k]['code']}` {k.replace('platform_', '').replace('_', ' ')}: {len(of[k])}" for k in here) or "—")
+                cells.append("<br>".join([f"`{kinds[k]['code']}` {k.replace('platform_', '').replace('_', ' ')}: {len(of[k])}" for k in here]
+                                         + [f"`{kinds[split]['code']}` · {x.replace('_', ' ')}" for x in inside]) or "—")
             out.append(f"| **{p['name']}** | {p['asks']} | {' | '.join(cells)} |")
         out.append("")
         return total
@@ -132,11 +145,19 @@ def draw(concerns: Path, capability_map: Path, proposal: Path) -> tuple[str, lis
     n = table(catalog["concerns"])
     out += ["## The frame that serves all seven", ""]
     m = table(catalog["frame"])
-    out += [f"**The seven concerns hold {n} artifacts, and the frame holds {m}.** Together they are the {len(held)} artifacts of the genesis. A number counts",
-            "a kind's artifacts. A dash means that no kind of that lane has its home there.", ""]
+    one = len(of[split])
+    if n + m + one != len(held):
+        return "", [f"the map counts {n + m + one} artifacts, and the genesis holds {len(held)}"]
+    out += [f"**The seven concerns hold {n} artifacts, the frame holds {m}, and one serves several concerns.** That one is `{name(of[split][0])}`,",
+            f"which says how the platform runs, with a section for each subject. Together they are the {len(held)} artifacts of the genesis. A number",
+            "counts a kind's artifacts. A dash means that no kind of that lane has its home there.", ""]
 
     for p in catalog["concerns"] + [f for f in catalog["frame"] if set(f["kinds"]) - set(LIBRARIES)]:
-        out += [f"## {p['name']}", "", f"{p['asks']}", "", "| Artifact | What it is | Why it is here |", "|---|---|---|"]
+        out += [f"## {p['name']}", "", f"{p['asks']}", ""]
+        if not p["kinds"] and not p.get("sections"):
+            out += ["No artifact has its home here. The rules below govern it.", ""]
+        else:
+            out += ["| Artifact | What it is | Why it is here |", "|---|---|---|"]
         for k in p["kinds"]:
             if k in LIBRARIES:
                 continue
@@ -145,7 +166,10 @@ def draw(concerns: Path, capability_map: Path, proposal: Path) -> tuple[str, lis
                 out.append(f"| `{name(i)}` | {title(i)[0].upper() + title(i)[1:]} | {why(i)}{real} |")
             if not of[k]:
                 out.append(f"| `{kinds[k]['code']}`, none | {covers[k]} | {reasons[k]} |")
-        out.append("")
+        for x in p.get("sections") or []:
+            out.append(f"| `{name(of[split][0])}`, section `{x}` | {about[x].rstrip('.')} | Ledger {short(sources[x])} |")
+        if out[-1]:
+            out.append("")
         if p["constitutions"]:
             out += ["Its rules: " + ", ".join(f"`PPCN_{c}`" for c in p["constitutions"]) + ".", ""]
         for g in [g for g in catalog["gaps"] if g["concern"] == p["name"]] if p in catalog["concerns"] else []:
@@ -163,9 +187,8 @@ def draw(concerns: Path, capability_map: Path, proposal: Path) -> tuple[str, lis
             f"**The constitutions ({len(laws)})** hold the rules. Each one restates one document of the standard, and `PPCN_MODEL_RULES` holds the rules of the model. Each",
             "section above names its own."]
     roads: dict[str, set] = {}
-    definition = {r["kind"]: r["definition"] for r in next(b for b, _ in held.values() if b["envelope"]["kind"] == "kind_vocabulary")["declaration"]["registry"]}
     for v in vocabulary:
-        roads.setdefault("what runs produce" if not v.get("track") and v["level"] == 0 else v["road"], set()).add(definition[v["kind"]])
+        roads.setdefault("what runs produce" if not v.get("track") and v["level"] == 0 else v["road"], set()).add(registry[v["kind"]])
     counts = ", ".join(f"{len(s)} for {'the platform' if r == 'platform' else 'a domain' if r == 'domain' else 'a federation' if r == 'federation' else r}" for r, s in roads.items())
     shared = sum(len(s) for s in roads.values()) - len(set().union(*roads.values()))
     out += ["", f"**The kind definitions ({len(of['kind_definition'])})** say what an artifact of each kind may hold: {counts}. {shared} of them serve two owners, so they count twice.", ""]

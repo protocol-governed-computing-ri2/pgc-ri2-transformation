@@ -89,7 +89,7 @@ ACID property keeps its own name, **atomicity**.
 | **Fragment** | A part of one artifact that serves it alone, under a reserved code, such as `TI` or `EV`. An address names the artifact, the code and what stands in the fragment, such as `web_shop::DBWF_PAY_ORDER#EV/order_paid`. "The codes inside an artifact", below, lists the codes |
 | **Identification** | How the platform establishes who an actor or a reader is: the method, the facts it proves, how long it lasts and what it takes on trust (`DEID`, `PEID`) |
 | **Boundary** | The protocols that reach the platform, the methods by which it knows a caller, and who can reach it (`PEIB`) |
-| **Listener** | The part of the runtime that carries out the delivery declaration (`PBDY`): it takes each new event, request and reply to the workflows that wait for it |
+| **Listener** | The part of the runtime that carries out the `delivery` section of the operating model (`PBOM`): it takes each new event, request and reply to the workflows that wait for it |
 | **Scheduler** | The part of the runtime that alone reads the clock and raises deadlines |
 | **Subscription** | An admitted path for delivery of a declared event to a receiver. The domain admits a local path. Cross-domain delivery also requires a manifest entry |
 | **Relay** | The part of the runtime that copies each permitted event, request and reply into the receiving member's trail |
@@ -122,13 +122,14 @@ ACID property keeps its own name, **atomicity**.
 | **Manifest** | A federation's sealed list of member releases and permitted crossings (`FPMF`). "Manifest" alone always means this |
 | **Realization binding** | Which component realizes a transform, a side effect or a door, what it costs, and the basis on which someone believes it fit: a check it passed, or a named person's decision to trust it (`DERB`, `PERB`) |
 | **Evidence obligation** | A claim, and the observations that settle it (`DEEO`, `PEEO`) |
-| **Placement** | Where work runs and where evidence lives (`PBPL`) |
+| **Operating model** | How one platform runs, in one artifact with a section for each subject: delivery, placement, scheduling, budget, external effects, evidence store and debug log (`PBOM`) |
+| **Placement** | Which roles a platform runs, and what keeps executions apart. A section of the operating model |
 | **Deployment file** | The operator's file, outside every snapshot, that names each node of a federation, its address, and the roles and members it runs (D202) |
 | **Node** | One running copy of the server, with a data folder and an evidence folder of its own |
 | **Member key** | The key pair with which a member proves itself over the link to another node |
 | **Readiness** | The condition in which a deployment has verified its required record types, bindings, permissions and recovery facilities. It can be ready with zero business records |
 | **Evidence content rule** | Which fields each kind of evidence record may hold, and the class of each (`PPEC`) |
-| **Evidence store** | Where evidence lives, what protects it, and the envelope of every event (`PBED`) |
+| **Evidence store** | What protects evidence, and the envelope of every event. A section of the operating model |
 | **Disclosure view** | What a reader of the governance sees, what the view leaves out, and how it is worked out (`PPDV`) |
 | **Determination record** | One piece of evidence: what was decided, under which rules, about which input |
 | **Execution record** | The record of one run: what started it, who allowed it, what it did and how it ended |
@@ -182,7 +183,7 @@ artifact's name, as in `web_shop::DBWF_PLACE_ORDER`.
 | Lane | Prefix | Codes |
 |---|---|---|
 | Platform policy | `PP` | `PPNP` platform profile · `PPEP` environment profile · `PPKV` kind vocabulary · `PPKD` kind definition · `PPEC` evidence content rule · `PPAD` admissibility table · `PPDV` disclosure view · `PPAU` authority · `PPCN` constitution · `PPOS` outside system |
-| Platform behavior | `PB` | `PBSW` state operation · `PBPL` placement · `PBSH` scheduling · `PBST` storage · `PBRC` recovery · `PBCS` door · `PBEF` external effects · `PBDY` delivery · `PBED` evidence store · `PBDL` debug log · `PBRO` read operation · `PBAC` reader · `PBBG` budget · `PBCV` change and versioning |
+| Platform behavior | `PB` | `PBOM` operating model · `PBSW` state operation · `PBST` storage · `PBCS` door · `PBRO` read operation · `PBAC` reader |
 | Platform binding | `PE` | `PEIB` boundary · `PEID` identification · `PERB` realization binding · `PEEO` evidence obligation |
 | Domain policy | `DP` | `DPNP` domain profile · `DPAU` authority · `DPCN` constitution · `DPSD` subdomain · `DPRT` record type · `DPRL` relation type |
 | Domain behavior | `DB` | `DBAC` actor · `DBWF` atomic workflow · `DBCT` transform · `DBCS` side effect · `DBSC` service contract |
@@ -257,10 +258,12 @@ tool reads a lane or an authority from a code.
 | Kind contract, `PPKC` | Kind definition, `PPKD` |
 | Projection contract, `PPPJ` | Disclosure view, `PPDV` |
 | Record field classification | Evidence content rule |
-| Platform evidence, `PBEV` | Evidence store, `PBED` |
-| `PBSC`, the old code of scheduling | `PBSH` |
-| Listener as a kind, `PBLS` | Delivery, `PBDY` |
-| `PBUP`, the old code of change and versioning | `PBCV` |
+| Placement `PBPL`, scheduling `PBSH`, external effects `PBEF`, debug log `PBDL`, evidence store `PBED`, budget `PBBG` and delivery `PBDY`, as kinds | The section of the operating model, `PBOM`, with the same name |
+| Platform evidence, `PBEV` | The `evidence_store` section of the operating model |
+| `PBSC`, the old code of scheduling | The `scheduling` section of the operating model |
+| Listener as a kind, `PBLS` | The `delivery` section of the operating model |
+| Recovery `PBRC`, as a kind | The door `PBCS_RECORD_ATTEMPT`, which a platform holds when it records attempts |
+| Change and versioning `PBCV`, and `PBUP`, its old code | `pgc-ri2-execution/ARCHITECTURE.md` §3 and §4, because every platform changes release the same way |
 | Ingress, `DBTI` | Start paths, in `TI` of their `DBWF` |
 | Egress, `DBTE` | Outcomes, in `TE` of their `DBWF`, and its `returns` |
 | Event as a kind, `DBEV` | Event, in `EV` of its `DBWF` |

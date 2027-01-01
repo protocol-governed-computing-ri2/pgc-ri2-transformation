@@ -68,7 +68,7 @@ def main(argv: list[str]) -> int:
         return 2
     store = stores.read(Path(argv[1])) or {}
     ns, snapshots = argv[2], argv[3].split(",")
-    declared = check_lanes.read_block(check_lanes.blocks_in(Path(argv[4]))[0])["declaration"]["event_envelope"]
+    declared = check_lanes.read_block(check_lanes.blocks_in(Path(argv[4]))[0])["declaration"]["evidence_store"]["event_envelope"]
     records, envelopes = store.get("records", {}), store.get("envelopes", {})
     problems, n = [], 0
     for kind in sorted(set(records) | set(envelopes)):

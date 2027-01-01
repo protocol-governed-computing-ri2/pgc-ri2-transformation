@@ -87,7 +87,7 @@ options: interaction boundary · inspection read surface · transformation · fe
 
 ### A-2 · Which artifact kinds does the platform admit?
 `many` · seeds `PPKV` · traces `6a` §7, KV-9
-options: PPNP platform profile · PPEP environment profile · PPKV kind vocabulary · PPKD kind definition · PPEC evidence content rule · PPAD admissibility table · PPDV disclosure view · PPAU platform authority · PPCN platform constitution · PPOS outside system · PBPL placement · PBSH scheduling · PBST storage · PBRC recovery · PBCS door · PBSW state operation · PBEF external effects · PBDL debug log · PBRO read operation · PBAC reader · PBED evidence store · PBBG budget · PBDY delivery · PBCV change and versioning · PEIB boundary · PERB platform realization binding · PEID platform identification · PEEO platform evidence obligation · DBAC actor · DBWF atomic workflow · DBCT transform · DBCS side effect · DBSC service contract · DPNP domain profile · DPCN domain constitution · DPAU domain authority · DPSD subdomain · DPRT record type · DPRL relation type · DERB domain realization binding · DEID domain identification · DEEO domain evidence obligation · FPNP federation profile · FPMF manifest · FPCN federation constitution
+options: PPNP platform profile · PPEP environment profile · PPKV kind vocabulary · PPKD kind definition · PPEC evidence content rule · PPAD admissibility table · PPDV disclosure view · PPAU platform authority · PPCN platform constitution · PPOS outside system · PBOM operating model · PBST storage · PBCS door · PBSW state operation · PBRO read operation · PBAC reader · PEIB boundary · PERB platform realization binding · PEID platform identification · PEEO platform evidence obligation · DBAC actor · DBWF atomic workflow · DBCT transform · DBCS side effect · DBSC service contract · DPNP domain profile · DPCN domain constitution · DPAU domain authority · DPSD subdomain · DPRT record type · DPRL relation type · DERB domain realization binding · DEID domain identification · DEEO domain evidence obligation · FPNP federation profile · FPMF manifest · FPCN federation constitution
 ```yaml
 ~
 ```
@@ -365,29 +365,15 @@ options: the clock · whoever runs the machines
 ### C1. Placement and roles
 
 #### C1-1 · Which node roles exist?
-`many` · seeds `PBPL` · requires B-13 · when `answer["C1-1"].all(r, r in as_list(answer["B-13"]))` · traces `6b` §3 placement
+`many` · seeds `PBOM` · requires B-13 · when `answer["C1-1"].all(r, r in as_list(answer["B-13"]))` · traces `6b` §3 placement
 options: boundary · coordinator · worker · evidence store · signer
 ```yaml
 ~
 ```
 
-#### C1-2 · Which nodes accept a snapshot?
-`one` · seeds `PBPL` · requires C1-1 · traces SN-8
-options: every node accepts · the coordinator accepts
-```yaml
-~
-```
-
-#### C1-3 · Which worker runs each execution?
-`one` · seeds `PBPL` · requires C1-1 · traces industry
-options: any worker · pinned by domain · pinned by conflict unit
-```yaml
-~
-```
-
 #### C1-4 · What isolates one execution from another?
-`one` · seeds `PBPL` · traces D7
-options: process · container · Wasm instance per execution
+`one` · seeds `PBOM` · traces D7
+options: Wasm instance per execution
 ```yaml
 ~
 ```
@@ -409,22 +395,8 @@ fields: `boundary`, `coordinator`, `worker`
 ### C2. Scheduling and concurrency
 
 #### C2-1 · How does the platform schedule executions?
-`one` · seeds `PBSH` · requires C1-1 · traces EX-4
-options: serial, one worker · serial in each domain, one worker for each domain · parallel, several workers
-```yaml
-~
-```
-
-#### C2-2 · In what unit does the platform order writes to governed state?
-`one` · seeds `PBST` · requires C2-1 · traces P18
-options: whole store · conflict unit
-```yaml
-~
-```
-
-#### C2-3 · Does the platform run independent steps of one execution at the same time?
-`one` · seeds `PBSH` · traces `3a`
-options: never · where the workflow declares independence
+`one` · seeds `PBOM` · requires C1-1 · traces EX-4
+options: serial, one worker · serial in each domain, one worker for each domain
 ```yaml
 ~
 ```
@@ -433,21 +405,7 @@ options: never · where the workflow declares independence
 
 #### C3-1 · Which store classes does the platform offer?
 `many` · seeds `PBST` · traces industry
-options: mutable record · append only log · registry
-```yaml
-~
-```
-
-#### C3-2 · How many writers may a store have?
-`one` · seeds `PBST` · requires C2-2 · traces industry
-options: one writer · one writer per partition · one writer per conflict unit
-```yaml
-~
-```
-
-#### C3-3 · How does one execution commit its writes?
-`one` · seeds `PBST` · traces D8, SM-7a
-options: step by step · one transaction per execution
+options: mutable record · append only log
 ```yaml
 ~
 ```
@@ -462,14 +420,14 @@ JSON files
 ### C4. Recovery and durability
 
 #### C4-1 · Does the platform record each execution as a durable attempt?
-`one` · seeds `PBRC` · requires B-8 · traces D8
+`one` · seeds `PBCS` · requires B-8 · traces D8
 options: yes · no
 ```yaml
 ~
 ```
 
 #### C4-2 · What does the platform do with an open attempt when it restarts?
-`one` · seeds `PBRC` · requires C4-1 · when `(answer["C4-1"] == "yes") == (answer["C4-2"] != "not applicable")` · traces D8
+`one` · seeds `PBCS` · requires C4-1 · when `(answer["C4-1"] == "yes") == (answer["C4-2"] != "not applicable")` · traces D8
 options: resume · discard · not applicable
 ```yaml
 ~
@@ -494,14 +452,14 @@ fields: each need the template does not offer, in plain words
 ### C6. External effects
 
 #### C6-1 · Which external effects does the platform allow?
-`many` · seeds `PBEF` · requires A-1 · when `size(answer["C6-1"]) == 1 && answer["C6-1"][0] == "none" || size(answer["C6-1"]) > 0 && !("none" in answer["C6-1"])` · traces D8
+`many` · seeds `PBCS` · requires A-1 · when `size(answer["C6-1"]) == 1 && answer["C6-1"][0] == "none" || size(answer["C6-1"]) > 0 && !("none" in answer["C6-1"])` · traces D8
 options: none · observing · mutating
 ```yaml
 ~
 ```
 
 #### C6-2 · How does the platform govern an effect that changes the outside world?
-`one` · seeds `PBEF` · requires C6-1, C3-1 · when `("mutating" in as_list(answer["C6-1"])) == (answer["C6-2"] == "intent, receipt and reconcile") && (answer["C6-2"] != "intent, receipt and reconcile" || "append only log" in as_list(answer["C3-1"]))` · traces P11
+`one` · seeds `PBCS` · requires C6-1, C3-1 · when `("mutating" in as_list(answer["C6-1"])) == (answer["C6-2"] == "intent, receipt and reconcile") && (answer["C6-2"] != "intent, receipt and reconcile" || "append only log" in as_list(answer["C3-1"]))` · traces P11
 options: not allowed · intent, receipt and reconcile
 ```yaml
 ~
@@ -514,23 +472,9 @@ options: local places · mail servers
 ~
 ```
 
-#### C6-4 · Where does the platform keep the credentials an effect needs?
-`one` · seeds `PBEF` · requires C6-3 · traces `industry`
-options: no credentials · a local secrets file
-```yaml
-~
-```
-
 #### C6-5 · What may evidence hold about an outside system's answer?
-`one` · seeds `PBEF` · requires C6-1 · traces EV-5
-options: the whole answer · identifiers and outcomes only
-```yaml
-~
-```
-
-#### C6-6 · What do run cases reach in place of an outside system?
-`one` · seeds `PBEF` · requires C6-3 · traces `industry`
-options: the live system · a local stand-in · not applicable
+`one` · seeds `PBOM` · requires C6-1 · traces EV-5
+options: identifiers and outcomes only
 ```yaml
 ~
 ```
@@ -579,16 +523,9 @@ options: read or query, declared per operation
 
 ### C9. Evidence mechanics
 
-#### C9-1 · Where does evidence live?
-`one` · seeds `PBED` · requires B-4 · traces `6b` §3 placement
-options: per node · a shared store that no executing node holds
-```yaml
-~
-```
-
 #### C9-2 · What protects the evidence log from changes?
-`one` · seeds `PBED` · requires A-7 · traces P19
-options: none · hash chain · hash chain with signed checkpoints
+`one` · seeds `PBOM` · requires A-7 · traces P19
+options: hash chain
 ```yaml
 ~
 ```
@@ -596,24 +533,8 @@ options: none · hash chain · hash chain with signed checkpoints
 ### C10. Budgets
 
 #### C10-1 · Does each capability carry a deterministic budget?
-`one` · seeds `PBBG` · requires C1-4 · traces P13
-options: no · yes, with a routable BUDGET_EXHAUSTED outcome
-```yaml
-~
-```
-
-### C11. Change and versioning
-
-#### C11-1 · How does a platform move to a new snapshot?
-`one` · seeds `PBCV` · requires C1-2 · traces industry
-options: stop and switch · each node accepts and switches on its own
-```yaml
-~
-```
-
-#### C11-2 · What happens to stored state when a store's schema changes?
-`one` · seeds `PBCV` · requires C3-1 · traces industry
-options: no schema changes allowed · the platform makes the safe changes, and refuses any other · the transformation declares a migration
+`one` · seeds `PBOM` · requires C1-4 · traces P13
+options: yes, with a routable BUDGET_EXHAUSTED outcome
 ```yaml
 ~
 ```
@@ -625,29 +546,29 @@ evidence, so no capability and no domain writes it. It is never evidence: its ti
 run, so it stays outside snapshots, determination records and run cases (D18).
 
 #### C12-1 · Does the platform keep a debug log?
-`one` · seeds `PBDL` · traces D18
+`one` · seeds `PBOM` · traces D18
 options: yes, a line when each run starts and one when it ends · no
 ```yaml
 ~
 ```
 
 #### C12-2 · How many lines does the debug log keep?
-`value` · seeds `PBDL` · requires C12-1 · traces D18
+`value` · seeds `PBOM` · requires C12-1 · traces D18
 fields: `lines`
 ```yaml
 ~
 ```
 
 #### C12-3 · How does each line show its time?
-`one` · seeds `PBDL` · requires C12-1 · traces D18
+`one` · seeds `PBOM` · requires C12-1 · traces D18
 options: UTC, ISO 8601, to the millisecond
 ```yaml
 ~
 ```
 
 #### C12-4 · Who may read the debug log?
-`one` · seeds `PBDL` · requires A-9 · traces D18, `5b` §11
-options: the operator only · the callers the platform admits as readers (A-9)
+`one` · seeds `PBOM` · requires A-9 · traces D18, `5b` §11
+options: the operator only
 ```yaml
 ~
 ```
@@ -669,7 +590,7 @@ options: yes · no
 ```
 
 #### C13-2 · How does a log entry commit?
-`one` · seeds `PBST` · requires C13-1, C3-3, C3-1 · when `"append only log" in as_list(answer["C3-1"])` · traces SM-7a, D8
+`one` · seeds `PBST` · requires C13-1, C3-1 · when `"append only log" in as_list(answer["C3-1"])` · traces SM-7a, D8
 options: with the run's changes, in one transaction · on its own
 ```yaml
 ~
@@ -706,28 +627,28 @@ that stops is tried again, up to a bound, and then parked: the events about the 
 behind it, and the others flow on.
 
 #### C15-1 · Into how many partitions does the platform divide each domain's events?
-`one` · seeds `PBDY` · traces `3a` §8
+`one` · seeds `PBOM` · traces `3a` §8
 options: one
 ```yaml
 ~
 ```
 
 #### C15-2 · How many times does the platform attempt a delivery before it parks it?
-`one` · seeds `PBDY` · traces `3a` §8
+`one` · seeds `PBOM` · traces `3a` §8
 options: once · three times · five times
 ```yaml
 ~
 ```
 
 #### C15-3 · Who releases a parked delivery?
-`one` · seeds `PBDY` · traces `3a` §8
+`one` · seeds `PBOM` · traces `3a` §8
 options: the operator
 ```yaml
 ~
 ```
 
 #### C15-4 · How long does a request identity stay good?
-`one` · seeds `PBDY` · traces `3a` §8
+`one` · seeds `PBOM` · traces `3a` §8
 options: one day · seven days · thirty days
 ```yaml
 ~
@@ -794,7 +715,6 @@ Every question must also pass these tests:
 | **Read surface** | The declared read operations that anyone uses to inspect a platform |
 | **Interaction boundary** | Where requests enter the platform and results leave it |
 | **Capability** | A declared unit of computation. A transform computes, and a side effect touches state or the outside world |
-| **Conflict unit** | The unit the platform orders writes by. It applies writes to one conflict unit one at a time |
 | **Durable attempt** | A record of an execution in progress that survives a crash, so recovery can resume or discard it |
 | **Failure model** | The failures the platform must survive |
 | **Wasm** | WebAssembly. RI-2 runs every capability as an isolated WebAssembly component |
