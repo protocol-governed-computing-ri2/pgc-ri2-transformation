@@ -12,6 +12,8 @@ root=no
 if test $# = 4 && test "$4" = --new-root; then root=yes; else test $# = 3 || usage; fi
 N=$1 mode=$2 message=$3
 case "$N" in ''|*[!0-9]*) usage ;; esac
+# git commit-tree takes an empty message as a sign to read one from the terminal, and waits
+case "$message" in *[![:space:]]*) ;; *) echo "The release message is empty." >&2; usage ;; esac
 case "$mode" in
   check|publish|retire) ;;
   *) usage ;;
