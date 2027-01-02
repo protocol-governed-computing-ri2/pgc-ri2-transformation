@@ -156,7 +156,9 @@ the first owner. A new stakeholder changes no release.
 | System architect (`AC_SYSTEM_ARCHITECT`) | Answers for one federation, and works it out with the platform architect and the business architects of its members. Proposes which domain releases compose it, which events cross domain boundaries and which services one domain may ask of another. The federation's stakeholder accepts each manifest version. Each member keeps authority over its own policy. |
 
 Only the domain stakeholder approves a change request. Other roles help answer
-the questions.
+the questions. **The approval is a signature.** The owner signs which key approves
+a domain's rules, and the holder of that key signs the rules of each change
+([Writing a domain](WRITING_A_DOMAIN.md)).
 
 ### Platforms and their QoS classes
 

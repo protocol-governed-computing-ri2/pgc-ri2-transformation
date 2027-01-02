@@ -161,7 +161,7 @@ G=construction_proposals/GENESIS_SIGNED_FEDERATED.yaml
 C=verification/defects              # the platform's planted defects
 python3 -I $T/lanes/check_lanes.py $G | tail -1                                                        # ... 0 refused
 python3 -I $T/evidence/check_parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1               # 0 failed
-python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json --components $W/component_cache | tail -1   # 16 cases, 0 failed
+python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json --components $W/component_cache | tail -1   # 20 cases, 0 failed
 python3 -I $T/tests/construction_cases.py $B $G --components $W/component_cache | tail -1                             # 13 cases, 0 failed
 python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES.json --components $W/component_cache | tail -1      # 7 cases, 0 failed
 python3 -I $T/lanes/check_census.py $SPEC $G | tail -1                                                        # every requirement belongs to exactly one place

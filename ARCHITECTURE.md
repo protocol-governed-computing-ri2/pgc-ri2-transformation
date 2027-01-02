@@ -187,7 +187,7 @@ flowchart TB
     SAY[["say"]]:::tool
     READ{{"every file fits its template,<br/>and every rule its category"}}:::gate
     PLAY{{"the player works out<br/>every test case from the rules"}}:::gate
-    APP{{"the owner approved<br/>exactly these rules"}}:::gate
+    APP{{"the appointed key signed<br/>exactly these rules"}}:::gate
   end
   CRF --> SAY --> CRF
   CRF --> READ --> PLAY --> APP
@@ -332,7 +332,7 @@ author writes only what the block cannot say, and the view adds the parts its ki
 
 **It owns:**
 
-- **the rule tools:** checking a change request, writing each rule's sentence, playing its cases, recording the owner's approval,
+- **the rule tools:** checking a change request, writing each rule's sentence, playing its cases, signing who approves and each approval,
   building the domain, checking it on the engine, and reporting the duties it still owes;
 - **the ledger tools:** checking a platform's or a federation's ledger, reporting what comes next, digesting an answer, applying
   a diff, rebasing a change, writing a platform's seeds, and comparing a proposal with the
@@ -436,7 +436,7 @@ tools/
     tests/                 *_cases.py plant.py measures.py  the planted defects and the measures
 
 catalogs/                  the ten categories of rules, the templates of a change request, the two ledger templates, the
-                           capability map, the platform lane map, the coherence laws and the rules of the model
+                           capability map, the platform lane map, the seven concerns of a platform, the coherence laws and the rules of the model
 proofs/                    the uniqueness proof, checked by Lean, the two models a search covers, and how to check them
 doc/                       writing a domain, the terms, the decisions, the dossier process, the examples, the runbook
                            and the roadmap
