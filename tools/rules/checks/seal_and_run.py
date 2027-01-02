@@ -23,6 +23,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parents[2] / "release")]
+import roles  # noqa: E402
 import stores  # noqa: E402
 from realize import Unfit, realize  # noqa: E402
 from snapshot_to_package import Unpacked, package  # noqa: E402
@@ -48,7 +49,7 @@ def genesis(ri2, scratch):
     """A store that holds only a fresh genesis."""
     platforms, store = scratch / "platforms", scratch / "store"
     construct, to = tools(ri2, store)
-    shutil.copytree(ri2 / "pgc-ri2-platforms", platforms, ignore=shutil.ignore_patterns("target", ".git"))
+    shutil.copytree(ri2 / "pgc-ri2-platforms", platforms, ignore=shutil.ignore_patterns("target", ".*"))
     for d in ("snapshots", "evidence"):
         (store / d).mkdir(parents=True)
     platform = platforms / "platforms/signed_federated"
@@ -72,6 +73,7 @@ def seal(ri2, releases, scratch, store=None, amend=None, wrote=None):
     store, domain = store or genesis(ri2, scratch), scratch / name
     (domain / "construction_proposals").mkdir(parents=True)
     construct, to = tools(ri2, store)
+    proposer = roles.proposer(ri2 / "pgc-ri2-platforms/platforms/signed_federated/registry", "domain")
     draft = ri2 / "pgc-ri2-transformation/tools/proposal/registry_to_proposal.py"
     head_of = lambda n: {e["name"]: e["identity"] for e in json.loads((store / "snapshots/names.json").read_text())}[n]
     head = head_of("signed_federated.0:binding")
@@ -96,7 +98,7 @@ def seal(ri2, releases, scratch, store=None, amend=None, wrote=None):
                     amend(domain / "registry")
             files = sorted(q for p in (domain / f"registry/domain-{part}").rglob("*.yaml") if (q := p.relative_to(domain)) not in before or part != "policy" or before[q] != p.read_bytes())
             proposal = f"construction_proposals/{name.upper()}_{n}_{part.upper()}.yaml"
-            call([sys.executable, "-I", draft, "registry", f"{name.upper()}_{n}_{part.upper()}", "platform::PPNP_SIGNED_FEDERATED", "forward_deployed_business_architect",
+            call([sys.executable, "-I", draft, "registry", f"{name.upper()}_{n}_{part.upper()}", "platform::PPNP_SIGNED_FEDERATED", proposer,
                   proposal, "--name", f"{name}.{n}@signed_federated.0", "--baseline", head, *files, *(["--removes", *sorted(gone)] if gone and part == "policy" else [])], domain)
             evidence += recorded(call([construct, proposal, "--snapshots", store / "snapshots", *to], domain))
             head = head_of(f"{name}.{n}@signed_federated.0:{part}")

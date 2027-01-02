@@ -25,7 +25,7 @@ transforms, `check_<what>.py` checks, and `draw_<what>.py` draws a view (D56).
 | Path | Holds |
 |---|---|
 | `tools/build.py` | The one-command build of a platform or a federation |
-| `tools/rules/` | The generator: it builds a domain from the rules in its change requests, plays their cases, records the owner's approval, checks the result on the engine, and says which duties a running domain still owes |
+| `tools/rules/` | The generator: it builds a domain from the rules in its change requests, plays their cases, signs who approves the rules and each approval, checks the result on the engine, and says which duties a running domain still owes |
 | `tools/ledger/` | The check of a platform's or a federation's ledger, the diff that makes the next full ledger, the platform seeds, and the capability comparison |
 | `tools/lanes/` | The platform's and the federation's lane generators, the reference checker, the checks of rows, the census and the model's rules, and the reading views |
 | `tools/proposal/` | The proposal draft tool |
@@ -33,7 +33,7 @@ transforms, `check_<what>.py` checks, and `draw_<what>.py` draws a view (D56).
 | `tools/lib/` | The libraries that other tools import |
 | `tools/release/` | The release package, the signed tag command, and the build of the PyPI packages |
 | `tools/tests/` | The planted-defect tests for every tool |
-| `catalogs/` | The ten categories of rules, the parent and child templates of a change request, the platform and federation ledger templates, the capability and lane maps, the laws, and the rules of the model |
+| `catalogs/` | The ten categories of rules, the parent and child templates of a change request, the platform and federation ledger templates, the capability and lane maps, the laws, the seven concerns of a platform, and the rules of the model |
 | `proofs/` | The uniqueness proof, its premises, and two searched models. Its [README](proofs/README.md) says how to check them again |
 | `install/` | The package `pgc-ri2`, which installs every part of RI-2 and holds the command `pgc-ri2` |
 | `doc/` | The documents about RI-2, listed below |

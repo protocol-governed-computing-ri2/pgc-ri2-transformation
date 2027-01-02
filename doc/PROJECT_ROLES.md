@@ -13,7 +13,7 @@ The **system and subsystem owners** prepare the business plan and steer the
 investment throughout the system's life. The **system and subsystem architects**
 develop the technical plan and take responsibility for the design.
 **Business, software and platform architects** carry out the plan
-across their assigned domains. Each **domain owner** sets policy for one
+across their assigned domains. Each **domain stakeholder** sets policy for one
 domain and decides what it releases. People and systems then **use and
 operate** what the domains release.
 
@@ -21,9 +21,9 @@ operate** what the domains release.
 | --- | --- | --- |
 | System | The system owner sets priorities across subsystems and seeks funding. | The system architect decides how the subsystems will work together. |
 | Subsystem | The subsystem owner plans and manages the work needed for one business purpose. | The subsystem architect coordinates the design across its domains. |
-| Domain | The domain owner decides the domain's policy and confirms each change to it. | The forward-deployed architects design each change the domain owner confirms. |
-| Platform | The system owner funds the platforms the domains run on. | The platform architect stewards the platform. The platform operator runs it. |
-| Federation | The domain owners accept the federations that compose their domains. | The federation steward decides which domains compose and how they interact. |
+| Domain | The domain's stakeholder decides the domain's policy and confirms each change to it. | The forward-deployed architects design each change the stakeholder confirms. |
+| Platform | The system owner funds the platforms the domains run on. The platform's stakeholder accepts each change to it. | The platform architect designs the platform and proposes each change. The platform operator runs it. |
+| Federation | The federation's stakeholder accepts each version. Each domain's stakeholder accepts the federations that may compose the domain. | The system architect proposes which domains compose and how they interact. |
 | Assigned domains | The business architect works with users to define what successful delivery means. | The software and delivery platform architects design, deliver and support the capabilities. |
 
 ## 1. Three kinds of role
@@ -40,7 +40,7 @@ PGC groups roles by what they do and records each kind in a different place.
 On a small system, one person might serve as the owner, all three architects
 and the platform operator. On NHC-OS, a team fills each role.
 
-A person can also switch roles. A domain owner acts as a runtime actor when
+A person can also switch roles. A domain stakeholder acts as a runtime actor when
 calling the domain's operations. Each role keeps one name so readers can tell
 which responsibility the person has at each step.
 
@@ -51,9 +51,10 @@ them.
 | Role | Role word in an artifact |
 | --- | --- |
 | Platform architect | `platform_architect` |
-| Federation steward | `federation_steward` |
+| System architect | `system_architect`. The system architect proposes every federation artifact |
 | Forward-deployed business architect | `forward_deployed_business_architect`. The forward-deployed business architect proposes every generated domain artifact |
-| Domain owner | `<domain>_domain_owner`, such as `web_contacts_domain_owner`. The bindings file names it, under `owners` |
+| Owner | `owner`. The owner accepts the platform's profiles and every authority |
+| Stakeholder | `stakeholder`. The artifact's authority says of what: the platform, one domain or one federation |
 
 ## 2. Who owns the business plan?
 
@@ -91,7 +92,7 @@ another subsystem, the overall budget or the schedule to the system owner.
 | Rollout | Whether users, participating organizations and support teams are ready for the next phase. |
 | Operations and retirement | Whether the benefits justify ongoing costs and when to expand, replace or retire a capability. |
 
-The system and subsystem owners steer the project. Only the domain owner
+The system and subsystem owners steer the project. Only the domain stakeholder
 can accept the domain's artifacts (section 4).
 
 ## 3. Who owns the technical plan?
@@ -130,7 +131,7 @@ architect at its top.
 | Forward-deployed business, software and delivery platform architects | Their subsystem architect, and through that architect the system architect |
 
 The architects follow this chain of accountability to resolve technical
-conflicts. Each domain owner keeps authority over the domain's policy
+conflicts. Each domain stakeholder keeps authority over the domain's policy
 (section 8).
 
 Owners set the goals and funding limits for the technical plan. Architects
@@ -140,19 +141,24 @@ trade-off to accept. The architects then update the technical plan.
 
 ## 4. Who governs domains, platforms and federations?
 
-Each of these roles holds an authority to accept artifacts. Construction admits
-a proposal only from a role the platform profile names in `proposers` (rule
-SM-13). Each domain artifact names its acceptor in `accepted_by`, and construction
-admits it only when that acceptor is `<domain>_domain_owner` (rule CA-13).
+**One role proposes, and another accepts.** Construction admits a proposal only from a role the platform
+profile names in `proposers` (rule SM-13). Each authority names the role that accepts for it in
+`accepts_by`, and construction refuses an artifact that names any other acceptor (rule CA-14).
+
+**The owner appoints each stakeholder,** and the platform keeps who holds the role outside every seal. The operator names
+the first owner. A new stakeholder changes no release.
 
 | Role | Responsibility |
 | --- | --- |
-| Domain owner (`AC_DOMAIN_OWNER`) | Sets policy for one domain. Decides who may do what, what the domain keeps and what it promises. Confirms each change request and approves its rules. Accepts the domain's artifacts and each federation that may compose the domain. |
-| Platform architect (`AC_PLATFORM_ARCHITECT`) | Stewards one platform. Maintains its ledger, its policy and the templates of every change request. Proposes and accepts the platform's artifacts. Decides what the platform offers all domains, including access to outside systems and rules for retention and confidentiality. |
-| Federation steward (`AC_FEDERATION_STEWARD`) | Decides which domain releases compose one federation and which events cross domain boundaries. Specifies which services one domain may ask of another. Proposes and accepts each manifest version. Each member keeps authority over its own policy. |
+| Owner (`AC_OWNER`) | Holds the root authority. Constitutes every other authority. Accepts each domain's own authority, and, together with the platform architect, each profile that judges the platform. First holds the platform's stakeholder role, and may appoint somebody else. |
+| Domain stakeholder (`AC_DOMAIN_STAKEHOLDER`) | Sets policy for one domain. Decides who may do what, what the domain keeps and what it promises. Confirms each change request and approves its rules. Accepts the domain's artifacts and each federation that may compose the domain. |
+| Platform architect (`AC_PLATFORM_ARCHITECT`) | Answers for one platform. Maintains its ledger, its policy and the templates of every change request. Proposes the platform's artifacts, and the platform's stakeholder accepts them. Decides what the platform offers all domains, including access to outside systems and rules for retention and confidentiality. |
+| System architect (`AC_SYSTEM_ARCHITECT`) | Answers for one federation, and works it out with the platform architect and the business architects of its members. Proposes which domain releases compose it, which events cross domain boundaries and which services one domain may ask of another. The federation's stakeholder accepts each manifest version. Each member keeps authority over its own policy. |
 
-Only the domain owner approves a change request. Other roles help answer
-the questions.
+Only the domain stakeholder approves a change request. Other roles help answer
+the questions. **The approval is a signature.** The owner signs which key approves
+a domain's rules, and the holder of that key signs the rules of each change
+([Writing a domain](WRITING_A_DOMAIN.md)).
 
 ### Platforms and their QoS classes
 
@@ -163,9 +169,9 @@ Each platform has its own ledger and its own genesis snapshot.
 - **The system architect guides the platforms.** The system architect chooses
   the QoS classes the system needs and assigns each domain to a platform.
   The system architect accepts no platform artifacts.
-- **The platform architect signs off on one platform.** The platform architect
-  designs the genesis snapshot and accepts each platform artifact. Each
-  platform has its own platform architect. One person may fill that role for
+- **The platform architect answers for one platform.** The platform architect
+  designs the genesis snapshot and proposes each platform artifact. The
+  platform's stakeholder accepts it. Each platform has its own platform architect. One person may fill that role for
   several platforms.
 - **The delivery platform architect checks each domain's needs.** The delivery
   platform architect gathers requirements for response times, volumes,
@@ -175,8 +181,8 @@ Each platform has its own ledger and its own genesis snapshot.
   proposes a new one under the system architect's guidance.
 - **The platform operator signs each snapshot.** On a signed platform, the
   platform operator uses the operator's key to sign every snapshot identity
-  (D39). The signature attests to the bytes. The platform architect
-  accepts the policy through sign-off. The two stay separate.
+  (D39). The signature attests to the bytes. The platform's
+  stakeholder accepts the policy. The two stay separate.
 
 ## 5. Who delivers the work across domains?
 
@@ -191,7 +197,7 @@ They use what they learn to estimate and plan later phases.
 | Delivery platform architect (`AC_FORWARD_DEPLOYED_PLATFORM_ARCHITECT`) | Owns how the domains run. Specifies where each capability runs and keeps its data. Specifies performance, scale, availability and recovery needs. Sets out time limits and retention needs. Coordinates deployment and recovery with the platform operator. Brings any needs the platform cannot meet to the platform architect. |
 
 The delivery platform architect serves assigned domains. The platform architect
-in section 4 stewards the platform for every domain. One person may hold both
+in section 4 answers for the platform for every domain. One person may hold both
 roles on a small system, and each role keeps its own name.
 
 ### Who does the change request's paperwork?
@@ -204,7 +210,7 @@ roles on a small system, and each role keeps its own name.
 
 | Role | Responsibility |
 | --- | --- |
-| Privacy officer (`AC_PRIVACY_OFFICER`) | Reviews what each domain keeps about people, who may see it, how long the domain keeps it and how the domain forgets a person. Advises the domain owner, who decides. A system that holds no personal data needs no privacy officer. |
+| Privacy officer (`AC_PRIVACY_OFFICER`) | Reviews what each domain keeps about people, who may see it, how long the domain keeps it and how the domain forgets a person. Advises the domain stakeholder, who decides. A system that holds no personal data needs no privacy officer. |
 
 ## 6. Who uses and operates the system?
 
@@ -247,28 +253,29 @@ Can every clinic start on the same day?
    Before each region joins, users and administrators help the teams check
    that the clinics are ready.
 5. **The architects record each change.** The architects write a change
-   request for each affected domain. The federation steward permits requests
-   between the clinic, registry and insurer domains. Each domain owner
+   request for each affected domain. The system architect proposes the requests
+   between the clinic, registry and insurer domains, and the federation's
+   stakeholder accepts them. Each domain stakeholder
    confirms the change to that domain.
 
 ## 8. Where project responsibility ends
 
 The system and subsystem owners set the rollout schedule for newborn enrollment.
 The national insurer still decides which plans cover dependents. As the
-owner of the Coverage domain, the insurer keeps authority over that domain's
+stakeholder of the Coverage domain, the insurer keeps authority over that domain's
 policy and releases. Each organization in NHC-OS governs its own domains.
 
 Each domain team records the changes in a
 [change request](WRITING_A_DOMAIN.md). The lead for each part consults
-the roles in the table below. The domain owner confirms the whole request,
+the roles in the table below. The domain stakeholder confirms the whole request,
 and approves its rules.
 
 | Change request part | Leads | Consulted | Confirms |
 | --- | --- | --- | --- |
-| The domain, its purpose and its scope | Domain owner | Subsystem architect, federation steward | Domain owner |
-| Who takes part, the workflows, sameness, names and examples | Business architect | End users, software administrator | Domain owner |
-| Records and stages | Business architect | Software architect | Domain owner |
-| Privacy, disclosures, retention and the activity trail | Software architect | Privacy officer, delivery platform architect, software administrator | Domain owner |
-| Events, requests between domains, time and outside systems | Software architect | Federation steward, the other domain's software architect | Domain owner |
-| Operating limits and where capabilities run | Delivery platform architect | Platform architect, platform operator | Domain owner |
-| What waits and what is undecided | Domain owner | Every lead | Domain owner |
+| The domain, its purpose and its scope | Domain stakeholder | Subsystem architect, system architect | Domain stakeholder |
+| Who takes part, the workflows, sameness, names and examples | Business architect | End users, software administrator | Domain stakeholder |
+| Records and stages | Business architect | Software architect | Domain stakeholder |
+| Privacy, disclosures, retention and the activity trail | Software architect | Privacy officer, delivery platform architect, software administrator | Domain stakeholder |
+| Events, requests between domains, time and outside systems | Software architect | System architect, the other domain's software architect | Domain stakeholder |
+| Operating limits and where capabilities run | Delivery platform architect | Platform architect, platform operator | Domain stakeholder |
+| What waits and what is undecided | Domain stakeholder | Every lead | Domain stakeholder |

@@ -10,7 +10,7 @@ behind each artifact.
 ## How a row applies
 
 - **A row applies when its answer is chosen** in the ledger. For a value question, the row names the
-  value, such as `days: a number`.
+  value, such as `lines: a number`.
 - **Each need of an applying row must hold too.** A need is another chosen answer, or one of several
   joined by `or`. When a need fails, the answers contradict each other, and the tool refuses the
   ledger.
@@ -45,8 +45,6 @@ to the domain's secret. Rule checks imply the condition evaluator, which realize
 | When | Implies | Needs |
 |---|---|---|
 | A-27 · rule check | `platform::PBCS_CONDITION_EVALUATOR` | — |
-| A-8 · days: a number | `platform::PBCS_EVIDENCE_EXPIRY_DUE` | — |
-| A-8 · days: a number | `platform::PBCS_EXPIRE_EVIDENCE` | — |
 | C4-1 · yes | `platform::PBCS_RECORD_ATTEMPT` | B-8 · crash-recovery or crash-recovery with partitions |
 | C6-1 · observing | `platform::PBCS_OBSERVE_EXTERNAL` | — |
 | C6-1 · mutating | `platform::PBCS_MUTATE_EXTERNAL` | C6-2 · intent, receipt and reconcile |

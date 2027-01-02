@@ -10,6 +10,7 @@ generator writes its source too, `implementation/<workflow>/`, with the input se
 import json
 
 import ledger
+import roles
 from catalog import NEWEST_FIRST, SO, THE_WORDS, UNSURE, Stop, asked_of, one_line, say, snake
 
 OUTSIDE = "mutate_external", "observe_external"
@@ -92,10 +93,22 @@ BODY = {"observe_external": r'''{
     }'''}
 
 
-def doors(platforms):
+def platform(platforms, name):
+    """What a platform says that a domain rests on: its profile, who proposes a domain's change, who accepts a domain's authority, how it knows people, its doors, and what stands in
+    for an outside system when a case runs."""
+    registry = platforms / "platforms" / name / "registry"
+    read = lambda at, code: ledger.read_yaml((registry / at / f"{code}_{name.upper()}.yaml").read_text().split("\n", 1)[1])  # below the line that says who wrote it
+    profile = read("platform-policy/PLATFORM_PROFILE", "PPNP")
+    return {"profile": profile["envelope"]["identity"], "proposer": profile["declaration"]["proposers"]["domain"][0],
+            "accepts a domain": roles.acceptor(platforms / "registry", "platform::PPAU_DOMAINS"),
+            "identifies_by": read("platform-binding/BOUNDARY", "PEIB")["declaration"]["identifies_by"], "doors": doors(registry),
+            "stand_ins": {x["stands_in_for"]: x for p in sorted((registry.parent / "verification/stand_ins").glob("*.json")) for x in [json.loads(p.read_text())]}}
+
+
+def doors(registry):
     """Each door of the platform by its identity, and each thing that a door lets a domain ask: its request, its outputs, and the door."""
     out = {}
-    for path in sorted((platforms / "platforms/signed_federated/registry/platform-behavior/DOOR").glob("PBCS_*.md")):
+    for path in sorted((registry / "platform-behavior/DOOR").glob("PBCS_*.md")):
         artifact = ledger.read_yaml(path.read_text().split("```yaml\n")[1].split("```")[0])
         door = artifact["declaration"]
         out[artifact["envelope"]["identity"]] = {"door": artifact["envelope"]["identity"], "serves": door.get("serves"), "signals": [o["outcome"] for o in door["outcomes"]], "reaches": door.get("reaches", [])}
@@ -125,6 +138,13 @@ class Outside:
         if door["serves"] == "mutate_external" and unsure != [b["answers"].get("unknown")] or door["serves"] == "observe_external" and unsure:
             raise Stop(f'{w.name}: exactly the answer that the door calls unknown says that {UNSURE}')
         return b, system, door, means
+
+    def stand_in(self, w):
+        """What stands in for the outside system of a workflow: what it holds, how each thing is named, and what a run may change."""
+        system = self.bound("outside", w.outside["who"])["system"]
+        if system not in self.platform["stand_ins"]:
+            raise Stop(f"{w.name}: nothing stands in for {system}, so no case can run")
+        return self.platform["stand_ins"][system]
 
     def wire(self, name):
         """The platform's name for a field that the outside system shows."""
@@ -187,7 +207,7 @@ class Outside:
         shown = [{"output": k, "to": f"the {k.replace('_', ' ')}"} for k in outputs]
         body = {"subdomain": self.id("DPSD", self.only_part(w)), "intent": {"operation": w.op, "inputs": {name: shape for _, name, shape, _ in self.inputs(w)}},
                 "operation_identity": self.b["workflows"][w.name], "refuses_with": self.refusal(w), **({"returns": shown} if shown else {}), "TI": start, "GS": grant, "ST": steps,
-                "TE": [*ends, {"outcome": "refused", "result_class": "refused"}],
+                **({"GD": self.check(w)} if self.checks[w.op] else {}), "TE": [*ends, {"outcome": "refused", "result_class": "refused"}],
                 "EV": {"event": self.done(w), "meaning": one_line(say(w.name, {"category": "Action", "asked": w.outside})), "carries": {}}}
         did = [{"outcome": snake(o), "failure": c != "accepted", "outputs": outputs if o == w.event else {}} for o, c in means.items()]
         changes = door["serves"] == "mutate_external"
@@ -202,9 +222,9 @@ class Outside:
         return f"no_{snake(heading.split(' · ')[1])}"
 
     def only_part(self, w):
-        if len(self.b["parts"]) != 1:
-            raise Stop(f"{w.name}: it keeps no record, so the bindings must say which part of the domain it belongs to")
-        return next(iter(self.b["parts"]))
+        if len(self.d.subdomains) != 1:
+            raise Stop(f"{w.name}: it keeps no record, so the domain must have one subdomain")
+        return next(iter(self.d.subdomains))
 
     # ---------- the component
 

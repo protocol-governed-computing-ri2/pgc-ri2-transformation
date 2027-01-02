@@ -55,28 +55,32 @@ platform's sealed genesis, and judges them by the policy sealed there.
 
 | File | Holds |
 |---|---|
-| The parent | The shared answers and rules, and where test cases start |
+| The parent | The shared answers, the information model, the other shared rules, and where test cases start |
 | One child for each workflow | The answers, rules and test cases of that workflow |
-| The bindings | What carries the rules out on the platform: names, parts, proofs and doors |
+| The bindings | What carries the rules out on the platform: names and doors |
 
 - **Each rule holds one decision,** in one of ten categories, each with a closed list of patterns (`catalogs/RULE_CATEGORIES.md`).
+- **The information model comes first** (D224). It states each record's moves, and the build refuses a workflow that makes another one.
 - **The machine writes each rule's sentence from its fields.** So what the owner reads and what the machine reads always agree.
 - **An open question stops the build.** So does a contradiction, a name that no rule declares, and a rule that changed after its
   approval.
 - **A player works out every test case from the rules alone.** The engine then runs the same case on the sealed domain, and
   both must agree.
 
-**One tool turns rules into artifacts.** `tools/rules/generate.py` writes them:
+**One tool turns rules into artifacts.** `tools/rules/generate.py` writes them. Each rule of a child goes into its workflow, and each
+rule of the parent goes into the constitution once. So a new workflow adds no row to the constitution (D217).
 
 | Rules | The machine generates |
 |---|---|
-| Grant, Trigger, Guard, Action, Response, and what the caller gives | One `DBWF` for each workflow: its start paths and grants, its guards, steps, outcomes, words and event |
-| Definition | `DPRT` for each record that the domain keeps, `DBAC` and `DEID` for who acts, and the meaning of each word |
-| Constraint, Ban, Trust | The rows of the domain's `DPCN`, and the conditions of the workflows they reach |
+| Grant, Trigger, Guard, Action, Response, and what the caller gives | One `DBWF` for each workflow: its start paths and grants, its guards, the shared tests it runs, its steps, outcomes, words and event |
+| Definition | `DPRT` for each record that the domain keeps, `DBAC` and `DEID` for who acts, and the meaning of each word. A word with a test gives one row and one condition of the `DPCN` |
+| Constraint, Ban, Trust | One row of the domain's `DPCN` for each rule, with the workflows it reaches |
 | Duty | A row of the `DPCN`, and the report `duties.py` gives on a running domain |
 | A request to another member, or its answer | `DBSC`, and the crossing in each `DBWF` |
-| Work done by an outside system, or worked out as a sequence | `DBCT` or `DBCS`, its component in Rust, and its `DERB` |
-| The front of the parent, and the bindings | `DPNP`, `DPAU` and `DPSD` |
+| Work done by an outside system | `DBCS`, its component in Rust, and its `DERB` |
+| Definition `computed` | `DBCT`, the shell of its component, and its `DERB`. Somebody writes the algorithm inside, beside the change request |
+| Definition `subdomain` | `DPSD` |
+| The front of the parent | `DPNP` and `DPAU` |
 
 ### A platform or a federation is a ledger
 
@@ -183,7 +187,7 @@ flowchart TB
     SAY[["say"]]:::tool
     READ{{"every file fits its template,<br/>and every rule its category"}}:::gate
     PLAY{{"the player works out<br/>every test case from the rules"}}:::gate
-    APP{{"the owner approved<br/>exactly these rules"}}:::gate
+    APP{{"the appointed key signed<br/>exactly these rules"}}:::gate
   end
   CRF --> SAY --> CRF
   CRF --> READ --> PLAY --> APP
@@ -328,7 +332,7 @@ author writes only what the block cannot say, and the view adds the parts its ki
 
 **It owns:**
 
-- **the rule tools:** checking a change request, writing each rule's sentence, playing its cases, recording the owner's approval,
+- **the rule tools:** checking a change request, writing each rule's sentence, playing its cases, signing who approves and each approval,
   building the domain, checking it on the engine, and reporting the duties it still owes;
 - **the ledger tools:** checking a platform's or a federation's ledger, reporting what comes next, digesting an answer, applying
   a diff, rebasing a change, writing a platform's seeds, and comparing a proposal with the
@@ -391,9 +395,9 @@ tools/
     rules/                 generate.py             a change request → its sentences, its approval, the domain and its cases
                            catalog.py, template.py the patterns of each category, and the questions of each template
                            change_request.py, domain.py  the files of a change, on the ones before it → one checked domain
-                           cases.py, outside.py, worked.py  the player, its stand-in for an outside system, and sequences
+                           cases.py, outside.py, worked.py  the player, work that an outside system does, and computations
                            artifacts.py, realize.py  a checked domain → its artifacts and components
-                           approval.py             the owner's approval, by digest
+                           approval.py             who approves a domain's rules, and each signed approval
                            duties.py               the rules and a running domain's data → each duty it still owes
                            checks/                 the catalog against the code, every case on the engine, each planted mistake
     ledger/                check_ledger.py         check · complete · next · digest · rebase, for both templates
@@ -407,6 +411,8 @@ tools/
                            check_rows.py           a constitution's rows against the standard
                            check_census.py         the standard's requirements, each in one place
                            check_model_rules.py    the model's rules, and what proves each one
+                           check_explained.py      the platform's conditions, against their plain explanations
+                           draw_platform_map.py    the platform's map, from its genesis and `catalogs/PLATFORM_CONCERNS.md`
                            check_proofs.py         each test a constitution cites, against the tests that exist
                            check_premises.py       each premise of a proof, against the laws and the tests
                            draw_reading_views.py   a proposal → reading views
@@ -430,7 +436,7 @@ tools/
     tests/                 *_cases.py plant.py measures.py  the planted defects and the measures
 
 catalogs/                  the ten categories of rules, the templates of a change request, the two ledger templates, the
-                           capability map, the platform lane map, the coherence laws and the rules of the model
+                           capability map, the platform lane map, the seven concerns of a platform, the coherence laws and the rules of the model
 proofs/                    the uniqueness proof, checked by Lean, the two models a search covers, and how to check them
 doc/                       writing a domain, the terms, the decisions, the dossier process, the examples, the runbook
                            and the roadmap

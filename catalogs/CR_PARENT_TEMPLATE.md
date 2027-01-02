@@ -32,6 +32,26 @@
 > | --- | --- | --- |
 > | C2.1 | [What the worker asked about the lines above] | Q2.1 |
 >
+> ### Q6 · What does the service keep, and what must stay private?
+>
+> 1. `Q6.1` [Each thing the domain remembers after a run, even when one workflow uses it: what it holds, and who must never see it.]
+>
+> | Record | Starts at | May move | Ends at |
+> | --- | --- | --- | --- |
+> | `Q6.2` [Record] | [First stage] | [first stage → next stage, or Never] | [Last stage] |
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C6.1 | [What the worker asked about the lines above] | Q6.1 |
+>
+> ### Q5 · When are two the same?
+>
+> `Q5.1` [Which two records, requests or values count as the same.]
+>
+> | Clarify | Question | Answered in |
+> | --- | --- | --- |
+> | C5.1 | [What the worker asked about the lines above] | Q5.1 |
+>
 > ### Q3 · Who takes part?
 >
 > | Who | What they do | What they must never be able to do |
@@ -49,22 +69,6 @@
 > | Clarify | Question | Answered in |
 > | --- | --- | --- |
 > | C4.1 | [What the worker asked about the lines above] | Q4.1 |
->
-> ### Q5 · When are two the same?
->
-> `Q5.1` [Which two records, requests or values count as the same.]
->
-> | Clarify | Question | Answered in |
-> | --- | --- | --- |
-> | C5.1 | [What the worker asked about the lines above] | Q5.1 |
->
-> ### Q6 · What does the service keep, and what must stay private?
->
-> 1. `Q6.1` [A record that several workflows use: what it holds, its stages, and who must never see it.]
->
-> | Clarify | Question | Answered in |
-> | --- | --- | --- |
-> | C6.1 | [What the worker asked about the lines above] | Q6.1 |
 >
 > ### Q7 · Who should hear about it, and what comes next?
 >
@@ -113,16 +117,21 @@
 
 ## Authoritative
 
-### Shared rules
+### Domain
 
 ```yaml
 domain: ‹domain›
 why: ‹What the domain does, in one sentence.›
-owner: ‹the domain owner›
+owner: ‹the domain's stakeholder›
+owner decides because: ‹why this domain is an authority of its own›
 federation: ‹federation, or none›
 trail read by: ‹the role that reads the activity trail›
+```
 
-# ---- What words mean, what we keep, and who is who ----
+### Information model
+
+```yaml
+# ---- What values are valid ----
 
 ‹Word›:
   category: Definition
@@ -132,26 +141,30 @@ trail read by: ‹the role that reads the activity trail›
   otherwise: "‹What people see when it is another one.›"
   from: [Q8.1]
 
+# ---- What we keep, and how it may change ----
+
+‹Name› subdomain:
+  category: Definition
+  subdomain:
+    subdomain: ‹name›
+    keeps: [‹record›]
+    holds: ‹what its records are, in words›
+  from: [Q6.1]
+
 ‹Record›:
   category: Definition
   kept:
     record: ‹record›
     under: ‹identifier›
     stages: [‹first stage›, ‹last stage›]
-    final: [‹last stage›]
+    starts at: ‹first stage›
+    moves:
+      ‹first stage›: [‹last stage›]
     fields:
       ‹field›: {is: text, always there: "yes"}
   from: [Q6.1]
 
-‹Role›:
-  category: Definition
-  known:
-    who: ‹the role›
-    as: a role
-    by: ‹how we recognize them›
-  from: [Q3.1]
-
-# ---- What is always true ----
+# ---- What is always true of it ----
 
 ‹What is always true›:
   category: Constraint
@@ -161,6 +174,21 @@ trail read by: ‹the role that reads the activity trail›
   otherwise: "‹What people see when it would break.›"
   because: ‹why it must hold›
   from: [Q5.1]
+```
+
+### Shared rules
+
+```yaml
+# ---- What other words mean, and who is who ----
+
+‹Role›:
+  category: Definition
+  known:
+    who: ‹the role›
+    as: a role
+    by: ‹how we recognize them›
+    lasts: ‹until when, or for how much›
+  from: [Q3.1]
 
 # ---- What nobody may do or see ----
 
@@ -172,6 +200,15 @@ trail read by: ‹the role that reads the activity trail›
   otherwise: "‹What people see when they try.›"
   because: ‹why nobody may›
   from: [Q3.1]
+
+Nobody starts a workflow without a grant:
+  category: Ban
+  nobody may ask:
+    what: a workflow
+    unless: a grant lets them
+  otherwise: "‹What a stranger reads.›"
+  because: ‹why a stranger learns no more›
+  from: [Q4.1]
 
 # ---- What must follow ----
 

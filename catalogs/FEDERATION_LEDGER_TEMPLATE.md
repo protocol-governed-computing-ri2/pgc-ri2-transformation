@@ -5,7 +5,7 @@ identity: `platform::FEDERATION_LEDGER_TEMPLATE`
 This template holds every question a federation ledger asks. The process that answers it is
 `doc/DOSSIER_PROCESS.md`. The machine starts each new ledger as a copy of it, as
 `CR_0_FULL_FEDERATION_LEDGER_<FEDERATION>.md`, and fills in only the federation's name and identity.
-The federation's steward answers each question by replacing its `~` with an answer. A machine reads
+The federation's system architect answers each question by replacing its `~` with an answer. A machine reads
 the answers and the store, and writes the federation's profile, its manifest and, when it creates a
 duty, its constitution. Nobody edits what the machine writes.
 

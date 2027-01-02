@@ -35,6 +35,19 @@ Each category has one name and one code. The words under *In full* explain the n
 - **A shared rule** stands in the parent, even when it reaches only one workflow today. It reaches each workflow by what it is about, so no list of workflows needs care.
 - **A workflow may tighten a shared rule.** It may never loosen one.
 
+**The parent states the information model first, and the other shared rules after it.** The pattern of a rule decides its block, and the build refuses a rule in the
+wrong one:
+
+| Block of the parent | Holds | Patterns |
+|---|---|---|
+| `### Information model` | Which values are valid | `has`, `one of`, `true when` |
+|  | What we keep, and how it may change | `subdomain`, `kept`, `means` |
+|  | What is always true of it | `unique`, `never changed`, `never deleted` |
+| `### Shared rules` | People, cards, limits, bans, duties and trust | Every other pattern of a shared rule |
+
+**One question decides what belongs in the model: does the domain remember it after the run?** If it does, the model holds it, even when one workflow uses it. If it
+does not, the workflow holds it.
+
 Every rule has the same lines, in this order, and leaves out the ones it does not need:
 
 | Line | Holds |
@@ -90,7 +103,7 @@ Who may · wallet operator:
 | Pattern | The sentence it makes |
 |---|---|
 | `starts when` | it starts when "‹event›" is announced |
-|  | it starts when ‹member› asks for "‹request›"[, giving ‹fields›][, and we answer within ‹answer within›] |
+|  | it starts when ‹member› asks for "‹request›"[, giving ‹fields›][, and we answer within ‹answer within›, while the asker ‹the asker›] |
 |  | it starts when the answer to ‹service› is "‹answer›" |
 |  | it starts when ‹record› has stood at "‹stage›" for ‹time› |
 
@@ -137,7 +150,7 @@ We check · active user:
 - **It answers:** What does a workflow do once its guards hold?
 - **Several together:** A workflow has one action. Its changes, its announcement and its requests commit together, or none does. What another domain does with a request happens later, in a run of its own. An outside system, such as a mail server, does its work during the run and cannot take it back. So an action that asks one changes no record, and each answer it may give has a response.
 - **It always gives:** At least one effect, each on a line of its own. A run may also succeed without its action, such as forgetting somebody we never knew. Then a response says when, with `no such`.
-- **What a run works out comes first.** `worked out` names a sequence that a definition describes, and the ending under which the rest happens. Each other ending gets a response of its own, and the run then succeeds and announces nothing.
+- **What a run works out comes first.** `worked out` names a computation that a definition describes, and the ending under which the rest happens. Each other ending gets a response of its own, and the run then succeeds and announces nothing.
 - **In the built domain:** `ST`, the event in `EV`, and requests in `RQ`.
 
 | Pattern | The sentence it makes |
@@ -194,16 +207,38 @@ They see:
     words: "The ETH wallet is open."
 ```
 
+### 3.6 A workflow that works as another one
+
+**Workflows that differ in one value share one text.** One child holds the rules, and each other child names that child and its own value:
+
+```yaml
+workflow: Open ETH wallet
+why: Every enrolled user needs an ETH wallet, and nobody has to ask for it.
+
+works as:
+  workflow: Open USD wallet
+  with: ETH
+  in place of: USD
+```
+
+- **The two values change places** in every rule and every test case, and in the title. Both must be values of one word that the parent defines.
+- **Each child keeps its own questions and answers.** A rule rests on the answer that stands in the same place in the child's own file, so both
+  files answer each question the same number of times.
+- **The machine writes out what follows.** The sentences of the rules stand above `works as`, with the child's own value.
+- **A child may add a rule or a case.** One under a heading that the other child uses takes its place.
+- **Only a child with rules of its own can be followed.** A change of it reaches every child that works as it does, and its file lists them.
+- **`works as` is no rule and has no code.** Each rule keeps an address in each workflow, as in `web_wallet::DBWF_OPEN_ETH_WALLET#RGUA/kind`.
+
 ## 4. The shared rules
 
 ### 4.1 Definition · `RDEF`
 
-**A definition fixes one word that rules use: a value, a verb, a card, a record with its stages, or a party and how we recognize it.**
+**A definition fixes one word that rules use: a value, a verb, a card, a record with its stages, or a party and how we recognize it, or a subdomain and the records it keeps.**
 
 - **It answers:** What does a word mean?
 - **Several together:** A word has one definition. When it has exceptions, it says which one wins, and the build stops at two that could disagree. The order of the fields in a rule never matters.
 - **It always gives:** The word itself. Nobody can break a definition, so its sentence says *is*, never *must*.
-- **In the built domain:** The record type, the actor and its identification, and each place that uses the word. For a sequence, also the component that works it out.
+- **In the built domain:** The record type, the actor and its identification, and each place that uses the word. For a computation, also the contract and the shell of its component.
 
 | Pattern | The sentence it makes |
 |---|---|
@@ -211,13 +246,13 @@ They see:
 | `true when` | ‹thing› is ‹word› when ‹condition› |
 | `has` | ‹word› has ‹tests› |
 | `shows` | the ‹card› shows: ‹fields› |
-| `turns` | ‹word› turns ‹numbers› |
-| `grows` | ‹word› begins with the ‹from›, and each ‹by› adds the next number. It ends at the first of these: ‹ends when› |
-| `is` | the ‹word› is the ‹the› number in the ‹of› |
+| `computed` | ‹word› is worked out from ‹from›. It gives ‹gives›. It ends in one of these ways: ‹ends when›. The machine cannot read how, and the cases judge it: ‹how› |
 | `means` | to ‹verb› ‹record› is to bring it to "‹stage›" |
 | `stands for` | ‹word› stands for one ‹record›. Each other domain gets its own, and only we can tell which ‹record› it names |
-| `kept` | we keep each ‹record› under ‹under›, which we give and which never changes.[ It belongs to its ‹belongs to›.] It is at ‹stages›, and ‹final› is final |
-| `known` | ‹who› is ‹as›. We know ‹who› by ‹by› |
+| `kept` | we keep each ‹record› under ‹under›, which we give and which never changes.[ It belongs to its ‹belongs to›.] It is at ‹stages›, and ‹final› is final. It starts at "‹starts at›"[, and may move ‹moves›] |
+| `known` | ‹who› is ‹as›. We know ‹who› by ‹by›. That lasts ‹lasts› |
+| `subdomain` | the ‹subdomain› subdomain keeps each ‹keeps›. It holds ‹holds› |
+|  | the ‹subdomain› subdomain keeps no record. It holds ‹holds› |
 | `reached` | ‹who› is ‹as›, which no domain runs. We reach it through ‹through›[, and wait at most ‹wait› for an answer] |
 | `comes from` | each ‹word› comes from ‹from›, and we keep none of it |
 | `reads` | ‹word› reads "‹text›", under the subject "‹subject›" |
@@ -231,23 +266,52 @@ Kind:
   otherwise: "The kind is ETH, BTC or USD."
 ```
 
-**A definition may say how numbers follow one another.** `turns` gives one step, and `grows` the sequence that repeats it. The order of its endings counts: the first one that holds ends the sequence. The build stops at a sequence that could go on forever, or that could hold a number which the platform cannot carry.
+**A record states its own moves, before any workflow makes one.** `starts at` gives its first stage. `moves` lists, for each stage, the stages that it may go to:
 
 ```yaml
-Collatz step:
+Order:
   category: Definition
-  turns:
-    word: Collatz step
-    numbers: [an even number into half of it, an odd number into 3 times it plus 1]
+  kept:
+    record: order
+    under: order id
+    belongs to: customer
+    stages: [ordered, paid, picked, shipped, cancelled]
+    starts at: ordered
+    moves:
+      ordered: [paid, cancelled]
+      paid: [picked]
+      picked: [shipped]
+    fields:
+      unit: {is: a unit, always there: "yes"}
+      customer: {is: a customer, always there: "yes"}
+```
 
+- **The model says which moves are possible. A workflow says who makes one, and when.** The build stops at a workflow that makes a move the model lacks, and at a move
+  that no workflow makes.
+- **A stage that no move leaves is final.** The machine works this out, and its sentence says so. A record that never moves has no `moves` line.
+- **One row may speak for every other stage.** `any other stage: [forgotten]` lets a record be forgotten wherever it stands.
+- **A run that changes a record and leaves its stage makes no move,** so the model does not list it.
+
+**A definition may name something that a computation works out.** The rule says what goes in, what comes out and each way in which it can end. `how` says in plain words
+what the computation does, for the owner and for whoever writes it. No machine reads `how`, and the rule's sentence says so. The test cases judge the result, so
+each case that reaches the computation states every value and the ending.
+
+```yaml
 Sequence:
   category: Definition
-  grows:
+  computed:
     word: sequence
-    from: start
-    by: Collatz step
-    ends when: [it reaches 1, a number comes twice, the step budget runs out, a number is too large]
+    from: [start, step budget]
+    gives:
+      sequence: {is: a list of whole numbers, always there: "yes"}
+      largest value: {is: a whole number, always there: except when a number is too large}
+    ends when: [it reaches 1, the step budget runs out, a number is too large]
+    how: it begins with the start. An even number is followed by half of it, and an odd number by 3 times it plus 1
 ```
+
+**Somebody writes the computation,** in Rust. Its source stands beside the change request, in `CR_<n>_WORK_<WORD>.rs`, and the owner's approval covers it. It holds one
+function, `work`, which takes each entry of `from` as a whole number and gives the ending and the values. The generator writes the shell around it. The build
+stops at a computation without source, and at source without a computation.
 
 ### 4.2 Constraint · `RCON`
 
@@ -279,7 +343,7 @@ One user for each person:
 
 ### 4.3 Ban · `RBAN`
 
-**A ban forbids an act or a sight to everybody, whatever role they hold.**
+**A ban forbids an act or a sight to everybody, whatever role they hold.** Every domain has one `nobody may ask`. Its `otherwise` is what a stranger reads.
 
 - **It answers:** What may nobody do or see?
 - **Several together:** One ban is enough to refuse, and it beats every grant.
@@ -289,6 +353,7 @@ One user for each person:
 | Pattern | The sentence it makes |
 |---|---|
 | `nobody may` | nobody may ‹acts› for ‹for› |
+| `nobody may ask` | nobody may ask for ‹what› unless ‹unless› |
 | `nobody may see` | nobody may see ‹record›'s ‹field› |
 | `nobody may hold` | nobody may hold the roles ‹roles› together |
 
@@ -435,6 +500,7 @@ A child uses these headings:
 
 | Field | Its words | Their meaning |
 |---|---|---|
+| a row of `moves`, in `kept` | any other stage | Every stage but the one that the row leads to |
 | `tests`, in `has` | at most ‹number› characters | Counted as the entry was given |
 |  | none of ‹marks› | Each mark stands apart, as in `none of < > @` |
 |  | one ‹mark› | Exactly one |
@@ -446,17 +512,22 @@ A child uses these headings:
 |  | an email address at the start | Text, an @ and text, before any blank or comma |
 | `condition`, in `true when` | only letter case or the spaces at either end differ | We keep the value in small letters, without those spaces |
 |  | only letter case or the spaces at either end differ, and we keep each as given | A field compares so, and shows what they gave |
-|  | it is more than ‹number› | For the thing `a number`: the largest one that still counts |
-| `numbers`, in `turns` | an even number into half of it | One line for even numbers, and one for odd ones |
-|  | an odd number into ‹number› times it plus ‹number› | `plus` may stay out |
-| `ends when`, in `grows` | it reaches ‹number› | This number is the last one |
-|  | a number comes twice | The last number was there before |
-|  | the ‹entry› runs out | The sequence took as many steps as this entry says |
-|  | a number is ‹word› | The next number is, so it stays out |
-| `the`, in `is` | largest | The largest number of the sequence |
+| `from`, in `computed` | an entry | A guard lets only whole numbers from 1 through |
+| `gives`, in `computed`: `is` | a whole number | At most 9007199254740991, the largest that the platform carries |
+|  | a list of whole numbers | The same for each one |
+| `gives`, in `computed`: `always there` | yes | At every ending |
+|  | except when ‹ending› | At that ending it may be missing |
+| `ends when`, in `computed` | the ‹entry› runs out | This entry limits the steps of the computation |
+|  | any other words | A name for the ending, which one response answers |
 | `as`, in `known` | another domain | It proves its key |
 |  | a role | The owner assigns it and revokes it |
 |  | somebody who signed in | They prove who they are |
+| `by`, in `known` | the email address they prove | A link mailed to that address signs them in |
+|  | its key | The key that another domain signs with |
+|  | the reference that ‹domain› gives | That domain signs our people in |
+| `the asker`, in `starts when` | waits | The answer reaches the run that asked, and nothing keeps it |
+|  | goes on | The request waits in a queue, and the answer comes back later |
+| `what` and `unless`, in `nobody may ask` | a workflow, a grant lets them | The only words this ban takes |
 | `workflow`, in `may` | the title of its workflow | With an article where English wants one, and *their own* for *my* |
 | `for`, in `may` | anyone | Whoever the record is about |
 |  | anyone, themselves included | They may also act on a record about themselves |

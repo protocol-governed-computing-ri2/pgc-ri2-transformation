@@ -123,6 +123,7 @@ federation's story ends with the same records. The regression runs both nodes on
 5. Instance 12 adds the PyPI packages (`doc/PYPI_PACKAGES.md`). They are built from its tag, and the owner uploads them.
 6. The site omnibachi.org then presents RI-2.
 7. Instance 13 writes every domain as rules. It has no PyPI packages: the owner publishes them again from a later instance.
+8. Instance 14 organizes the platform by seven concerns, and signs who approves each domain's rules. It has no PyPI packages.
 
 **RI-2 follows `v2`** (D205). RI-2 made the changes its final text asks for, with one genesis seal and one clean regression.
 
@@ -173,7 +174,6 @@ Each question is answered when a slice reaches it.
 | Runtime scaling: workers, runs routed to a partition by their key, leases as hints, queued runs, measures and a proof under load. The check at commit alone decides correctness | A use of RI-2 that needs throughput; the research needs none |
 | A store that notices an older copy of a file. The runtime refuses a store when something outside changed, emptied or removed one of its files (D211). An older copy, put in the file's place, still opens, because each file names only its own last commit | The next change of the store |
 | Uniqueness that compares as each field states. The store ignores letter case and outer spaces on every unique field. web_wallet and web_shop keep a contact reference "compared exactly", so a reference that differs only in letter case counts as taken. web_contacts gives every reference in one form, so none differs that way today | The next change of the platform's policy, because the field must state how it compares |
-| Who began a run, and its correlation, across members. A run that another member's request or reply starts announces its event with both fields empty, though the platform's envelope requires them. `check_envelopes.py` counts these events | The next change of the engine |
 | A check on the place that a component's binding names. When it names the wrong one, every case passes and the entries go to another file | The next change of the generator |
 | A later change that takes a rule away | A domain that needs it |
 | A mail that tells the old address about a changed email, and a time limit for an address that waits | web_contacts' owner asks for it |
@@ -184,7 +184,7 @@ Each question is answered when a slice reaches it.
 | The records each evidence obligation asks for (R35, `3e` §12) | RI-2 is public |
 | A domain that narrows `signed_federated`, sealed on it (R36) | RI-2 is public |
 | A member that uses a relation type (R37) | A domain that needs one |
-| The authority gaps that the inspector's **Authorization** page lists. The role that accepts for each authority (CA-14) and a signed act that replaces a domain's owner (CA-18) are declared open in the constitutions. No declaration says who may assign a role. No declared read returns who holds a role, who proposed and accepted an artifact, what a person may do, or who may change an artifact | The owner's decision to build them |
+| The authority gaps that the inspector's **Authority** and **Authorization** pages list. The platform keeps who holds the role that accepts for each authority, and the owner signs which key approves each domain's rules. Nothing yet compares that key's holder with the person whom the platform keeps, and the platform's and a federation's changes carry no signature (CA-14). Replacing the owner's key, withdrawing a key before its successor, and keys in hardware belong to a production system. Signing each sealed release waits until a second person holds a role. The owner replaces a domain's stakeholder by a recorded act, without the signatures that CA-18 asks for. No declared read returns who holds a role, who proposed and accepted an artifact, what a person may do, or who may change an artifact | The owner's decision to build them |
 | Pages that people reach from another machine. They carry no encryption yet, so each node shows them on its own machine alone, and a person signs in on each node | The first use that needs it |
 | What each check assumes (EN-16), and a review as a basis, by a role other than the author (EV-24) | The first binding that rests on a review |
 | A member release judged against the duties it accepted, and a person's recorded decision where no check can tell (CO-13) | The first member whose own rule meets a duty |

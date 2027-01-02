@@ -26,12 +26,13 @@ import re
 
 from catalog import FREE, GIVEN, SO, UNSURE, Stop, answer, asked_of, bare, equals, seconds, snake, tests
 from domain import listed
-from worked import NOTE, result as shown_by, sequence
+from worked import NOTE, told
 
 LINES = {"title", "caller", "as", "holds the role", "signed in with", "known as", "answer", "start", "after", "request", "then", "refused by", "keeps", "shows", "learns", "asks for", "answers", "leaves", "follows", "because", "from"}
 NEED = {"title", "caller", "request", "because"}
 NOBODY, TIME, NO_GRANT, NO_SUCH, NOTHING = "nobody", "time", "no grant", "no such ", "nothing"
 NEVER, NO_LONGER = "never", "no longer"
+STAKEHOLDER = "stakeholder@example.org"  # who a case's domain answers to, in a store of the case's own
 
 
 PLACES = {"not_mutated": "refuses", "unknown": "loses_the_answer"}  # how the component's check makes a log answer so
@@ -52,7 +53,7 @@ class Player:
         self.x, self.d, self.used = writer, writer.d, set()
         self.cast = {" ".join(p[k] for k in ("first_name", "middle_name", "last_name") if p[k]): p for p in cast["people"]}
         self.starts = self.d.change.whole_parent.cases
-        self.through = any("signs_in_through" in writer.bound("proofs", f["by"]) for f, _ in self.d.people.values())  # another domain signs our people in
+        self.through = any("signs_in_through" in writer.proof(who) for who in self.d.people)  # another domain signs our people in
         self.cases = {f"{f.op}/{n}": (self.d.workflows[f.title], c) for f in self.d.change.whole for n, c in f.cases.items()}
         for n, (_, c) in self.cases.items():
             if c.get("holds the role", NEVER) not in (NEVER, NO_LONGER) or "holds the role" in c and "as" not in c:
@@ -173,7 +174,7 @@ class Player:
 
     def turn(self, name, w, c, state, by=None):
         """One run of a workflow, and the path that starts it. When nobody asks, a trigger starts it: an event or a deadline."""
-        d, x, row, dbwf = self.d, self.x, self.x.row, self.x.id("DBWF", w.op)
+        d, x, dbwf = self.d, self.x, self.x.id("DBWF", w.op)
         member, address = self.caller(name, c) if not by else (None, "")
         use = lambda heading, shared=False: self.used.add(("" if shared else w.op, heading))
         stranger = x.refusal(w)
@@ -188,6 +189,7 @@ class Player:
             if "asks for" in c:
                 paths = [p for p in paths if p[1].get("request") == c["asks for"]]
             if not paths and not {"answer", "asks for"} & c.keys():
+                use(d.stranger[0], shared=True)
                 return Result("refused", NO_GRANT, f"{dbwf}#GS/command/role", stranger), None
             if len(paths) != 1:
                 raise Stop(f"{name}: {len(paths)} triggers fit {member}. Say which answer it gives")
@@ -199,11 +201,12 @@ class Player:
             path = None
             if not grants:
                 proves = not address and w.grants  # the platform asks what a caller proves first, and then looks for a role
+                use(d.stranger[0], shared=True)
                 return Result("refused", NO_GRANT, f"{dbwf}#GS/command/{'needs' if proves else 'role'}", stranger), path
             if "holds the role" in c:
                 return Result("refused", NO_GRANT, f"{dbwf}#GS/command/role", f"You do not hold the role {as_role}."), path
         give, artifact = self.given(name, w, c), x.workflow(w)[f"DBWF_{w.op.upper()}"]["declaration"]
-        step = lambda: f"{dbwf}#GD/{artifact['GD'][0]['step']}"
+        step = lambda: f"{dbwf}#GD/{next(g['step'] for g in artifact['GD'] if 'any_of' in g)}"
         own = lambda has: next((g for g in grants if "signed in with" not in g[1] or has(g[1]["signed in with"]) == address), None)
         # which record they are, when they may act only as one
         account = None
@@ -217,7 +220,7 @@ class Player:
         for n, _, r in d.bans if grants and "as" in c else ():
             if d.applies(n, w) and self.about_them(w, give, state, {address, c.get("known as")}):
                 use(n, True)
-                return Result("refused", n, f"{x.id('DPCN', d.name)}#{row(w, 'Ban', n)}", r["otherwise"]), path
+                return Result("refused", n, f"{x.id('DPCN', d.name)}#{x.row(n, r)}", r["otherwise"]), path
         # whose record it is
         about = w.made or d.shown(w)[0]
         entry = w.naming(about) if about else None
@@ -245,10 +248,10 @@ class Player:
                     return Result("refused", grants[0][0], step(), stranger), path
                 use(own(record["fields"].get)[0])
         # what they give
-        for category, n, _, r in x.checks[w.op]:
+        for n, r, _, _ in x.checks[w.op]:
             if not self.holds(w, n, r, give):
                 use(n, n in d.shared)
-                return Result("refused", n, f"{x.id('DPCN', d.name)}#{row(w, category, n)}", r["otherwise"]), path
+                return Result("refused", n, x.refuses(w, n), r["otherwise"]), path
         if w.outside:
             for n, _, _ in grants[:1]:
                 use(n)
@@ -375,20 +378,26 @@ class Player:
         return done
 
     def work_out(self, name, w, c, give, use):
-        """The end of a run that works out a sequence and hands the result to an outside system, which takes it unless the case says otherwise."""
+        """The end of a run that has something computed and hands the result to an outside system, which takes it unless the case says otherwise. The case says
+        how the computation ends and what it gives."""
         d, x, said = self.d, self.x, c.get("answers", {})
-        end, numbers = sequence(d, w, give)
-        n, outcome, words, varies, card = x.endings(w)[end]
+        ends = x.endings(w)
+        end = next((k for k, e in ends.items() if c.get("then") == (w.event if k == w.worked["when"] else e[0].split(" · ")[-1])), None)
+        if not end:
+            raise Stop(f"{name}: no rule refuses it, so it says how the {w.worked['what']} ends: {w.event}, or a response of its own")
+        n, outcome, words, varies, card = ends[end]
+        gives = told(name, w, d.computation(w)[0], end, c)
+        shown = {k: gives[k] if k in gives else give[k].strip() for k in d.cards[card] if k in gives or k not in d.values(w)}
         use(n)
         full = re.sub(r"\{(.+?)\}", lambda m: give[m[1]].strip(), words) if words else None
         done = Result(outcome, None, None, full)
-        done.varies, done.learns = varies, {"card": shown_by(d, w, card, give, numbers)} if card else None
+        done.varies, done.learns = varies, {"card": shown}
         if odd := said.keys() - ({w.outside["who"]} if end == w.worked["when"] else set()):
             raise Stop(f"{name}: nobody asks {sorted(odd)[0]} anything here")
         if end != w.worked["when"]:
             done.answer = n.split(" · ")[1]
             return done
-        done.event, done.takes = w.event, shown_by(d, w, card, give, numbers)
+        done.event, done.takes = w.event, shown
         if w.outside["who"] in said:
             note = next(((n, f) for n, f, _ in w.notes if f["answer"] == said[w.outside["who"]]), None)
             if not note:
@@ -400,11 +409,11 @@ class Player:
     def seen(self, name, w, done, give):
         """The card of what the outside system holds: of the one that they name, or of each, the newest first."""
         f, d = w.sees[0][1], self.d
-        rows, inbox = d.cards[f["card"]], self.held(name).get("inbox") or {}
-        thing = next(x for x, _ in d.passing.values() if set(rows) <= x["fields"].keys())["fields"]
-        key = next(k for k in thing if k not in {y for m in inbox.values() for y in m} and k in rows and k.endswith(" id")) if inbox else None
-        fill = lambda k, m, i: i if k == key else "yes" if k == "has text" and m.get("text") else m.get(k, "no" if thing[k]["is"] == "yes or no" else "")
-        cards = {i: {k: fill(k, m, i) for k in rows} for i, m in inbox.items()}
+        x = self.x.stand_in(w)
+        rows, holds = d.cards[f["card"]], self.held(name).get(x["holds"]) or {}
+        thing = next(t for t, _ in d.passing.values() if set(rows) <= t["fields"].keys())["fields"]
+        fill = lambda k, m, i: i if self.x.wire(k) == x["named_by"] else "yes" if m.get(x["worked_out"].get(self.x.wire(k))) else m.get(k, "no" if thing[k]["is"] == "yes or no" else "")
+        cards = {i: {k: fill(k, m, i) for k in rows} for i, m in holds.items()}
         if "of each" not in f:
             entry = next(iter(give.values()))
             if entry not in cards:
@@ -415,7 +424,7 @@ class Player:
             raise Stop(f"{name}: no guard refuses this, and it says no page: {next(iter(give.values()))}")
         size, page = int(d.limits[f["of each"]]), int(next(iter(give.values())))
         every = [cards[i] for i in sorted(cards, key=int, reverse=True)]
-        done.learns = {"cards": [(None, x) for x in every[(page - 1) * size:page * size]]}
+        done.learns = {"cards": [(None, y) for y in every[(page - 1) * size:page * size]]}
         done.more = len(every) > page * size
 
     def holds(self, w, heading, rule, give):
@@ -590,17 +599,17 @@ class Player:
         """What an outside system holds, in the platform's names. A yes or no becomes true or false."""
         return {self.x.wire(k): {"yes": True, "no": False}.get(v, v) for k, v in m.items()}
 
-    def mailbox(self, name, result):
+    def around(self, name, result):
         """What the stand-in for the outside system holds before a case, and after it. When nobody can tell whether the work was done, no case can either."""
         w, c = self.cases[name]
-        held, leaves = self.held(name), c.get("leaves", {})
-        before = {"inbox": [self.wired(m) for _, m in sorted((held.get("inbox") or {}).items(), key=lambda i: int(i[0]))], **({"server": held["server"]} if "server" in held else {})}
-        marks = [{"message": str(i), "seen": m.get("seen", False), "flagged": m.get("flagged", False)} for i, m in enumerate(before["inbox"], 1)]
+        held, leaves, x = self.held(name), c.get("leaves", {}), self.x.stand_in(w)
+        before = {x["holds"]: [self.wired(m) for _, m in sorted((held.get(x["holds"]) or {}).items(), key=lambda i: int(i[0]))], **{k: v for k, v in held.items() if k == x["behaves_by"]}}
+        marks = [{x["named_by"]: str(i), **{k: m.get(k, False) for k in x["marks"]}} for i, m in enumerate(before[x["holds"]], 1)]
         for i, change in leaves.items():
-            if i != "sent":
+            if i != x["counts"]:
                 marks[int(i) - 1] |= self.wired(change)
         unsure = any(f["answer"] == result.answer and f["so"] == UNSURE for _, f, _ in w.told)
-        return {"given": before, **({} if unsure else {"after": {"inbox": marks, "sent": int(leaves.get("sent", "0"))}})}
+        return {"given": before, **({} if unsure else {"after": {x["holds"]: marks, x["counts"]: int(leaves.get(x["counts"], "0"))}})}
 
     def outside_case(self, number, name, result):
         """A case as the engine runs it against a stand-in for the outside system."""
@@ -608,15 +617,17 @@ class Player:
         gives = {}
         if result.learns:
             (kind, found), = result.learns.items()
-            gives = {"gives": self.wired(found) if kind == "card" else {"messages": [self.wired(x) for _, x in found], "more": result.more}}
+            outputs = self.x.carries(w)[2]["outputs"]
+            many, more = (next((k for k, v in outputs.items() if v["holds"] == h), None) for h in ("list", "yes_no"))
+            gives = {"gives": self.wired(found) if kind == "card" else {many: [self.wired(y) for _, y in found], more: result.more}}
         return {"case": number, "name": name, "title": c["title"], "workflow": self.x.id("DBWF", w.op), "from": c.get("from", []), **self.request(name, result.path), "given": None, "stops_at": result.stops,
-                "mailbox": {"place": self.x.bound("outside", w.outside["who"])["place"], **self.mailbox(name, result)},
+                self.x.stand_in(w)["called"]: {"place": self.x.bound("outside", w.outside["who"])["place"], **self.around(name, result)},
                 "expect": {"outcome": result.outcome, "result_class": result.kind, "shows": {"message": result.shows} if result.shows else None,
                            "announces": [f"{self.x.id('DBWF', w.op)}#EV/{snake(result.event)}"] if result.event else [], **gives}}
 
     def wire_result(self, w, card):
-        """A card of what a workflow worked out, as the engine holds it."""
-        return {snake(k): [int(n) for n in v] if isinstance(v, list) else int(v) if k in self.d.picked or k == self.d.growth(w)[0]["from"] else v for k, v in card.items()}
+        """A card of what a workflow had computed, as the engine holds it."""
+        return {snake(k): [int(n) for n in v] if isinstance(v, list) else int(v) if k in self.d.values(w) else v for k, v in card.items()}
 
     def worked_case(self, number, name, result):
         """A case as the engine runs it. What the page shows, the last step gives, and the log then holds one entry more or as many as before."""
@@ -640,8 +651,8 @@ class Player:
             return {"component": self.x.id("DBCS", w.op), "input_sets": sets}
         for name, (v, c) in self.cases.items():
             if v is w and (result := self.check(name)[0]).takes is not None:
-                held = self.mailbox(name, result)
-                sets.append({"name": c["title"], "inputs": result.takes, "mailbox": held.pop("given"), "expect": result.outcome, **held})
+                held = self.around(name, result)
+                sets.append({"name": c["title"], "inputs": result.takes, self.x.stand_in(w)["called"]: held.pop("given"), "expect": result.outcome, **held})
         return {"component": self.x.id("DBCS", w.op), "input_sets": sets}
 
     def played(self, names):
@@ -652,8 +663,8 @@ class Player:
             self.follow(n, out[-1][1], state)
         return out
 
-    def story(self, played, owner):
-        """Cases in a row as the steps that the engine takes. The owner first gives each role that somebody acts in."""
+    def story(self, played, stakeholder):
+        """Cases in a row as the steps that the engine takes. The stakeholder first gives each role that somebody acts in."""
         steps, held = [], set()
         for n, r in played:
             w, c = self.cases[n]
@@ -663,18 +674,18 @@ class Player:
             x = self.request(n, r.path)
             if "holds" in x and (x["caller"], x["acting_as"]) not in held:
                 held.add((x["caller"], x["acting_as"]))
-                steps.append({"assign": x["acting_as"], "by": owner, "principal": x["caller"]})
+                steps.append({"assign": x["acting_as"], "by": stakeholder, "principal": x["caller"]})
             steps.append({"caller": x["caller"], "operation": x["public_name"], "request": x["request"], "expect": r.outcome, **({"role": x["acting_as"]} if "acting_as" in x else {}),
                           **{k: x[k] for k in ("known_as", "path") if k in x}, **({"as": self.mark(n)} if r.change == "created" else {})})
         return steps
 
-    def store_cases(self, owner):
+    def store_cases(self):
         """Every case as a story that leaves its store behind, and everything that the store must then hold. A field that should have gone shows here.
         Each record stands in the order in which the runs made it, and one that names another gives its place."""
         out = []
         for name in self.cases if self.d.records else ():  # a domain that keeps no record leaves nothing behind
             result, sent, _, state = self.check(name)
-            steps = self.story([*sent, (name, result)], owner)
+            steps = self.story([*sent, (name, result)], STAKEHOLDER)
             place = {r["id"]: sum(o["type"] == r["type"] for o in state[:i]) for i, r in enumerate(state)}
             value = lambda t, k, v: f"#{place[v]}" if bare(self.d.row(t, k)["is"]) in self.d.records else self.value(t, k, v)
             leaves = {snake(t): [{**{snake(k): value(t, k, v) for k, v in r["fields"].items()}, "stage": snake(r["stage"])} for r in state if r["type"] == t] for t in self.d.records}
@@ -687,4 +698,4 @@ class Player:
         for w in self.d.workflows.values():
             checked = [n for n, r in w.rules.items() if r["category"] != "Action" and "may learn" not in r]
             yield from (f"{w.name}: {n}" for n in checked if (w.op, n) not in self.used)
-        yield from (n for n, r in self.d.shared.items() if {"has", "one of", "unique", "nobody may"} & r.keys() and "otherwise" in r and ("", n) not in self.used)
+        yield from (n for n, r in self.d.shared.items() if {"has", "one of", "unique", "nobody may", "nobody may ask"} & r.keys() and "otherwise" in r and ("", n) not in self.used)

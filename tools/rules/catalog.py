@@ -4,6 +4,7 @@
 fields of a rule and the sentence that says them. {slot} holds a field, [ ] stands only when its fields do, and a pattern may have
 several shapes. No pattern names a business.
 """
+import json
 import re
 
 
@@ -18,7 +19,7 @@ CHILD = {
         "may learn": ["{who} may learn that another {another} holds the same {same:any}", "{who} may learn the {what:and} of {of}"]}),
     "Trigger": ("RTRG", ("On its own",), {
         "starts when": ['it starts when "{event}" is announced',
-                        'it starts when {member} asks for "{request}"[, giving {fields:the}][, and we answer within {answer within}]',
+                        'it starts when {member} asks for "{request}"[, giving {fields:the}][, and we answer within {answer within}, while the asker {the asker}]',
                         'it starts when the answer to {service} is "{answer}"',
                         'it starts when {record:a} has stood at "{stage}" for {time}']}),
     "Guard": ("RGUA", ("We check",), {
@@ -48,14 +49,14 @@ SHARED = {
         "true when": ["{thing} is {word} when {condition}"],
         "has": ["{word:a} has {tests:and}"],
         "shows": ["the {card} shows: {fields:list}"],
-        "turns": ["{word:a} turns {numbers:and}"],
-        "grows": ["{word:a} begins with the {from}, and each {by} adds the next number.\nIt ends at the first of these: {ends when:list}"],
-        "is": ["the {word} is the {the} number in the {of}"],
+        "computed": ["{word:the} is worked out from {from:the}.\nIt gives {gives:the}.\nIt ends in one of these ways: {ends when:list}.\n"
+                     "The machine cannot read how, and the cases judge it: {how}"],
         "means": ['to {verb} {record:a} is to bring it to "{stage}"'],
         "stands for": ["{word:a} stands for one {record}.\nEach other domain gets its own, and only we can tell which {record} it names"],
         "kept": ["we keep each {record} under {under:a}, which we give and which never changes.[ It belongs to its {belongs to}.]\nIt is at {stages:quoted}, and "
-                 "{final:quoted} is final[{fields:hidden}]"],
-        "known": ["{who} is {as}.\nWe know {who} by {by}"],
+                 '{final:quoted} is final.\nIt starts at "{starts at}"[, and may move {moves:moves}][{fields:hidden}]'],
+        "known": ["{who} is {as}.\nWe know {who} by {by}.\nThat lasts {lasts}"],
+        "subdomain": ["the {subdomain} subdomain keeps each {keeps:and}.\nIt holds {holds}", "the {subdomain} subdomain keeps no record.\nIt holds {holds}"],
         "reached": ["{who} is {as}, which no domain runs.\nWe reach it through {through}[, and wait at most {wait} for an answer]"],
         "comes from": ["each {word} comes from {from}, and we keep none of it[{fields:hidden}]"],
         "reads": ['{word:a} reads "{text}", under the subject "{subject}"']}),
@@ -68,6 +69,7 @@ SHARED = {
         "never deleted": ["we must never delete {what}"]}),
     "Ban": ("RBAN", (), {
         "nobody may": ["nobody may {acts:any} for {for}"],
+        "nobody may ask": ["nobody may ask for {what} unless {unless}"],
         "nobody may see": ["nobody may see {record:a}'s {field:any}"],
         "nobody may hold": ["nobody may hold the roles {roles:and} together"]}),
     "Duty": ("RDTY", (), {
@@ -77,8 +79,13 @@ SHARED = {
         "trust": ["to know {to know:and}, we trust that {what}.\nWe look again when {moment}"]}),
 }
 CATEGORIES = {**CHILD, **SHARED}
-SECTIONS = {"Definition": "What words mean, what we keep, and who is who", "Constraint": "What is always true", "Ban": "What nobody may do or see", "Duty": "What must follow",
-            "Trust": "What we trust"}
+# where a shared rule stands in the parent: its block, its section, and the patterns or the category that belong there. The first that fits holds it
+MODEL, REST = "Information model", "Shared rules"
+SECTIONS = [(MODEL, "What values are valid", {"has", "one of", "true when"}), (MODEL, "What we keep, and how it may change", {"subdomain", "kept", "means"}),
+            (MODEL, "What is always true of it", {"unique", "never changed", "never deleted"}),
+            (REST, "What other words mean, and who is who", "Definition"), (REST, "What is always true", "Constraint"), (REST, "What nobody may do or see", "Ban"),
+            (REST, "What must follow", "Duty"), (REST, "What we trust", "Trust")]
+ANY_OTHER = "any other stage"  # the row of a record's moves that speaks for every stage but the one it leads to
 LINES = ("category", None, "otherwise", "question", "because", "examples", "from")  # the order of the lines in a rule. None stands for its pattern
 
 
@@ -96,6 +103,21 @@ def address(category, heading):
     part, dot, rest = heading.partition(" · ")
     name = snake(heading) if not starts else ("learn_" if part == "Who may learn" else "") + snake(rest) if dot else ""
     return f"{code}/{name}" if name else code
+
+
+# ---------- how a record may move
+
+
+def ways(kept):
+    """The stages that a record may move to, from each stage. One row may speak for any other stage."""
+    rows = dict(kept.get("moves", {}))
+    everywhere = rows.pop(ANY_OTHER, [])
+    return {s: [*rows.get(s, []), *(x for x in everywhere if x != s and x not in rows.get(s, []))] for s in kept["stages"]}
+
+
+def last(kept):
+    """The stages that no move leaves."""
+    return [s for s, to in ways(kept).items() if not to]
 
 
 # ---------- the sentence of a rule
@@ -119,9 +141,10 @@ def joined(items, last):
 
 
 def show(slot, value):
-    items = value if isinstance(value, list) else [value]
+    items = list(value) if isinstance(value, (list, dict)) else [value]
     return {"": lambda: joined(items, "and"), "a": lambda: an(value), "the": lambda: joined([the(i) for i in items], "and"), "and": lambda: joined(items, "and"),
-            "list": lambda: ", ".join(items), "any": lambda: joined(items, "or"), "quoted": lambda: joined([f'"{i}"' for i in items], "or"), "hidden": lambda: ""}[slot]()
+            "list": lambda: ", ".join(items), "any": lambda: joined(items, "or"), "quoted": lambda: joined([f'"{i}"' for i in items], "or"), "hidden": lambda: "",
+            "moves": lambda: "; ".join(f"from {k if k == ANY_OTHER else json.dumps(k, ensure_ascii=False)} to {show('quoted', to)}" for k, to in value.items())}[slot]()
 
 
 def slots(shape):
@@ -151,6 +174,11 @@ def patterns_of(rule):
     return {k: v for k, v in rule.items() if k in CATEGORIES[rule["category"]][2]}
 
 
+def place(rule):
+    """The block and the section of the parent that hold a shared rule."""
+    return next((block, title) for block, title, holds in SECTIONS if rule["category"] == holds or not isinstance(holds, str) and holds & rule.keys())
+
+
 def pattern(rule):
     (p, fields), = patterns_of(rule).items()
     return p, fields
@@ -176,6 +204,12 @@ def say(heading, rule):
             raise Stop(f"{heading}: {p} holds no fields")
         if hollow := [k for k, v in fields.items() if not v]:
             raise Stop(f"{heading}: {hollow[0]} holds nothing")
+        if p == "kept":
+            if missing := {"stages", "starts at"} - fields.keys():
+                raise Stop(f"{heading}: {p} also says: {', '.join(sorted(missing))}")
+            if "final" in fields:
+                raise Stop(f"{heading}: no rule says which stage is final. It is one that no move leaves")
+            fields = {**fields, "final": last(fields) or ["no stage"]}
         said = [s for shape in known[p] if (s := fill(shape, fields))]
         if len(said) != 1:
             raise Stop(f"{heading}: {p} does not take exactly these lines: {', '.join(fields)}")
@@ -205,6 +239,7 @@ TESTS = {  # by its words: the condition over an entry {x}, and the same test in
     r"an? (\S+) after the (\S+) with text on both sides": lambda dot, m: (
         f"{{x}}.matches('[{_mark(m)}].*[^{_mark(m)} ][{_mark(dot)}][^{_mark(m)} ]')",
         lambda t: any(b == _mark(dot) and not {a, c} & {" ", _mark(m)} for a, b, c in zip(*(t[t.find(_mark(m)) + 1:][i:] for i in range(3)))) and _mark(m) in t),
+    # an entry that passes one of the next two is a whole number from 1
     r"only digits and no 0 at the start": lambda: ("{x}.matches('^[1-9][0-9]*$')", lambda t: re.fullmatch("[1-9][0-9]*", t) is not None),
     r"only digits and no 0 at the start between any spaces": lambda: ("{x}.matches('^ *[1-9][0-9]* *$')", lambda t: re.fullmatch(" *[1-9][0-9]* *", t) is not None),
     r"an email address at the start": lambda: ("{x}.matches('^ *[^@ ,]+@[^@ ,]+')", lambda t: re.match(" *[^@ ,]+@[^@ ,]+", t) is not None),
@@ -212,19 +247,15 @@ TESTS = {  # by its words: the condition over an entry {x}, and the same test in
 }
 SAME = {"only letter case or the spaces at either end differ": ("lower_case_trimmed", lambda t: t.strip().lower())}  # how we keep a value, so that two compare
 ALIKE = {"only letter case or the spaces at either end differ, and we keep each as given": SAME["only letter case or the spaces at either end differ"][1]}  # how we compare a field that keeps what they gave
-# what a sequence of numbers does. Each phrase gives what the generated component and the player both need
-STEPS = {
-    r"an (even|odd) number into half of it": lambda which: (which, None),
-    r"an (even|odd) number into (\d+) times it(?: plus (\d+))?": lambda which, times, plus: (which, (int(times), int(plus or 0)))}
-ENDINGS = {
-    r"it reaches (\d+)": lambda n: ("reaches", int(n)),
-    r"a number comes twice": lambda: ("twice", None),
-    r"the (.+) runs out": lambda entry: ("budget", entry),
-    r"a number is (.+)": lambda word: ("over", word)}
-A_NUMBER, OVER = "a number", r"it is more than (\d+)"  # the thing that has a limit, and the condition that gives it
-PICKS = {"largest": max}
+RUNS_OUT = r"the (.+) runs out"  # an ending of a computation that takes no more steps than an entry says
+VALUES = {"a whole number": {"holds": "number"}, "a list of whole numbers": {"holds": "list", "of": "number"}}  # what a computation gives
+ALWAYS, EXCEPT = "yes", r"except when (.+)"  # whether a value is there, however the computation ends
 LARGEST_NUMBER = 2 ** 53 - 1  # the largest number that the platform carries
 KINDS = {"another domain": "member", "a role": "role", "somebody who signed in": "person"}  # who a party is
+PROOFS = {"the email address they prove": "mailed_link", "its key": "member_key"}  # how we know somebody, and the credential that the platform checks
+SIGNED_IN = r"the reference that (\w+) gives"  # another domain signs them in
+MEANWHILE = {"waits": "interactive", "goes on": "queued"}  # what a domain does while we answer it, and how its request travels
+WITHOUT_GRANT = {"what": "a workflow", "unless": "a grant lets them"}  # the one thing that nobody may ask for
 TEXTS = ("text", "yes or no")  # text is kept and compared exactly
 ANYONE, THEMSELVES_TOO = "anyone", "anyone, themselves included"  # for whom a role may act
 GIVEN, FREE = "given", "free"  # an entry that is there, and a value that no other record holds
@@ -244,14 +275,6 @@ def tests(phrase):
         if m := re.fullmatch(shape, phrase):
             return make(*m.groups())
     raise Stop(f'the machine knows no test called "{phrase}"')
-
-
-def phrase(among, text):
-    """What one of the machine's phrases means."""
-    for shape, make in among.items():
-        if m := re.fullmatch(shape, text):
-            return make(*m.groups())
-    raise Stop(f'the machine knows no phrase "{text}"')
 
 
 def seconds(time):

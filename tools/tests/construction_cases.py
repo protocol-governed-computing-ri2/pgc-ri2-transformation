@@ -158,7 +158,7 @@ def main(argv: list[str]) -> int:
         t = Path(tmp)
         plain = rewrite(proposal, t / "plain.yaml")
         profile = plain_profile(proposal)
-        shape = f"PBSH_{profile.removeprefix('platform::PPNP_')}.yaml"
+        shape = f"PBOM_{profile.removeprefix('platform::PPNP_')}.yaml"
         operator_key.make(construct, t, profile)
 
         def seal(p: Path, name: str, evidence: str | None = None) -> tuple[subprocess.CompletedProcess, Path]:

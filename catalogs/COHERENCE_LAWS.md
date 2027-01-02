@@ -37,7 +37,7 @@ laws:
   - {law: K6, rule: "An operation's changes commit as one whole", stops_at: runtime}
   - {law: K8, rule: "An operation never declares a refusal that another of its refusals always answers first", stops_at: generator}
   - {law: G1, rule: "Each operation names who may call it, and each record type names its owner field", stops_at: construction}
-  - {law: G2, rule: "The domain owner holds a domain role, never a platform role", stops_at: construction}
+  - {law: G2, rule: "The role that accepts for a domain never proposes for the platform", stops_at: construction}
   - {law: G3, rule: "An operation on a record checks that the caller owns that record", stops_at: runtime}
   - {law: G4, rule: "An identification claims only the facts its method proves at the platform boundary", stops_at: construction}
   - {law: G5, rule: "A command grant needs the facts its constitution sets for the operation, and each actor it names has an identification that proves them", stops_at: construction}
@@ -55,12 +55,13 @@ laws:
   - {law: A1, rule: "Each transform and each side effect serves one workflow", stops_at: construction}
   - {law: N1, rule: "A name mirrors the reference it rests on: a realization binding carries the name of what it binds", stops_at: construction}
   - {law: E1, rule: "Each workflow announces exactly one event, and an event that carries nothing takes the name of one of its outcomes", stops_at: construction}
-  - {law: K9, rule: "A check step runs at least one rule", stops_at: construction}
+  - {law: K9, rule: "A check step runs at least one test, its own or one that its domain's constitution states", stops_at: construction}
   - {law: K10, rule: "A workflow that changes an existing record names it in key, through a reference input of that record's type. One that changes every record of one owner names the owner, and no event carries those records", stops_at: construction}
   - {law: K11, rule: "Each move a record type lists belongs to a workflow that claims it", stops_at: construction}
   - {law: K12, rule: "A domain specifies every capability its constitution requires, and no capability the constitution leaves out", stops_at: construction}
   - {law: K13, rule: "Each business capability belongs to one workflow", stops_at: construction}
-  - {law: K14, rule: "The engine can evaluate each condition a domain states: it reads, and it names only the entries of its operation, or the event", stops_at: construction}
+  - {law: K14, rule: "The engine can evaluate each condition a domain states: it reads, and it names only the entries of its workflow, the value, or the event", stops_at: construction}
+  - {law: K15, rule: "A workflow that takes an entry whose word its domain tests runs that test on it, and runs it on no other entry", stops_at: construction}
   - {law: I1, rule: "An input that holds a reference names the record type it refers to", stops_at: construction}
   - {law: V1, rule: "An event that carries a record names one of its carried records as its subject", stops_at: construction}
   - {law: V2, rule: "An event carries only references to record types its workflow changes", stops_at: construction}

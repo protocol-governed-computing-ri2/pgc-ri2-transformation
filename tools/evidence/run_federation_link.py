@@ -43,6 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 import store as snapshot_store  # noqa: E402
 import stores  # noqa: E402
+from seat import seat  # noqa: E402
 
 USAGE = __doc__.split("\n\n")[1]
 FLAGS = ("--store", "--work", "--evidence", "--fuel", "--workspace", "--token", "--secrets")
@@ -251,6 +252,8 @@ def play(step: dict, pair: Pair, kept: dict) -> None:
     elif "assign" in step or "revoke" in step:
         # the owner changes a holding in the member's own data folder, as `roles` does
         verb = "assign" if "assign" in step else "revoke"
+        if step.get("refused") is None:
+            seat(pair.bin, pair.members[step["domain"]], step["domain"], pair.data(step["domain"]), pair.evidence, step["by"])
         done = call([pair.bin / "roles", verb, pair.members[step["domain"]], "--data", pair.data(step["domain"]), "--evidence", pair.evidence,
                      "--by", step["by"], step["principal"], step[verb]])
         said = (done.stdout + done.stderr).strip()

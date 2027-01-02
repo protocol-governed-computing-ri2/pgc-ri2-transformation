@@ -24,7 +24,7 @@ The reference at the end describes the workspace, what each check proves, and th
 Set `N` to the current development branch, `dev/<N>`.
 
 ```sh
-N=14
+N=15
 mkdir -p ~/protocol-governed-computing-ri2 && cd ~/protocol-governed-computing-ri2
 for r in .github pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-conformance pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution; do
   git clone -b dev/$N https://github.com/protocol-governed-computing-ri2/$r.git
@@ -161,7 +161,7 @@ G=construction_proposals/GENESIS_SIGNED_FEDERATED.yaml
 C=verification/defects              # the platform's planted defects
 python3 -I $T/lanes/check_lanes.py $G | tail -1                                                        # ... 0 refused
 python3 -I $T/evidence/check_parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1               # 0 failed
-python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json --components $W/component_cache | tail -1   # 16 cases, 0 failed
+python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json --components $W/component_cache | tail -1   # 20 cases, 0 failed
 python3 -I $T/tests/construction_cases.py $B $G --components $W/component_cache | tail -1                             # 13 cases, 0 failed
 python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES.json --components $W/component_cache | tail -1      # 7 cases, 0 failed
 python3 -I $T/lanes/check_census.py $SPEC $G | tail -1                                                        # every requirement belongs to exactly one place
@@ -223,6 +223,20 @@ once, into `data/platform/secrets/<domain>.secret`: 64 hex characters that only 
 platform's keyed-hash door uses it, through the host. No snapshot, ledger, request, record or
 evidence holds it. Deleting it changes every hash the domain makes from then on.
 
+**Name the people who accept.** A fresh store knows no owner and no stakeholder, so nobody assigns a role in it yet. The
+operator names the owner once. The owner then appoints each domain's stakeholder, who may be the same person:
+
+```bash
+X=$W/pgc-ri2-execution/target/release
+B=$W/snapshots/signed_federated.0/web_shop/releases/0/binding
+P="--data $W/data --evidence $W/evidence"
+"$X/roles" appoint "$B" $P platform::PPAU_OWNER owner@omnibachi.org
+"$X/roles" appoint "$B" $P --by owner@omnibachi.org web_shop::DPAU_WEB_SHOP owner@omnibachi.org
+```
+
+To give the place to somebody else, the owner runs `roles end` with the authority, and then `roles appoint` with the new
+person. Both acts leave a record. The same appointment twice changes nothing.
+
 **A computation that hashes with the secret is a side effect (D48).** Its binding names the place `domain_secret`. Its
 crate in `implementation/` imports `pgc.keyed_hash` and nothing else, and its `INPUT_SETS.json` states
 the exact hashes under `STAND_IN_SECRET`, which Python's `hmac` gives.
@@ -255,10 +269,10 @@ store, such as `data/web_contacts/contacts.json`, hold the records alone.
 
 ```sh
 W=~/protocol-governed-computing-ri2
-"$W/pgc-ri2-snapshot/target/release/inspect" "$W/snapshots" --evidence "$W/evidence" --token "$W/data/platform/operator.token" --serve --open
+"$W/pgc-ri2-snapshot/target/release/inspect" "$W/snapshots" --evidence "$W/evidence" --token "$W/data/platform/operator.token" --explain "$W/pgc-ri2-platforms/CONDITIONS.md" --concerns "$W/pgc-ri2-transformation/catalogs/PLATFORM_CONCERNS.md" --serve --open
 ```
 
-On macOS, `--open` opens the authenticated page in your default browser.
+`--explain` puts a plain sentence and an example beside each condition of the platform. `--concerns` adds the page that shows the platform by its concerns. On macOS, `--open` opens the authenticated page in your default browser.
 Without `--open`, use the entire private URL printed by this process, including
 `?token=…`. The token identifies the operator. The browser sends it on the
 first request and then uses a cookie. Allow cookies and stay on `127.0.0.1`
@@ -307,7 +321,7 @@ A="--evidence $W/evidence --token $W/data/platform/operator.token"   # who reads
 $I $S ${=A} --reads                                                      # the questions this snapshot declares
 $I $S ${=A} platform::PBRO_ARTIFACTS_BY_KIND kind=platform_authority     # identities of one kind
 $I $S ${=A} platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
-$I $S ${=A} platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_SIGNED_FEDERATED
+$I $S ${=A} platform::PBRO_GOVERNANCE_OF identity=platform::PBOM_SIGNED_FEDERATED
 $I $S ${=A} platform::PBRO_SNAPSHOT_SELF
 $I $W/snapshots/signed_federated.0/web_wallet/releases/0/binding ${=A} platform::PBRO_OPERATIONS system=web_wallet   # each workflow whole, by subdomain
 $I $S ${=A} platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_SIGNED_FEDERATED
@@ -454,7 +468,7 @@ python3 -I "$T/rules/checks/seal_and_run.py" "$W" "$Q/sealed" "$Q/built_0" "$Q/b
 R1=$Q/releases/$(awk '/^release [0-9a-f]+$/{r=$2} END{print r}' "$Q/log")
 KEY=$Q/sealed/store/data/keys/signed_federated.pub
 "$I" --release "$R1" --trust "$KEY"
-"$I" --release "$R1" --trace web_contacts::DBWF_REGISTER_CONTACT
+"$I" --release "$R1" --trace --owner "$W/pgc-ri2-platforms/OWNER.pub" web_contacts::DBWF_REGISTER_CONTACT
 "$I" --release "$R1" --view web_contacts::DBWF_REGISTER_CONTACT
 python3 -I "$T/tests/release_cases.py" "$I" "$X/run-cases" "$R1" --fuel 1000000000 --trust "$KEY" --ri2 "$W"
 ```
@@ -489,7 +503,7 @@ what it does: `<from>_to_<to>.py` transforms, `check_<what>.py` checks, and `dra
 | --- | --- | --- |
 | `rules/` | `generate`, then `checks/seal_and_run` and `checks/check_planted`; `duties` | 9a |
 | `ledger/` | `check_ledger`, `diff_to_ledger`, `ledger_to_seeds`, `check_capabilities` | 9b |
-| `lanes/` | `seeds_to_platform_lanes`, `check_lane_map`; `ledger_to_federation`; `check_lanes`, `check_rows`, `check_census`, `check_model_rules`, `check_proofs`, `check_premises`, `draw_reading_views` | 5, 9b |
+| `lanes/` | `seeds_to_platform_lanes`, `check_lane_map`; `ledger_to_federation`; `check_lanes`, `check_rows`, `check_census`, `check_model_rules`, `check_explained`, `check_proofs`, `check_premises`, `draw_reading_views` | 5, 9b |
 | `proposal/` | `registry_to_proposal`, then `construct` seals it | 9c, 9d |
 | `evidence/` | `check_records`, `check_envelopes`, `check_chain`, `rejudge_records`, `check_parity` | 5, 6 |
 | `release/` | `snapshot_to_package`, `package_to_tag` | 8 |
@@ -515,7 +529,10 @@ Q=$(mktemp -d)
 | Build a draft, before the owner approves it | `python3 -I $R/generate.py build $CR --ri2 $W --into $Q/built --trial` |
 | Seal it, and run its cases on the engine | `python3 -I $R/checks/seal_and_run.py $W $Q/sealed $Q/built` |
 | See that each planted mistake is noticed | `python3 -I $R/checks/check_planted.py $CR $D/verification/defects/RULE_DEFECTS_CR_0.yaml --ri2 $W --scratch $Q/planted` |
-| Record the owner's approval, in the manifest | `python3 -I $R/generate.py approve $CR --ri2 $W --by "the web_wallet owner"` |
+| Make the owner's private key, once, outside every repository | `python3 -I $R/generate.py key $KEY --ri2 $W` |
+| Name the owner's public key, once | `$W/pgc-ri2-construction/target/release/construct --public-key $KEY > $W/pgc-ri2-platforms/OWNER.pub` |
+| Sign, as the owner, which key approves the domain's rules | `python3 -I $R/generate.py appoint $CR <public key> --ri2 $W --key $KEY` |
+| Sign the approval of the rules, with the appointed key | `python3 -I $R/generate.py approve $CR --ri2 $W --key $KEY` |
 | Say what a running domain still owes | `python3 -I $R/duties.py $CR --ri2 $W --data $W/data/federations/web/web_wallet` |
 
 **Read the components and bindings of a domain.** Each folder in `implementation/` that the build wrote holds a component's Rust source, with
@@ -716,6 +733,7 @@ organization. RI-2 cites it by revision and never copies it.
 | `change_cases.py` | Construction refuses each planted defect in a domain's change against its sealed baseline, such as a step input that resolves to nothing (EX-7) |
 | `check_records.py` | Every evidence record holds only the fields the evidence content rule lists, in the shape `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` defines |
 | `check_model_rules.py` | Every row and every law belongs to one rule of the model, and each rule names what proves it or what it waits for |
+| `check_explained.py` | One plain sentence and one refused example in `CONDITIONS.md` explain each condition of the platform as it stands. After a condition changes, correct its entry and run the tool with `--stamp` |
 | `check_proofs.py` | Each test a constitution cites exists |
 | `check_premises.py` | Each premise of a proof stands on a law or a test, and Lean checked the proof as it is |
 | `rejudge_records.py` | Each recorded decision follows again from its record and the sealed snapshot |
