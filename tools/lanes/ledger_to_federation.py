@@ -10,14 +10,15 @@ clean. Then it writes, under <registry>/federation-policy/:
   item of F-3, and one request per item of F-4;
 - FEDERATION_CONSTITUTION/FPCN_<FEDERATION>.yaml, one duty per item of F-5, when F-5 has any.
 
-The steward names each member by its release. The generator looks up the identity of the release's
+The system architect names each member by its release. The generator looks up the identity of the release's
 executable seal in the store's names index, so nobody copies a digest: its binding seal. It
 refuses a release the store does not hold.
-The steward names each request by its caller, its provider and the provider's service, and each event by
-its publisher and its word. The generator writes the identity of the service contract. An event is a part
+The system architect names each request by its caller, its provider and the provider's service, and each
+event by its publisher and its word. The generator writes the identity of the service contract. An event is a part
 of the workflow that announces it, so the generator asks the member's sealed release which one does, and
 refuses an event the release announces nowhere. <baseline> is the sealed genesis the federation's manifest
 seals against, and <inspect> the inspector that reads it and each release (`tools/lib/baseline.py`).
+F-1's `steward` proposes each artifact, and the genesis says which role accepts it.
 
 The same ledger and the same store always give the same bytes. Nobody edits what it writes. Uses only
 the Python standard library.
@@ -100,10 +101,12 @@ def main(argv: list[str]) -> int:
         print(f"refused: F-1 names the platform {f1['platform']}, and the baseline {snapshot} claims {claimed}")
         return 1
 
+    acceptor = baseline.declaration(AUTHORITY)["accepts_by"]
+
     def envelope(identity: str, kind: str, governed_by: str) -> dict:
         return {"identity": identity, "kind": kind,
                 "governance": {"authority": AUTHORITY, "governed_by": [governed_by], "proposed_by": plain(f1["steward"]),
-                               "accepted_by": [plain(f1["steward"])]}}
+                               "accepted_by": [acceptor]}}
 
     names = {e["name"]: e["identity"] for e in store.index(store_dir)}
     listed = []

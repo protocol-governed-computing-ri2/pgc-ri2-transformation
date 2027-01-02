@@ -241,7 +241,7 @@ options: a token only the operator can read · the name the caller gives
 
 ### A-25 · Who may propose a change to construction?
 `one` · seeds `PPNP` · traces SM-13, `1b` §11, CA-13
-options: the platform architect for the platform, a forward-deployed business architect for domains, a federation steward for federations · the platform architect or the owner for the platform, a forward-deployed business architect for domains, a federation steward for federations
+options: the platform architect for the platform, a forward-deployed business architect for domains, a system architect for federations · the platform architect or the owner for the platform, a forward-deployed business architect for domains, a system architect for federations
 ```yaml
 ~
 ```

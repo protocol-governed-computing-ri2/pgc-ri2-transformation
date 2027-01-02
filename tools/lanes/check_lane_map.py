@@ -33,7 +33,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in (
 import check_lanes  # noqa: E402
 import condition_language as cl  # noqa: E402
 import ledger  # noqa: E402
-from seeds_to_platform_lanes import Refused, artifact, read_seed  # noqa: E402
+from seeds_to_platform_lanes import Refused, artifact, proposer_of, read_seed  # noqa: E402
 import writer  # noqa: E402
 
 
@@ -129,7 +129,6 @@ def main(argv: list[str]) -> int:
     policy, behavior, binding = (read_seed(p.read_text())["seed"] for p in (policy_file, behavior_file, binding_file))
     platform = re.fullmatch(r"platform::SEED_POLICY_(\w+)", policy["identity"]).group(1)
     seeds = {"policy": policy["identity"], "behavior": behavior["identity"], "binding": binding["identity"]}
-    authorities = {"platform": lane_map["platform_authority"], "owner": lane_map["owner_authority"]}
 
     registry, defined = {}, set()
     for f in argv[6:]:
@@ -148,6 +147,11 @@ def main(argv: list[str]) -> int:
     except KeyError as e:
         print(f"refused: the registry files hold no {e.args[0]}, which the shared writer reads")
         return 1
+    try:
+        authorities = {k: (i, registry[i]["declaration"]["accepts_by"]) for k in ("platform", "owner") for i in [lane_map[f"{k}_authority"]]}
+    except KeyError as e:
+        print(f"refused: the registry files hold no {e.args[0]}, which says who accepts an artifact")
+        return 1
     base = {**policy["items"], **behavior["items"], **binding["items"]}
     dependents: dict[str, list[str]] = {}
     for qid, item in base.items():
@@ -163,7 +167,7 @@ def main(argv: list[str]) -> int:
         written = {}
         for spec in lane_map["artifacts"]:
             try:
-                _, text = artifact(spec, items, platform, seeds, authorities, kinds)
+                _, text = artifact(spec, items, platform, seeds, authorities, proposer_of(lane_map, items, platform), kinds)
             except Refused as r:
                 for line in str(r).splitlines():
                     found.setdefault(f"the map refuses an answer the template allows: {line}", []).append(label)

@@ -74,6 +74,7 @@ CAUSES = {
 sys.path[:0] = [str(TOOLS / "ledger"), str(TOOLS / "lanes"), str(TOOLS / "lib")]
 import check_lanes  # noqa: E402
 import ledger  # noqa: E402
+import roles  # noqa: E402
 import store as snapshot_store  # noqa: E402
 import manifest  # noqa: E402
 
@@ -301,7 +302,7 @@ def platform_locked(folder: Path, workspace: Path, into: Path) -> tuple[str, str
     draft = f"construction_proposals/.{os.getpid()}_GENESIS_{name}.yaml"
     try:
         stage(3, "genesis proposal", py + [TOOLS / "proposal" / "registry_to_proposal.py", "registry", f"GENESIS_{name}",
-                                           f"platform::PPNP_{name}", "platform_architect", draft, "--shared", "../../registry",
+                                           f"platform::PPNP_{name}", roles.proposer(folder / "registry", "platform"), draft, "--shared", "../../registry",
                                            "--name", f"{folder.name}.0"],
               folder, "generator")
         # The capability map works out the read operations and capabilities, and nobody chooses them. The
@@ -395,6 +396,7 @@ def federation(folder: Path, workspace: Path, into: Path) -> str:
     if not profile.startswith("platform::PPNP_"):
         raise Refused(f"refused at stage 1: F-1 names no platform profile, so the federation has no genesis to seal against")
     pname = profile.split("PPNP_", 1)[1].lower()
+    proposer = roles.proposer(workspace / "pgc-ri2-platforms" / "platforms" / pname / "registry", "federation")
     snaps, evidence = into / "snapshots", into / "evidence"
     names = {e["name"]: e["identity"] for e in snapshot_store.index(snaps)} if (snaps / snapshot_store.INDEX).is_file() else {}
     genesis = names.get(f"{pname}.0:binding")
@@ -428,7 +430,7 @@ def federation(folder: Path, workspace: Path, into: Path) -> str:
         done(2)
         proposal = f"construction_proposals/{name}.yaml"
         release = f"{folder.name}.{n}@{pname}.0"
-        stage(3, "the proposal", py + [TOOLS / "proposal" / "registry_to_proposal.py", "registry", name, profile, "federation_steward", proposal,
+        stage(3, "the proposal", py + [TOOLS / "proposal" / "registry_to_proposal.py", "registry", name, profile, proposer, proposal,
                                        "--name", release, "--baseline", baseline, *made], folder, "generator")
         out = stage(3, "the seal", [construct, proposal, "--snapshots", snaps, "--seal", snaps, "--evidence", evidence,
                                     "--components", workspace / "component_cache"], folder, "construction")

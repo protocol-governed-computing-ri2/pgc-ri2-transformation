@@ -19,6 +19,7 @@ READ, CREATE, UPDATE, DELETE = (f"platform::PBSW_{v}_RECORD" for v in ("READ", "
 CHECK, COMMAND, REFUSED, DOMAINS = "platform::PBCS_CONDITION_EVALUATOR", "command", "refused", "platform::PPAU_DOMAINS"
 SUBJECTS = """domain_profile domain_constitution actor atomic_workflow transform side_effect domain_realization_binding domain_identification domain_evidence_obligation
   service_contract subdomain record_type relation_type""".split()
+ACCEPTS = "stakeholder"  # the role that accepts for each domain's authority, declared there
 end = lambda outcome: {"end": outcome}
 unique = lambda items: list(dict.fromkeys(items))
 
@@ -48,7 +49,7 @@ class Writer(Outside, Worked):
         self.d, self.b, self.ns, self.flows = domain, bindings, domain.name, list(domain.workflows.values())
         if odd := sorted(domain.workflows.keys() ^ bindings["workflows"].keys()):
             raise Stop(f"the bindings and the change request list different workflows: {', '.join(odd)}")
-        self.owner = {"address": bindings["owner's address"], "role": f"{self.ns}_domain_owner"}
+        self.owner = bindings["owner's address"]
         self.part_of = {r: p for p, (x, _) in domain.subdomains.items() for r in x["keeps"]}
         self.checks = {w.op: list(self.tests_of(w)) for w in self.flows}
         self.rows, self.numbers = {}, {}
@@ -82,7 +83,7 @@ class Writer(Outside, Worked):
         return f"{self.ns}::{code}_{snake(name).upper()}"
 
     def artifact(self, code, kind, name, declaration, from_rules, governance=None):
-        about = {"authority": self.id("DPAU", self.ns), "governed_by": [self.id("DPNP", self.ns)], "proposed_by": self.platform["proposer"], "accepted_by": [self.owner["role"]]}
+        about = {"authority": self.id("DPAU", self.ns), "governed_by": [self.id("DPNP", self.ns)], "proposed_by": self.platform["proposer"], "accepted_by": [ACCEPTS]}
         came = [{"rule": address(r["category"], n) if "category" in r else n, "digest": digest(r)} for n, r in from_rules]
         return {f"{code}_{snake(name).upper()}": {"envelope": {"identity": self.id(code, name), "kind": kind, "governance": {**about, **(governance or {})}},
                                                   "declaration": {**declaration, "provenance": {"rules": self.id("RULES", self.ns), "from": came}}}}
@@ -544,11 +545,11 @@ class Writer(Outside, Worked):
         return [("front", {k: v for k, v in self.d.front.items() if k != "question"})]
 
     def profile(self):
-        front, owner, profile, came = self.d.front, self.owner, self.platform["profile"], self.came_from_front()
+        front, profile, came = self.d.front, self.platform["profile"], self.came_from_front()
         return self.artifact("DPNP", "domain_profile", self.ns, {
             "domain": self.ns, "change": "new", "subjects": front["why"], "authority_claim": {"authority": "claimed", "basis": front["owner decides because"]},
             "federations": [] if front["federation"] == "none" else [f"{front['federation']}::FPNP_{front['federation'].upper()}"], "kinds_proposed": [],
             "request_log": {"reviewed_by": snake(bare(front["trail read by"])), "removed_by": "nobody; the trail keeps every entry"}}, came, {"governed_by": [profile]}) | self.artifact(
                 "DPAU", "domain_authority", self.ns, {
-                    "who": self.ns, "constituted_by": DOMAINS, "jurisdiction": {"subjects": SUBJECTS, "decisions": ["accept_domain_policy_change", "accept_domain_behavior_change", "accept_federation"]},
-                    "owner": owner["address"]}, came, {"authority": DOMAINS, "governed_by": [profile]})
+                    "who": self.ns, "constituted_by": DOMAINS, "accepts_by": ACCEPTS, "jurisdiction": {"subjects": SUBJECTS, "decisions": ["accept_domain_policy_change", "accept_domain_behavior_change", "accept_federation"]},
+                    "owner": self.owner}, came, {"authority": DOMAINS, "governed_by": [profile], "accepted_by": [self.platform["accepts a domain"]]})

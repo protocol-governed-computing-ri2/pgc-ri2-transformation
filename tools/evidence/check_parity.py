@@ -37,6 +37,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import plant  # noqa: E402
+import roles  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
 WORKERS = 8  # each case has a scratch folder of its own, so several run at once
@@ -142,7 +143,7 @@ def judge(case: dict, binary: str, source: Path, genesis: Path, lanes) -> tuple[
         name, profile = plant.proposal_and_profile(genesis)
         prop = f"construction_proposals/{name}.yaml"
         drafted = subprocess.run([sys.executable, "-I", str(REPO / "tools/proposal/registry_to_proposal.py"), "registry", name,
-                                  profile, "platform_architect", prop, "--name", name.removeprefix("GENESIS_").lower() + ".0"],
+                                  profile, roles.proposer(plant.roots(source)[0], "platform"), prop, "--name", name.removeprefix("GENESIS_").lower() + ".0"],
                                  cwd=t, capture_output=True, text=True)
         if drafted.returncode != 0:
             failed += 1

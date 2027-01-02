@@ -32,6 +32,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import operator_key  # noqa: E402
 import plant  # noqa: E402
+import roles  # noqa: E402
 import store as snapshot_store  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
@@ -82,7 +83,7 @@ def candidates(reg: Path, here: Path, steps: list[dict]) -> list[Path]:
                 out.append(dst)
         else:
             raise SystemExit(f"unknown candidate step {c['do']!r}")
-    return out
+    return list(dict.fromkeys(out))  # several steps may change one file
 
 
 def release_of(proposal: str) -> str:
@@ -112,7 +113,7 @@ def judge(case: dict, binary: str, source: Path, genesis: Path, here: Path, cach
         plant.genesis_only(reg, genesis, source)
         gen = f"construction_proposals/{name}.yaml"
         operator_key.make(binary, t, profile)
-        run([sys.executable, "-I", str(draft), "registry", name, profile, "platform_architect", gen, "--name", release_of(name)], t)
+        run([sys.executable, "-I", str(draft), "registry", name, profile, roles.proposer(plant.roots(source)[0], "platform"), gen, "--name", release_of(name)], t)
         sealed = run([binary, gen, "--seal", "snapshots", "--evidence", "evidence", "--components", str(cache)], t)
         base = re.search(r"sealed snapshot (\w+)", sealed.stdout).group(1)
         files = candidates(reg, here, case["candidates"])
@@ -120,7 +121,7 @@ def judge(case: dict, binary: str, source: Path, genesis: Path, here: Path, cach
         # The profile gives the platform architect standing for platform changes, and a domain
         # designer standing for domain changes (A-25, SM-13).
         domain = any(not re.search(r"^\s*identity: platform::", Path(f).read_text(), re.M) for f in files)
-        proposer = "forward_deployed_business_architect" if domain else "platform_architect"
+        proposer = roles.proposer(plant.roots(source)[0], "domain" if domain else "platform")
         run([sys.executable, "-I", str(draft), "registry", "CHANGE", profile, proposer, prop, "--name", "change.0",
              "--baseline", "0" * 64 if spoil == "baseline" else base] + [str(f) for f in files], t)
         if spoil == "tamper":

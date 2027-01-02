@@ -37,7 +37,7 @@ laws:
   - {law: K6, rule: "An operation's changes commit as one whole", stops_at: runtime}
   - {law: K8, rule: "An operation never declares a refusal that another of its refusals always answers first", stops_at: generator}
   - {law: G1, rule: "Each operation names who may call it, and each record type names its owner field", stops_at: construction}
-  - {law: G2, rule: "The domain owner holds a domain role, never a platform role", stops_at: construction}
+  - {law: G2, rule: "The role that accepts for a domain never proposes for the platform", stops_at: construction}
   - {law: G3, rule: "An operation on a record checks that the caller owns that record", stops_at: runtime}
   - {law: G4, rule: "An identification claims only the facts its method proves at the platform boundary", stops_at: construction}
   - {law: G5, rule: "A command grant needs the facts its constitution sets for the operation, and each actor it names has an identification that proves them", stops_at: construction}

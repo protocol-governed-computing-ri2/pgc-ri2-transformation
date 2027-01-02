@@ -122,7 +122,7 @@
 ```yaml
 domain: ‹domain›
 why: ‹What the domain does, in one sentence.›
-owner: ‹the domain owner›
+owner: ‹the domain's stakeholder›
 owner decides because: ‹why this domain is an authority of its own›
 federation: ‹federation, or none›
 trail read by: ‹the role that reads the activity trail›

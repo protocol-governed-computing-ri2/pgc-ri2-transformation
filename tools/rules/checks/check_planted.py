@@ -110,7 +110,7 @@ def owed(n, x):
     """What the domain owes after a story in which one workflow fails."""
     at, writer, domain = scratch / f"duty_{n}", player.x, player.d.name
     snapshot, _, _ = seal(ri2, [faulty(at / "built", x)], at / "sealed", shutil.copytree(base, at / "store"))
-    if bad := tell(ri2, snapshot, at / "data", domain, x["says"], player.story(player.played(x["after"]), writer.owner["address"])):
+    if bad := tell(ri2, snapshot, at / "data", domain, x["says"], player.story(player.played(x["after"]), writer.owner)):
         return False, bad[0]
     found, first = duties.of(writer, at / "data" / domain), datetime.fromisoformat(stores.trail(at / "data" / domain)[0]["at"])
     return duties.total(found) == x["says"] and all(p.since == first for p in found), duties.total(found)

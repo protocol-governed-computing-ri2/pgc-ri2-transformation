@@ -86,7 +86,7 @@ new question starts as `~`, and the designer answers it. The machine refuses to 
 | Role | Who | Does |
 |---|---|---|
 | **Owner** | The authority the governed unit answers to | Accepts what the designer decides, and accepts each template change |
-| **Designer** | A platform architect or a federation steward | Makes every decision: the purpose, the choices and the duties |
+| **Designer** | A platform architect or a system architect | Makes every decision: the purpose, the choices and the duties |
 | **Worker** | A person, a local model or a frontier model | Asks, records and translates. Points out gaps and contradictions. Leaves every decision to the designer |
 | **Machine** | RI-2's tools and construction | Checks the ledger, reports what comes next, generates, merges, and measures completeness. Keeps every answer as the designer confirmed it |
 | **Template steward** | The platform designer. When a second voice is needed, a forward-deployed business architect co-signs | Resolves unplaced items (§4), and proposes template versions |

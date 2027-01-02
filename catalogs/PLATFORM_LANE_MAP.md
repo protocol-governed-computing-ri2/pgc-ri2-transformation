@@ -25,6 +25,9 @@ A field's rule is one of these. A field that holds a mapping of rules is worked 
 | `each:` a list of `{when: [<item>, <option>], item: <value>}` | Each value whose option the platform chose |
 | `when: [<item>, <option>]` with `then:` and `otherwise:` | The `then` rule when the item chose that option, else the `otherwise` rule |
 
+The profile's answer says who proposes each artifact, and its authority says who accepts it. An artifact with
+`joint_acceptance` names both roles as acceptors.
+
 An artifact with `only_when: [<item>, <option>]` exists only when the item chose that option. With a list
 of such pairs, it exists only when every item chose its option. The tool writes it then, and removes its
 file otherwise.
@@ -53,7 +56,7 @@ artifacts:
     lane: platform-policy
     authority: owner
     governed_by: genesis
-    accepted_by: [platform_architect, domain_side_party]
+    joint_acceptance: true
     externality: pending_second_acceptor
     seed: policy
     items: [A-1, A-3, A-4, A-5, A-6, A-7, A-8, A-9, A-10, A-11, A-12, A-13, A-14, A-15, A-16, A-17, A-18, A-21, A-25, A-26, A-27]
@@ -81,7 +84,7 @@ artifacts:
         reads_attributed: {has: [A-10, "yes"]}
         reach: {one: A-11, values: [["not applicable", not_applicable], ["declared local port", declared_local_port], ["declared inspection binding", declared_inspection_binding], ["a local read tool on the same host", local_read_tool_on_same_host]]}
         readers: {chosen: A-26}
-      proposers: {one: A-25, values: [["the platform architect for the platform, a forward-deployed business architect for domains, a federation steward for federations", {platform: [platform_architect], domain: [forward_deployed_business_architect], federation: [federation_steward]}], ["the platform architect or the owner for the platform, a forward-deployed business architect for domains, a federation steward for federations", {platform: [platform_architect, owner], domain: [forward_deployed_business_architect], federation: [federation_steward]}]]}
+      proposers: {one: A-25, values: [["the platform architect for the platform, a forward-deployed business architect for domains, a system architect for federations", {platform: [platform_architect], domain: [forward_deployed_business_architect], federation: [system_architect]}], ["the platform architect or the owner for the platform, a forward-deployed business architect for domains, a system architect for federations", {platform: [platform_architect, owner], domain: [forward_deployed_business_architect], federation: [system_architect]}]]}
       claims: {chosen: A-16, keep: true}
       genesis_discharge:
         discharged_by: {chosen: A-15, values: [["every node verifies a signed manifest", signed_manifest_verified_by_every_node], ["independent rebuild reproduces the identity", independent_rebuild_reproduces_identity], ["checker re-derives the closure", checker_rederives_closure], ["acceptance recomputes integrity from every artifact's bytes", integrity_recomputed_from_constituent_bytes], ["composition conformance rules pass", composition_conformance_rules_pass]]}
@@ -104,7 +107,7 @@ artifacts:
     lane: platform-policy
     authority: owner
     governed_by: genesis
-    accepted_by: [platform_architect, domain_side_party]
+    joint_acceptance: true
     externality: pending_second_acceptor
     seed: policy
     items: [B-1, B-2, B-3, B-4, B-5, B-6, B-7, B-8, B-9, B-11, B-12, B-13, B-14]

@@ -27,6 +27,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+import roles  # noqa: E402
+
 W = Path(__file__).resolve().parents[3]
 T = W / "pgc-ri2-transformation" / "tools"
 RAW = "https://github.com/protocol-governed-computing-ri2"
@@ -184,7 +187,7 @@ def earlier(projects: dict[str, Path], scratch: Path) -> None:
                  W / "pgc-ri2-snapshot/target/release/inspect", store / f"{PLATFORM}.0/genesis/releases/0/binding", store], web, reads)
     made = re.findall(r"^wrote (\S+?):?(?: |$)", said, re.M)
     (web / "construction_proposals").mkdir()
-    call([*py, T / "proposal/registry_to_proposal.py", "registry", "WEB", PROFILE, "federation_steward", "construction_proposals/WEB.yaml",
+    call([*py, T / "proposal/registry_to_proposal.py", "registry", "WEB", PROFILE, roles.proposer(W / "pgc-ri2-platforms/platforms" / PLATFORM / "registry", "federation"), "construction_proposals/WEB.yaml",
           "--name", f"web.0@{PLATFORM}.0", "--baseline", genesis, *made], web)
     shutil.rmtree(web / "dossier")
 

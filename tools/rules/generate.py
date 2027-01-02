@@ -75,7 +75,7 @@ def drawn(folder, ri2, trial=False):
         out[f"registry/{LANES[n[:2]]}/{e['kind'].upper()}/{n}.yaml"] = layout.render(
             f"# {e['identity']}: generated from the rules of {x.ns}. Nobody edits this file.", e, a["declaration"], kinds.envelope, kinds.of(e["kind"]))
     out[f"verification/RUN_CASES_{x.ns.upper()}.json"] = json.dumps(player.run_cases(), indent=1, ensure_ascii=False) + "\n"
-    out[f"verification/STORE_CASES_{x.ns.upper()}.json"] = json.dumps(player.store_cases(x.owner["address"]), indent=1, ensure_ascii=False) + "\n"
+    out[f"verification/STORE_CASES_{x.ns.upper()}.json"] = json.dumps(player.store_cases(x.owner), indent=1, ensure_ascii=False) + "\n"
     for w in x.flows:
         if w.outside:
             out |= x.worked_crates(w) if w.worked else x.crate(w)

@@ -140,8 +140,11 @@ ACID property keeps its own name, **atomicity**.
 | Term | Meaning |
 |---|---|
 | **Designer** | The person who decides a ledger's answers |
-| **Owner** | The person who accepts a governed unit's changes, and decides a domain's rules |
-| **Steward** | The person who maintains a federation's ledger |
+| **Owner** | The root authority of a system. The owner constitutes every other authority, and accepts the profiles that judge the platform and each domain's own authority |
+| **Stakeholder** | The role that accepts changes for one platform, one domain or one federation, and decides its rules. The standard calls a domain's stakeholder its owner (`2e` §3.7) |
+| **System architect** | The role that answers for one federation, and proposes what its members compose. The standard calls this role the steward of a composition (`2g` §5) |
+| **Platform architect** | The role that proposes the changes of one platform |
+| **Business architect** | The role that proposes the rules of a domain |
 | **Operator** | The person who holds a signed platform's key |
 
 ## The three sets
@@ -240,6 +243,9 @@ tool reads a lane or an authority from a code.
 
 | Retired name | Use instead |
 |---|---|
+| Domain owner, as the role that accepts a domain's changes | Stakeholder |
+| Federation steward | System architect |
+| Domain-side party | Owner |
 | Domain Atom, DA, Functional Atom | Atomic workflow |
 | State Atom, SA, in the sense of one record | Record |
 | State Atom, SA, in the sense of a platform operation | State operation |

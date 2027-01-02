@@ -10,6 +10,7 @@ generator writes its source too, `implementation/<workflow>/`, with the input se
 import json
 
 import ledger
+import roles
 from catalog import NEWEST_FIRST, SO, THE_WORDS, UNSURE, Stop, asked_of, one_line, say, snake
 
 OUTSIDE = "mutate_external", "observe_external"
@@ -93,12 +94,13 @@ BODY = {"observe_external": r'''{
 
 
 def platform(platforms, name):
-    """What a platform says that a domain rests on: its profile, who proposes a domain's change, how it knows people, its doors, and what stands in
+    """What a platform says that a domain rests on: its profile, who proposes a domain's change, who accepts a domain's authority, how it knows people, its doors, and what stands in
     for an outside system when a case runs."""
     registry = platforms / "platforms" / name / "registry"
     read = lambda at, code: ledger.read_yaml((registry / at / f"{code}_{name.upper()}.yaml").read_text().split("\n", 1)[1])  # below the line that says who wrote it
     profile = read("platform-policy/PLATFORM_PROFILE", "PPNP")
     return {"profile": profile["envelope"]["identity"], "proposer": profile["declaration"]["proposers"]["domain"][0],
+            "accepts a domain": roles.acceptor(platforms / "registry", "platform::PPAU_DOMAINS"),
             "identifies_by": read("platform-binding/BOUNDARY", "PEIB")["declaration"]["identifies_by"], "doors": doors(registry),
             "stand_ins": {x["stands_in_for"]: x for p in sorted((registry.parent / "verification/stand_ins").glob("*.json")) for x in [json.loads(p.read_text())]}}
 

@@ -14,7 +14,8 @@ It refuses, and writes nothing, when a rule reads an item the platform has not d
 finds no choice or several, or `values` does not list the chosen option. It names every refusal at
 once, each with the artifact, the field and the item. An artifact with `only_when` is written only
 when the platform chose that option, and its file is removed otherwise. Every artifact it writes
-says it was generated, and nobody edits it. The same seeds and map always give the same bytes. Uses
+says it was generated, and nobody edits it. The profile's answer says who proposes, and each authority says who
+accepts. An artifact with `joint_acceptance` names both. The same seeds and map always give the same bytes. Uses
 only the Python standard library.
 """
 
@@ -27,6 +28,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent / role) for role in ("ledger", "lanes", "proposal", "evidence", "lib", "tests")]
 import ledger  # noqa: E402
+import roles  # noqa: E402
 import writer  # noqa: E402
 
 TOOL = "tools/lanes/seeds_to_platform_lanes.py"
@@ -145,7 +147,13 @@ def evaluate(rule, items: dict, platform: str, where: str):
     return out
 
 
-def artifact(spec: dict, items: dict, platform: str, seeds: dict, authorities: dict, kinds: writer.Kinds) -> tuple[Path, str | None]:
+def proposer_of(lane_map: dict, items: dict, platform: str) -> str:
+    """The role that proposes the platform's artifacts: the first that the profile's answer gives standing."""
+    spec = next(s for s in lane_map["artifacts"] if s["kind"] == "platform_profile")
+    return evaluate(spec["fields"]["proposers"], items, platform, "proposers")["platform"][0]
+
+
+def artifact(spec: dict, items: dict, platform: str, seeds: dict, authorities: dict, proposer: str, kinds: writer.Kinds) -> tuple[Path, str | None]:
     """The artifact's path and text. The text is None when its `only_when` option is not chosen."""
     name = spec["name"].replace("{P}", platform)
     identity = f"platform::{name}"
@@ -166,8 +174,9 @@ def artifact(spec: dict, items: dict, platform: str, seeds: dict, authorities: d
     seed = seeds[spec["seed"]]
     gov = spec["governed_by"]
     governed = gov if isinstance(gov, str) else [g.replace("{P}", platform) for g in gov]
-    governance = {"authority": authorities[spec.get("authority", "platform")], "governed_by": governed,
-                  "proposed_by": "platform_architect", "accepted_by": spec.get("accepted_by", ["platform_architect"])}
+    authority, acceptor = authorities[spec.get("authority", "platform")]
+    governance = {"authority": authority, "governed_by": governed, "proposed_by": proposer,
+                  "accepted_by": [proposer, acceptor] if spec.get("joint_acceptance") else [acceptor]}
     if spec.get("externality"):
         governance["externality"] = spec["externality"]
     envelope = {"identity": identity, "kind": spec["kind"], "governance": governance}
@@ -195,12 +204,17 @@ def main(argv: list[str]) -> int:
     lane_map = ledger.read_yaml(block.group(1))
     items = {**policy["items"], **behavior["items"], **binding["items"]}
     seeds = {"policy": policy["identity"], "behavior": behavior["identity"], "binding": binding["identity"]}
-    authorities = {"platform": lane_map["platform_authority"], "owner": lane_map["owner_authority"]}
+    authorities = {k: (lane_map[f"{k}_authority"], roles.acceptor(Path(argv[6]), lane_map[f"{k}_authority"])) for k in ("platform", "owner")}
+    try:
+        proposer = proposer_of(lane_map, items, platform)
+    except Refused as r:
+        print(f"refused: {r}")
+        return 1
     kinds = writer.Kinds.from_registry(Path(argv[6]))
     written, refusals = [], []
     for spec in lane_map["artifacts"]:
         try:
-            written.append(artifact(spec, items, platform, seeds, authorities, kinds))
+            written.append(artifact(spec, items, platform, seeds, authorities, proposer, kinds))
         except Refused as r:
             refusals += str(r).splitlines()
     if refusals:
