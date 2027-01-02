@@ -32,6 +32,7 @@ LINES = {"title", "caller", "as", "holds the role", "signed in with", "known as"
 NEED = {"title", "caller", "request", "because"}
 NOBODY, TIME, NO_GRANT, NO_SUCH, NOTHING = "nobody", "time", "no grant", "no such ", "nothing"
 NEVER, NO_LONGER = "never", "no longer"
+STAKEHOLDER = "stakeholder@example.org"  # who a case's domain answers to, in a store of the case's own
 
 
 PLACES = {"not_mutated": "refuses", "unknown": "loses_the_answer"}  # how the component's check makes a log answer so
@@ -662,8 +663,8 @@ class Player:
             self.follow(n, out[-1][1], state)
         return out
 
-    def story(self, played, owner):
-        """Cases in a row as the steps that the engine takes. The owner first gives each role that somebody acts in."""
+    def story(self, played, stakeholder):
+        """Cases in a row as the steps that the engine takes. The stakeholder first gives each role that somebody acts in."""
         steps, held = [], set()
         for n, r in played:
             w, c = self.cases[n]
@@ -673,18 +674,18 @@ class Player:
             x = self.request(n, r.path)
             if "holds" in x and (x["caller"], x["acting_as"]) not in held:
                 held.add((x["caller"], x["acting_as"]))
-                steps.append({"assign": x["acting_as"], "by": owner, "principal": x["caller"]})
+                steps.append({"assign": x["acting_as"], "by": stakeholder, "principal": x["caller"]})
             steps.append({"caller": x["caller"], "operation": x["public_name"], "request": x["request"], "expect": r.outcome, **({"role": x["acting_as"]} if "acting_as" in x else {}),
                           **{k: x[k] for k in ("known_as", "path") if k in x}, **({"as": self.mark(n)} if r.change == "created" else {})})
         return steps
 
-    def store_cases(self, owner):
+    def store_cases(self):
         """Every case as a story that leaves its store behind, and everything that the store must then hold. A field that should have gone shows here.
         Each record stands in the order in which the runs made it, and one that names another gives its place."""
         out = []
         for name in self.cases if self.d.records else ():  # a domain that keeps no record leaves nothing behind
             result, sent, _, state = self.check(name)
-            steps = self.story([*sent, (name, result)], owner)
+            steps = self.story([*sent, (name, result)], STAKEHOLDER)
             place = {r["id"]: sum(o["type"] == r["type"] for o in state[:i]) for i, r in enumerate(state)}
             value = lambda t, k, v: f"#{place[v]}" if bare(self.d.row(t, k)["is"]) in self.d.records else self.value(t, k, v)
             leaves = {snake(t): [{**{snake(k): value(t, k, v) for k, v in r["fields"].items()}, "stage": snake(r["stage"])} for r in state if r["type"] == t] for t in self.d.records}

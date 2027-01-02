@@ -106,7 +106,7 @@ on the outcome, the words, the event, the answer, and every record that is left.
 
 | Entry | Says |
 |---|---|
-| `platform`, `owner's address` | The platform that runs the domain, and where it reaches the owner |
+| `platform` | The platform that runs the domain |
 | `workflows` | The name that a caller uses for each workflow |
 | `records` | How the store gives each record its identifier |
 | `signs in through` | The service of another member that signs a person in |

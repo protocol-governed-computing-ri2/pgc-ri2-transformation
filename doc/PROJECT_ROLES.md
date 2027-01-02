@@ -145,6 +145,9 @@ trade-off to accept. The architects then update the technical plan.
 profile names in `proposers` (rule SM-13). Each authority names the role that accepts for it in
 `accepts_by`, and construction refuses an artifact that names any other acceptor (rule CA-14).
 
+**The owner appoints each stakeholder,** and the platform keeps who holds the role outside every seal. The operator names
+the first owner. A new stakeholder changes no release.
+
 | Role | Responsibility |
 | --- | --- |
 | Owner (`AC_OWNER`) | Holds the root authority. Constitutes every other authority. Accepts each domain's own authority, and, together with the platform architect, each profile that judges the platform. First holds the platform's stakeholder role, and may appoint somebody else. |

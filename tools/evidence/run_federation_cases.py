@@ -68,6 +68,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 import store as snapshot_store  # noqa: E402
 import stores  # noqa: E402
+from seat import seat  # noqa: E402
 
 USAGE = __doc__.split("\n\n")[1]
 FLAGS = ("--store", "--work", "--evidence", "--fuel", "--workspace", "--token", "--secrets")
@@ -303,6 +304,8 @@ def play(step: dict, now: dict, bin_: Path, data: Path, evidence: Path, fuel: st
             raise Missed(f"a second delivery of {ids[-1]} gave: {out.strip()}")
     elif "assign" in step or "revoke" in step:
         verb = "assign" if "assign" in step else "revoke"
+        if step.get("refused") is None:
+            seat(bin_, members[step["domain"]], step["domain"], data, evidence, step["by"])
         done = call([bin_ / "roles", verb, members[step["domain"]], "--data", data, "--evidence", evidence,
                      "--by", step["by"], step["principal"], step[verb]])
         said = (done.stdout + done.stderr).strip()

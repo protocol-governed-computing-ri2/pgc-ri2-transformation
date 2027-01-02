@@ -36,6 +36,7 @@ from urllib.parse import urlencode
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 import store as snapshot_store  # noqa: E402
 import stores  # noqa: E402
+from seat import seat  # noqa: E402
 
 FLAGS = ("--store", "--work", "--workspace", "--secrets", "--same-as")
 LONGEST = 30.0
@@ -110,7 +111,7 @@ class Running:
         return [self.bin / "serve", "--deployment", self.file, "--node", node]
 
     def open(self, seals: dict, story: dict) -> None:
-        """Give each node its mail, its members' stores and the owner's roles, and start it."""
+        """Give each node its mail, its members' stores and the roles of its people, and start it."""
         for n, node in self.nodes.items():
             at = self.root / n
             boxes = [("signin", at / "signin.secrets")]
@@ -123,6 +124,7 @@ class Running:
             for m in node["members"]:
                 self.must([self.bin / "activate", seals[m], "--data", at / "data"])
         for s in (s for s in story["steps"] if "assign" in s):
+            seat(self.bin, seals[s["domain"]], s["domain"], self.folder(s["domain"]), self.root / self.home[s["domain"]] / "evidence", s["by"])
             self.must([self.bin / "roles", "assign", seals[s["domain"]], "--data", self.folder(s["domain"]), "--evidence", self.root / self.home[s["domain"]] / "evidence",
                        "--by", s["by"], s["principal"], s["assign"]])
         if len(self.nodes) > 1:

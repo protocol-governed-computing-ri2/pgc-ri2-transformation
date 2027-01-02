@@ -223,6 +223,20 @@ once, into `data/platform/secrets/<domain>.secret`: 64 hex characters that only 
 platform's keyed-hash door uses it, through the host. No snapshot, ledger, request, record or
 evidence holds it. Deleting it changes every hash the domain makes from then on.
 
+**Name the people who accept.** A fresh store knows no owner and no stakeholder, so nobody assigns a role in it yet. The
+operator names the owner once. The owner then appoints each domain's stakeholder, who may be the same person:
+
+```bash
+X=$W/pgc-ri2-execution/target/release
+B=$W/snapshots/signed_federated.0/web_shop/releases/0/binding
+P="--data $W/data --evidence $W/evidence"
+"$X/roles" appoint "$B" $P platform::PPAU_OWNER owner@omnibachi.org
+"$X/roles" appoint "$B" $P --by owner@omnibachi.org web_shop::DPAU_WEB_SHOP owner@omnibachi.org
+```
+
+To give the place to somebody else, the owner runs `roles end` with the authority, and then `roles appoint` with the new
+person. Both acts leave a record. The same appointment twice changes nothing.
+
 **A computation that hashes with the secret is a side effect (D48).** Its binding names the place `domain_secret`. Its
 crate in `implementation/` imports `pgc.keyed_hash` and nothing else, and its `INPUT_SETS.json` states
 the exact hashes under `STAND_IN_SECRET`, which Python's `hmac` gives.

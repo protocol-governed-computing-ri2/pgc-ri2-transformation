@@ -143,6 +143,7 @@ ACID property keeps its own name, **atomicity**.
 | **Owner** | The root authority of a system. The owner constitutes every other authority, and accepts the profiles that judge the platform and each domain's own authority |
 | **Stakeholder** | The role that accepts changes for one platform, one domain or one federation, and decides its rules. The standard calls a domain's stakeholder its owner (`2e` §3.7) |
 | **System architect** | The role that answers for one federation, and proposes what its members compose. The standard calls this role the steward of a composition (`2g` §5) |
+| **Appointment** | One person holds the role that accepts for one authority, from a recorded act until another ends it. The platform keeps it as state, outside every seal |
 | **Platform architect** | The role that proposes the changes of one platform |
 | **Business architect** | The role that proposes the rules of a domain |
 | **Operator** | The person who holds a signed platform's key |

@@ -49,7 +49,6 @@ class Writer(Outside, Worked):
         self.d, self.b, self.ns, self.flows = domain, bindings, domain.name, list(domain.workflows.values())
         if odd := sorted(domain.workflows.keys() ^ bindings["workflows"].keys()):
             raise Stop(f"the bindings and the change request list different workflows: {', '.join(odd)}")
-        self.owner = bindings["owner's address"]
         self.part_of = {r: p for p, (x, _) in domain.subdomains.items() for r in x["keeps"]}
         self.checks = {w.op: list(self.tests_of(w)) for w in self.flows}
         self.rows, self.numbers = {}, {}
@@ -551,5 +550,4 @@ class Writer(Outside, Worked):
             "federations": [] if front["federation"] == "none" else [f"{front['federation']}::FPNP_{front['federation'].upper()}"], "kinds_proposed": [],
             "request_log": {"reviewed_by": snake(bare(front["trail read by"])), "removed_by": "nobody; the trail keeps every entry"}}, came, {"governed_by": [profile]}) | self.artifact(
                 "DPAU", "domain_authority", self.ns, {
-                    "who": self.ns, "constituted_by": DOMAINS, "accepts_by": ACCEPTS, "jurisdiction": {"subjects": SUBJECTS, "decisions": ["accept_domain_policy_change", "accept_domain_behavior_change", "accept_federation"]},
-                    "owner": self.owner}, came, {"authority": DOMAINS, "governed_by": [profile], "accepted_by": [self.platform["accepts a domain"]]})
+                    "who": self.ns, "constituted_by": DOMAINS, "accepts_by": ACCEPTS, "jurisdiction": {"subjects": SUBJECTS, "decisions": ["accept_domain_policy_change", "accept_domain_behavior_change", "accept_federation"]}}, came, {"authority": DOMAINS, "governed_by": [profile], "accepted_by": [self.platform["accepts a domain"]]})

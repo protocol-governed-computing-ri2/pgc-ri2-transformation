@@ -23,6 +23,7 @@ from catalog import Stop  # noqa: E402
 from change_request import ChangeRequest, load  # noqa: E402
 from domain import Domain  # noqa: E402
 from generate import build  # noqa: E402
+from cases import STAKEHOLDER  # noqa: E402
 from seal_and_run import Refused, genesis, leaves, run, seal, tell  # noqa: E402
 import duties  # noqa: E402
 import stores  # noqa: E402
@@ -110,7 +111,7 @@ def owed(n, x):
     """What the domain owes after a story in which one workflow fails."""
     at, writer, domain = scratch / f"duty_{n}", player.x, player.d.name
     snapshot, _, _ = seal(ri2, [faulty(at / "built", x)], at / "sealed", shutil.copytree(base, at / "store"))
-    if bad := tell(ri2, snapshot, at / "data", domain, x["says"], player.story(player.played(x["after"]), writer.owner)):
+    if bad := tell(ri2, snapshot, at / "data", domain, x["says"], player.story(player.played(x["after"]), STAKEHOLDER)):
         return False, bad[0]
     found, first = duties.of(writer, at / "data" / domain), datetime.fromisoformat(stores.trail(at / "data" / domain)[0]["at"])
     return duties.total(found) == x["says"] and all(p.since == first for p in found), duties.total(found)
