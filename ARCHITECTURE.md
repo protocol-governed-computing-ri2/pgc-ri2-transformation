@@ -397,7 +397,7 @@ tools/
                            change_request.py, domain.py  the files of a change, on the ones before it → one checked domain
                            cases.py, outside.py, worked.py  the player, work that an outside system does, and computations
                            artifacts.py, realize.py  a checked domain → its artifacts and components
-                           approval.py             the owner's approval, by digest
+                           approval.py             the owner's approval, by digest and signature
                            duties.py               the rules and a running domain's data → each duty it still owes
                            checks/                 the catalog against the code, every case on the engine, each planted mistake
     ledger/                check_ledger.py         check · complete · next · digest · rebase, for both templates

@@ -134,8 +134,19 @@ python3 -I $R/checks/seal_and_run.py $W $Q/sealed $Q/built
 4. The owner reads the rules and approves them:
 
 ```sh
-python3 -I $R/generate.py approve $CR --ri2 $W --by "the web_contacts owner"
+python3 -I $R/generate.py approve $CR --ri2 $W --key $KEY
 ```
+
+**The approval is a signature.** The owner makes a private key once, in a file outside every repository, and nobody else
+reads it:
+
+```sh
+KEY=$HOME/.pgc-ri2/approver.key
+python3 -I $R/generate.py key $KEY --ri2 $W
+```
+
+The manifest names the public key, and holds one signature for each approved change. To hand the approval to somebody else, remove the line
+`key:` and let them approve every change again. The file has no password, so keep a copy in a safe place.
 
 **The approval covers what the machine reads:** the rules, the cases, where cases start, the bindings, and the source of each computation. It names their digest. The
 build refuses a rule that changed after its approval. An answer above the line may gain a clearer word and move no approval.
