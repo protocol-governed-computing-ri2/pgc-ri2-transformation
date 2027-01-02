@@ -49,7 +49,7 @@ def genesis(ri2, scratch):
     """A store that holds only a fresh genesis."""
     platforms, store = scratch / "platforms", scratch / "store"
     construct, to = tools(ri2, store)
-    shutil.copytree(ri2 / "pgc-ri2-platforms", platforms, ignore=shutil.ignore_patterns("target", ".git"))
+    shutil.copytree(ri2 / "pgc-ri2-platforms", platforms, ignore=shutil.ignore_patterns("target", ".*"))
     for d in ("snapshots", "evidence"):
         (store / d).mkdir(parents=True)
     platform = platforms / "platforms/signed_federated"
