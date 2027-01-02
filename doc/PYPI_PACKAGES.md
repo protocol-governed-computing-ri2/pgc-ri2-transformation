@@ -42,7 +42,7 @@ person's RI-1 without asking them.
 - The licence, the author and the links to the site, the repository and the standard's DOI follow RI-1's.
 
 The version is the instance number: instance 12 publishes `12.0.0`. A package can then be traced to its tag. An instance may go
-without packages, as instance 13 does. Its files still carry its own version, so no trial build repeats a published one.
+without packages, as instances 13 and 14 do. Their files still carry their own version, so no trial build repeats a published one.
 
 ## 4. What differs, because of Rust
 

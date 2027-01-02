@@ -123,6 +123,7 @@ federation's story ends with the same records. The regression runs both nodes on
 5. Instance 12 adds the PyPI packages (`doc/PYPI_PACKAGES.md`). They are built from its tag, and the owner uploads them.
 6. The site omnibachi.org then presents RI-2.
 7. Instance 13 writes every domain as rules. It has no PyPI packages: the owner publishes them again from a later instance.
+8. Instance 14 organizes the platform by seven concerns, and signs who approves each domain's rules. It has no PyPI packages.
 
 **RI-2 follows `v2`** (D205). RI-2 made the changes its final text asks for, with one genesis seal and one clean regression.
 
