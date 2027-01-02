@@ -27,8 +27,8 @@ verifier and the runtime check each signature against it, and refuse the package
 **An evidence record's observational part may change (RP6).** One more copy changes a record's time, and the verifier must still accept it.
 
 **Every artifact of the domain traces to its rules (P4).** The tool asks
-`inspect --release <package> --trace <identity>...` for the domain's artifacts in the head, in one call. The packaged change requests
-must hold each rule that an artifact names, at its address and with its digest, and the key that the manifest names must have signed the approval.
+`inspect --release <package> --trace --owner <public key file> <identity>...` for the domain's artifacts in the head, in one call. The packaged change requests
+must hold each rule that an artifact names, at its address and with its digest, and the key that the owner appointed must have signed the approval.
 
 **The rules in the package give its artifacts.** The generator reads the package's change requests, and must give every artifact of the
 head and every case in the package. Only what realizes a component stands apart: its build and its check give that, and the trace ties it
@@ -210,6 +210,7 @@ def main(argv: list[str]) -> int:
     for name in ("--trust", "--ri2"):
         p.add_argument(name, required=True, type=lambda x: Path(x).resolve())
     a = p.parse_args(argv[1:])
+    owner = a.ri2 / "pgc-ri2-platforms/OWNER.pub"
     package, inspect, trust = a.package, str(a.inspect), ["--trust", str(a.trust)]
     results = []
 
@@ -222,7 +223,7 @@ def main(argv: list[str]) -> int:
         return done.returncode, done.stdout.strip()
 
     def trace(pkg: Path, names: list[str]) -> tuple[int, str]:
-        done = subprocess.run([inspect, "--release", str(pkg), "--trace", *names], capture_output=True, text=True)
+        done = subprocess.run([inspect, "--release", str(pkg), "--trace", "--owner", str(owner), *names], capture_output=True, text=True)
         return done.returncode, (done.stdout + done.stderr).strip()
 
     def refused(name: str, check: str, alter, rewrite=False) -> None:
@@ -262,7 +263,7 @@ def main(argv: list[str]) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         pkg = resign(copy(package, Path(tmp)), another_approver)
         code, out = trace(pkg, sorted(own(pkg)))
-        tell(code == 1 and "the signature does not hold" in out, f"an approval under a key that did not sign it, and the root rewritten with it → {out.split(': ', 2)[-1][:150] if code else 'traced'}")
+        tell(code == 1 and "the owner did not appoint the key" in out, f"a manifest that names another key, and the root rewritten with it → {out.split(': ', 2)[-1][:150] if code else 'traced'}")
 
     for case in REWRITTEN:
         refused(*case, rewrite=True)

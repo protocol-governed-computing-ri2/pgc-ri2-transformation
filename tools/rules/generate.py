@@ -2,13 +2,15 @@
 
     python3 -I generate.py say <folder of the change request>
     python3 -I generate.py key <new key file> --ri2 <RI-2 workspace>
+    python3 -I generate.py appoint <folder of a change request> <public key> --ri2 <RI-2 workspace> --key <owner's key file>
     python3 -I generate.py approve <folder of the change request> --ri2 <RI-2 workspace> --key <key file>
     python3 -I generate.py build <folder of the change request> --ri2 <RI-2 workspace> --into <folder> [--trial]
 
 `say` writes each rule's sentence above it. `key` makes the private key of somebody who approves, in
-a file that only they can read. `approve` signs the rules with it, for the owner. `build` writes the domain's artifacts
+a file that only they can read. `appoint` signs, with the owner's key, who approves the domain's rules. `approve` signs the rules
+with the key of that person. `build` writes the domain's artifacts
 and its cases. It builds nothing while a sentence is out of date, while a question is open, while a case and the rules disagree, or
-before the owner approves the rules. A trial goes on with an open question, takes the answer that the rule proposes, and needs no
+before the rules are approved. A trial goes on with an open question, takes the answer that the rule proposes, and needs no
 approval. It binds nobody.
 
 A later change builds on the ones before it, which stand in the folders beside its own.
@@ -23,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 sys.dont_write_bytecode = True
 import writer as layout  # noqa: E402
-from approval import approve, approved, construct  # noqa: E402
+from approval import appoint, approve, approved, construct  # noqa: E402
 from artifacts import Writer  # noqa: E402
 from cases import Player  # noqa: E402
 from catalog import Stop  # noqa: E402
@@ -94,6 +96,9 @@ def main(args):
         for f, text in domain.change.texts(domain).items():
             f.path.write_text(text)
         print(f"wrote the sentences of {len(domain.change.files)} files")
+    elif args[:1] == ["appoint"]:
+        path, system = appoint(ChangeRequest(args[1]), options["--ri2"], options["--key"], args[2])
+        print(f"the owner appoints the key {args[2]} to approve the rules of {system}, in {path.name}")
     elif args[:1] == ["approve"]:
         change = drawn(args[1], options["--ri2"])[1].d.change
         path, rules, public = approve(change, options["--ri2"], options["--key"])

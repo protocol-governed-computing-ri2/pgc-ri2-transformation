@@ -468,7 +468,7 @@ python3 -I "$T/rules/checks/seal_and_run.py" "$W" "$Q/sealed" "$Q/built_0" "$Q/b
 R1=$Q/releases/$(awk '/^release [0-9a-f]+$/{r=$2} END{print r}' "$Q/log")
 KEY=$Q/sealed/store/data/keys/signed_federated.pub
 "$I" --release "$R1" --trust "$KEY"
-"$I" --release "$R1" --trace web_contacts::DBWF_REGISTER_CONTACT
+"$I" --release "$R1" --trace --owner "$W/pgc-ri2-platforms/OWNER.pub" web_contacts::DBWF_REGISTER_CONTACT
 "$I" --release "$R1" --view web_contacts::DBWF_REGISTER_CONTACT
 python3 -I "$T/tests/release_cases.py" "$I" "$X/run-cases" "$R1" --fuel 1000000000 --trust "$KEY" --ri2 "$W"
 ```
@@ -530,7 +530,9 @@ Q=$(mktemp -d)
 | Seal it, and run its cases on the engine | `python3 -I $R/checks/seal_and_run.py $W $Q/sealed $Q/built` |
 | See that each planted mistake is noticed | `python3 -I $R/checks/check_planted.py $CR $D/verification/defects/RULE_DEFECTS_CR_0.yaml --ri2 $W --scratch $Q/planted` |
 | Make the owner's private key, once, outside every repository | `python3 -I $R/generate.py key $KEY --ri2 $W` |
-| Sign the owner's approval, in the manifest | `python3 -I $R/generate.py approve $CR --ri2 $W --key $KEY` |
+| Name the owner's public key, once | `$W/pgc-ri2-construction/target/release/construct --public-key $KEY > $W/pgc-ri2-platforms/OWNER.pub` |
+| Sign, as the owner, which key approves the domain's rules | `python3 -I $R/generate.py appoint $CR <public key> --ri2 $W --key $KEY` |
+| Sign the approval of the rules, with the appointed key | `python3 -I $R/generate.py approve $CR --ri2 $W --key $KEY` |
 | Say what a running domain still owes | `python3 -I $R/duties.py $CR --ri2 $W --data $W/data/federations/web/web_wallet` |
 
 **Read the components and bindings of a domain.** Each folder in `implementation/` that the build wrote holds a component's Rust source, with
